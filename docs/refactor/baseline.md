@@ -7,7 +7,7 @@
 - 审计分支：`main`
 - 唯一代码事实源：GitHub `main`
 - 本轮性质：只审计、记录和冻结基线，不修改业务代码、UI、数据库结构、PWA 行为或现有调用链。
-- 审计基准：GitHub `main` 当前 HEAD 为 `17cf85dcebc21409274933c54ac61280e6c04958`（2026-12-15 06:11:19 UTC）。其父提交为 `2a93a183d821d73b4784e541d4cf3275e0d7fb03`。
+- 代码审计基准：本轮文档更新前，GitHub `main` 的代码基线 HEAD 为 `17cf85dcebc21409274933c54ac61280e6c04958`（2026-12-15 06:11:19 UTC），父提交为 `2a93a183d821d73b4784e541d4cf3275e0d7fb03`。本轮 R0 文档提交为 `f0d5e5dae62a05f5529a9dcf5b7692a73445fbac`，仅修改本目录三份文档；当前 `main` HEAD 为该文档提交。
 - 最近可见的源代码提交为 `8068d4029932a34343586f8016eafc9194f21f0f`；其后的近期提交分别涉及 `.gitignore`/构建缓存、SQL 与计划文档、架构计划文档，没有观察到源代码文件变更。
 - 本轮没有读取 `.env.local`，不记录任何密钥、令牌或私有环境变量值。
 
@@ -225,7 +225,10 @@ R0 只有在以下条件全部满足后才能验收：
 |---|---|
 | 仓库 | why459097630/ndjc-pwa |
 | 分支 | main |
-| 当前远程 HEAD | 17cf85dcebc21409274933c54ac61280e6c04958 |
+| 代码审计基准 HEAD | 17cf85dcebc21409274933c54ac61280e6c04958 |
+| R0 文档提交 | f0d5e5dae62a05f5529a9dcf5b7692a73445fbac |
+| 文档提交后 main HEAD | f0d5e5dae62a05f5529a9dcf5b7692a73445fbac |
+| 文档提交修改范围 | 仅 docs/refactor 三份文档 |
 | HEAD 提交时间 | 2026-12-15 06:11:19 UTC |
 | 父提交 | 2a93a183d821d73b4784e541d4cf3275e0d7fb03 |
 | HEAD 提交说明 | ChangeLatch: manual project sync 2026-12-15 14:11:18 |
@@ -251,7 +254,7 @@ package.json 没有 test、lint 脚本。当前仓库没有可直接运行的项
 
 ### 8.3 远程部署状态
 
-GitHub 对当前 HEAD 的提交状态返回：
+GitHub 对代码审计基准 17cf85dcebc21409274933c54ac61280e6c04958 的提交状态返回：
 
 - Vercel 状态：success
 - 描述：Deployment has completed
@@ -299,8 +302,11 @@ scripts/write-pwa-build-version.mjs 在设置 NDJC_PWA_BUILD_VERSION 时，会�
 
 ### 8.6 R0 当前判定
 
-<badge>未通过验收</badge>
+状态：未通过验收
 
 远程仓库基线、文件清单、入口代码、构建脚本、Vercel 提交状态和 Supabase 项目清单已经完成本轮可访问范围内的核查；但本地依赖安装、独立 TypeScript 检查、模板验证、构建命令、真实页面截图、多端功能回归、PWA 运行时 Supabase 项目映射和完整本地引用扫描仍未完成。
 
 在这些项目取得真实结果之前，不得把 R0 标记为通过，也不得开始 R1。
+
+
+补充：文档提交 f0d5e5dae62a05f5529a9dcf5b7692a73445fbac 的 GitHub 提交文件列表也已复核，只有 docs/refactor/baseline.md、docs/refactor/dependency-map.md、docs/refactor/regression-checklist.md；未修改应用源码。该文档提交对应的 Vercel 状态在本轮核对时为 pending，描述为 Vercel is deploying your app。

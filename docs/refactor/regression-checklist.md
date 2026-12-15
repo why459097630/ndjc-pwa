@@ -140,7 +140,9 @@
 |---|---|
 | 仓库 | why459097630/ndjc-pwa |
 | 分支 | main |
-| GitHub HEAD | 17cf85dcebc21409274933c54ac61280e6c04958 |
+| 代码审计基准 HEAD | 17cf85dcebc21409274933c54ac61280e6c04958 |
+| R0 文档提交 | f0d5e5dae62a05f5529a9dcf5b7692a73445fbac |
+| 文档提交后 main HEAD | f0d5e5dae62a05f5529a9dcf5b7692a73445fbac |
 | HEAD 提交时间 | 2026-12-15 06:11:19 UTC |
 | 本轮执行日期 | 2026-12-15 |
 | 执行方式 | 远程只读仓库审计与 Supabase 项目元数据核对 |
@@ -189,7 +191,7 @@ ndjc-web 的 13 张 public 表均启用了 RLS，但其表结构属于网站账�
 
 ### 8.5 当前验收结论
 
-<badge>R0 未通过</badge>
+状态：R0 未通过
 
 已完成的是远程代码基线、仓库清单、关键入口静态复核、GitHub 部署状态和 Supabase 项目清单核对。
 
@@ -205,3 +207,6 @@ ndjc-web 的 13 张 public 表均启用了 RLS，但其表结构属于网站账�
 4. 完成全仓库动态 import、字符串资源、Storage、IndexedDB、浏览器事件和外部入口扫描。
 
 上述材料未补齐前，R0 不通过，不进入 R1。
+
+
+补充：f0d5e5dae62a05f5529a9dcf5b7692a73445fbac 的提交文件列表仅包含 docs/refactor 下的三份 R0 文档，没有应用源码变更。该文档提交对应的 Vercel 状态在本轮核对时为 pending。
