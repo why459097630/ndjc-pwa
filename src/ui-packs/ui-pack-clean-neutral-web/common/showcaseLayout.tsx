@@ -9,10 +9,7 @@ import {
   cx
 } from './showcaseTokens'
 
-export type BackHomeActions = {
-  onBack?: () => void
-  onBackToHome?: () => void
-}
+export type BackHomeActions = import('@/contracts/showcase-ui/common').BackHomeActions
 
 export type BottomActions = {
   onOpenStoreProfileView: () => void

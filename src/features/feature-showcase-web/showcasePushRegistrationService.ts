@@ -8,34 +8,15 @@ const NDJC_NOTIFICATION_OPT_IN_DISMISSED_STORAGE_KEY = 'ndjc_notification_opt_in
 const NDJC_PUSH_TOKEN_FINGERPRINT_STORAGE_KEY = 'ndjc_pwa_push_token_fingerprint'
 const NDJC_PUSH_TOKEN_LAST_REFRESH_STORAGE_KEY = 'ndjc_pwa_push_token_last_refresh_at'
 
-export type ShowcaseNotificationPermissionState =
-  | 'default'
-  | 'granted'
-  | 'denied'
-  | 'unsupported'
+export type ShowcaseNotificationPermissionState = import('@/contracts/showcase-ui/pwa').ShowcaseNotificationPermissionState
 
-export type ShowcaseNotificationRegistrationState =
-  | 'idle'
-  | 'registered'
-  | 'failed'
+export type ShowcaseNotificationRegistrationState = import('@/contracts/showcase-ui/pwa').ShowcaseNotificationRegistrationState
 
 export type ShowcasePushRegistrationSource =
   | 'manual'
   | 'startup'
 
-export type ShowcaseNotificationMessageCode =
-  | 'notifications-allowed-auto'
-  | 'notifications-blocked-site-settings'
-  | 'notifications-unsupported-browser'
-  | 'offline-reconnect'
-  | 'notifications-blocked-enable-site-settings'
-  | 'notifications-not-enabled-try-later'
-  | 'push-registration-failed-after-allowed'
-  | 'device-registration-failed'
-  | 'notifications-enabled-device'
-  | 'notifications-active'
-  | 'push-registration-failed-check-connection'
-  | null
+export type ShowcaseNotificationMessageCode = import('@/contracts/showcase-ui/pwa').ShowcaseNotificationMessageCode
 
 export type ShowcasePushRegistrationResult = {
   success: boolean

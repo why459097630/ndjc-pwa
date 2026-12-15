@@ -1,10 +1,10 @@
 import { pickDisplayText } from './showcaseI18n'
 
-export type ShowcaseHomeSortMode = 'Default' | 'PriceAsc' | 'PriceDesc'
+export type ShowcaseHomeSortMode = import('@/contracts/showcase-ui/catalog').ShowcaseHomeSortMode
 
-export type ShowcaseSortMode = 'Price' | 'Name'
+export type ShowcaseSortMode = import('@/contracts/showcase-ui/catalog').SortMode
 
-export type SyncState = 'Synced' | 'Pending' | 'Failed'
+export type SyncState = import('@/contracts/showcase-ui/catalog').ShowcaseCatalogSyncState
 
 export type ShowcaseCloudPlanType = 'Trial' | 'Paid' | 'Unknown'
 
@@ -25,13 +25,7 @@ export type ExtraContact = {
   value: string
 }
 
-export type ShowcaseImageVariants = {
-  originalUrl: string | null
-  largeUrl: string | null
-  mediumUrl: string | null
-  thumbUrl: string | null
-  blurDataUrl: string | null
-}
+export type ShowcaseImageVariants = import('@/contracts/showcase-ui/common').ShowcaseImageVariants
 
 export function createDefaultShowcaseImageVariants(input: Partial<ShowcaseImageVariants> = {}): ShowcaseImageVariants {
   return {
@@ -129,29 +123,7 @@ export type CachedItemEditorDraft = {
   category: string | null
 }
 
-export type DemoDish = {
-  clickCount: number
-  id: string
-  name: string
-  title?: string | null
-  description?: string | null
-  category?: string | null
-  originalPrice: number
-  discountPrice?: number | null
-  isRecommended: boolean
-  isSoldOut: boolean
-  isHidden: boolean
-  imageUri?: string | null
-  imageUrls: string[]
-  imageVariants?: ShowcaseImageVariants | null
-  tags: string[]
-  externalLink?: string | null
-  createdAt?: number | null
-  updatedAt: number
-  syncState: SyncState
-  dirty?: boolean
-  isFavorite?: boolean
-}
+export type DemoDish = import('@/contracts/showcase-ui/catalog').ShowcaseCatalogItem
 
 export const initialDishes: DemoDish[] = []
 

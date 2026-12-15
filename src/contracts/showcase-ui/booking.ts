@@ -1,0 +1,188 @@
+import type {
+  ShowcaseBottomBarUiState,
+  ShowcaseBottomNavigationActions,
+  ShowcaseImageVariants,
+  ShowcasePaginationUiState
+} from './common'
+
+export type ShowcaseAppointmentProductCard = {
+  dishId: string
+  title: string
+  priceText: string | null
+  originalPriceText: string | null
+  discountPriceText: string | null
+  imageUrl: string | null
+  imageVariants?: ShowcaseImageVariants | null
+  categoryText: string | null
+  isRecommended: boolean
+}
+
+export type ShowcaseAppointmentCard = {
+  id: string
+  customerName: string
+  customerContact: string
+  serviceTitle: string
+  preferredDate: string
+  preferredTime: string
+  note: string
+  statusLabel: string
+  cancelledBy: string | null
+  cancelledAt: number | null
+  canCancelByCustomer: boolean
+  createdAtText: string
+  imageUrl: string | null
+  imageVariants?: ShowcaseImageVariants | null
+  sourceDishId: string | null
+  priceText: string | null
+  originalPriceText: string | null
+  discountPriceText: string | null
+  categoryText: string | null
+  isRecommended: boolean
+  itemAvailable: boolean
+}
+
+export type ShowcaseAppointment = ShowcaseAppointmentCard
+
+export type ShowcaseAppointmentDateOption = {
+  value: string
+  title: string
+  subtitle: string
+  available: boolean
+  reason: string
+}
+
+export type ShowcaseAppointmentsUiState = {
+  enabled: boolean
+  product: ShowcaseAppointmentProductCard | null
+  serviceDraft: string
+  nameDraft: string
+  contactDraft: string
+  dateDraft: string
+  timeDraft: string
+  noteDraft: string
+  errorMessage: string | null
+  successMessage: string | null
+  canSubmit: boolean
+  isSubmitting: boolean
+
+  bookingRuleSummary: string
+  dateOptions: ShowcaseAppointmentDateOption[]
+  timeOptions: string[]
+}
+
+export type ShowcaseAppointmentsActions = {
+  onBackToHome: () => void
+  onBack: () => void
+  onServiceChange: (value: string) => void
+  onNameChange: (value: string) => void
+  onContactChange: (value: string) => void
+  onDateChange: (value: string) => void
+  onTimeChange: (value: string) => void
+  onNoteChange: (value: string) => void
+  onOpenProductDetail: (dishId: string) => void
+  onSubmit: () => void | Promise<void>
+}
+
+export type ShowcaseAdminAppointmentsUiState = {
+  enabled: boolean
+  items: ShowcaseAppointmentCard[]
+  statusMessage: string | null
+  isRefreshing: boolean
+  statusSubmittingId: string | null
+  settingsSubmitting: boolean
+  focusedAdminAppointmentId: string | null
+
+  bookingWindowDays: number
+  availableHoursText: string
+  slotIntervalMinutes: number
+  closedDays: string[]
+  minimumNotice: string
+
+  dateFilterOptions: string[]
+  statusFilterOptions: string[]
+  serviceFilterOptions: string[]
+
+  selectedDateFilter: string
+  selectedStatusFilter: string
+  selectedServiceFilter: string
+  historyDateFilter: string | null
+
+  pagination: ShowcasePaginationUiState
+}
+
+export type ShowcaseAppointmentSettingsSaveInput = {
+  enabled: boolean
+  bookingWindowDays: number
+  availableHoursText: string
+  slotIntervalMinutes: number
+  closedDays: string[]
+  minimumNotice: string
+}
+
+export type ShowcaseCustomerBookingsUiState = {
+  bottomBar: ShowcaseBottomBarUiState
+
+  enabled: boolean
+  items: ShowcaseAppointmentCard[]
+  statusMessage: string | null
+  isRefreshing: boolean
+  cancellationSubmittingId: string | null
+  focusedCustomerAppointmentId: string | null
+
+  dateFilterOptions: string[]
+  statusFilterOptions: string[]
+  serviceFilterOptions: string[]
+
+  selectedDateFilter: string
+  selectedStatusFilter: string
+  selectedServiceFilter: string
+
+  pagination: ShowcasePaginationUiState
+}
+
+export type ShowcaseAdminAppointmentsActions = {
+  onBackToHome: () => void
+  onBack: () => void
+  onRefresh: () => void
+  onCopy: (label: string, text: string) => void
+  onEnabledChange: (value: boolean) => void
+
+  onBookingWindowDaysChange: (value: number) => void
+  onAvailableHoursTextChange: (value: string) => void
+  onSlotIntervalMinutesChange: (value: number) => void
+  onClosedDayToggle: (value: string) => void
+  onMinimumNoticeChange: (value: string) => void
+  onSettingsSave: (value: ShowcaseAppointmentSettingsSaveInput) => void | Promise<void>
+
+  onDateFilterChange: (value: string) => void
+  onStatusFilterChange: (value: string) => void
+  onServiceFilterChange: (value: string) => void
+  onHistoryDateSelected: (value: string) => void
+  onHistoryDateClear: () => void
+  onConsumeFocusedAppointment: () => void
+
+  onContactCustomer: (id: string) => void
+  onOpenAppointmentProductDetail: (dishId: string) => void
+  onLoadMore: () => Promise<void> | void
+
+  onPending: (id: string) => void | Promise<void>
+  onConfirm: (id: string) => void | Promise<void>
+  onCancel: (id: string) => void | Promise<void>
+  onComplete: (id: string) => void | Promise<void>
+  onNoShow: (id: string) => void | Promise<void>
+}
+
+export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & {
+  onBackToHome: () => void
+  onBack: () => void
+  onRefresh: () => void
+  onCopy: (label: string, text: string) => void
+  onDateFilterChange: (value: string) => void
+  onStatusFilterChange: (value: string) => void
+  onServiceFilterChange: (value: string) => void
+  onConsumeFocusedAppointment: () => void
+  onContactMerchant: (id: string) => void
+  onCancelBooking: (id: string) => void | Promise<void>
+  onOpenAppointmentProductDetail: (dishId: string) => void
+  onLoadMore: () => Promise<void> | void
+}

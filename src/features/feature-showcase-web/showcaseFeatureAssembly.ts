@@ -1,7 +1,7 @@
 'use client'
 
 import { createElement, type ReactNode } from 'react'
-import type { ShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web'
+import type { ShowcaseUiRenderer } from '@/contracts/showcase-ui'
 import type { ShowcaseScreenName } from './showcaseUiContract'
 import {
   ShowcaseHost,

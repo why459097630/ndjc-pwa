@@ -832,7 +832,7 @@ import type {
   ShowcaseNotificationMessageCode,
   ShowcaseNotificationPermissionState,
   ShowcaseNotificationRegistrationState
-} from '@/features/feature-showcase-web/showcasePushRegistrationService'
+} from '@/contracts/showcase-ui/pwa'
 import type {
   ShowcaseAdminActions,
   ShowcaseAdminAppointmentsActions,
@@ -874,7 +874,7 @@ import type {
   ShowcaseStoreProfileActions,
   ShowcaseStoreUnavailableUiState,
   ShowcaseStoreProfileUiState
-} from '@/features/feature-showcase-web/showcaseUiContract'
+} from '@/contracts/showcase-ui'
 import type { DemoDish } from '@/features/feature-showcase-web/showcaseModels'
 import { getDishPrice, getDishTitle } from '@/features/feature-showcase-web/showcaseModels'
 import {
