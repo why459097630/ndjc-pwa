@@ -19,8 +19,14 @@ export const UIPACK_REGISTRY: UiPackDescriptor[] = [
     supportsDynamicColor: false
   },
   {
+    id: 'ui-pack-clean-neutral-web',
+    label: 'Clean Neutral Showcase Web UI Pack',
+    supportsDarkTheme: true,
+    supportsDynamicColor: false
+  },
+  {
     id: 'ui-pack-showcase-greenpink-web',
-    label: 'Greenpink Showcase Web UI Pack',
+    label: 'Legacy Greenpink ID (Clean Neutral renderer)',
     supportsDarkTheme: true,
     supportsDynamicColor: false
   }

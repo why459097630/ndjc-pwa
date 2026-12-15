@@ -1,7 +1,7 @@
 'use client'
 
 import type { Assembly } from '@/core/assembly/types'
-import { registerModuleRenderer } from '@/core/runtime/moduleScreenRegistry'
+import { registerModuleRenderer, type ModuleUiRenderer } from '@/core/runtime/moduleScreenRegistry'
 import {
   activateWaitingServiceWorker,
   checkServiceWorkerForUpdate,
@@ -28,7 +28,7 @@ import type {
   AppRootUiPresentationPort
 } from '@/core/runtime/appRootPorts'
 
-registerModuleRenderer('feature-showcase-web', 'ui-pack-showcase-greenpink-web', {
+const showcaseModuleRenderer: ModuleUiRenderer = {
   Render: ({ routeId, navigator, assembly }) => showcaseFeatureAssembly.AppRoot({
     routeId,
     storeId: assembly.storeId,
@@ -38,7 +38,10 @@ registerModuleRenderer('feature-showcase-web', 'ui-pack-showcase-greenpink-web',
     registerSwipeBackHandler: navigator.registerSwipeBackHandler,
     ui: CleanNeutralShowcaseUiRenderer
   })
-})
+}
+
+registerModuleRenderer('feature-showcase-web', 'ui-pack-showcase-greenpink-web', showcaseModuleRenderer)
+registerModuleRenderer('feature-showcase-web', 'ui-pack-clean-neutral-web', showcaseModuleRenderer)
 
 const NDJC_SHOWCASE_SCREEN_CHANGE_EVENT = 'ndjc:showcase-screen-change'
 const NDJC_SHOWCASE_CURRENT_SCREEN_KEY = '__ndjc_showcase_current_screen__'

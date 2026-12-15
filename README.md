@@ -2,7 +2,7 @@
 
 这是把 `Core-Templates` Android 模板壳转换成的 PWA / Web 版模板壳。
 
-它只负责模板层，不负责 UI 包样式，也不负责 feature-showcase 的业务实现。对应关系如下：
+它只负责模板层，不负责 UI 包样式，也不负责 feature-showcase-web 的业务实现。对应关系如下：
 
 | Android 模板文件 | PWA 模板文件 |
 |---|---|
@@ -22,9 +22,10 @@
 ## 边界
 
 - 模板壳只负责：assembly、路由、hooks、manifest、service worker、模块渲染器注册、PWA 入口。
-- 模板壳不负责：商品/公告/预约/聊天业务逻辑，也不负责 greenpink UI 样式。
-- 业务逻辑应放在 `feature-showcase-web`。
-- UI 样式应放在 `ui-pack-showcase-greenpink-web`。
+- 模板壳不负责：商品/公告/预约/聊天业务逻辑，也不负责具体 UI 包样式。
+- 业务逻辑位于 `src/features/feature-showcase-web/`。
+- UI 样式位于 `src/ui-packs/ui-pack-clean-neutral-web/`。
+- `public/assembly/assembly.json` 当前仍保留线上 UI ID `ui-pack-showcase-greenpink-web`；应用装配层将该旧 ID 映射到 Clean Neutral UI，不再依赖 Greenpink UI 实现。
 
 ## 与现有 NDJC 分层对应
 
@@ -33,7 +34,7 @@ pwa-core-template
   ↓
 feature-showcase-web
   ↓
-ui-pack-showcase-greenpink-web
+ui-pack-clean-neutral-web
 ```
 
 PWA 版仍然保持：
@@ -59,33 +60,15 @@ npm run dev
 /privacy/store_showcase_paid_000001
 ```
 
-## 如何接入 feature-showcase-web 和 ui-pack-showcase-greenpink-web
+## 业务模块与 UI 包注册
 
-模板通过 `registerModuleRenderer(moduleId, uiPackId, renderer)` 注册模块渲染器。
+当前应用装配入口为 `src/app/pwa/ShowcasePwaComposition.tsx`，由该入口连接业务模块与 UI 包。
 
-示例：
+- 业务模块 ID：`feature-showcase-web`，对应目录 `src/features/feature-showcase-web/`。
+- 当前 UI 包 ID：`ui-pack-clean-neutral-web`，对应目录 `src/ui-packs/ui-pack-clean-neutral-web/`。
+- 兼容 UI ID：`ui-pack-showcase-greenpink-web`。当前 `public/assembly/assembly.json` 仍使用该 ID，因此保留该配置 ID，并将它注册到同一个 `CleanNeutralShowcaseUiRenderer`。它不再对应 Greenpink UI 实现。
 
-```tsx
-import { registerModuleRenderer } from '@/core/runtime/moduleScreenRegistry'
-import { ShowcaseHost } from '@/features/showcase/showcaseHost'
-import { GreenpinkShowcaseUiRenderer } from '@/ui-packs/showcase-greenpink-web/GreenpinkShowcaseUiRenderer'
-
-registerModuleRenderer('feature-showcase', 'ui-pack-showcase-greenpink-web', {
-  Render: ({ routeId, navigator }) => (
-    <ShowcaseHost
-      routeId={routeId}
-      navigator={navigator}
-      ui={GreenpinkShowcaseUiRenderer}
-    />
-  )
-})
-```
-
-如果你继续使用 `ui-greenpowder-web` 这个 id，也可以注册：
-
-```tsx
-registerModuleRenderer('feature-showcase', 'ui-greenpowder-web', renderer)
-```
+Core 的 `registerModuleRenderer(moduleId, uiPackId, renderer)` 仍是通用注册接口；具体 ID 映射由应用装配入口负责。
 
 ## 原始 Android 文件
 
