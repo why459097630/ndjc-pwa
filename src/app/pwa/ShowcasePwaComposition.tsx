@@ -1,8 +1,122 @@
 'use client'
 
 import type { Assembly } from '@/core/assembly/types'
+import {
+  activateWaitingServiceWorker,
+  checkServiceWorkerForUpdate,
+  registerServiceWorker
+} from '@/pwa/registerServiceWorker'
+import { requestShowcasePersistentStorage } from '@/pwa/persistentStorage'
+import {
+  dispatchShowcaseAppLifecycleEvent,
+  recordShowcaseOnlineState
+} from '@/pwa/showcaseAppLifecycle'
+import {
+  inspectShowcaseNotificationPermission,
+  registerShowcasePushDeviceForCurrentStore,
+  type ShowcaseNotificationMessageCode,
+  type ShowcaseNotificationPermissionState,
+  type ShowcaseNotificationRegistrationState
+} from '@/features/feature-showcase-web/showcasePushRegistrationService'
+import { CleanNeutralShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web/CleanNeutralShowcaseUiRenderer'
 import { AppRoot } from '@/core/runtime/AppRoot'
+import type {
+  AppRootBusinessLifecyclePort,
+  AppRootRuntimePort,
+  AppRootUiPresentationPort
+} from '@/core/runtime/appRootPorts'
+
+const NDJC_SHOWCASE_SCREEN_CHANGE_EVENT = 'ndjc:showcase-screen-change'
+const NDJC_SHOWCASE_CURRENT_SCREEN_KEY = '__ndjc_showcase_current_screen__'
+
+const NOTIFICATION_OPT_IN_VISIBLE_SHOWCASE_SCREENS = new Set<string>([
+  'Home',
+  'Announcements',
+  'Favorites',
+  'StoreProfileView',
+  'CustomerBookings',
+  'Detail',
+  'Admin'
+])
+
+function getCurrentShowcaseScreen(): string {
+  if (typeof window === 'undefined') return ''
+
+  return String(
+    window[NDJC_SHOWCASE_CURRENT_SCREEN_KEY as keyof Window] || ''
+  ).trim()
+}
+
+function subscribeToShowcaseScreenChanges(listener: (screenName: string) => void): () => void {
+  const handleShowcaseScreenChange = (event: Event) => {
+    const detail = event instanceof CustomEvent ? event.detail : null
+    const screenName = String(detail?.screen || '').trim()
+
+    if (screenName) {
+      listener(screenName)
+    }
+  }
+
+  window.addEventListener(NDJC_SHOWCASE_SCREEN_CHANGE_EVENT, handleShowcaseScreenChange)
+
+  return () => {
+    window.removeEventListener(NDJC_SHOWCASE_SCREEN_CHANGE_EVENT, handleShowcaseScreenChange)
+  }
+}
+
+function canShowNotificationOptInOnScreen(screenName: string): boolean {
+  return NOTIFICATION_OPT_IN_VISIBLE_SHOWCASE_SCREENS.has(screenName)
+}
+
+const showcaseRuntime: AppRootRuntimePort = {
+  activateWaitingServiceWorker,
+  checkServiceWorkerForUpdate,
+  registerServiceWorker,
+  requestPersistentStorage: async () => {
+    await requestShowcasePersistentStorage()
+  }
+}
+
+const showcaseBusinessLifecycle: AppRootBusinessLifecyclePort<
+  ShowcaseNotificationPermissionState,
+  ShowcaseNotificationRegistrationState,
+  Exclude<ShowcaseNotificationMessageCode, null>
+> = {
+  initialNotificationState: {
+    permissionState: 'default',
+    registrationState: 'idle',
+    messageCode: null
+  },
+  inspectNotificationPermission: inspectShowcaseNotificationPermission,
+  registerPushDeviceForCurrentStore: registerShowcasePushDeviceForCurrentStore,
+  recordOnlineState: recordShowcaseOnlineState,
+  dispatchAppLifecycleEvent: dispatchShowcaseAppLifecycleEvent,
+  getCurrentScreen: getCurrentShowcaseScreen,
+  subscribeToScreenChanges: subscribeToShowcaseScreenChanges,
+  canShowNotificationOptInOnScreen
+}
+
+const showcaseUiPresentation: AppRootUiPresentationPort<
+  ShowcaseNotificationPermissionState,
+  ShowcaseNotificationRegistrationState,
+  Exclude<ShowcaseNotificationMessageCode, null>
+> = {
+  PwaUpdateBanner: CleanNeutralShowcaseUiRenderer.PwaUpdateBanner,
+  NotificationOptInPanel: CleanNeutralShowcaseUiRenderer.NotificationOptInPanel,
+  NotificationOptInFloatingButton: CleanNeutralShowcaseUiRenderer.NotificationOptInFloatingButton
+}
 
 export function ShowcasePwaComposition({ assembly }: { assembly: Assembly }) {
-  return <AppRoot assembly={assembly} />
+  return (
+    <AppRoot<
+      ShowcaseNotificationPermissionState,
+      ShowcaseNotificationRegistrationState,
+      Exclude<ShowcaseNotificationMessageCode, null>
+    >
+      assembly={assembly}
+      runtime={showcaseRuntime}
+      businessLifecycle={showcaseBusinessLifecycle}
+      ui={showcaseUiPresentation}
+    />
+  )
 }

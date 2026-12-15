@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react'
+
+export type AppRootPwaInstallState =
+  | 'unknown'
+  | 'standalone'
+  | 'installable'
+  | 'ios-manual'
+  | 'safari-required'
+  | 'browser'
+  | 'unsupported'
+
+export type AppRootServiceWorkerOptions = {
+  onUpdateAvailable?: (registration: ServiceWorkerRegistration) => void
+}
+
+export type AppRootRuntimePort = {
+  activateWaitingServiceWorker: (registration: ServiceWorkerRegistration | null) => boolean
+  checkServiceWorkerForUpdate: (options?: AppRootServiceWorkerOptions) => Promise<ServiceWorkerRegistration | null>
+  registerServiceWorker: (options?: AppRootServiceWorkerOptions) => Promise<ServiceWorkerRegistration | null>
+  requestPersistentStorage: () => Promise<void>
+}
+
+export type AppRootPushRegistrationSource = 'manual' | 'startup'
+export type AppRootLifecyclePhase = 'app-start' | 'foreground' | 'background'
+
+export type AppRootPushRegistrationResult<
+  TPermissionState extends string,
+  TRegistrationState extends string,
+  TMessageCode extends string
+> = {
+  success: boolean
+  permissionState: TPermissionState
+  registrationState: TRegistrationState
+  registered: boolean
+  messageCode: TMessageCode | null
+  debugMessage?: string | null
+}
+
+export type AppRootBusinessLifecyclePort<
+  TPermissionState extends string,
+  TRegistrationState extends string,
+  TMessageCode extends string
+> = {
+  initialNotificationState: {
+    permissionState: TPermissionState
+    registrationState: TRegistrationState
+    messageCode: TMessageCode | null
+  }
+  inspectNotificationPermission: () => {
+    permissionState: TPermissionState
+    messageCode: TMessageCode | null
+  }
+  registerPushDeviceForCurrentStore: (input: {
+    runtimeStoreId: string
+    source: AppRootPushRegistrationSource
+  }) => Promise<AppRootPushRegistrationResult<TPermissionState, TRegistrationState, TMessageCode>>
+  recordOnlineState: (online: boolean) => void
+  dispatchAppLifecycleEvent: (phase: AppRootLifecyclePhase) => void
+  getCurrentScreen: () => string
+  subscribeToScreenChanges: (listener: (screenName: string) => void) => () => void
+  canShowNotificationOptInOnScreen: (screenName: string) => boolean
+}
+
+export type AppRootUiPresentationPort<
+  TPermissionState extends string,
+  TRegistrationState extends string,
+  TMessageCode extends string
+> = {
+  PwaUpdateBanner: (input: {
+    refreshing: boolean
+    onRefresh: () => void
+    onDismiss: () => void
+  }) => ReactNode
+  NotificationOptInPanel: (input: {
+    open: boolean
+    busy: boolean
+    registered: boolean
+    permissionState: TPermissionState
+    registrationState: TRegistrationState
+    messageCode: TMessageCode | null
+    debugMessage?: string | null
+    installState: AppRootPwaInstallState
+    installBusy: boolean
+    onRegister: () => void
+    onInstall: () => void
+    onClose: () => void
+  }) => ReactNode
+  NotificationOptInFloatingButton: (input: {
+    open: boolean
+    permissionState: TPermissionState
+    registrationState: TRegistrationState
+    onToggle: () => void
+  }) => ReactNode
+}

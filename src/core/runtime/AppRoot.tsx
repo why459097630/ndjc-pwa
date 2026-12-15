@@ -5,25 +5,12 @@ import { Assembly } from '@/core/assembly/types'
 import { NDJCAppHost } from './host'
 import type { Hooks } from './hooks'
 import { ResolveCoreScreen } from './moduleScreenRegistry'
-import {
-  activateWaitingServiceWorker,
-  checkServiceWorkerForUpdate,
-  registerServiceWorker
-} from '@/pwa/registerServiceWorker'
-import { requestShowcasePersistentStorage } from '@/pwa/persistentStorage'
-import {
-  dispatchShowcaseAppLifecycleEvent,
-  recordShowcaseOnlineState
-} from '@/pwa/showcaseAppLifecycle'
-import { CleanNeutralShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web/CleanNeutralShowcaseUiRenderer'
-import {
-  inspectShowcaseNotificationPermission,
-  registerShowcasePushDeviceForCurrentStore,
-  type ShowcaseNotificationMessageCode,
-  type ShowcaseNotificationPermissionState,
-  type ShowcaseNotificationRegistrationState
-} from '@/features/feature-showcase-web/showcasePushRegistrationService'
-import type { ShowcasePwaInstallState } from '@/ui-packs/ui-pack-clean-neutral-web/ShowcaseUiRenderer'
+import type {
+  AppRootBusinessLifecyclePort,
+  AppRootPwaInstallState,
+  AppRootRuntimePort,
+  AppRootUiPresentationPort
+} from './appRootPorts'
 
 type NdjcBeforeInstallPromptChoice = {
   outcome: 'accepted' | 'dismissed'
@@ -127,7 +114,7 @@ function writeShowcasePwaStorageValue(key: string, value: string): void {
   }
 }
 
-function inspectShowcasePwaInstallState(hasInstallPrompt: boolean): ShowcasePwaInstallState {
+function inspectShowcasePwaInstallState(hasInstallPrompt: boolean): AppRootPwaInstallState {
   if (typeof window === 'undefined') return 'unknown'
 
   const now = Date.now()
@@ -172,24 +159,21 @@ function resolveRuntimeStoreId(assemblyStoreId: unknown): string {
   throw new Error('storeId is required for PWA runtime.')
 }
 
-const NDJC_SHOWCASE_SCREEN_CHANGE_EVENT = 'ndjc:showcase-screen-change'
-const NDJC_SHOWCASE_CURRENT_SCREEN_KEY = '__ndjc_showcase_current_screen__'
-
-const NOTIFICATION_OPT_IN_VISIBLE_SHOWCASE_SCREENS = new Set<string>([
-  'Home',
-  'Announcements',
-  'Favorites',
-  'StoreProfileView',
-  'CustomerBookings',
-  'Detail',
-  'Admin'
-])
-
-function canShowNotificationOptInOnScreen(screenName: string): boolean {
-  return NOTIFICATION_OPT_IN_VISIBLE_SHOWCASE_SCREENS.has(screenName)
-}
-
-export function AppRoot({ assembly }: { assembly: Assembly }) {
+export function AppRoot<
+  TPermissionState extends string,
+  TRegistrationState extends string,
+  TMessageCode extends string
+>({
+  assembly,
+  runtime,
+  businessLifecycle,
+  ui
+}: {
+  assembly: Assembly
+  runtime: AppRootRuntimePort
+  businessLifecycle: AppRootBusinessLifecyclePort<TPermissionState, TRegistrationState, TMessageCode>
+  ui: AppRootUiPresentationPort<TPermissionState, TRegistrationState, TMessageCode>
+}) {
   const [pwaUpdateRegistration, setPwaUpdateRegistration] = useState<ServiceWorkerRegistration | null>(null)
   const [pwaUpdateRefreshing, setPwaUpdateRefreshing] = useState(false)
   const [pwaUpdateDismissed, setPwaUpdateDismissed] = useState(false)
@@ -200,26 +184,26 @@ export function AppRoot({ assembly }: { assembly: Assembly }) {
   const [notificationOptInVisible, setNotificationOptInVisible] = useState(false)
   const [notificationOptInPanelOpen, setNotificationOptInPanelOpen] = useState(false)
   const [notificationOptInBusy, setNotificationOptInBusy] = useState(false)
-  const [notificationOptInMessageCode, setNotificationOptInMessageCode] = useState<ShowcaseNotificationMessageCode>(null)
+  const [notificationOptInMessageCode, setNotificationOptInMessageCode] = useState<TMessageCode | null>(businessLifecycle.initialNotificationState.messageCode)
   const [notificationOptInDebugMessage, setNotificationOptInDebugMessage] = useState<string | null>(null)
   const [notificationRegistered, setNotificationRegistered] = useState(false)
-  const [notificationPermissionState, setNotificationPermissionState] = useState<ShowcaseNotificationPermissionState>('default')
-  const [notificationRegistrationState, setNotificationRegistrationState] = useState<ShowcaseNotificationRegistrationState>('idle')
+  const [notificationPermissionState, setNotificationPermissionState] = useState<TPermissionState>(businessLifecycle.initialNotificationState.permissionState)
+  const [notificationRegistrationState, setNotificationRegistrationState] = useState<TRegistrationState>(businessLifecycle.initialNotificationState.registrationState)
   const [notificationDisplayScreen, setNotificationDisplayScreen] = useState('')
 const [pwaInstallPromptEvent, setPwaInstallPromptEvent] = useState<NdjcBeforeInstallPromptEvent | null>(null)
-const [pwaInstallState, setPwaInstallState] = useState<ShowcasePwaInstallState>('unknown')
+const [pwaInstallState, setPwaInstallState] = useState<AppRootPwaInstallState>('unknown')
 const [pwaInstallBusy, setPwaInstallBusy] = useState(false)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
 
-    const inspected = inspectShowcaseNotificationPermission()
+    const inspected = businessLifecycle.inspectNotificationPermission()
 
     setNotificationPermissionState(inspected.permissionState)
     setNotificationOptInVisible(true)
     setNotificationOptInMessageCode(inspected.messageCode)
     setNotificationOptInDebugMessage(null)
-  }, [])
+  }, [businessLifecycle])
 
 useEffect(() => {
   if (typeof window === 'undefined') return
@@ -323,31 +307,20 @@ useEffect(() => {
   useEffect(() => {
     if (typeof window === 'undefined') return
 
-    const handleShowcaseScreenChange = (event: Event) => {
-      const detail = event instanceof CustomEvent ? event.detail : null
-      const screenName = String(detail?.screen || '').trim()
+    const unsubscribe = businessLifecycle.subscribeToScreenChanges(screenName => {
+      setNotificationDisplayScreen(screenName)
+    })
 
-      if (screenName) {
-        setNotificationDisplayScreen(screenName)
-      }
-    }
-
-    window.addEventListener(NDJC_SHOWCASE_SCREEN_CHANGE_EVENT, handleShowcaseScreenChange)
-
-    const currentScreen = String(
-      window[NDJC_SHOWCASE_CURRENT_SCREEN_KEY as keyof Window] || ''
-    ).trim()
+    const currentScreen = businessLifecycle.getCurrentScreen()
 
     if (currentScreen) {
       setNotificationDisplayScreen(currentScreen)
     }
 
-    return () => {
-      window.removeEventListener(NDJC_SHOWCASE_SCREEN_CHANGE_EVENT, handleShowcaseScreenChange)
-    }
-  }, [])
+    return unsubscribe
+  }, [businessLifecycle])
 
-  const notificationOptInAllowedOnCurrentScreen = canShowNotificationOptInOnScreen(notificationDisplayScreen)
+  const notificationOptInAllowedOnCurrentScreen = businessLifecycle.canShowNotificationOptInOnScreen(notificationDisplayScreen)
 
   useEffect(() => {
     if (!notificationOptInAllowedOnCurrentScreen) {
@@ -364,7 +337,7 @@ useEffect(() => {
     setNotificationOptInBusy(true)
 
     try {
-      const result = await registerShowcasePushDeviceForCurrentStore({
+      const result = await businessLifecycle.registerPushDeviceForCurrentStore({
         runtimeStoreId,
         source
       })
@@ -391,7 +364,7 @@ useEffect(() => {
 
   useEffect(() => {
     void registerPushDeviceForCurrentStore('startup')
-  }, [runtimeStoreId])
+  }, [runtimeStoreId, businessLifecycle])
 
 async function promptInstallCurrentPwa(): Promise<void> {
   if (!pwaInstallPromptEvent) {
@@ -423,7 +396,7 @@ async function promptInstallCurrentPwa(): Promise<void> {
     setPwaUpdateRefreshing(true)
     setPwaUpdateDismissed(true)
 
-    const didRequestActivation = activateWaitingServiceWorker(registration)
+    const didRequestActivation = runtime.activateWaitingServiceWorker(registration)
 
     if (typeof window === 'undefined') return
 
@@ -476,7 +449,7 @@ async function promptInstallCurrentPwa(): Promise<void> {
     pwaUpdateCheckInFlightRef.current = true
     lastPwaUpdateCheckAtRef.current = now
 
-    void checkServiceWorkerForUpdate({
+    void runtime.checkServiceWorkerForUpdate({
       onUpdateAvailable: handlePwaUpdateAvailable
     }).finally(() => {
       pwaUpdateCheckInFlightRef.current = false
@@ -488,15 +461,15 @@ async function promptInstallCurrentPwa(): Promise<void> {
     if (typeof window === 'undefined') return
 
     const recordCurrentOnlineState = () => {
-      recordShowcaseOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
+      businessLifecycle.recordOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
     }
 
     const handleOnline = () => {
-      recordShowcaseOnlineState(true)
+      businessLifecycle.recordOnlineState(true)
     }
 
     const handleOffline = () => {
-      recordShowcaseOnlineState(false)
+      businessLifecycle.recordOnlineState(false)
     }
 
     recordCurrentOnlineState()
@@ -508,39 +481,39 @@ async function promptInstallCurrentPwa(): Promise<void> {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
     }
-  }, [])
+  }, [businessLifecycle])
 
   const runtimeHooks = useMemo<Hooks>(() => ({
     onAppStart: () => {
-      recordShowcaseOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
-      dispatchShowcaseAppLifecycleEvent('app-start')
+      businessLifecycle.recordOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
+      businessLifecycle.dispatchAppLifecycleEvent('app-start')
 
-      void registerServiceWorker({
+      void runtime.registerServiceWorker({
         onUpdateAvailable: handlePwaUpdateAvailable
       }).finally(() => {
         checkForPwaUpdateNow(true)
       })
 
-      void requestShowcasePersistentStorage()
+      void runtime.requestPersistentStorage()
     },
     onForeground: () => {
-      recordShowcaseOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
-      dispatchShowcaseAppLifecycleEvent('foreground')
+      businessLifecycle.recordOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
+      businessLifecycle.dispatchAppLifecycleEvent('foreground')
 
       setPwaInstallState(inspectShowcasePwaInstallState(Boolean(pwaInstallPromptEvent)))
       checkForPwaUpdateNow(false)
-      void requestShowcasePersistentStorage()
+      void runtime.requestPersistentStorage()
     },
     onBackground: () => {
-      recordShowcaseOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
-      dispatchShowcaseAppLifecycleEvent('background')
+      businessLifecycle.recordOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
+      businessLifecycle.dispatchAppLifecycleEvent('background')
     }
-  }), [pwaInstallPromptEvent])
+  }), [pwaInstallPromptEvent, runtime, businessLifecycle])
 
   return (
     <>
       {pwaUpdateRegistration && !pwaUpdateDismissed
-        ? CleanNeutralShowcaseUiRenderer.PwaUpdateBanner({
+        ? ui.PwaUpdateBanner({
             refreshing: pwaUpdateRefreshing,
             onRefresh: () => {
               activatePwaUpdate(pwaUpdateRegistration)
@@ -552,7 +525,7 @@ async function promptInstallCurrentPwa(): Promise<void> {
         : null}
 
 {notificationOptInVisible && notificationOptInAllowedOnCurrentScreen
-  ? CleanNeutralShowcaseUiRenderer.NotificationOptInPanel({
+  ? ui.NotificationOptInPanel({
       open: notificationOptInPanelOpen,
       busy: notificationOptInBusy,
       registered: notificationRegistered,
@@ -575,7 +548,7 @@ async function promptInstallCurrentPwa(): Promise<void> {
   : null}
 
       {notificationOptInVisible && notificationOptInAllowedOnCurrentScreen
-        ? CleanNeutralShowcaseUiRenderer.NotificationOptInFloatingButton({
+        ? ui.NotificationOptInFloatingButton({
             open: notificationOptInPanelOpen,
             permissionState: notificationPermissionState,
             registrationState: notificationRegistrationState,
