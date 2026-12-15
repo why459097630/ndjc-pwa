@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { createElement, Fragment, useEffect, useRef, type ReactNode } from 'react'
 import type { ShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web'
 import { useShowcaseViewModel } from './useShowcaseViewModel'
 import type {
@@ -378,10 +378,10 @@ function renderWithStoreUnavailableOverlay(
 
 export function ShowcaseHost(input: ShowcaseHostInput): ReactNode {
   if (input.routeId === 'about') {
-    return <LocalAboutScreen />
+    return createElement(LocalAboutScreen)
   }
 
-  return <ShowcaseHostRuntime input={input} />
+  return createElement(ShowcaseHostRuntime, { input })
 }
 
 function ShowcaseHostRuntime({ input }: { input: ShowcaseHostInput }): ReactNode {
@@ -421,13 +421,13 @@ function ShowcaseHostRuntime({ input }: { input: ShowcaseHostInput }): ReactNode
     )
   }, [viewModel.screen])
 
-  const content = (
-    <>
-      {input.ui.OfflineStatusBanner({
-        message: viewModel.offlineStatus.bannerMessage
-      })}
-      {renderShowcaseHostScreen(viewModel, input.ui)}
-    </>
+  const content = createElement(
+    Fragment,
+    null,
+    input.ui.OfflineStatusBanner({
+      message: viewModel.offlineStatus.bannerMessage
+    }),
+    renderShowcaseHostScreen(viewModel, input.ui)
   )
 
   return renderWithStoreUnavailableOverlay(
@@ -438,5 +438,5 @@ function ShowcaseHostRuntime({ input }: { input: ShowcaseHostInput }): ReactNode
 }
 
 function LocalAboutScreen() {
-  return <div>Customer Hub</div>
+  return createElement('div', null, 'Customer Hub')
 }
