@@ -1,12 +1,9 @@
 'use client'
 
+import { useEffect, useMemo } from 'react'
 import type { Assembly } from '@/core/assembly/types'
 import { registerModuleRenderer, type ModuleUiRenderer } from '@/core/runtime/moduleScreenRegistry'
-import {
-  activateWaitingServiceWorker,
-  checkServiceWorkerForUpdate,
-  registerServiceWorker
-} from '@/pwa/registerServiceWorker'
+import { createPwaUpdateController } from '@/pwa/pwaUpdateController'
 import { requestShowcasePersistentStorage } from '@/pwa/persistentStorage'
 import {
   dispatchShowcaseAppLifecycleEvent,
@@ -86,9 +83,6 @@ function canShowNotificationOptInOnScreen(screenName: string): boolean {
 }
 
 const showcaseRuntime: AppRootRuntimePort = {
-  activateWaitingServiceWorker,
-  checkServiceWorkerForUpdate,
-  registerServiceWorker,
   requestPersistentStorage: async () => {
     await requestShowcasePersistentStorage()
   }
@@ -124,6 +118,14 @@ const showcaseUiPresentation: AppRootUiPresentationPort<
 }
 
 export function ShowcasePwaComposition({ assembly }: { assembly: Assembly }) {
+  const pwaUpdate = useMemo(() => createPwaUpdateController(), [])
+
+  useEffect(() => {
+    return () => {
+      pwaUpdate.dispose()
+    }
+  }, [pwaUpdate])
+
   return (
     <AppRoot<
       ShowcaseNotificationPermissionState,
@@ -132,6 +134,7 @@ export function ShowcasePwaComposition({ assembly }: { assembly: Assembly }) {
     >
       assembly={assembly}
       runtime={showcaseRuntime}
+      pwaUpdate={pwaUpdate}
       businessLifecycle={showcaseBusinessLifecycle}
       ui={showcaseUiPresentation}
     />

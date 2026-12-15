@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Assembly } from '@/core/assembly/types'
 import { NDJCAppHost } from './host'
 import type { Hooks } from './hooks'
@@ -8,6 +8,7 @@ import { ResolveCoreScreen } from './moduleScreenRegistry'
 import type {
   AppRootBusinessLifecyclePort,
   AppRootPwaInstallState,
+  AppRootPwaUpdatePort,
   AppRootRuntimePort,
   AppRootUiPresentationPort
 } from './appRootPorts'
@@ -24,45 +25,6 @@ type NdjcBeforeInstallPromptEvent = Event & {
 
 const NDJC_PWA_LAST_STANDALONE_SEEN_AT_KEY = 'ndjc:pwa-last-standalone-seen-at'
 const NDJC_PWA_LAST_PROMPT_SEEN_AT_KEY = 'ndjc:pwa-last-prompt-seen-at'
-const NDJC_PWA_UPDATE_ACTIVATED_AT_KEY = 'ndjc:pwa-update-activated-at'
-const NDJC_PWA_UPDATE_ACTIVATION_COOLDOWN_MS = 30 * 1000
-
-function markPwaUpdateActivationRequested(): void {
-  if (typeof window === 'undefined') return
-
-  try {
-    window.sessionStorage.setItem(NDJC_PWA_UPDATE_ACTIVATED_AT_KEY, String(Date.now()))
-  } catch {
-  }
-}
-
-function isPwaUpdateActivationCooldownActive(): boolean {
-  if (typeof window === 'undefined') return false
-
-  try {
-    const activatedAt = Number(window.sessionStorage.getItem(NDJC_PWA_UPDATE_ACTIVATED_AT_KEY) || '0')
-
-    if (!Number.isFinite(activatedAt) || activatedAt <= 0) {
-      return false
-    }
-
-    const elapsedMs = Date.now() - activatedAt
-
-    if (elapsedMs < 0) {
-      window.sessionStorage.removeItem(NDJC_PWA_UPDATE_ACTIVATED_AT_KEY)
-      return false
-    }
-
-    if (elapsedMs <= NDJC_PWA_UPDATE_ACTIVATION_COOLDOWN_MS) {
-      return true
-    }
-
-    window.sessionStorage.removeItem(NDJC_PWA_UPDATE_ACTIVATED_AT_KEY)
-    return false
-  } catch {
-    return false
-  }
-}
 
 function canUseDevelopmentDefaultStoreId(): boolean {
   return process.env.NODE_ENV !== 'production'
@@ -166,21 +128,17 @@ export function AppRoot<
 >({
   assembly,
   runtime,
+  pwaUpdate,
   businessLifecycle,
   ui
 }: {
   assembly: Assembly
   runtime: AppRootRuntimePort
+  pwaUpdate: AppRootPwaUpdatePort
   businessLifecycle: AppRootBusinessLifecyclePort<TPermissionState, TRegistrationState, TMessageCode>
   ui: AppRootUiPresentationPort<TPermissionState, TRegistrationState, TMessageCode>
 }) {
-  const [pwaUpdateRegistration, setPwaUpdateRegistration] = useState<ServiceWorkerRegistration | null>(null)
-  const [pwaUpdateRefreshing, setPwaUpdateRefreshing] = useState(false)
-  const [pwaUpdateDismissed, setPwaUpdateDismissed] = useState(false)
-  const pwaUpdateCheckInFlightRef = useRef(false)
-  const lastPwaUpdateCheckAtRef = useRef(0)
-  const pwaUpdateReloadTimerRef = useRef<number | null>(null)
-  const pwaUpdateReloadStartedRef = useRef(false)
+  const [pwaUpdateState, setPwaUpdateState] = useState(pwaUpdate.getSnapshot())
   const [notificationOptInVisible, setNotificationOptInVisible] = useState(false)
   const [notificationOptInPanelOpen, setNotificationOptInPanelOpen] = useState(false)
   const [notificationOptInBusy, setNotificationOptInBusy] = useState(false)
@@ -252,36 +210,11 @@ useEffect(() => {
 }, [])
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (!('serviceWorker' in navigator)) return
+    const unsubscribe = pwaUpdate.subscribe(setPwaUpdateState)
+    setPwaUpdateState(pwaUpdate.getSnapshot())
 
-    const reloadForPwaUpdate = () => {
-      if (pwaUpdateReloadStartedRef.current) return
-
-      pwaUpdateReloadStartedRef.current = true
-      window.location.reload()
-    }
-
-    const handleControllerChange = () => {
-      if (pwaUpdateReloadTimerRef.current !== null) {
-        window.clearTimeout(pwaUpdateReloadTimerRef.current)
-        pwaUpdateReloadTimerRef.current = null
-      }
-
-      reloadForPwaUpdate()
-    }
-
-    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange)
-
-    return () => {
-      if (pwaUpdateReloadTimerRef.current !== null) {
-        window.clearTimeout(pwaUpdateReloadTimerRef.current)
-        pwaUpdateReloadTimerRef.current = null
-      }
-
-      navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange)
-    }
-  }, [])
+    return unsubscribe
+  }, [pwaUpdate])
 
   const runtimeStoreId = useMemo(
     () => resolveRuntimeStoreId(assembly.storeId),
@@ -390,73 +323,6 @@ async function promptInstallCurrentPwa(): Promise<void> {
   }
 }
 
-  function activatePwaUpdate(registration: ServiceWorkerRegistration): void {
-    markPwaUpdateActivationRequested()
-    setPwaUpdateRegistration(registration)
-    setPwaUpdateRefreshing(true)
-    setPwaUpdateDismissed(true)
-
-    const didRequestActivation = runtime.activateWaitingServiceWorker(registration)
-
-    if (typeof window === 'undefined') return
-
-    if (pwaUpdateReloadTimerRef.current !== null) {
-      window.clearTimeout(pwaUpdateReloadTimerRef.current)
-      pwaUpdateReloadTimerRef.current = null
-    }
-
-    if (!didRequestActivation) {
-      if (!pwaUpdateReloadStartedRef.current) {
-        pwaUpdateReloadStartedRef.current = true
-        window.location.reload()
-      }
-
-      return
-    }
-
-    pwaUpdateReloadTimerRef.current = window.setTimeout(() => {
-      if (pwaUpdateReloadStartedRef.current) return
-
-      pwaUpdateReloadStartedRef.current = true
-      window.location.reload()
-    }, 1200)
-  }
-
-  function handlePwaUpdateAvailable(registration: ServiceWorkerRegistration): void {
-    setPwaUpdateRegistration(registration)
-    setPwaUpdateRefreshing(false)
-
-    if (isPwaUpdateActivationCooldownActive()) {
-      setPwaUpdateDismissed(true)
-      return
-    }
-
-    setPwaUpdateDismissed(false)
-  }
-
-  function checkForPwaUpdateNow(force = false): void {
-    if (typeof window === 'undefined') return
-    if (!('serviceWorker' in navigator)) return
-    if (pwaUpdateCheckInFlightRef.current) return
-
-    const now = Date.now()
-    const minIntervalMs = 60 * 1000
-
-    if (!force && now - lastPwaUpdateCheckAtRef.current < minIntervalMs) {
-      return
-    }
-
-    pwaUpdateCheckInFlightRef.current = true
-    lastPwaUpdateCheckAtRef.current = now
-
-    void runtime.checkServiceWorkerForUpdate({
-      onUpdateAvailable: handlePwaUpdateAvailable
-    }).finally(() => {
-      pwaUpdateCheckInFlightRef.current = false
-    })
-  }
-
-
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -488,12 +354,7 @@ async function promptInstallCurrentPwa(): Promise<void> {
       businessLifecycle.recordOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
       businessLifecycle.dispatchAppLifecycleEvent('app-start')
 
-      void runtime.registerServiceWorker({
-        onUpdateAvailable: handlePwaUpdateAvailable
-      }).finally(() => {
-        checkForPwaUpdateNow(true)
-      })
-
+      pwaUpdate.onAppStart()
       void runtime.requestPersistentStorage()
     },
     onForeground: () => {
@@ -501,26 +362,22 @@ async function promptInstallCurrentPwa(): Promise<void> {
       businessLifecycle.dispatchAppLifecycleEvent('foreground')
 
       setPwaInstallState(inspectShowcasePwaInstallState(Boolean(pwaInstallPromptEvent)))
-      checkForPwaUpdateNow(false)
+      pwaUpdate.onForeground()
       void runtime.requestPersistentStorage()
     },
     onBackground: () => {
       businessLifecycle.recordOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
       businessLifecycle.dispatchAppLifecycleEvent('background')
     }
-  }), [pwaInstallPromptEvent, runtime, businessLifecycle])
+  }), [pwaInstallPromptEvent, runtime, pwaUpdate, businessLifecycle])
 
   return (
     <>
-      {pwaUpdateRegistration && !pwaUpdateDismissed
+      {pwaUpdateState.updateAvailable && !pwaUpdateState.dismissed
         ? ui.PwaUpdateBanner({
-            refreshing: pwaUpdateRefreshing,
-            onRefresh: () => {
-              activatePwaUpdate(pwaUpdateRegistration)
-            },
-            onDismiss: () => {
-              setPwaUpdateDismissed(true)
-            }
+            refreshing: pwaUpdateState.refreshing,
+            onRefresh: pwaUpdate.activate,
+            onDismiss: pwaUpdate.dismiss
           })
         : null}
 

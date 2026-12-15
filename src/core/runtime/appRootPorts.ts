@@ -9,14 +9,22 @@ export type AppRootPwaInstallState =
   | 'browser'
   | 'unsupported'
 
-export type AppRootServiceWorkerOptions = {
-  onUpdateAvailable?: (registration: ServiceWorkerRegistration) => void
+export type AppRootPwaUpdateState = {
+  updateAvailable: boolean
+  refreshing: boolean
+  dismissed: boolean
+}
+
+export type AppRootPwaUpdatePort = {
+  getSnapshot: () => AppRootPwaUpdateState
+  subscribe: (listener: (state: AppRootPwaUpdateState) => void) => () => void
+  onAppStart: () => void
+  onForeground: () => void
+  activate: () => void
+  dismiss: () => void
 }
 
 export type AppRootRuntimePort = {
-  activateWaitingServiceWorker: (registration: ServiceWorkerRegistration | null) => boolean
-  checkServiceWorkerForUpdate: (options?: AppRootServiceWorkerOptions) => Promise<ServiceWorkerRegistration | null>
-  registerServiceWorker: (options?: AppRootServiceWorkerOptions) => Promise<ServiceWorkerRegistration | null>
   requestPersistentStorage: () => Promise<void>
 }
 
