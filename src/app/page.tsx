@@ -1,7 +1,7 @@
 import { loadAssemblyFromPublic } from '@/core/assembly/loader'
-import { AppRoot } from '@/core/runtime/AppRoot'
+import { ShowcasePwaComposition } from '@/app/pwa/ShowcasePwaComposition'
 
 export default async function Page() {
   const assembly = await loadAssemblyFromPublic('/assembly/assembly.json')
-  return <AppRoot assembly={assembly} />
+  return <ShowcasePwaComposition assembly={assembly} />
 }

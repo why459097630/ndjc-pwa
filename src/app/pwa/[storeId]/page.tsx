@@ -1,5 +1,5 @@
 import { loadAssemblyFromPublic, mergeAssemblyRuntimeValues } from '@/core/assembly/loader'
-import { AppRoot } from '@/core/runtime/AppRoot'
+import { ShowcasePwaComposition } from '@/app/pwa/ShowcasePwaComposition'
 import { PwaHeadLinks } from './PwaHeadLinks'
 
 export default async function StorePwaPage({ params }: { params: Promise<{ storeId: string }> }) {
@@ -13,7 +13,7 @@ export default async function StorePwaPage({ params }: { params: Promise<{ store
   return (
     <>
       <PwaHeadLinks storeId={storeId} />
-      <AppRoot assembly={runtimeAssembly} />
+      <ShowcasePwaComposition assembly={runtimeAssembly} />
     </>
   )
 }
