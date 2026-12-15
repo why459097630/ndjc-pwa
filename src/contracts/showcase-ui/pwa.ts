@@ -1,3 +1,5 @@
+import type { PwaInstallState } from '../pwa'
+
 export type ShowcaseNotificationPermissionState =
   | 'default'
   | 'granted'
@@ -23,14 +25,7 @@ export type ShowcaseNotificationMessageCode =
   | 'push-registration-failed-check-connection'
   | null
 
-export type ShowcasePwaInstallState =
-  | 'unknown'
-  | 'standalone'
-  | 'installable'
-  | 'ios-manual'
-  | 'safari-required'
-  | 'browser'
-  | 'unsupported'
+export type ShowcasePwaInstallState = PwaInstallState
 
 export type ShowcaseOfflineStatusUi = {
   isOffline: boolean

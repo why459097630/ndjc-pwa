@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react'
+import type { PwaInstallSnapshot, PwaInstallState } from '@/contracts/pwa'
 
-export type AppRootPwaInstallState =
-  | 'unknown'
-  | 'standalone'
-  | 'installable'
-  | 'ios-manual'
-  | 'safari-required'
-  | 'browser'
-  | 'unsupported'
+export type AppRootPwaInstallState = PwaInstallState
+
+export type AppRootPwaInstallPort = {
+  getSnapshot: () => PwaInstallSnapshot
+  subscribe: (listener: (state: PwaInstallSnapshot) => void) => () => void
+  start: () => void
+  onForeground: () => void
+  promptInstall: () => void
+  dispose: () => void
+}
 
 export type AppRootPwaUpdateState = {
   updateAvailable: boolean

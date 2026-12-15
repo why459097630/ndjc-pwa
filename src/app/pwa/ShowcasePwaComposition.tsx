@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 import type { Assembly } from '@/core/assembly/types'
 import { registerModuleRenderer, type ModuleUiRenderer } from '@/core/runtime/moduleScreenRegistry'
 import { createPwaUpdateController } from '@/pwa/pwaUpdateController'
+import { createPwaInstallController } from '@/pwa/pwaInstallController'
 import { requestShowcasePersistentStorage } from '@/pwa/persistentStorage'
 import {
   dispatchShowcaseAppLifecycleEvent,
@@ -119,12 +120,21 @@ const showcaseUiPresentation: AppRootUiPresentationPort<
 
 export function ShowcasePwaComposition({ assembly }: { assembly: Assembly }) {
   const pwaUpdate = useMemo(() => createPwaUpdateController(), [])
+  const pwaInstall = useMemo(() => createPwaInstallController(), [])
 
   useEffect(() => {
     return () => {
       pwaUpdate.dispose()
     }
   }, [pwaUpdate])
+
+  useEffect(() => {
+    pwaInstall.start()
+
+    return () => {
+      pwaInstall.dispose()
+    }
+  }, [pwaInstall])
 
   return (
     <AppRoot<
@@ -135,6 +145,7 @@ export function ShowcasePwaComposition({ assembly }: { assembly: Assembly }) {
       assembly={assembly}
       runtime={showcaseRuntime}
       pwaUpdate={pwaUpdate}
+      pwaInstall={pwaInstall}
       businessLifecycle={showcaseBusinessLifecycle}
       ui={showcaseUiPresentation}
     />

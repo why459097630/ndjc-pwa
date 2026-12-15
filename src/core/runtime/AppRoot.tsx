@@ -7,95 +7,14 @@ import type { Hooks } from './hooks'
 import { ResolveCoreScreen } from './moduleScreenRegistry'
 import type {
   AppRootBusinessLifecyclePort,
-  AppRootPwaInstallState,
+  AppRootPwaInstallPort,
   AppRootPwaUpdatePort,
   AppRootRuntimePort,
   AppRootUiPresentationPort
 } from './appRootPorts'
 
-type NdjcBeforeInstallPromptChoice = {
-  outcome: 'accepted' | 'dismissed'
-  platform: string
-}
-
-type NdjcBeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>
-  userChoice: Promise<NdjcBeforeInstallPromptChoice>
-}
-
-const NDJC_PWA_LAST_STANDALONE_SEEN_AT_KEY = 'ndjc:pwa-last-standalone-seen-at'
-const NDJC_PWA_LAST_PROMPT_SEEN_AT_KEY = 'ndjc:pwa-last-prompt-seen-at'
-
 function canUseDevelopmentDefaultStoreId(): boolean {
   return process.env.NODE_ENV !== 'production'
-}
-
-function isShowcaseRunningStandalone(): boolean {
-  if (typeof window === 'undefined') return false
-
-  const navigatorWithStandalone = window.navigator as Navigator & {
-    standalone?: boolean
-  }
-
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    navigatorWithStandalone.standalone === true
-  )
-}
-
-function isShowcaseIosDevice(): boolean {
-  if (typeof window === 'undefined') return false
-
-  const userAgent = window.navigator.userAgent || ''
-  const platform = window.navigator.platform || ''
-  const maxTouchPoints = window.navigator.maxTouchPoints || 0
-
-  return (
-    /iPad|iPhone|iPod/i.test(userAgent) ||
-    (platform === 'MacIntel' && maxTouchPoints > 1)
-  )
-}
-
-function isShowcaseSafariBrowser(): boolean {
-  if (typeof window === 'undefined') return false
-
-  const userAgent = window.navigator.userAgent || ''
-
-  return (
-    /Safari/i.test(userAgent) &&
-    !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(userAgent)
-  )
-}
-
-function writeShowcasePwaStorageValue(key: string, value: string): void {
-  if (typeof window === 'undefined') return
-
-  try {
-    window.localStorage.setItem(key, value)
-  } catch {
-  }
-}
-
-function inspectShowcasePwaInstallState(hasInstallPrompt: boolean): AppRootPwaInstallState {
-  if (typeof window === 'undefined') return 'unknown'
-
-  const now = Date.now()
-
-  if (isShowcaseRunningStandalone()) {
-    writeShowcasePwaStorageValue(NDJC_PWA_LAST_STANDALONE_SEEN_AT_KEY, String(now))
-    return 'standalone'
-  }
-
-  if (hasInstallPrompt) {
-    writeShowcasePwaStorageValue(NDJC_PWA_LAST_PROMPT_SEEN_AT_KEY, String(now))
-    return 'installable'
-  }
-
-  if (isShowcaseIosDevice()) {
-    return isShowcaseSafariBrowser() ? 'ios-manual' : 'safari-required'
-  }
-
-  return 'browser'
 }
 
 function normalizeStoreId(value: unknown): string | null {
@@ -129,16 +48,19 @@ export function AppRoot<
   assembly,
   runtime,
   pwaUpdate,
+  pwaInstall,
   businessLifecycle,
   ui
 }: {
   assembly: Assembly
   runtime: AppRootRuntimePort
   pwaUpdate: AppRootPwaUpdatePort
+  pwaInstall: AppRootPwaInstallPort
   businessLifecycle: AppRootBusinessLifecyclePort<TPermissionState, TRegistrationState, TMessageCode>
   ui: AppRootUiPresentationPort<TPermissionState, TRegistrationState, TMessageCode>
 }) {
   const [pwaUpdateState, setPwaUpdateState] = useState(pwaUpdate.getSnapshot())
+  const [pwaInstallState, setPwaInstallState] = useState(pwaInstall.getSnapshot())
   const [notificationOptInVisible, setNotificationOptInVisible] = useState(false)
   const [notificationOptInPanelOpen, setNotificationOptInPanelOpen] = useState(false)
   const [notificationOptInBusy, setNotificationOptInBusy] = useState(false)
@@ -148,10 +70,6 @@ export function AppRoot<
   const [notificationPermissionState, setNotificationPermissionState] = useState<TPermissionState>(businessLifecycle.initialNotificationState.permissionState)
   const [notificationRegistrationState, setNotificationRegistrationState] = useState<TRegistrationState>(businessLifecycle.initialNotificationState.registrationState)
   const [notificationDisplayScreen, setNotificationDisplayScreen] = useState('')
-const [pwaInstallPromptEvent, setPwaInstallPromptEvent] = useState<NdjcBeforeInstallPromptEvent | null>(null)
-const [pwaInstallState, setPwaInstallState] = useState<AppRootPwaInstallState>('unknown')
-const [pwaInstallBusy, setPwaInstallBusy] = useState(false)
-
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -164,50 +82,11 @@ const [pwaInstallBusy, setPwaInstallBusy] = useState(false)
   }, [businessLifecycle])
 
 useEffect(() => {
-  if (typeof window === 'undefined') return
+  const unsubscribe = pwaInstall.subscribe(setPwaInstallState)
+  setPwaInstallState(pwaInstall.getSnapshot())
 
-  let latestInstallPromptEvent: NdjcBeforeInstallPromptEvent | null = null
-
-  const refreshPwaInstallState = () => {
-    setPwaInstallState(inspectShowcasePwaInstallState(Boolean(latestInstallPromptEvent)))
-  }
-
-  setPwaInstallState(inspectShowcasePwaInstallState(false))
-
-  const handleBeforeInstallPrompt = (event: Event) => {
-    event.preventDefault()
-    const installPromptEvent = event as NdjcBeforeInstallPromptEvent
-
-    latestInstallPromptEvent = installPromptEvent
-    setPwaInstallPromptEvent(installPromptEvent)
-    setPwaInstallState(inspectShowcasePwaInstallState(true))
-  }
-
-  const handleAppInstalled = () => {
-    latestInstallPromptEvent = null
-    setPwaInstallPromptEvent(null)
-    setPwaInstallBusy(false)
-    setPwaInstallState(inspectShowcasePwaInstallState(false))
-  }
-
-  const handleVisibilityChange = () => {
-    if (document.visibilityState === 'visible') {
-      refreshPwaInstallState()
-    }
-  }
-
-  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
-  window.addEventListener('appinstalled', handleAppInstalled)
-  window.addEventListener('focus', refreshPwaInstallState)
-  document.addEventListener('visibilitychange', handleVisibilityChange)
-
-  return () => {
-    window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
-    window.removeEventListener('appinstalled', handleAppInstalled)
-    window.removeEventListener('focus', refreshPwaInstallState)
-    document.removeEventListener('visibilitychange', handleVisibilityChange)
-  }
-}, [])
+  return unsubscribe
+}, [pwaInstall])
 
   useEffect(() => {
     const unsubscribe = pwaUpdate.subscribe(setPwaUpdateState)
@@ -299,30 +178,6 @@ useEffect(() => {
     void registerPushDeviceForCurrentStore('startup')
   }, [runtimeStoreId, businessLifecycle])
 
-async function promptInstallCurrentPwa(): Promise<void> {
-  if (!pwaInstallPromptEvent) {
-    setPwaInstallState(inspectShowcasePwaInstallState(false))
-    return
-  }
-
-  setPwaInstallBusy(true)
-
-  try {
-    await pwaInstallPromptEvent.prompt()
-    const choice = await pwaInstallPromptEvent.userChoice
-
-    setPwaInstallPromptEvent(null)
-
-    if (choice.outcome === 'accepted') {
-      setPwaInstallState(inspectShowcasePwaInstallState(false))
-    } else {
-      setPwaInstallState(inspectShowcasePwaInstallState(false))
-    }
-  } finally {
-    setPwaInstallBusy(false)
-  }
-}
-
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -361,7 +216,7 @@ async function promptInstallCurrentPwa(): Promise<void> {
       businessLifecycle.recordOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
       businessLifecycle.dispatchAppLifecycleEvent('foreground')
 
-      setPwaInstallState(inspectShowcasePwaInstallState(Boolean(pwaInstallPromptEvent)))
+      pwaInstall.onForeground()
       pwaUpdate.onForeground()
       void runtime.requestPersistentStorage()
     },
@@ -369,7 +224,7 @@ async function promptInstallCurrentPwa(): Promise<void> {
       businessLifecycle.recordOnlineState(typeof navigator === 'undefined' ? true : navigator.onLine)
       businessLifecycle.dispatchAppLifecycleEvent('background')
     }
-  }), [pwaInstallPromptEvent, runtime, pwaUpdate, businessLifecycle])
+  }), [runtime, pwaUpdate, pwaInstall, businessLifecycle])
 
   return (
     <>
@@ -390,14 +245,12 @@ async function promptInstallCurrentPwa(): Promise<void> {
       registrationState: notificationRegistrationState,
       messageCode: notificationOptInMessageCode,
       debugMessage: notificationOptInDebugMessage,
-      installState: pwaInstallState,
-      installBusy: pwaInstallBusy,
+      installState: pwaInstallState.installState,
+      installBusy: pwaInstallState.installBusy,
       onRegister: () => {
         void registerPushDeviceForCurrentStore('manual')
       },
-      onInstall: () => {
-        void promptInstallCurrentPwa()
-      },
+      onInstall: pwaInstall.promptInstall,
       onClose: () => {
         setNotificationOptInPanelOpen(false)
       }
