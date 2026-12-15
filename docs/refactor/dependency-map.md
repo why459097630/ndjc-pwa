@@ -431,7 +431,7 @@ SQL 中可见 21 个函数定义，包括：
 
 ### 10.1 GitHub 文件清单
 
-代码审计基准：GitHub main 在 R0 文档提交前的 HEAD 为 17cf85dcebc21409274933c54ac61280e6c04958。R0 文档提交 f0d5e5dae62a05f5529a9dcf5b7692a73445fbac 仅修改 docs/refactor 三份文档；文档提交后 main HEAD 为 f0d5e5dae62a05f5529a9dcf5b7692a73445fbac。
+代码审计基准：GitHub main 的代码提交为 17cf85dcebc21409274933c54ac61280e6c04958（父提交 2a93a183d821d73b4784e541d4cf3275e0d7fb03）。本轮只更新 docs/refactor 下三份 R0 审计文档，没有修改应用源码。
 
 | 项目 | 结果 |
 |---|---:|
