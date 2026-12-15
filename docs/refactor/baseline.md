@@ -7,7 +7,7 @@
 - 审计分支：`main`
 - 唯一代码事实源：GitHub `main`
 - 本轮性质：只审计、记录和冻结基线，不修改业务代码、UI、数据库结构、PWA 行为或现有调用链。
-- 审计基准：GitHub 最近提交记录中，`main` 最新可见提交为 `2a93a183d821d73b4784e541d4cf3275e0d7fb03`。
+- 审计基准：GitHub `main` 当前 HEAD 为 `17cf85dcebc21409274933c54ac61280e6c04958`（2026-12-15 06:11:19 UTC）。其父提交为 `2a93a183d821d73b4784e541d4cf3275e0d7fb03`。
 - 最近可见的源代码提交为 `8068d4029932a34343586f8016eafc9194f21f0f`；其后的近期提交分别涉及 `.gitignore`/构建缓存、SQL 与计划文档、架构计划文档，没有观察到源代码文件变更。
 - 本轮没有读取 `.env.local`，不记录任何密钥、令牌或私有环境变量值。
 
@@ -74,12 +74,12 @@
 
 当前 `public/sw.js` 的版本常量为：
 
-`ndjc-pwa-1.0.0-20260614082722`
+`ndjc-pwa-1.0.0-20261215060528`
 
 为了在 R0 执行正式构建时不产生无关的 Service Worker 版本差异，PowerShell 中可在构建前设置与当前版本一致的显式版本：
 
 ```powershell
-$env:NDJC_PWA_BUILD_VERSION = "1.0.0-20260614082722"
+$env:NDJC_PWA_BUILD_VERSION = "1.0.0-20261215060528"
 npm run build
 Remove-Item Env:NDJC_PWA_BUILD_VERSION
 ```
@@ -216,3 +216,91 @@ R0 只有在以下条件全部满足后才能验收：
 - R0 没有改变任何业务代码、UI、数据库结构或 PWA 运行行为。
 
 在 R0 完成验收前，不进入 R1 架构重构。
+
+## 8. R0 远程核查补充记录（2026-12-15）
+
+### 8.1 GitHub 基线复核
+
+| 项目 | 实际结果 |
+|---|---|
+| 仓库 | why459097630/ndjc-pwa |
+| 分支 | main |
+| 当前远程 HEAD | 17cf85dcebc21409274933c54ac61280e6c04958 |
+| HEAD 提交时间 | 2026-12-15 06:11:19 UTC |
+| 父提交 | 2a93a183d821d73b4784e541d4cf3275e0d7fb03 |
+| HEAD 提交说明 | ChangeLatch: manual project sync 2026-12-15 14:11:18 |
+| HEAD 本次变更文件 | next-env.d.ts、public/sw.js |
+| HEAD 是否修改业务 TS/TSX | 否 |
+
+本次远程审计只确认了 GitHub 远程 main。没有读取用户 Windows 电脑的本地 Git，因此本地分支、HEAD、工作区是否干净、是否存在未提交或未推送内容仍然待本地核实。
+
+### 8.2 当前仓库清单
+
+基于当前 main 的 Git Tree：
+
+| 项目 | 数量/结果 |
+|---|---:|
+| Tree 条目总数 | 164 |
+| .ts 文件 | 70 |
+| .tsx 文件 | 33 |
+| .js / .mjs 文件 | 4 |
+| 匹配常见 test/spec/tests/e2e 命名的文件 | 0 |
+| .github/workflows 文件 | 0 |
+
+package.json 没有 test、lint 脚本。当前仓库没有可直接运行的项目级自动化测试套件，也没有 GitHub Actions 工作流。
+
+### 8.3 远程部署状态
+
+GitHub 对当前 HEAD 的提交状态返回：
+
+- Vercel 状态：success
+- 描述：Deployment has completed
+- 状态时间：2026-12-15 06:12:07 UTC
+- GitHub Check Runs：0
+
+这只能证明 Vercel 对该提交报告了部署完成，不能替代本地 npm ci、npm run typecheck、npm run validate 的执行记录，也不能代替 iOS、Android、PC 的人工回归。
+
+### 8.4 执行环境与本地命令状态
+
+本次工具执行容器报告：
+
+| 项目 | 结果 |
+|---|---|
+| Node.js | v22.16.0 |
+| npm | 10.9.2 |
+| Git | 2.47.3 |
+| Node.js 是否满足锁定的 Next.js >=20.9.0 | 是 |
+
+以上版本属于本次远程执行容器，不代表用户 Windows 电脑的版本。
+
+尝试从 GitHub 克隆当前 main 到执行容器时，网络 DNS 无法解析 github.com，克隆失败。因此没有获得可运行的本地项目目录。
+
+| 检查项 | 本次实际结果 |
+|---|---|
+| npm ci | 未执行；没有成功克隆项目 |
+| npm run typecheck | 未执行 |
+| npm run validate | 未执行 |
+| npm run build | 未在本地执行；仅有上述 Vercel 部署完成状态 |
+| 本地 git status / HEAD 对比 | 未执行；无法访问 E:\NDJC\PWA |
+| 关键 UI 截图 | 未采集 |
+| iOS / Android / PC 人工回归 | 未执行 |
+
+### 8.5 当前 Service Worker 构建版本
+
+当前 main 的 public/sw.js 版本常量为：
+
+ndjc-pwa-1.0.0-20261215060528
+
+scripts/write-pwa-build-version.mjs 在设置 NDJC_PWA_BUILD_VERSION 时，会将其拼接为 ndjc-pwa-加显式版本。因此，本基线构建时使用的显式版本值应为：
+
+1.0.0-20261215060528
+
+本文件第 2.4 节的构建命令已同步更新为当前值。
+
+### 8.6 R0 当前判定
+
+<badge>未通过验收</badge>
+
+远程仓库基线、文件清单、入口代码、构建脚本、Vercel 提交状态和 Supabase 项目清单已经完成本轮可访问范围内的核查；但本地依赖安装、独立 TypeScript 检查、模板验证、构建命令、真实页面截图、多端功能回归、PWA 运行时 Supabase 项目映射和完整本地引用扫描仍未完成。
+
+在这些项目取得真实结果之前，不得把 R0 标记为通过，也不得开始 R1。

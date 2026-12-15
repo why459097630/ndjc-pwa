@@ -426,3 +426,108 @@ SQL 中可见 21 个函数定义，包括：
 6. 对照实际运行页面，记录路由 ID、按钮操作、页面切换和推送跳转。
 
 在上述核查完成前，不做死代码判断、不删除文件、不改数据契约。
+
+## 10. R0 实际远程核查结果（2026-12-15）
+
+### 10.1 GitHub 文件清单
+
+核查基准：GitHub main，HEAD 为 17cf85dcebc21409274933c54ac61280e6c04958。
+
+| 项目 | 结果 |
+|---|---:|
+| Git Tree 条目 | 164 |
+| TypeScript .ts | 70 |
+| TSX .tsx | 33 |
+| JavaScript / MJS | 4 |
+| 常见 test/spec/tests/e2e 文件名匹配数 | 0 |
+| .github/workflows 文件 | 0 |
+
+package.json 只定义 dev、build、start、typecheck、validate；没有 test 和 lint。当前仓库没有可直接运行的项目级自动化测试套件，也没有 GitHub Actions 工作流。
+
+该清单来自 GitHub main 的递归 Tree，不等同于用户本地 git ls-files 的执行结果。
+
+### 10.2 已复核的实际入口与关键依赖
+
+本轮重新读取了以下当前 main 文件：
+
+- src/app/page.tsx
+- src/app/pwa/[storeId]/page.tsx
+- src/core/runtime/AppRoot.tsx
+- src/core/runtime/host.tsx
+- src/core/runtime/moduleScreenRegistry.tsx
+- src/core/runtime/moduleRegistry.ts
+- src/core/runtime/uiPackRegistry.ts
+- src/core/routing/routes.tsx
+- src/core/runtime/hooks.ts
+- src/features/feature-showcase-web/showcaseHost.ts
+- src/features/feature-showcase-web/showcaseFeatureAssembly.ts
+- src/ui-packs/ui-pack-clean-neutral-web/ShowcaseUiRenderer.ts
+- src/pwa/pushRouter.ts
+- src/pwa/registerServiceWorker.ts
+- src/pwa/persistentStorage.ts
+- src/pwa/storePwaManifest.ts
+- src/app/pwa/[storeId]/manifest.webmanifest/route.ts
+
+确认结果：
+
+1. 根页面 src/app/page.tsx 从 public/assembly/assembly.json 读取 Assembly 后进入 AppRoot。
+2. 商家页面 src/app/pwa/[storeId]/page.tsx 读取 Assembly，并将 URL 中的 storeId、privacyUrl 合并后进入同一个 AppRoot。
+3. 当前 Assembly 的模块 ID 为 feature-showcase-web，UI Pack ID 为 ui-pack-showcase-greenpink-web；这两个 ID 分别存在于 moduleRegistry.ts 和 uiPackRegistry.ts。
+4. moduleScreenRegistry.tsx 中的 renderer 注册将 feature-showcase-web 与 ui-pack-showcase-greenpink-web 绑定，并在 Showcase Runtime 中直接调用 useShowcaseViewModel 与 CleanNeutralShowcaseUiRenderer。
+5. showcaseHost.ts 和 showcaseFeatureAssembly.ts 仍然存在；在本轮读取的两个 App 页面入口中没有看到它们被直接调用。由于没有完成全仓库 AST/字符串引用扫描，当前只能将它们标记为候选的另一条装配路径，不能判定为死代码。
+6. ShowcaseUiRenderer.ts 仍直接导入 feature-showcase-web 的 UI 契约类型及推送注册服务类型。多个 UI 页面也直接引用 showcaseUiContract。当前 Core / Feature / UI 的依赖边界仍存在计划书中指出的耦合。
+7. src/pwa/registerServiceWorker.ts 注册 /sw.js；src/pwa/pushRouter.ts 监听 Service Worker message，并处理 NDJC_PUSH_ROUTE；商家专属 manifest 路由调用 buildStorePwaManifest(storeId)。
+
+以上是对关键入口文件的静态复核，不代表全仓库动态 import、字符串引用、CSS/静态资源、路由 ID、事件监听和外部调用入口扫描已经完成。
+
+### 10.3 Supabase 项目核对
+
+通过当前已连接的 Supabase 项目清单，发现：
+
+| 项目名称 | 当前状态 | 本轮结果 |
+|---|---|---|
+| ndjc-web | ACTIVE_HEALTHY | 可读取数据库元数据，但其 schema 与本 PWA 业务表不匹配 |
+| app cloud | INACTIVE | 项目停用，未读取数据库 schema |
+| app-cloud-us | INACTIVE | 项目停用，未读取数据库 schema |
+
+ndjc-web 的 public schema 返回 13 张表，均启用了 RLS：
+
+- profiles
+- builds
+- user_operation_logs
+- user_acquisition_logs
+- admin_action_logs
+- page_view_logs
+- support_conversations
+- support_messages
+- web_stripe_orders
+- support_auto_reply_settings
+- firebase_project_pool
+- firebase_app_allocations
+- privacy_pages
+
+ndjc-web 的 Edge Function 列表为空，迁移记录列表为空。它没有本 PWA 当前代码所需的 stores、store_profiles、dishes、appointment_requests、chat_messages、push_devices 等核心业务表，因此不能将 ndjc-web 当作本 PWA 的线上业务数据库验收结果。
+
+当前代码通过 NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL、APP_CLOUD_SUPABASE_URL、NEXT_PUBLIC_SUPABASE_URL、SUPABASE_URL 等环境变量解析 Supabase URL。本次没有读取用户本地 .env.local，也没有读取 Vercel 环境变量，因此无法确认线上 PWA 实际绑定的是 app cloud 还是 app-cloud-us。
+
+由于两个 app-cloud 候选项目均处于 INACTIVE，本轮没有对它们执行数据库查询，也没有尝试恢复项目，避免未经授权改变项目状态或产生费用。
+
+### 10.4 本轮未完成的核查
+
+| 核查项 | 当前状态 | 原因 |
+|---|---|---|
+| 本地 git ls-files 完整清单 | 未执行 | 无法访问用户 Windows 工作区 |
+| 全仓库静态 import/export AST 扫描 | 未完成 | 远程 Tree 只提供路径，未取得本地工作区 |
+| 动态 import / 字符串资源引用全扫描 | 未完成 | 需要完整本地搜索或 AST 扫描 |
+| Storage Bucket 与 PWA 数据库核对 | 未完成 | PWA 运行时 Supabase 项目尚未确认，候选项目停用 |
+| PWA 线上实际 Edge Function 核对 | 未完成 | 同上 |
+| IndexedDB / localStorage 全量键扫描 | 未完成 | 当前仅复核了关键模块，未执行全仓库搜索 |
+| Service Worker 消息和浏览器事件全量扫描 | 未完成 | 已复核关键推送路由，不代表全量 |
+| showcaseHost / showcaseFeatureAssembly 全仓库引用核对 | 未完成 | 不能仅凭两个入口文件未直接调用就判定死代码 |
+| 实际页面与业务流程核对 | 未执行 | 没有可用的用户测试浏览器、测试账号和测试商家数据 |
+
+### 10.5 R0 对 R1 的约束
+
+当前已经确认的结构耦合可以作为 R1 的待处理基线，但 R0 仍未通过验收。尤其不能把 showcaseHost、showcaseFeatureAssembly、空文件 tokens.ts 或其他未完成引用扫描的目标提前删除。
+
+R0 完成前，不对上述结构做迁移、删除或职责重构。

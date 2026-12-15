@@ -131,3 +131,77 @@
 - 本地 `npm ci`、typecheck、validate、build 结果已记录。
 - R0 没有改变原有 UI、业务逻辑、数据结构、缓存、推送或路由行为。
 - R0 未通过前，不进入 R1。
+
+## 8. R0 实际执行记录（2026-12-15）
+
+### 8.1 测试基线
+
+| 字段 | 实际记录 |
+|---|---|
+| 仓库 | why459097630/ndjc-pwa |
+| 分支 | main |
+| GitHub HEAD | 17cf85dcebc21409274933c54ac61280e6c04958 |
+| HEAD 提交时间 | 2026-12-15 06:11:19 UTC |
+| 本轮执行日期 | 2026-12-15 |
+| 执行方式 | 远程只读仓库审计与 Supabase 项目元数据核对 |
+| 用户本地工作区 | 未访问 |
+| 用户本地设备/浏览器 | 未操作 |
+| 测试 storeId | 未提供；没有对真实商家数据执行写入测试 |
+
+### 8.2 自动化与构建检查
+
+| 检查项 | 实际状态 | 证据/说明 |
+|---|---|---|
+| GitHub 远程 main HEAD | 已核实 | 17cf85dcebc21409274933c54ac61280e6c04958 |
+| GitHub Actions workflow | 不存在 | 当前 Git Tree 中 .github/workflows 文件数为 0 |
+| GitHub Actions Check Runs | 无 | 当前 HEAD 的 check_runs 数量为 0 |
+| Vercel 提交状态 | success | Deployment has completed，2026-12-15 06:12:07 UTC |
+| 项目级 test 文件 | 未发现 | 当前 Tree 中常见 test/spec/tests/e2e 命名匹配数为 0 |
+| npm test | 不适用 | package.json 未配置 test 脚本 |
+| npm lint | 不适用 | package.json 未配置 lint 脚本 |
+| Node.js 版本 | 远程容器 v22.16.0 | 满足 Next.js 锁定包 >=20.9.0；不代表用户本地版本 |
+| npm 版本 | 远程容器 10.9.2 | 不代表用户本地版本 |
+| npm ci | 未执行 | GitHub 克隆到执行容器时因 DNS 无法解析 github.com 而失败 |
+| npm run typecheck | 未执行 | 没有可运行的本地项目工作区 |
+| npm run validate | 未执行 | 没有可运行的本地项目工作区 |
+| npm run build | 未在本地执行 | Vercel 部署成功不等同于本地命令执行记录 |
+
+### 8.3 功能与 UI 回归结果
+
+以下清单没有在真实浏览器中操作，不能标记通过：
+
+- F-001 至 F-030：全部保持“待验证”。
+- P-001 至 P-021：全部保持“待验证”。
+- UI-001 至 UI-014：全部保持“待采集”。
+- iOS Safari、Android Chrome、Windows Chrome、Windows Edge：全部保持“待验证”。
+
+本轮没有执行登录、商品写入、预约提交、聊天发送、公告发布、推送注册、通知点击、离线写入或更新激活等可能改变真实用户数据或设备状态的操作。
+
+### 8.4 Supabase 核对结果
+
+已连接项目列表显示 ndjc-web 为 ACTIVE_HEALTHY，app cloud 与 app-cloud-us 为 INACTIVE。
+
+ndjc-web 的 13 张 public 表均启用了 RLS，但其表结构属于网站账户/构建/日志等业务，不包含当前 PWA 所需核心业务表；Edge Function 列表为空，迁移列表为空。
+
+当前无法从本次可访问信息确认 PWA 线上环境变量实际指向哪个 Supabase 项目。两个 app-cloud 候选项目处于停用状态，未尝试恢复或修改。
+
+因此 F-003、F-018、F-026、F-030 及推送、Storage、云端同步相关项目的真实线上隔离与链路测试仍未完成。
+
+### 8.5 当前验收结论
+
+<badge>R0 未通过</badge>
+
+已完成的是远程代码基线、仓库清单、关键入口静态复核、GitHub 部署状态和 Supabase 项目清单核对。
+
+尚未完成的是用户本地 Git 状态、npm ci、独立 typecheck、validate、build、完整全仓库引用扫描、PWA 实际 Supabase 项目确认、关键页面截图及 iOS / Android / PC 功能回归。
+
+不能把 Vercel 的部署成功状态替代上述项目，也不能将未实际操作的功能标记为通过。
+
+### 8.6 解除 R0 阻塞所需的实际材料
+
+1. 在用户 Windows 项目目录 E:\NDJC\PWA 中执行 Git 状态、依赖安装、typecheck、validate 和 build，并提供完整输出。
+2. 提供关键页面真实截图及 iOS、Android、PC 的测试记录。
+3. 确认 PWA 当前部署使用的 Supabase 项目，或提供不含密钥的项目 URL / 项目引用，以便对正确项目执行只读 schema 核对。
+4. 完成全仓库动态 import、字符串资源、Storage、IndexedDB、浏览器事件和外部入口扫描。
+
+上述材料未补齐前，R0 不通过，不进入 R1。
