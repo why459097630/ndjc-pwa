@@ -436,7 +436,7 @@ export const SHOWCASE_ITEM_EDITOR_DRAFT_KEY = 'ndjc_showcase_item_editor_draft'
 export const SHOWCASE_ADMIN_ANNOUNCEMENT_EDITOR_DRAFT_KEY = 'ndjc_showcase_admin_announcement_editor_draft'
 export const SHOWCASE_LOCAL_TEMP_IMAGES_KEY = 'ndjc_showcase_local_temp_images'
 export const SHOWCASE_PENDING_CHAT_CAMERA_KEY = 'ndjc_showcase_pending_chat_camera'
-export const NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY = 'ndjc_pwa_device_install_id'
+export { NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY } from '../showcasePushRegistrationService'
 
 export const DEFAULT_CUSTOMER_NAME = 'Customer'
 export const DEFAULT_CHAT_INPUT_PLACEHOLDER = 'Message'
@@ -511,24 +511,7 @@ export function createId(prefix: string): string {
   return `${prefix}_${createUuidLikeId()}`
 }
 
-export function createPwaDeviceInstallId(): string {
-  return createId('web')
-}
-
-export function getOrCreatePwaDeviceInstallId(): string {
-  if (!canUseLocalStorage()) {
-    return createPwaDeviceInstallId()
-  }
-
-  const existing = window.localStorage.getItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY)
-  if (existing && existing.trim()) {
-    return existing.trim()
-  }
-
-  const created = createPwaDeviceInstallId()
-  window.localStorage.setItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY, created)
-  return created
-}
+export { createPwaDeviceInstallId, getOrCreatePwaDeviceInstallId } from '../showcasePushRegistrationService'
 
 export function normalizeStoreId(storeId: string | null | undefined): string {
   const value = String(storeId || '').trim()

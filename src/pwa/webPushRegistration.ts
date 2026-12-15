@@ -359,7 +359,32 @@ async function getExistingOrCreateSubscription(
   )
 }
 
-export async function getNdjcWebPushRegistrationToken(): Promise<string | null> {
+let pendingNotificationPermission: Promise<NotificationPermission> | null = null
+let pendingWebPushRegistration: Promise<string | null> | null = null
+
+export function readNdjcNotificationPermission(): NotificationPermission | 'unsupported' {
+  if (!isBrowser() || !('Notification' in window)) return 'unsupported'
+  return Notification.permission
+}
+
+export async function requestNdjcNotificationPermission(): Promise<NotificationPermission> {
+  const permission = readNdjcNotificationPermission()
+  if (permission === 'unsupported') return 'default'
+  if (permission !== 'default') return permission
+  if (pendingNotificationPermission) return pendingNotificationPermission
+
+  const request = Notification.requestPermission()
+  pendingNotificationPermission = request
+  try {
+    return await request
+  } finally {
+    if (pendingNotificationPermission === request) {
+      pendingNotificationPermission = null
+    }
+  }
+}
+
+async function createNdjcWebPushRegistrationToken(): Promise<string | null> {
   if (!isBrowser()) return null
 
   writeLastFailure(null)
@@ -384,9 +409,7 @@ export async function getNdjcWebPushRegistrationToken(): Promise<string | null> 
     return null
   }
 
-  const permission = Notification.permission === 'granted'
-    ? 'granted'
-    : await Notification.requestPermission()
+  const permission = await requestNdjcNotificationPermission()
 
   if (permission !== 'granted') {
     console.warn('[NDJC_PUSH] Notification permission was not granted.', {
@@ -409,6 +432,21 @@ export async function getNdjcWebPushRegistrationToken(): Promise<string | null> 
   } catch (error) {
     logFailure('getNdjcWebPushRegistrationToken', error, registration)
     return null
+  }
+}
+
+export async function getNdjcWebPushRegistrationToken(): Promise<string | null> {
+  if (!isBrowser()) return null
+  if (pendingWebPushRegistration) return pendingWebPushRegistration
+
+  const request = createNdjcWebPushRegistrationToken()
+  pendingWebPushRegistration = request
+  try {
+    return await request
+  } finally {
+    if (pendingWebPushRegistration === request) {
+      pendingWebPushRegistration = null
+    }
   }
 }
 

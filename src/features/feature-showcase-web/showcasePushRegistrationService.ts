@@ -1,7 +1,17 @@
-import { createShowcaseCloudRepository } from '@/features/feature-showcase-web/showcaseCloudRepository'
+import {
+  createShowcaseCloudRepository,
+  type PushDeviceUpsert,
+  type PushDeviceUnregister,
+  type ShowcaseCloudRepository
+} from '@/features/feature-showcase-web/showcaseCloudRepository'
 import { createShowcaseCloudRepositoryConfig } from '@/features/feature-showcase-web/showcaseCloudConfig'
+import {
+  readNdjcNotificationPermission,
+  requestNdjcNotificationPermission,
+  type NdjcPushRegistrationTokenResult
+} from '@/pwa/webPushRegistration'
 
-const NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY = 'ndjc_pwa_device_install_id'
+export const NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY = 'ndjc_pwa_device_install_id'
 const NDJC_SHOWCASE_CLIENT_ID_STORAGE_KEY = 'ndjc_showcase_client_id'
 const NDJC_NOTIFICATION_OPT_IN_ENABLED_STORAGE_KEY = 'ndjc_notification_opt_in_enabled'
 const NDJC_NOTIFICATION_OPT_IN_DISMISSED_STORAGE_KEY = 'ndjc_notification_opt_in_dismissed'
@@ -27,7 +37,7 @@ export type ShowcasePushRegistrationResult = {
   debugMessage?: string | null
 }
 
-function createPwaDeviceInstallId(): string {
+export function createPwaDeviceInstallId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `web_${crypto.randomUUID()}`
   }
@@ -35,7 +45,7 @@ function createPwaDeviceInstallId(): string {
   return `web_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`
 }
 
-function getOrCreatePwaDeviceInstallId(): string {
+export function getOrCreatePwaDeviceInstallId(): string {
   if (typeof window === 'undefined') {
     return createPwaDeviceInstallId()
   }
@@ -48,6 +58,41 @@ function getOrCreatePwaDeviceInstallId(): string {
   const created = createPwaDeviceInstallId()
   window.localStorage.setItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY, created)
   return created
+}
+
+export function upsertShowcasePushDevice(
+  repository: Pick<ShowcaseCloudRepository, 'upsertPushDevice'>,
+  registrationToken: NdjcPushRegistrationTokenResult,
+  input: Omit<PushDeviceUpsert, 'token' | 'platform' | 'appVersion'>
+): Promise<boolean> {
+  return repository.upsertPushDevice({
+    ...input,
+    token: registrationToken.token,
+    platform: registrationToken.platform,
+    appVersion: registrationToken.appVersion,
+    deviceInstallId: input.deviceInstallId || getOrCreatePwaDeviceInstallId()
+  })
+}
+
+export async function unregisterShowcaseMerchantPushDevices(
+  repository: Pick<ShowcaseCloudRepository, 'unregisterPushDevice'>,
+  input: Pick<PushDeviceUnregister, 'storeId' | 'deviceInstallId'>
+): Promise<boolean> {
+  const deviceInstallId = input.deviceInstallId || getOrCreatePwaDeviceInstallId()
+  const chatUnregistered = await repository.unregisterPushDevice({
+    storeId: input.storeId,
+    audience: 'chat_merchant',
+    conversationId: '__merchant__',
+    deviceInstallId
+  })
+  const appointmentUnregistered = await repository.unregisterPushDevice({
+    storeId: input.storeId,
+    audience: 'appointment_merchant',
+    conversationId: '__appointment_merchant__',
+    deviceInstallId
+  })
+
+  return chatUnregistered || appointmentUnregistered
 }
 
 function createShowcaseClientId(): string {
@@ -88,9 +133,7 @@ function createPushTokenFingerprint(token: string): string {
 }
 
 function resolveBrowserNotificationPermission(): ShowcaseNotificationPermissionState {
-  if (typeof window === 'undefined') return 'unsupported'
-  if (!('Notification' in window)) return 'unsupported'
-  return Notification.permission
+  return readNdjcNotificationPermission()
 }
 
 function formatPushRegistrationDebugMessage(input: {
@@ -210,7 +253,7 @@ export async function registerShowcasePushDeviceForCurrentStore({
     const permission = Notification.permission === 'granted'
       ? 'granted'
       : source === 'manual'
-        ? await Notification.requestPermission()
+        ? await requestNdjcNotificationPermission()
         : Notification.permission
 
     if (permission !== 'granted') {
@@ -267,25 +310,19 @@ export async function registerShowcasePushDeviceForCurrentStore({
       createShowcaseCloudRepositoryConfig(runtimeStoreId)
     )
 
-    const registeredAnnouncements = await repository.upsertPushDevice({
+    const registeredAnnouncements = await upsertShowcasePushDevice(repository, registrationToken, {
       storeId: runtimeStoreId,
       audience: 'announcement_subscriber',
-      token,
       conversationId: '__announcement__',
       clientId: showcaseClientId,
-      platform: registrationToken.platform,
-      appVersion: registrationToken.appVersion,
       deviceInstallId
     })
 
-    const registeredAppointments = await repository.upsertPushDevice({
+    const registeredAppointments = await upsertShowcasePushDevice(repository, registrationToken, {
       storeId: runtimeStoreId,
       audience: 'appointment_client',
-      token,
       conversationId: '__appointment_client__',
       clientId: showcaseClientId,
-      platform: registrationToken.platform,
-      appVersion: registrationToken.appVersion,
       deviceInstallId
     })
 

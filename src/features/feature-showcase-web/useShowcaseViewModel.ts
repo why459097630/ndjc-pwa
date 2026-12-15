@@ -5,6 +5,12 @@ import {
   type NdjcPushRegistrationTokenResult
 } from '@/pwa/webPushRegistration'
 import {
+  getOrCreatePwaDeviceInstallId,
+  NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY,
+  unregisterShowcaseMerchantPushDevices,
+  upsertShowcasePushDevice
+} from './showcasePushRegistrationService'
+import {
   NDJC_SHOWCASE_APP_LIFECYCLE_EVENT,
   readShowcaseAppLifecycleSnapshot,
   type ShowcaseAppLifecycleDetail
@@ -305,7 +311,6 @@ import {
   SHOWCASE_ADMIN_ANNOUNCEMENT_EDITOR_DRAFT_KEY,
   SHOWCASE_LOCAL_TEMP_IMAGES_KEY,
   SHOWCASE_PENDING_CHAT_CAMERA_KEY,
-  NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY,
   DEFAULT_CUSTOMER_NAME,
   DEFAULT_CHAT_INPUT_PLACEHOLDER,
   DEFAULT_APPOINTMENT_STATUS,
@@ -317,8 +322,6 @@ import {
   nowMillis,
   createUuidLikeId,
   createId,
-  createPwaDeviceInstallId,
-  getOrCreatePwaDeviceInstallId,
   normalizeStoreId,
   normalizeText,
   normalizeNullableText,
@@ -10834,8 +10837,6 @@ function backFromAppointments(): void {
     const registrationToken = await awaitWebPushRegistrationToken()
     if (!registrationToken) return false
 
-    const token = registrationToken.token
-
     const audience = options?.audience || (
       isAdminLoggedIn
         ? 'chat_merchant'
@@ -10869,15 +10870,12 @@ function backFromAppointments(): void {
 
     const deviceInstallId = getOrCreatePwaDeviceInstallId()
 
-    const registered = await repository.upsertPushDevice({
+    const registered = await upsertShowcasePushDevice(repository, registrationToken, {
       storeId,
       audience,
-      token,
       conversationId: registrationConversationId,
       clientId: registrationClientId,
       merchantId: registrationMerchantId,
-      platform: registrationToken.platform,
-      appVersion: registrationToken.appVersion,
       deviceInstallId
     })
 
@@ -11138,21 +11136,10 @@ function backFromAppointments(): void {
       conversationId: '__merchant__'
     })
 
-    const chatUnregistered = await repository.unregisterPushDevice({
+    const unregistered = await unregisterShowcaseMerchantPushDevices(repository, {
       storeId,
-      audience: 'chat_merchant',
-      conversationId: '__merchant__',
       deviceInstallId
     })
-
-    const appointmentUnregistered = await repository.unregisterPushDevice({
-      storeId,
-      audience: 'appointment_merchant',
-      conversationId: '__appointment_merchant__',
-      deviceInstallId
-    })
-
-    const unregistered = chatUnregistered || appointmentUnregistered
 
     const merchantKeyPrefix = [
       storeId,
