@@ -1,6 +1,7 @@
 'use client'
 
 import type { Assembly } from '@/core/assembly/types'
+import { registerModuleRenderer } from '@/core/runtime/moduleScreenRegistry'
 import {
   activateWaitingServiceWorker,
   checkServiceWorkerForUpdate,
@@ -18,6 +19,7 @@ import {
   type ShowcaseNotificationPermissionState,
   type ShowcaseNotificationRegistrationState
 } from '@/features/feature-showcase-web/showcasePushRegistrationService'
+import { showcaseFeatureAssembly } from '@/features/feature-showcase-web/showcaseFeatureAssembly'
 import { CleanNeutralShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web/CleanNeutralShowcaseUiRenderer'
 import { AppRoot } from '@/core/runtime/AppRoot'
 import type {
@@ -25,6 +27,18 @@ import type {
   AppRootRuntimePort,
   AppRootUiPresentationPort
 } from '@/core/runtime/appRootPorts'
+
+registerModuleRenderer('feature-showcase-web', 'ui-pack-showcase-greenpink-web', {
+  Render: ({ routeId, navigator, assembly }) => showcaseFeatureAssembly.AppRoot({
+    routeId,
+    storeId: assembly.storeId,
+    appName: assembly.appName,
+    privacyUrl: assembly.privacyUrl,
+    merchantEmail: assembly.merchantEmail,
+    registerSwipeBackHandler: navigator.registerSwipeBackHandler,
+    ui: CleanNeutralShowcaseUiRenderer
+  })
+})
 
 const NDJC_SHOWCASE_SCREEN_CHANGE_EVENT = 'ndjc:showcase-screen-change'
 const NDJC_SHOWCASE_CURRENT_SCREEN_KEY = '__ndjc_showcase_current_screen__'

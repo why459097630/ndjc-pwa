@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { ShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web'
 import { useShowcaseViewModel } from './useShowcaseViewModel'
 import type {
@@ -9,11 +9,138 @@ import type {
   ShowcaseUiModel
 } from './showcaseUiContract'
 
+const NDJC_SHOWCASE_SCREEN_CHANGE_EVENT = 'ndjc:showcase-screen-change'
+const NDJC_SHOWCASE_CURRENT_SCREEN_KEY = '__ndjc_showcase_current_screen__'
+const NDJC_SHOWCASE_HISTORY_GUARD_STATE_KEY = '__ndjc_showcase_history_guard__'
+
 export type ShowcaseHostInput = {
   routeId?: string | null
   storeId?: string | null
+  appName?: string | null
+  privacyUrl?: string | null
+  merchantEmail?: string | null
   initialScreen?: ShowcaseScreenName | null
+  registerSwipeBackHandler?: (handler: () => boolean) => () => void
   ui: ShowcaseUiRenderer
+}
+
+function isShowcaseRootScreen(screen: ShowcaseScreenName): boolean {
+  return screen === 'Home'
+}
+
+function readCurrentHistoryState(): Record<string, unknown> {
+  if (typeof window === 'undefined') return {}
+
+  const state = window.history.state
+
+  if (!state || typeof state !== 'object' || Array.isArray(state)) {
+    return {}
+  }
+
+  return state as Record<string, unknown>
+}
+
+function pushShowcaseHistoryGuard(): void {
+  if (typeof window === 'undefined') return
+
+  const currentState = readCurrentHistoryState()
+
+  if (currentState[NDJC_SHOWCASE_HISTORY_GUARD_STATE_KEY] === true) {
+    return
+  }
+
+  window.history.pushState(
+    {
+      ...currentState,
+      [NDJC_SHOWCASE_HISTORY_GUARD_STATE_KEY]: true
+    },
+    '',
+    window.location.href
+  )
+}
+
+function useShowcaseSwipeBackHandler(
+  handler: (() => boolean) | null,
+  registerSwipeBackHandler: ShowcaseHostInput['registerSwipeBackHandler']
+): void {
+  useEffect(() => {
+    if (!handler || !registerSwipeBackHandler) return
+
+    return registerSwipeBackHandler(handler)
+  }, [handler, registerSwipeBackHandler])
+}
+
+function useShowcaseSystemBackGuard(input: {
+  screen: ShowcaseScreenName
+  onBack: () => boolean
+}): void {
+  const screenRef = useRef(input.screen)
+  const onBackRef = useRef(input.onBack)
+  const forwardingExitRef = useRef(false)
+
+  useEffect(() => {
+    screenRef.current = input.screen
+  }, [input.screen])
+
+  useEffect(() => {
+    onBackRef.current = input.onBack
+  }, [input.onBack])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    if (!isShowcaseRootScreen(input.screen)) {
+      pushShowcaseHistoryGuard()
+    }
+  }, [input.screen])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const handlePopState = () => {
+      if (forwardingExitRef.current) {
+        return
+      }
+
+      const currentScreen = screenRef.current
+
+      if (isShowcaseRootScreen(currentScreen)) {
+        forwardingExitRef.current = true
+
+        window.setTimeout(() => {
+          window.history.back()
+        }, 0)
+
+        return
+      }
+
+      const handledByBusinessBack = onBackRef.current() === true
+
+      if (!handledByBusinessBack) {
+        forwardingExitRef.current = true
+
+        window.setTimeout(() => {
+          window.history.back()
+        }, 0)
+
+        return
+      }
+
+      window.setTimeout(() => {
+        forwardingExitRef.current = false
+
+        if (!isShowcaseRootScreen(screenRef.current)) {
+          pushShowcaseHistoryGuard()
+        }
+      }, 120)
+    }
+
+    window.addEventListener('popstate', handlePopState)
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+    }
+  }, [])
 }
 
 export function routeToShowcaseScreen(routeIdInput?: string | null): ShowcaseScreenName {
@@ -27,6 +154,16 @@ export function routeToShowcaseScreen(routeIdInput?: string | null): ShowcaseScr
     .toLowerCase()
 
   const compact = normalized.replace(/-/g, '')
+
+  if (compact === 'items') return 'AdminItems'
+  if (compact === 'categories') return 'AdminCategories'
+  if (compact === 'storeprofileedit') return 'StoreProfile'
+  if (compact === 'adminappointments') return 'AdminAppointmentManager'
+  if (compact === 'adminannouncements') return 'AdminAnnouncementEdit'
+  if (compact === 'saved') return 'Favorites'
+  if (compact === 'bookings') return 'CustomerBookings'
+  if (compact === 'updates') return 'Announcements'
+  if (compact === 'store') return 'Home'
 
   if (routeId === 'Home' || normalized === 'home' || compact === 'home') return 'Home'
   if (routeId === 'Login' || normalized === 'login' || compact === 'login') return 'Login'
@@ -61,6 +198,7 @@ function renderHomeWithBottomBar(
     activeTab: null,
     showAppointments: viewModel.homeState.showAppointments,
     showChatDot: viewModel.homeState.showChatDot,
+    showBookingsDot: viewModel.homeState.showBookingsDot,
     showAnnouncementsDot: viewModel.homeState.showAnnouncementsDot,
     children: ui.Home({
       state: viewModel.homeState,
@@ -78,6 +216,7 @@ function renderDetailWithBottomBar(
     activeTab: null,
     showAppointments: viewModel.detailState.bottomBar.showAppointments,
     showChatDot: viewModel.detailState.bottomBar.showChatDot,
+    showBookingsDot: viewModel.detailState.bottomBar.showBookingsDot,
     showAnnouncementsDot: viewModel.detailState.bottomBar.showAnnouncementsDot,
     children: ui.Detail({
       state: viewModel.detailState,
@@ -231,8 +370,6 @@ function renderWithStoreUnavailableOverlay(
   state: ShowcaseStoreUnavailableUiState,
   ui: ShowcaseUiRenderer
 ): ReactNode {
-  if (!state.visible) return children
-
   return ui.StoreUnavailableOverlay({
     state,
     children
@@ -240,14 +377,66 @@ function renderWithStoreUnavailableOverlay(
 }
 
 export function ShowcaseHost(input: ShowcaseHostInput): ReactNode {
+  if (input.routeId === 'about') {
+    return <LocalAboutScreen />
+  }
+
+  return <ShowcaseHostRuntime input={input} />
+}
+
+function ShowcaseHostRuntime({ input }: { input: ShowcaseHostInput }): ReactNode {
+  const debugScreen = typeof window !== 'undefined'
+    ? window.location.search.match(/[?&]screen=([^&]+)/)?.[1]
+    : null
+
   const viewModel = useShowcaseViewModel({
     storeId: input.storeId,
-    initialScreen: input.initialScreen || routeToShowcaseScreen(input.routeId)
+    appName: input.appName,
+    privacyUrl: input.privacyUrl,
+    merchantEmail: input.merchantEmail,
+    initialScreen: input.initialScreen || routeToShowcaseScreen(debugScreen || input.routeId)
   })
 
+  useShowcaseSwipeBackHandler(
+    viewModel.screen === 'Home' ? null : viewModel.handleShowcaseBack,
+    input.registerSwipeBackHandler
+  )
+
+  useShowcaseSystemBackGuard({
+    screen: viewModel.screen,
+    onBack: viewModel.handleShowcaseBack
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    window[NDJC_SHOWCASE_CURRENT_SCREEN_KEY as keyof Window] = viewModel.screen as never
+
+    window.dispatchEvent(
+      new CustomEvent(NDJC_SHOWCASE_SCREEN_CHANGE_EVENT, {
+        detail: {
+          screen: viewModel.screen
+        }
+      })
+    )
+  }, [viewModel.screen])
+
+  const content = (
+    <>
+      {input.ui.OfflineStatusBanner({
+        message: viewModel.offlineStatus.bannerMessage
+      })}
+      {renderShowcaseHostScreen(viewModel, input.ui)}
+    </>
+  )
+
   return renderWithStoreUnavailableOverlay(
-    renderShowcaseHostScreen(viewModel, input.ui),
+    content,
     viewModel.storeUnavailableState,
     input.ui
   )
+}
+
+function LocalAboutScreen() {
+  return <div>Customer Hub</div>
 }

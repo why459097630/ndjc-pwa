@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { createElement, type ReactNode } from 'react'
 import type { ShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web'
 import type { ShowcaseScreenName } from './showcaseUiContract'
 import {
@@ -16,7 +16,11 @@ export type ShowcaseFeatureAssemblyDependencies = {
 export type ShowcaseFeatureAssemblyAppRootInput = {
   routeId?: string | null
   storeId?: string | null
+  appName?: string | null
+  privacyUrl?: string | null
+  merchantEmail?: string | null
   initialScreen?: ShowcaseScreenName | null
+  registerSwipeBackHandler?: (handler: () => boolean) => () => void
   ui: ShowcaseUiRenderer
 }
 
@@ -51,7 +55,11 @@ function buildHostInput(
   return {
     routeId: input.routeId || dependencies.defaultRouteId,
     storeId: input.storeId || dependencies.defaultStoreId,
+    appName: input.appName ?? null,
+    privacyUrl: input.privacyUrl ?? null,
+    merchantEmail: input.merchantEmail ?? null,
     initialScreen: input.initialScreen || null,
+    registerSwipeBackHandler: input.registerSwipeBackHandler,
     ui: input.ui
   }
 }
@@ -64,7 +72,7 @@ export function createShowcaseFeatureAssembly(
     dependencies,
 
     AppRoot(input: ShowcaseFeatureAssemblyAppRootInput): ReactNode {
-      return ShowcaseHost(buildHostInput(dependencies, input))
+      return createElement(ShowcaseHost, buildHostInput(dependencies, input))
     }
   }
 }
