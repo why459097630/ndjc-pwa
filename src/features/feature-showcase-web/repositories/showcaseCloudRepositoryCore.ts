@@ -1,3 +1,4 @@
+import { AnnouncementRepository } from './domains/announcementRepository'
 import { BookingRepository } from './domains/bookingRepository'
 import { StoreProfileRepository } from './domains/storeProfileRepository'
 import { CatalogRepository } from './domains/catalogRepository'
@@ -39,7 +40,6 @@ import type {
 import {
   SHOWCASE_BUCKETS,
   SHOWCASE_EDGE_FUNCTIONS,
-  SHOWCASE_PAGE_SIZE,
   SHOWCASE_TABLES,
   resolveShowcaseSupabaseAnonKey,
   resolveShowcaseSupabaseUrl,
@@ -48,9 +48,6 @@ import {
   requireFreshShowcaseAccessToken,
   signInShowcaseAuthWithPassword,
   signOutShowcaseAuth,
-  buildI18nValue,
-  jsonRecord,
-  pickI18nText,
   normalizePushAudience,
   isSupportedPushAudience,
   normalizePushActor,
@@ -77,13 +74,10 @@ import {
   jsonNumber,
   jsonBoolean,
   parseStringArray,
-  parseCloudImageVariants,
   normalizePushNotificationImageUrl,
   pickCloudStorePwaPushIconUrl,
   pickCloudStorePwaAppName,
   pushBadgeUrlForPushType,
-  isCloudImageVariantSchemaError,
-  stripCloudImageVariantColumns,
   parseIsoMillis,
   formatIsoUtcMillis,
   buildRawArrayBody,
@@ -133,6 +127,7 @@ export class ShowcaseCloudRepository {
   private readonly edgeFunctions: RepositoryEdgeFunctionNames
   private readonly scopedCloud: StoreScopedCloudClient
   private readonly catalogRepository: CatalogRepository
+  private readonly announcementRepository: AnnouncementRepository
   private readonly bookingRepository: BookingRepository
   private readonly storeProfileRepository: StoreProfileRepository
 
@@ -244,6 +239,33 @@ export class ShowcaseCloudRepository {
       recordUpsertResult: (code, body) => {
         this.lastUpsertCode = code
         this.lastUpsertBody = body
+      }
+    })
+    this.announcementRepository = new AnnouncementRepository({
+      announcementImagesBucket: (...args) => this.announcementImagesBucket(...args),
+      announcementsTable: (...args) => this.announcementsTable(...args),
+      buildSelectUrl: (...args) => this.buildSelectUrl(...args),
+      buildStoragePublicObjectUrl: (...args) => this.buildStoragePublicObjectUrl(...args),
+      encodeEq: (...args) => this.encodeEq(...args),
+      executeOnce: (...args) => this.executeOnce(...args),
+      httpAuthDelete: (...args) => this.httpAuthDelete(...args),
+      httpAuthGet: (...args) => this.httpAuthGet(...args),
+      httpAuthPost: (...args) => this.httpAuthPost(...args),
+      httpAuthPutBytes: (...args) => this.httpAuthPutBytes(...args),
+      httpGet: (...args) => this.httpGet(...args),
+      httpPost: (...args) => this.httpPost(...args),
+      parseFirstObject: (...args) => this.parseFirstObject(...args),
+      parseObjectArray: (...args) => this.parseObjectArray(...args),
+      requireStoreId: (...args) => this.requireStoreId(...args),
+      restUrl: (...args) => this.restUrl(...args),
+      storageObjectUrl: (...args) => this.storageObjectUrl(...args),
+      recordAnnouncementUpsertResult: (code, body) => {
+        this.lastAnnouncementUpsertCode = code
+        this.lastAnnouncementUpsertBody = body
+      },
+      recordDeleteResult: (code, body) => {
+        this.lastDeleteCode = code
+        this.lastDeleteBody = body
       }
     })
     this.catalogRepository = new CatalogRepository({
@@ -905,110 +927,13 @@ async cancelAppointmentByCustomer(input: {
     return this.bookingRepository.cancelAppointmentByCustomer(input)
   }
 
-private parseAnnouncement(raw: Record<string, unknown>, storeIdFallback: string): CloudAnnouncement {
-  const bodyFallback = jsonString(raw, 'body')
-  const bodyI18n = jsonRecord(raw, 'body_i18n')
-  const body = pickI18nText(bodyI18n, bodyFallback)
-
-  return {
-    id: jsonString(raw, 'id'),
-    storeId: jsonString(raw, 'store_id', storeIdFallback),
-    coverUrl: jsonNullableString(raw, 'cover_url'),
-    coverImageVariants: parseCloudImageVariants(raw.cover_image_variants),
-    body,
-    status: jsonString(raw, 'status', 'draft'),
-    updatedAt: this.parseIsoMillis(raw.updated_at),
-    createdAt: this.parseIsoMillis(raw.created_at),
-    viewCount: jsonNumber(raw, 'view_count', 0)
-  }
-}
-
-private announcementPayload(input: {
-  id?: string | null
-  storeId: string
-  coverUrl?: string | null
-  coverImageVariants?: ShowcaseImageVariants | null
-  body: string
-  status: string
-  updatedAt?: number | null
-  viewCount?: number | null
-}): Record<string, ShowcaseRepositoryJson> {
-  const body = String(input.body || '').trim()
-
-  const payload: Record<string, ShowcaseRepositoryJson> = {
-    store_id: input.storeId,
-    cover_url: input.coverUrl || null,
-    cover_image_variants: input.coverImageVariants || null,
-    title: null,
-    title_i18n: buildI18nValue({}),
-    body,
-    body_i18n: buildI18nValue({
-      default: body
-    }),
-    status: input.status,
-    view_count: Number(input.viewCount || 0),
-    updated_at: formatIsoUtcMillis(input.updatedAt) || new Date().toISOString()
-  }
-
-  if (input.id) {
-    payload.id = input.id
-  }
-
-  return payload
-}
-
   async fetchAnnouncements(input: {
     storeId?: string | null
     includeDrafts?: boolean
     limit?: number
     offset?: number
   } = {}): Promise<CloudAnnouncement[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const defaultLimit = input.includeDrafts
-      ? SHOWCASE_PAGE_SIZE.adminAnnouncements
-      : SHOWCASE_PAGE_SIZE.publicAnnouncements
-    const limit = Math.max(1, Math.min(Number(input.limit || defaultLimit), 300))
-    const offset = Math.max(0, Number(input.offset || 0))
-
-const query = [
-  'select=id,store_id,cover_url,cover_image_variants,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count',
-  `store_id=${this.encodeEq(storeId)}`,
-  input.includeDrafts ? '' : `status=${encodeURIComponent('eq.published')}`,
-  'order=updated_at.desc',
-  `limit=${limit}`,
-  `offset=${offset}`
-].filter(Boolean).join('&')
-
-const legacyQuery = [
-  'select=id,store_id,cover_url,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count',
-  `store_id=${this.encodeEq(storeId)}`,
-  input.includeDrafts ? '' : `status=${encodeURIComponent('eq.published')}`,
-  'order=updated_at.desc',
-  `limit=${limit}`,
-  `offset=${offset}`
-].filter(Boolean).join('&')
-
-    const url = this.buildSelectUrl(this.announcementsTable(), query)
-    const legacyUrl = this.buildSelectUrl(this.announcementsTable(), legacyQuery)
-
-    return this.executeOnce('fetchAnnouncements', async () => {
-      let [code, body] = input.includeDrafts
-        ? await this.httpAuthGet(url, storeId)
-        : await this.httpGet(url, storeId)
-
-      if ((code < 200 || code > 299) && isCloudImageVariantSchemaError(body)) {
-        const legacyResult = input.includeDrafts
-          ? await this.httpAuthGet(legacyUrl, storeId)
-          : await this.httpGet(legacyUrl, storeId)
-
-        code = legacyResult[0]
-        body = legacyResult[1]
-      }
-
-      if (code < 200 || code > 299) return []
-
-      return this.parseObjectArray(body).map(row => this.parseAnnouncement(row, storeId))
-    }, [])
+    return this.announcementRepository.fetchAnnouncements(input)
   }
 
   async upsertAnnouncement(input: {
@@ -1021,142 +946,26 @@ const legacyQuery = [
     updatedAt?: number | null
     viewCount?: number | null
   }): Promise<CloudAnnouncement | null> {
-    const storeId = this.requireStoreId(input.storeId)
-    const payload = this.announcementPayload({
-      id: input.id || null,
-      storeId,
-      coverUrl: input.coverUrl || null,
-      coverImageVariants: input.coverImageVariants || null,
-      body: input.body,
-      status: input.status,
-      updatedAt: input.updatedAt || null,
-      viewCount: input.viewCount || 0
-    })
-
-    const rows = [payload]
-    const rawPayload: Record<string, ShowcaseRepositoryJson> = {
-      __raw_array__: JSON.stringify(rows)
-    }
-
-    const url = this.restUrl(`${this.announcementsTable()}?on_conflict=store_id,id&select=*`)
-    let [code, body] = await this.httpAuthPost(
-      url,
-      rawPayload,
-      'resolution=merge-duplicates,return=representation',
-      storeId
-    )
-
-    if ((code < 200 || code > 299) && isCloudImageVariantSchemaError(body)) {
-      const legacyRows = [stripCloudImageVariantColumns(payload)]
-      const legacyPayload: Record<string, ShowcaseRepositoryJson> = {
-        __raw_array__: JSON.stringify(legacyRows)
-      }
-
-      const legacyResult = await this.httpAuthPost(
-        url,
-        legacyPayload,
-        'resolution=merge-duplicates,return=representation',
-        storeId
-      )
-
-      code = legacyResult[0]
-      body = legacyResult[1]
-    }
-
-    this.lastAnnouncementUpsertCode = code
-    this.lastAnnouncementUpsertBody = body
-
-    if (code < 200 || code > 299) return null
-
-    const row = this.parseFirstObject(body)
-    if (!row) return null
-
-    return this.parseAnnouncement(row, storeId)
+    return this.announcementRepository.upsertAnnouncement(input)
   }
 
   async deleteAnnouncement(storeIdInput: string | null | undefined, idInput: string): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const id = String(idInput || '').trim()
-    if (!id) return false
-
-    const url = this.restUrl(
-      `${this.announcementsTable()}?store_id=${this.encodeEq(storeId)}&id=${this.encodeEq(id)}&status=${this.encodeEq('draft')}`
-    )
-    const [code, body] = await this.httpAuthDelete(url, storeId)
-
-    this.lastDeleteCode = code
-    this.lastDeleteBody = body
-
-    return code >= 200 && code <= 299
+    return this.announcementRepository.deleteAnnouncement(storeIdInput, idInput)
   }
 
   async deleteAnnouncements(storeIdInput: string | null | undefined, idsInput: string[]): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const ids = idsInput.map(id => String(id || '').trim()).filter(Boolean)
-
-    if (!ids.length) return true
-
-    const inValue = `in.(${ids.map(id => `"${id.replace(/"/g, '\\"')}"`).join(',')})`
-    const url = this.restUrl(
-      `${this.announcementsTable()}?store_id=${this.encodeEq(storeId)}&status=${this.encodeEq('draft')}&id=${encodeURIComponent(inValue)}`
-    )
-
-    const [code, body] = await this.httpAuthDelete(url, storeId)
-
-    this.lastDeleteCode = code
-    this.lastDeleteBody = body
-
-    return code >= 200 && code <= 299
+    return this.announcementRepository.deleteAnnouncements(storeIdInput, idsInput)
   }
 
   async incrementAnnouncementViewCount(input: {
     storeId?: string | null
     announcementId: string
   }): Promise<boolean> {
-    const storeId = this.requireStoreId(input.storeId)
-    const announcementId = String(input.announcementId || '').trim()
-
-    if (!announcementId) return false
-
-    const url = this.restUrl('rpc/ndjc_inc_announcement_view_count')
-    const payload: Record<string, ShowcaseRepositoryJson> = {
-      p_store_id: storeId,
-      p_announcement_id: announcementId
-    }
-
-    const [code, body] = await this.httpPost(
-      url,
-      payload,
-      'return=minimal',
-      storeId
-    )
-
-    this.lastAnnouncementUpsertCode = code
-    this.lastAnnouncementUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.announcementRepository.incrementAnnouncementViewCount(input)
   }
 
   async uploadAnnouncementImageBytes(input: UploadBytesInput): Promise<string | null> {
-    const safeStoreId = normalizePathPart(this.requireStoreId(input.storeId))
-    const cleanFileName = normalizePathPart(input.fileName || `${createUuidLikeId()}.bin`)
-    const path = `${safeStoreId}/${cleanFileName}`
-    const bucket = this.announcementImagesBucket()
-    const url = this.storageObjectUrl(bucket, path)
-
-    const [code, body] = await this.httpAuthPutBytes(
-      url,
-      input.bytes,
-      input.contentType,
-      input.storeId
-    )
-
-    this.lastAnnouncementUpsertCode = code
-    this.lastAnnouncementUpsertBody = body
-
-    if (code < 200 || code > 299) return null
-
-    return this.buildStoragePublicObjectUrl(bucket, path)
+    return this.announcementRepository.uploadAnnouncementImageBytes(input)
   }
 
   private parseChatConversation(raw: Record<string, unknown>, storeIdFallback: string): ChatConversation {

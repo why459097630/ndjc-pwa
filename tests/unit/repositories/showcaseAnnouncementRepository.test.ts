@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict'
+import { test, type TestContext } from 'node:test'
+import type { Session } from '@supabase/supabase-js'
+import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/showcaseAuthSessionManager'
+import {
+  createShowcaseCloudRepository,
+  showcaseCloudRepository
+} from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
+
+process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = 'https://example.invalid'
+process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY = 'test-anon-key'
+
+function createRepository() {
+  return createShowcaseCloudRepository({
+    supabaseUrl: 'https://example.invalid',
+    supabaseAnonKey: 'test-anon-key',
+    defaultStoreId: 'store-1'
+  })
+}
+
+function mockMerchantSession(t: TestContext) {
+  const session: Session = {
+    access_token: 'test-token',
+    refresh_token: 'test-refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: {
+      id: 'user-1',
+      aud: 'authenticated',
+      role: 'authenticated',
+      app_metadata: {},
+      user_metadata: {},
+      created_at: '2026-01-01T00:00:00Z'
+    }
+  }
+  t.mock.method(getShowcaseSupabaseClient().auth, 'getSession', async () => ({ data: { session }, error: null }))
+}
+
+test('public announcement reads retain scope, pagination and legacy image fallback', async t => {
+  const requests: { url: URL; headers: Headers; method: string | undefined }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: new URL(String(input)), headers: new Headers(init?.headers), method: init?.method })
+    if (requests.length === 1) return new Response('column cover_image_variants does not exist', { status: 400 })
+    return Response.json([{ id: 'a1', store_id: 'store-1', body: 'Hello', status: 'published', view_count: 3 }])
+  })
+  const repository = createRepository()
+  assert.ok(showcaseCloudRepository)
+  const rows = await repository.fetchAnnouncements({ storeId: 'store-1', limit: 4, offset: 2 })
+  assert.equal(rows[0].body, 'Hello')
+  assert.equal(rows[0].viewCount, 3)
+  assert.equal(requests.length, 2)
+  for (const r of requests) {
+    assert.equal(r.method, 'GET')
+    assert.equal(r.url.pathname, '/rest/v1/announcements')
+    assert.equal(r.url.searchParams.get('store_id'), 'eq.store-1')
+    assert.equal(r.url.searchParams.get('status'), 'eq.published')
+    assert.equal(r.url.searchParams.get('limit'), '4')
+    assert.equal(r.url.searchParams.get('offset'), '2')
+    assert.equal(r.headers.get('x-ndjc-store-id'), 'store-1')
+  }
+  assert.match(requests[0].url.searchParams.get('select') || '', /cover_image_variants/)
+  assert.doesNotMatch(requests[1].url.searchParams.get('select') || '', /cover_image_variants/)
+})
+
+test('announcement saves keep authenticated legacy fallback and facade diagnostics', async t => {
+  mockMerchantSession(t)
+  const requests: { url: URL; headers: Headers; method: string | undefined; body: BodyInit | null | undefined }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: new URL(String(input)), headers: new Headers(init?.headers), method: init?.method, body: init?.body })
+    if (requests.length === 1) return new Response('column cover_image_variants does not exist', { status: 400 })
+    return Response.json([{ id: 'a1', store_id: 'store-1', body: 'Hello', status: 'published' }])
+  })
+  const repository = createRepository()
+  const saved = await repository.upsertAnnouncement({ id: 'a1', storeId: 'store-1', body: ' Hello ', status: 'published' })
+  assert.equal(saved?.id, 'a1')
+  assert.equal(saved?.body, 'Hello')
+  assert.equal(repository.lastAnnouncementUpsertCode, 200)
+  assert.ok(repository.lastAnnouncementUpsertBody)
+  assert.equal(requests.length, 2)
+  for (const r of requests) {
+    assert.equal(r.method, 'POST')
+    assert.equal(r.url.searchParams.get('on_conflict'), 'store_id,id')
+    assert.equal(r.headers.get('authorization'), 'Bearer test-token')
+  }
+  assert.match(String(requests[0].body), /cover_image_variants/)
+  assert.doesNotMatch(String(requests[1].body), /cover_image_variants/)
+})
+
+test('draft deletion and view counts retain their separate request and diagnostic paths', async t => {
+  mockMerchantSession(t)
+  const requests: { url: URL; method: string | undefined; body: BodyInit | null | undefined }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: new URL(String(input)), method: init?.method, body: init?.body })
+    return new Response('recorded', { status: 200 })
+  })
+  const repository = createRepository()
+  assert.equal(await repository.deleteAnnouncement('store-1', ' a1 '), true)
+  assert.equal(repository.lastDeleteCode, 200)
+  assert.equal(repository.lastDeleteBody, 'recorded')
+  assert.equal(requests[0].url.searchParams.get('status'), 'eq.draft')
+  assert.equal(requests[0].url.searchParams.get('id'), 'eq.a1')
+  assert.equal(await repository.deleteAnnouncements('store-1', []), true)
+  assert.equal(await repository.incrementAnnouncementViewCount({ storeId: 'store-1', announcementId: 'a1' }), true)
+  assert.equal(repository.lastAnnouncementUpsertCode, 200)
+  assert.equal(repository.lastAnnouncementUpsertBody, 'recorded')
+  assert.equal(requests.length, 2)
+  assert.equal(requests[1].url.pathname, '/rest/v1/rpc/ndjc_inc_announcement_view_count')
+  assert.equal(requests[1].method, 'POST')
+  assert.deepEqual(JSON.parse(String(requests[1].body)), { p_store_id: 'store-1', p_announcement_id: 'a1' })
+})
+
+test('announcement image uploads retain the storage path and shared diagnostics', async t => {
+  mockMerchantSession(t)
+  const requests: { url: URL; method: string | undefined; headers: Headers }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: new URL(String(input)), method: init?.method, headers: new Headers(init?.headers) })
+    return new Response('uploaded', { status: 200 })
+  })
+  const repository = createRepository()
+  const url = await repository.uploadAnnouncementImageBytes({
+    storeId: 'store-1', pathPrefix: 'cover', fileName: 'cover.png',
+    contentType: 'image/png', bytes: new Uint8Array([1])
+  })
+  assert.equal(url, 'https://example.invalid/storage/v1/object/public/announcement-images/store-1/cover.png')
+  assert.equal(requests[0].url.pathname, '/storage/v1/object/announcement-images/store-1/cover.png')
+  assert.equal(requests[0].method, 'PUT')
+  assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
+  assert.equal(repository.lastAnnouncementUpsertCode, 200)
+  assert.equal(repository.lastAnnouncementUpsertBody, 'uploaded')
+})
