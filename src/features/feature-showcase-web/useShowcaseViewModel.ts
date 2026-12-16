@@ -63,8 +63,6 @@ import {
   type CloudAppointmentFilterRow,
   type CloudAppointmentRequest,
   type CloudAppointmentSettings,
-  type CloudStoreProfile,
-  type CloudStorePwaProfile,
   type CloudStoreServiceStatus,
   type MerchantAuthSession,
   type ShowcaseCloudRepository
@@ -271,7 +269,6 @@ import type {
   ShowcaseDetailUiState,
   ShowcaseEditDishActions,
   ShowcaseEditDishUiState,
-  ShowcaseExtraContact,
   ShowcaseFavoriteCard,
   ShowcaseFavoritesActions,
   ShowcaseFavoritesUiState,
@@ -285,7 +282,6 @@ import type {
   ShowcaseRetryOp,
   ShowcaseScreen,
   ShowcaseScreenName,
-  ShowcaseStoreProfile,
   ShowcaseStoreProfileActions,
   ShowcaseStoreProfileDraft,
   ShowcaseStoreProfileUiState,
@@ -301,7 +297,6 @@ import {
   type ShowcasePaginationRuntimeState,
   type AppointmentCloudQueryFilters,
   type DishCloudQueryFilters,
-  type DraftExtraContact,
   type DraftAnnouncement,
   type LocalTempImageRecord,
   type LocalFavoriteStore,
@@ -425,7 +420,6 @@ import {
   buildImageVariantSpecs,
   buildImageVariantFileName,
   blobToDataImageUrl,
-  readPersistedStoreProfileDraft,
   writePersistedStoreProfileDraft,
   formatUsd,
   formatPlainNumber,
@@ -531,6 +525,7 @@ import {
 import { useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
 import { useShowcaseAuthState } from './view-model/useShowcaseAuthState'
 import { useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
+import { useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfileState'
 
 export type { ShowcaseScreenName } from './showcaseUiContract'
 export type { UseShowcaseViewModelInput } from './view-model/showcaseViewModelUtils'
@@ -926,77 +921,61 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const [lastRetryOp, setLastRetryOp] = useState<ShowcaseRetryOp | null>(defaultUiState.lastRetryOp)
 
   const [storeUnavailable, setStoreUnavailable] = useState(false)
-  const [storeProfileCloud, setStoreProfileCloud] = useState<CloudStoreProfile | null>(null)
-  const [storePwaProfileCloud, setStorePwaProfileCloud] = useState<CloudStorePwaProfile | null>(null)
-  const [storeProfile, setStoreProfile] = useState<ShowcaseStoreProfile | null>(() => {
-    const cachedProfile = loadStoreProfileFromStorage(storeId)
 
-    return cachedProfile
-      ? storeProfileFromCachedProfile(cachedProfile)
-      : storeProfileFromCloud(null)
-  })
-  const [storeProfileDraft, setStoreProfileDraft] = useState<ShowcaseStoreProfileDraft | null>(() => {
-    const persisted = readPersistedStoreProfileDraft(storeId)
-    if (persisted) return persisted
-
-    const cachedProfile = loadStoreProfileFromStorage(storeId)
-    const sourceProfile = cachedProfile
-      ? storeProfileFromCachedProfile(cachedProfile)
-      : storeProfileFromCloud(null)
-
-    return storeProfileDraftFromProfile(sourceProfile)
-  })
-  const [storeProfileServices, setStoreProfileServices] = useState<string[]>(() => {
-    return loadStoreProfileFromStorage(storeId)?.services || defaultUiState.storeProfileServices
-  })
-  const [storeProfileExtraContacts, setStoreProfileExtraContacts] = useState<ShowcaseExtraContact[]>(() => {
-    return loadStoreProfileFromStorage(storeId)?.extraContacts || defaultUiState.storeProfileExtraContacts
-  })
-  const [draftStoreProfileServices, setDraftStoreProfileServices] = useState<string[]>(() => {
-    return loadStoreProfileFromStorage(storeId)?.services || defaultUiState.draftStoreProfileServices
-  })
-  const [draftStoreProfileExtraContacts, setDraftStoreProfileExtraContacts] = useState<DraftExtraContact[]>(() => {
-    const cachedContacts = loadStoreProfileFromStorage(storeId)?.extraContacts || []
-
-    if (!cachedContacts.length) return defaultUiState.draftStoreProfileExtraContacts
-
-    return cachedContacts.map((item, index) => ({
-      id: `cached_extra_contact_${index + 1}`,
-      name: item.name,
-      value: item.value
-    }))
-  })
-  const [storeProfileCoverUrl, setStoreProfileCoverUrl] = useState(() => {
-    return loadStoreProfileFromStorage(storeId)?.coverUrl || defaultUiState.storeProfileCoverUrl
-  })
-  const [storeProfileLogoUrl, setStoreProfileLogoUrl] = useState(() => {
-    return loadStoreProfileFromStorage(storeId)?.logoUrl || defaultUiState.storeProfileLogoUrl
-  })
-  const [draftStoreProfileCoverUrl, setDraftStoreProfileCoverUrl] = useState(() => {
-    return loadStoreProfileFromStorage(storeId)?.coverUrl || defaultUiState.draftStoreProfileCoverUrl
-  })
-  const [draftStoreProfileLogoUrl, setDraftStoreProfileLogoUrl] = useState(() => {
-    return loadStoreProfileFromStorage(storeId)?.logoUrl || defaultUiState.draftStoreProfileLogoUrl
-  })
-  const [draftStoreProfileDescription, setDraftStoreProfileDescription] = useState(() => {
-    return loadStoreProfileFromStorage(storeId)?.description || defaultUiState.draftStoreProfileDescription
-  })
-  const [draftBusinessStatus, setDraftBusinessStatus] = useState(() => {
-    return loadStoreProfileFromStorage(storeId)?.businessStatus || defaultUiState.draftBusinessStatus
-  })
-  const [isEditingStoreProfile, setIsEditingStoreProfile] = useState(defaultUiState.isEditingStoreProfile)
-  const isEditingStoreProfileRef = useRef(defaultUiState.isEditingStoreProfile)
-  const storeProfileDraftDirtyRef = useRef(false)
-  const [isSavingStoreProfile, setIsSavingStoreProfile] = useState(defaultUiState.isSavingStoreProfile)
-  const [isRefreshingStoreProfile, setIsRefreshingStoreProfile] = useState(false)
-  const [storeProfileSaveError, setStoreProfileSaveError] = useState<string | null>(defaultUiState.storeProfileSaveError)
-  const [storeProfileLogoUploadError, setStoreProfileLogoUploadError] = useState<string | null>(null)
-  const [storeProfileCoverUploadError, setStoreProfileCoverUploadError] = useState<string | null>(null)
-  const [storeProfileSaveSuccess, setStoreProfileSaveSuccess] = useState(defaultUiState.storeProfileSaveSuccess)
-
-  useEffect(() => {
-    isEditingStoreProfileRef.current = isEditingStoreProfile
-  }, [isEditingStoreProfile])
+  const {
+    storeProfileCloud,
+    setStoreProfileCloud,
+    storePwaProfileCloud,
+    setStorePwaProfileCloud,
+    storeProfile,
+    setStoreProfile,
+    storeProfileDraft,
+    setStoreProfileDraft,
+    storeProfileServices,
+    setStoreProfileServices,
+    storeProfileExtraContacts,
+    setStoreProfileExtraContacts,
+    draftStoreProfileServices,
+    setDraftStoreProfileServices,
+    draftStoreProfileExtraContacts,
+    setDraftStoreProfileExtraContacts,
+    storeProfileCoverUrl,
+    setStoreProfileCoverUrl,
+    storeProfileLogoUrl,
+    setStoreProfileLogoUrl,
+    draftStoreProfileCoverUrl,
+    setDraftStoreProfileCoverUrl,
+    draftStoreProfileLogoUrl,
+    setDraftStoreProfileLogoUrl,
+    draftStoreProfileDescription,
+    setDraftStoreProfileDescription,
+    draftBusinessStatus,
+    setDraftBusinessStatus,
+    isEditingStoreProfile,
+    setIsEditingStoreProfile,
+    isSavingStoreProfile,
+    setIsSavingStoreProfile,
+    isRefreshingStoreProfile,
+    setIsRefreshingStoreProfile,
+    storeProfileSaveError,
+    setStoreProfileSaveError,
+    storeProfileLogoUploadError,
+    setStoreProfileLogoUploadError,
+    storeProfileCoverUploadError,
+    setStoreProfileCoverUploadError,
+    storeProfileSaveSuccess,
+    setStoreProfileSaveSuccess,
+    markStoreProfileDraftDirty,
+    resetStoreProfileDraftDirty,
+    shouldProtectStoreProfileDraftFromExternalHydration,
+    parseJsonStringArray,
+    parseExtraContacts,
+    serializeExtraContacts,
+    serializeServices,
+    applyCloudStoreProfile,
+    buildCloudStoreProfileFromDraft,
+    persistStoreProfileDraft
+  } = useShowcaseStoreProfileState(storeId, defaultUiState, screen, currentScreenRef)
 
   const [appointmentSettings, setAppointmentSettings] = useState<CloudAppointmentSettings>(() => defaultAppointmentSettings(storeId))
   const [appointmentsEnabled, setAppointmentsEnabled] = useState(defaultUiState.appointmentsEnabled)
@@ -2408,20 +2387,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
   }
 
-  function markStoreProfileDraftDirty(): void {
-    storeProfileDraftDirtyRef.current = true
-  }
-
-  function resetStoreProfileDraftDirty(): void {
-    storeProfileDraftDirtyRef.current = false
-  }
-
-  function shouldProtectStoreProfileDraftFromExternalHydration(): boolean {
-    return currentScreenRef.current === ShowcaseScreens.StoreProfile &&
-      isEditingStoreProfileRef.current &&
-      storeProfileDraftDirtyRef.current
-  }
-
   function shouldProtectEditDishImagesFromExternalHydration(dishId: string | null | undefined): boolean {
     return currentScreenRef.current === 'Edit' &&
       itemEditorImageDraftDirtyRef.current &&
@@ -3277,136 +3242,6 @@ function backFromAppointments(): void {
     const clean = phone.trim()
     if (isBrowser() && clean) {
       window.location.href = `tel:${clean}`
-    }
-  }
-
-  function parseJsonStringArray(value: string | null | undefined): string[] {
-    if (!value) return []
-
-    try {
-      const parsed = JSON.parse(value)
-      if (Array.isArray(parsed)) {
-        return parsed
-          .map(item => String(item || '').trim())
-          .filter(Boolean)
-      }
-    } catch {
-      return value
-        .split(',')
-        .map(item => item.trim())
-        .filter(Boolean)
-    }
-
-    return []
-  }
-
-  function parseExtraContacts(value: string | null | undefined): ShowcaseExtraContact[] {
-    if (!value) return []
-
-    try {
-      const parsed = JSON.parse(value)
-      if (!Array.isArray(parsed)) return []
-
-      return parsed.map((item, index) => {
-        if (!item || typeof item !== 'object') {
-          return {
-            id: `extra_contact_${index + 1}`,
-            name: '',
-            value: ''
-          }
-        }
-
-        const record = item as Record<string, unknown>
-
-        return {
-          id: normalizeText(record.id, `extra_contact_${index + 1}`),
-          name: normalizeText(record.name),
-          value: normalizeText(record.value)
-        }
-      })
-    } catch {
-      return []
-    }
-  }
-
-  function serializeExtraContacts(items: Array<ShowcaseExtraContact | DraftExtraContact>): string {
-    return JSON.stringify(
-      items.map(item => ({
-        id: item.id || createId('extra_contact'),
-        name: item.name,
-        value: item.value
-      }))
-    )
-  }
-
-  function serializeServices(items: string[]): string {
-    return JSON.stringify(
-      items
-        .map(item => item.trim())
-        .filter(Boolean)
-    )
-  }
-
-  function applyCloudStoreProfile(profile: CloudStoreProfile | null): void {
-    const nextStoreProfile = storeProfileFromCloud(profile)
-    const services = parseJsonStringArray(profile?.servicesJson)
-    const extraContacts = parseExtraContacts(profile?.extraContactsJson)
-    const shouldProtectDraft = shouldProtectStoreProfileDraftFromExternalHydration()
-
-    setStoreProfileCloud(profile)
-    setStoreProfile(nextStoreProfile)
-    setStoreProfileServices(services)
-    setStoreProfileExtraContacts(extraContacts)
-    setStoreProfileCoverUrl(profile?.coverUrl || '')
-    setStoreProfileLogoUrl(profile?.logoUrl || '')
-
-    if (!shouldProtectDraft) {
-      setDraftStoreProfileCoverUrl(profile?.coverUrl || '')
-      setDraftStoreProfileLogoUrl(profile?.logoUrl || '')
-      setDraftStoreProfileDescription(profile?.description || '')
-      setDraftBusinessStatus(profile?.businessStatus || '')
-      setDraftStoreProfileServices(services)
-      setDraftStoreProfileExtraContacts(
-        extraContacts.map((item, index) => ({
-          id: item.id || `extra_contact_${index + 1}`,
-          name: item.name,
-          value: item.value
-        }))
-      )
-    }
-
-    if (screen === ShowcaseScreens.StoreProfileView) {
-      setStoreProfileDraft(null)
-      return
-    }
-
-    if (shouldProtectDraft) return
-
-    const persistedDraft = readPersistedStoreProfileDraft(storeId)
-    if (screen === ShowcaseScreens.StoreProfile && persistedDraft) {
-      setStoreProfileDraft(persistedDraft)
-    } else if (screen === ShowcaseScreens.StoreProfile) {
-      setStoreProfileDraft(storeProfileDraftFromProfile(nextStoreProfile))
-    }
-  }
-
-  function buildCloudStoreProfileFromDraft(): CloudStoreProfile {
-    const draft = storeProfileDraft || storeProfile || storeProfileFromCloud(storeProfileCloud)
-
-    return {
-      storeId,
-      title: draft.displayName,
-      subtitle: draft.tagline,
-      description: draftStoreProfileDescription,
-      address: draft.address,
-      hours: draft.businessHours,
-      mapUrl: draft.mapUrl,
-      extraContactsJson: serializeExtraContacts(draftStoreProfileExtraContacts),
-      servicesJson: serializeServices(draftStoreProfileServices),
-      coverUrl: draftStoreProfileCoverUrl,
-      logoUrl: draftStoreProfileLogoUrl,
-      businessStatus: draftBusinessStatus,
-      updatedAt: nowMillis()
     }
   }
 
@@ -6345,10 +6180,7 @@ function backFromAppointments(): void {
     saveFavoritesToStorage(storeId, { favoriteIds, favoriteAddedAt, favoriteSnapshots })
   }, [favoriteIds, favoriteAddedAt, favoriteSnapshots, storeId])
 
-  useEffect(() => {
-    if (!storeProfileDraft) return
-    writePersistedStoreProfileDraft(storeId, storeProfileDraft)
-  }, [storeId, storeProfileDraft])
+  useEffect(persistStoreProfileDraft, [storeId, storeProfileDraft])
 
   useEffect(() => {
     updateChatDraftPersistence(chatDraft)
