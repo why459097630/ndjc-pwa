@@ -1,3 +1,4 @@
+import { ShowcaseChatFacadeRepository } from '../chat/showcaseChatCloudRepository'
 import { PushDeviceRepository } from './domains/pushDeviceRepository'
 import { AccountRepository } from './domains/accountRepository'
 import { AnnouncementRepository } from './domains/announcementRepository'
@@ -62,11 +63,7 @@ import {
   nowSeconds,
   safeParseJsonObject,
   safeParseJsonArray,
-  jsonString,
-  jsonNullableString,
   createUuidLikeId,
-  jsonNumber,
-  jsonBoolean,
   parseStringArray,
   normalizePushNotificationImageUrl,
   parseIsoMillis,
@@ -86,6 +83,7 @@ export class ShowcaseCloudRepository {
   private readonly edgeFunctions: RepositoryEdgeFunctionNames
   private readonly scopedCloud: StoreScopedCloudClient
   private readonly catalogRepository: CatalogRepository
+  private readonly chatRepository: ShowcaseChatFacadeRepository
   private readonly pushDeviceRepository: PushDeviceRepository
   private readonly accountRepository: AccountRepository
   private readonly announcementRepository: AnnouncementRepository
@@ -259,6 +257,37 @@ export class ShowcaseCloudRepository {
       setUpsertBody: body => { this.lastUpsertBody = body },
       setPushCode: code => { this.lastAnnouncementPushCode = code },
       setPushBody: body => { this.lastAnnouncementPushBody = body }
+    })
+    this.chatRepository = new ShowcaseChatFacadeRepository({
+      buildChatStorageUploadPath: (...args) => this.buildChatStorageUploadPath(...args),
+      buildSelectUrl: (...args) => this.buildSelectUrl(...args),
+      buildStoragePublicObjectUrl: (...args) => this.buildStoragePublicObjectUrl(...args),
+      chatConversationsTable: (...args) => this.chatConversationsTable(...args),
+      chatImagesBucket: (...args) => this.chatImagesBucket(...args),
+      chatMessagesTable: (...args) => this.chatMessagesTable(...args),
+      chatThreadSummariesView: (...args) => this.chatThreadSummariesView(...args),
+      encodeEq: (...args) => this.encodeEq(...args),
+      executeOnce: (label, block, fallback) => this.executeOnce(label, block, fallback),
+      httpAuthDelete: (...args) => this.httpAuthDelete(...args),
+      httpAuthGet: (...args) => this.httpAuthGet(...args),
+      httpAuthPatch: (...args) => this.httpAuthPatch(...args),
+      httpGet: (...args) => this.httpGet(...args),
+      httpPatch: (...args) => this.httpPatch(...args),
+      httpPost: (...args) => this.httpPost(...args),
+      httpPutBytes: (...args) => this.httpPutBytes(...args),
+      parseFirstObject: (...args) => this.parseFirstObject(...args),
+      parseIsoMillis: (...args) => this.parseIsoMillis(...args),
+      parseObjectArray: (...args) => this.parseObjectArray(...args),
+      parseStringArray: (...args) => this.parseStringArray(...args),
+      requireStoreId: (...args) => this.requireStoreId(...args),
+      restUrl: (...args) => this.restUrl(...args),
+      storageObjectUrl: (...args) => this.storageObjectUrl(...args),
+      setUpsertCode: code => { this.lastUpsertCode = code },
+      setUpsertBody: body => { this.lastUpsertBody = body },
+      setDeleteCode: code => { this.lastDeleteCode = code },
+      setDeleteBody: body => { this.lastDeleteBody = body },
+      setUploadCode: code => { this.lastStoreImageUploadCode = code },
+      setUploadBody: body => { this.lastStoreImageUploadBody = body }
     })
     this.catalogRepository = new CatalogRepository({
       buildSelectUrl: (...args) => this.buildSelectUrl(...args),
@@ -960,56 +989,8 @@ async cancelAppointmentByCustomer(input: {
     return this.announcementRepository.uploadAnnouncementImageBytes(input)
   }
 
-  private parseChatConversation(raw: Record<string, unknown>, storeIdFallback: string): ChatConversation {
-    const customerSeq = jsonNumber(raw, 'customer_seq', 0)
-
-    return {
-      id: jsonString(raw, 'conversation_id', jsonString(raw, 'id')),
-      storeId: jsonString(raw, 'store_id', storeIdFallback),
-      clientId: jsonNullableString(raw, 'client_id'),
-      merchantAuthUserId: jsonNullableString(raw, 'merchant_auth_user_id'),
-      customerName: jsonNullableString(raw, 'customer_name'),
-      customerContact: jsonNullableString(raw, 'customer_contact'),
-      customerSeq: customerSeq > 0 ? customerSeq : null,
-      createdAt: this.parseIsoMillis(raw.created_at),
-      updatedAt: this.parseIsoMillis(raw.updated_at)
-    }
-  }
-  private parseChatMessage(raw: Record<string, unknown>, storeIdFallback: string): ChatMessage {
-    return {
-      id: jsonString(raw, 'id'),
-      storeId: jsonString(raw, 'store_id', storeIdFallback),
-      conversationId: jsonString(raw, 'conversation_id'),
-      senderRole: jsonString(raw, 'sender_role'),
-      senderId: jsonNullableString(raw, 'sender_id'),
-      body: jsonString(raw, 'body'),
-      imageUrls: this.parseStringArray(raw.image_urls),
-      productDishId: jsonNullableString(raw, 'product_dish_id'),
-      quotedMessageId: jsonNullableString(raw, 'quoted_message_id'),
-      createdAt: this.parseIsoMillis(raw.created_at),
-      readAt: this.parseIsoMillis(raw.read_at)
-    }
-  }
-
-  private parseChatThreadSummary(raw: Record<string, unknown>, storeIdFallback: string): ChatThreadSummary {
-    const customerSeq = jsonNumber(raw, 'customer_seq', 0)
-
-    return {
-      conversationId: jsonString(raw, 'conversation_id', jsonString(raw, 'id')),
-      storeId: jsonString(raw, 'store_id', storeIdFallback),
-      clientId: jsonNullableString(raw, 'client_id'),
-      title: jsonString(raw, 'title', jsonString(raw, 'customer_name', 'Customer')),
-      lastMessage: jsonString(raw, 'last_message'),
-      lastMessageAt: this.parseIsoMillis(raw.last_message_at || raw.updated_at),
-      unreadCount: jsonNumber(raw, 'unread_count', 0),
-      pinned: jsonBoolean(raw, 'pinned', false),
-      customerSeq: customerSeq > 0 ? Math.trunc(customerSeq) : null
-    }
-  }
     buildConversationId(storeIdInput: string, clientIdInput: string): string {
-    const storeId = String(storeIdInput || '').trim()
-    const clientId = String(clientIdInput || '').trim()
-    return `cloud:${storeId}:${clientId}`
+    return this.chatRepository.buildConversationId(storeIdInput, clientIdInput)
   }
 
   async upsertChatConversation(
@@ -1017,67 +998,14 @@ async cancelAppointmentByCustomer(input: {
     storeIdInput: string,
     clientIdInput: string
   ): Promise<boolean> {
-    const conversationId = String(conversationIdInput || '').trim()
-    const storeId = this.requireStoreId(storeIdInput)
-    const clientId = String(clientIdInput || '').trim()
-
-    if (!conversationId || !storeId || !clientId) return false
-
-    const rows = [
-      {
-        conversation_id: conversationId,
-        store_id: storeId,
-        client_id: clientId,
-        updated_at: new Date().toISOString()
-      }
-    ]
-
-    const payload: Record<string, ShowcaseRepositoryJson> = {
-      __raw_array__: JSON.stringify(rows)
-    }
-
-    const url = this.restUrl(`${this.chatConversationsTable()}?on_conflict=store_id,conversation_id`)
-    const [code, body] = await this.httpPost(
-      url,
-      payload,
-      'resolution=merge-duplicates,return=minimal',
-      storeId,
-      clientId
-    )
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.chatRepository.upsertChatConversation(conversationIdInput, storeIdInput, clientIdInput)
   }
 
   async findChatConversation(input: {
     storeId?: string | null
     clientId: string
   }): Promise<ChatConversation | null> {
-    const storeId = this.requireStoreId(input.storeId)
-    const clientId = String(input.clientId || '').trim()
-    const conversationId = this.buildConversationId(storeId, clientId)
-
-    if (!clientId || !conversationId) return null
-
-    const query = [
-      'select=*',
-      `conversation_id=${this.encodeEq(conversationId)}`,
-      `store_id=${this.encodeEq(storeId)}`,
-      `client_id=${this.encodeEq(clientId)}`,
-      'limit=1'
-    ].join('&')
-
-    const existingUrl = this.buildSelectUrl(this.chatConversationsTable(), query)
-    const [existingCode, existingBody] = await this.httpGet(existingUrl, storeId, clientId)
-
-    if (existingCode < 200 || existingCode > 299) return null
-
-    const row = this.parseFirstObject(existingBody)
-    if (!row) return null
-
-    return this.parseChatConversation(row, storeId)
+    return this.chatRepository.findChatConversation(input)
   }
 
   async findOrCreateChatConversation(input: {
@@ -1086,52 +1014,7 @@ async cancelAppointmentByCustomer(input: {
     customerName?: string | null
     customerContact?: string | null
   }): Promise<ChatConversation | null> {
-    const storeId = this.requireStoreId(input.storeId)
-    const clientId = String(input.clientId || '').trim()
-    const conversationId = this.buildConversationId(storeId, clientId)
-
-    if (!clientId || !conversationId) return null
-
-    const existing = await this.findChatConversation({
-      storeId,
-      clientId
-    })
-
-    if (existing) return existing
-
-    const rows = [
-      {
-        conversation_id: conversationId,
-        store_id: storeId,
-        client_id: clientId,
-        customer_name: input.customerName || null,
-        customer_contact: input.customerContact || null,
-        updated_at: new Date().toISOString()
-      }
-    ]
-
-    const payload: Record<string, ShowcaseRepositoryJson> = {
-      __raw_array__: JSON.stringify(rows)
-    }
-
-    const createUrl = this.restUrl(`${this.chatConversationsTable()}?on_conflict=store_id,conversation_id&select=*`)
-    const [code, body] = await this.httpPost(
-      createUrl,
-      payload,
-      'resolution=merge-duplicates,return=representation',
-      storeId,
-      clientId
-    )
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    if (code < 200 || code > 299) return null
-
-    const created = this.parseFirstObject(body)
-    if (!created) return null
-
-    return this.parseChatConversation(created, storeId)
+    return this.chatRepository.findOrCreateChatConversation(input)
   }
 
   async fetchChatMessages(input: {
@@ -1140,29 +1023,7 @@ async cancelAppointmentByCustomer(input: {
     conversationId: string
     limit?: number
   }): Promise<ChatMessage[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const clientId = String(input.clientId || '').trim()
-    const conversationId = String(input.conversationId || '').trim()
-    if (!conversationId) return []
-
-    const limit = Math.max(1, Math.min(Number(input.limit || 200), 500))
-    const query = [
-      'select=*',
-      `store_id=${this.encodeEq(storeId)}`,
-      ...(clientId ? [`client_id=${this.encodeEq(clientId)}`] : []),
-      `conversation_id=${this.encodeEq(conversationId)}`,
-      'order=created_at.asc',
-      `limit=${limit}`
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.chatMessagesTable(), query)
-
-    return this.executeOnce('fetchChatMessages', async () => {
-      const [code, body] = await this.httpGet(url, storeId, clientId || null)
-      if (code < 200 || code > 299) return []
-
-      return this.parseObjectArray(body).map(row => this.parseChatMessage(row, storeId))
-    }, [])
+    return this.chatRepository.fetchChatMessages(input)
   }
 
   async insertChatMessage(input: {
@@ -1176,43 +1037,7 @@ async cancelAppointmentByCustomer(input: {
     productDishId?: string | null
     quotedMessageId?: string | null
   }): Promise<ChatMessage | null> {
-    const storeId = this.requireStoreId(input.storeId)
-    const clientId = String(input.clientId || '').trim()
-    const conversationId = String(input.conversationId || '').trim()
-    if (!conversationId) return null
-
-    const payload: Record<string, ShowcaseRepositoryJson> = {
-      store_id: storeId,
-      client_id: clientId || null,
-      conversation_id: conversationId,
-      sender_role: input.senderRole,
-      sender_id: input.senderId || null,
-      body: input.body || '',
-      image_urls: input.imageUrls || [],
-      product_dish_id: input.productDishId || null,
-      quoted_message_id: input.quotedMessageId || null
-    }
-
-    const url = this.restUrl(`${this.chatMessagesTable()}?select=*`)
-    const [code, body] = await this.httpPost(
-      url,
-      payload,
-      'return=representation',
-      storeId,
-      clientId || null
-    )
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    if (code < 200 || code > 299) return null
-
-    const row = this.parseFirstObject(body)
-    if (!row) return null
-
-    await this.touchChatConversation(storeId, conversationId, clientId || null)
-
-    return this.parseChatMessage(row, storeId)
+    return this.chatRepository.insertChatMessage(input)
   }
 
   async touchChatConversation(
@@ -1220,22 +1045,7 @@ async cancelAppointmentByCustomer(input: {
     conversationIdInput: string,
     clientIdInput?: string | null
   ): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const conversationId = String(conversationIdInput || '').trim()
-    const clientId = String(clientIdInput || '').trim()
-    if (!conversationId) return false
-
-    const url = this.restUrl(
-      `${this.chatConversationsTable()}?store_id=${this.encodeEq(storeId)}&conversation_id=${this.encodeEq(conversationId)}`
-    )
-    const [code, body] = await this.httpPatch(url, {
-      updated_at: new Date().toISOString()
-    }, 'return=minimal', storeId, clientId || null)
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.chatRepository.touchChatConversation(storeIdInput, conversationIdInput, clientIdInput)
   }
 
   async markChatMessagesRead(input: {
@@ -1244,73 +1054,21 @@ async cancelAppointmentByCustomer(input: {
     conversationId: string
     readerRole: string
   }): Promise<boolean> {
-    const storeId = this.requireStoreId(input.storeId)
-    const clientId = String(input.clientId || '').trim()
-    const conversationId = String(input.conversationId || '').trim()
-    const readerRole = String(input.readerRole || '').trim()
-
-    if (!conversationId || !readerRole) return false
-
-    const url = this.restUrl(
-      `${this.chatMessagesTable()}?store_id=${this.encodeEq(storeId)}${clientId ? `&client_id=${this.encodeEq(clientId)}` : ''}&conversation_id=${this.encodeEq(conversationId)}&sender_role=neq.${encodeURIComponent(readerRole)}&read_at=is.null`
-    )
-
-    const [code, body] = await this.httpPatch(url, {
-      read_at: new Date().toISOString()
-    }, 'return=minimal', storeId, clientId || null)
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.chatRepository.markChatMessagesRead(input)
   }
   async markUserMessagesRead(
     storeIdInput: string | null | undefined,
     conversationIdInput: string,
     clientIdInput?: string | null
   ): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const clientId = String(clientIdInput || '').trim()
-    const conversationId = String(conversationIdInput || '').trim()
-
-    if (!conversationId) return false
-
-    const url = this.restUrl(
-      `${this.chatMessagesTable()}?store_id=${this.encodeEq(storeId)}${clientId ? `&client_id=${this.encodeEq(clientId)}` : ''}&conversation_id=${this.encodeEq(conversationId)}&sender_role=${this.encodeEq('user')}&read_at=is.null`
-    )
-
-    const [code, body] = await this.httpAuthPatch(url, {
-      read_at: new Date().toISOString()
-    }, 'return=minimal', storeId)
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.chatRepository.markUserMessagesRead(storeIdInput, conversationIdInput, clientIdInput)
   }
 
   async fetchChatThreadSummaries(input: {
     storeId?: string | null
     limit?: number
   } = {}): Promise<ChatThreadSummary[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const limit = Math.max(1, Math.min(Number(input.limit || 100), 300))
-
-    const query = [
-      'select=*',
-      `store_id=${this.encodeEq(storeId)}`,
-      'order=last_message_at.desc.nullslast,updated_at.desc.nullslast',
-      `limit=${limit}`
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.chatThreadSummariesView(), query)
-
-    return this.executeOnce('fetchChatThreadSummaries', async () => {
-      const [code, body] = await this.httpAuthGet(url, storeId)
-      if (code < 200 || code > 299) return []
-
-      return this.parseObjectArray(body).map(row => this.parseChatThreadSummary(row, storeId))
-    }, [])
+    return this.chatRepository.fetchChatThreadSummaries(input)
   }
 
   async updateChatThreadPinned(input: {
@@ -1318,66 +1076,18 @@ async cancelAppointmentByCustomer(input: {
     conversationId: string
     pinned: boolean
   }): Promise<boolean> {
-    const storeId = this.requireStoreId(input.storeId)
-    const conversationId = String(input.conversationId || '').trim()
-    if (!conversationId) return false
-
-    const url = this.restUrl(`${this.chatConversationsTable()}?store_id=${this.encodeEq(storeId)}&conversation_id=${this.encodeEq(conversationId)}`)
-    const [code, body] = await this.httpAuthPatch(url, {
-      pinned: input.pinned,
-      updated_at: new Date().toISOString()
-    }, 'return=minimal', storeId)
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.chatRepository.updateChatThreadPinned(input)
   }
 
   async deleteChatThread(
     storeIdInput: string | null | undefined,
     conversationIdInput: string
   ): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const conversationId = String(conversationIdInput || '').trim()
-    if (!conversationId) return false
-
-    const messagesUrl = this.restUrl(
-      `${this.chatMessagesTable()}?store_id=${this.encodeEq(storeId)}&conversation_id=${this.encodeEq(conversationId)}`
-    )
-    await this.httpAuthDelete(messagesUrl, storeId)
-
-    const threadUrl = this.restUrl(
-      `${this.chatConversationsTable()}?store_id=${this.encodeEq(storeId)}&conversation_id=${this.encodeEq(conversationId)}`
-    )
-    const [code, body] = await this.httpAuthDelete(threadUrl, storeId)
-
-    this.lastDeleteCode = code
-    this.lastDeleteBody = body
-
-    return code >= 200 && code <= 299
+    return this.chatRepository.deleteChatThread(storeIdInput, conversationIdInput)
   }
 
   async uploadChatImageBytes(input: UploadBytesInput): Promise<string | null> {
-    const path = this.buildChatStorageUploadPath(input)
-    const bucket = this.chatImagesBucket()
-    const url = this.storageObjectUrl(bucket, path)
-
-    const [code, body] = await this.httpPutBytes(
-      url,
-      input.bytes,
-      input.contentType,
-      null,
-      input.storeId,
-      input.clientId || null
-    )
-
-    this.lastStoreImageUploadCode = code
-    this.lastStoreImageUploadBody = body
-
-    if (code < 200 || code > 299) return null
-
-    return this.buildStoragePublicObjectUrl(bucket, path)
+    return this.chatRepository.uploadChatImageBytes(input)
   }
 
   async upsertPushDevice(input: PushDeviceUpsert): Promise<boolean> {

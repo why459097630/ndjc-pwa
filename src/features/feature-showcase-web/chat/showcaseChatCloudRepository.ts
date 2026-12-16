@@ -1,3 +1,6 @@
+import { buildDefaultConversationId } from './showcaseChatModels'
+import type { ChatConversation, ChatMessage, ChatThreadSummary, ShowcaseRepositoryJson, UploadBytesInput } from '../repositories/showcaseRepositoryCommon'
+import { jsonBoolean, jsonNullableString, jsonNumber, jsonString } from '../repositories/showcaseRepositoryCommon'
 import {
   ShowcaseCloudAuthActor,
   ShowcaseCloudHeaders,
@@ -1929,4 +1932,462 @@ export function createShowcaseChatCloudRepository(
   options: string | ShowcaseChatCloudRepositoryOptions = 'ChatTrace'
 ): ShowcaseChatCloudRepository {
   return new ShowcaseChatCloudRepository(options)
+}
+type ShowcaseChatFacadeContext = {
+  buildChatStorageUploadPath: (input: UploadBytesInput) => string
+  buildSelectUrl: (table: string, query: string) => string
+  buildStoragePublicObjectUrl: (bucket: string, path: string) => string
+  chatConversationsTable: () => string
+  chatImagesBucket: () => string
+  chatMessagesTable: () => string
+  chatThreadSummariesView: () => string
+  encodeEq: (value: string) => string
+  executeOnce: <T>(label: string, block: () => Promise<T>, fallback: T) => Promise<T>
+  httpAuthDelete: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  httpAuthGet: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  httpAuthPatch: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  httpGet: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  httpPatch: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  httpPost: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  httpPutBytes: (url: string, bytes: Blob | ArrayBuffer | Uint8Array, contentType: string, authorization?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  parseFirstObject: (body: string | null) => Record<string, unknown> | null
+  parseIsoMillis: (value: unknown) => number | null
+  parseObjectArray: (body: string | null) => Record<string, unknown>[]
+  parseStringArray: (value: unknown) => string[]
+  requireStoreId: (storeId: string | null | undefined) => string
+  restUrl: (path: string) => string
+  storageObjectUrl: (bucket: string, path: string) => string
+  setUpsertCode: (code: number | null) => void
+  setUpsertBody: (body: string | null) => void
+  setDeleteCode: (code: number | null) => void
+  setDeleteBody: (body: string | null) => void
+  setUploadCode: (code: number | null) => void
+  setUploadBody: (body: string | null) => void
+}
+
+export class ShowcaseChatFacadeRepository {
+  constructor(private readonly context: ShowcaseChatFacadeContext) {}
+
+  private parseChatConversation(raw: Record<string, unknown>, storeIdFallback: string): ChatConversation {
+    const customerSeq = jsonNumber(raw, 'customer_seq', 0)
+
+    return {
+      id: jsonString(raw, 'conversation_id', jsonString(raw, 'id')),
+      storeId: jsonString(raw, 'store_id', storeIdFallback),
+      clientId: jsonNullableString(raw, 'client_id'),
+      merchantAuthUserId: jsonNullableString(raw, 'merchant_auth_user_id'),
+      customerName: jsonNullableString(raw, 'customer_name'),
+      customerContact: jsonNullableString(raw, 'customer_contact'),
+      customerSeq: customerSeq > 0 ? customerSeq : null,
+      createdAt: this.context.parseIsoMillis(raw.created_at),
+      updatedAt: this.context.parseIsoMillis(raw.updated_at)
+    }
+  }
+
+  private parseChatMessage(raw: Record<string, unknown>, storeIdFallback: string): ChatMessage {
+    return {
+      id: jsonString(raw, 'id'),
+      storeId: jsonString(raw, 'store_id', storeIdFallback),
+      conversationId: jsonString(raw, 'conversation_id'),
+      senderRole: jsonString(raw, 'sender_role'),
+      senderId: jsonNullableString(raw, 'sender_id'),
+      body: jsonString(raw, 'body'),
+      imageUrls: this.context.parseStringArray(raw.image_urls),
+      productDishId: jsonNullableString(raw, 'product_dish_id'),
+      quotedMessageId: jsonNullableString(raw, 'quoted_message_id'),
+      createdAt: this.context.parseIsoMillis(raw.created_at),
+      readAt: this.context.parseIsoMillis(raw.read_at)
+    }
+  }
+
+  private parseChatThreadSummary(raw: Record<string, unknown>, storeIdFallback: string): ChatThreadSummary {
+    const customerSeq = jsonNumber(raw, 'customer_seq', 0)
+
+    return {
+      conversationId: jsonString(raw, 'conversation_id', jsonString(raw, 'id')),
+      storeId: jsonString(raw, 'store_id', storeIdFallback),
+      clientId: jsonNullableString(raw, 'client_id'),
+      title: jsonString(raw, 'title', jsonString(raw, 'customer_name', 'Customer')),
+      lastMessage: jsonString(raw, 'last_message'),
+      lastMessageAt: this.context.parseIsoMillis(raw.last_message_at || raw.updated_at),
+      unreadCount: jsonNumber(raw, 'unread_count', 0),
+      pinned: jsonBoolean(raw, 'pinned', false),
+      customerSeq: customerSeq > 0 ? Math.trunc(customerSeq) : null
+    }
+  }
+
+  buildConversationId(storeIdInput: string, clientIdInput: string): string {
+    const storeId = String(storeIdInput || '').trim()
+    const clientId = String(clientIdInput || '').trim()
+    return buildDefaultConversationId(storeId, clientId)
+  }
+
+  async upsertChatConversation(
+    conversationIdInput: string,
+    storeIdInput: string,
+    clientIdInput: string
+  ): Promise<boolean> {
+    const conversationId = String(conversationIdInput || '').trim()
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const clientId = String(clientIdInput || '').trim()
+
+    if (!conversationId || !storeId || !clientId) return false
+
+    const rows = [
+      {
+        conversation_id: conversationId,
+        store_id: storeId,
+        client_id: clientId,
+        updated_at: new Date().toISOString()
+      }
+    ]
+
+    const payload: Record<string, ShowcaseRepositoryJson> = {
+      __raw_array__: JSON.stringify(rows)
+    }
+
+    const url = this.context.restUrl(`${this.context.chatConversationsTable()}?on_conflict=store_id,conversation_id`)
+    const [code, body] = await this.context.httpPost(
+      url,
+      payload,
+      'resolution=merge-duplicates,return=minimal',
+      storeId,
+      clientId
+    )
+
+    this.context.setUpsertCode(code)
+    this.context.setUpsertBody(body)
+
+    return code >= 200 && code <= 299
+  }
+
+  async findChatConversation(input: {
+    storeId?: string | null
+    clientId: string
+  }): Promise<ChatConversation | null> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const clientId = String(input.clientId || '').trim()
+    const conversationId = this.buildConversationId(storeId, clientId)
+
+    if (!clientId || !conversationId) return null
+
+    const query = [
+      'select=*',
+      `conversation_id=${this.context.encodeEq(conversationId)}`,
+      `store_id=${this.context.encodeEq(storeId)}`,
+      `client_id=${this.context.encodeEq(clientId)}`,
+      'limit=1'
+    ].join('&')
+
+    const existingUrl = this.context.buildSelectUrl(this.context.chatConversationsTable(), query)
+    const [existingCode, existingBody] = await this.context.httpGet(existingUrl, storeId, clientId)
+
+    if (existingCode < 200 || existingCode > 299) return null
+
+    const row = this.context.parseFirstObject(existingBody)
+    if (!row) return null
+
+    return this.parseChatConversation(row, storeId)
+  }
+
+  async findOrCreateChatConversation(input: {
+    storeId?: string | null
+    clientId: string
+    customerName?: string | null
+    customerContact?: string | null
+  }): Promise<ChatConversation | null> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const clientId = String(input.clientId || '').trim()
+    const conversationId = this.buildConversationId(storeId, clientId)
+
+    if (!clientId || !conversationId) return null
+
+    const existing = await this.findChatConversation({
+      storeId,
+      clientId
+    })
+
+    if (existing) return existing
+
+    const rows = [
+      {
+        conversation_id: conversationId,
+        store_id: storeId,
+        client_id: clientId,
+        customer_name: input.customerName || null,
+        customer_contact: input.customerContact || null,
+        updated_at: new Date().toISOString()
+      }
+    ]
+
+    const payload: Record<string, ShowcaseRepositoryJson> = {
+      __raw_array__: JSON.stringify(rows)
+    }
+
+    const createUrl = this.context.restUrl(`${this.context.chatConversationsTable()}?on_conflict=store_id,conversation_id&select=*`)
+    const [code, body] = await this.context.httpPost(
+      createUrl,
+      payload,
+      'resolution=merge-duplicates,return=representation',
+      storeId,
+      clientId
+    )
+
+    this.context.setUpsertCode(code)
+    this.context.setUpsertBody(body)
+
+    if (code < 200 || code > 299) return null
+
+    const created = this.context.parseFirstObject(body)
+    if (!created) return null
+
+    return this.parseChatConversation(created, storeId)
+  }
+
+  async fetchChatMessages(input: {
+    storeId?: string | null
+    clientId?: string | null
+    conversationId: string
+    limit?: number
+  }): Promise<ChatMessage[]> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const clientId = String(input.clientId || '').trim()
+    const conversationId = String(input.conversationId || '').trim()
+    if (!conversationId) return []
+
+    const limit = Math.max(1, Math.min(Number(input.limit || 200), 500))
+    const query = [
+      'select=*',
+      `store_id=${this.context.encodeEq(storeId)}`,
+      ...(clientId ? [`client_id=${this.context.encodeEq(clientId)}`] : []),
+      `conversation_id=${this.context.encodeEq(conversationId)}`,
+      'order=created_at.asc',
+      `limit=${limit}`
+    ].join('&')
+
+    const url = this.context.buildSelectUrl(this.context.chatMessagesTable(), query)
+
+    return this.context.executeOnce('fetchChatMessages', async () => {
+      const [code, body] = await this.context.httpGet(url, storeId, clientId || null)
+      if (code < 200 || code > 299) return []
+
+      return this.context.parseObjectArray(body).map(row => this.parseChatMessage(row, storeId))
+    }, [])
+  }
+
+  async insertChatMessage(input: {
+    storeId?: string | null
+    clientId?: string | null
+    conversationId: string
+    senderRole: string
+    senderId?: string | null
+    body: string
+    imageUrls?: string[]
+    productDishId?: string | null
+    quotedMessageId?: string | null
+  }): Promise<ChatMessage | null> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const clientId = String(input.clientId || '').trim()
+    const conversationId = String(input.conversationId || '').trim()
+    if (!conversationId) return null
+
+    const payload: Record<string, ShowcaseRepositoryJson> = {
+      store_id: storeId,
+      client_id: clientId || null,
+      conversation_id: conversationId,
+      sender_role: input.senderRole,
+      sender_id: input.senderId || null,
+      body: input.body || '',
+      image_urls: input.imageUrls || [],
+      product_dish_id: input.productDishId || null,
+      quoted_message_id: input.quotedMessageId || null
+    }
+
+    const url = this.context.restUrl(`${this.context.chatMessagesTable()}?select=*`)
+    const [code, body] = await this.context.httpPost(
+      url,
+      payload,
+      'return=representation',
+      storeId,
+      clientId || null
+    )
+
+    this.context.setUpsertCode(code)
+    this.context.setUpsertBody(body)
+
+    if (code < 200 || code > 299) return null
+
+    const row = this.context.parseFirstObject(body)
+    if (!row) return null
+
+    await this.touchChatConversation(storeId, conversationId, clientId || null)
+
+    return this.parseChatMessage(row, storeId)
+  }
+
+  async touchChatConversation(
+    storeIdInput: string | null | undefined,
+    conversationIdInput: string,
+    clientIdInput?: string | null
+  ): Promise<boolean> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const conversationId = String(conversationIdInput || '').trim()
+    const clientId = String(clientIdInput || '').trim()
+    if (!conversationId) return false
+
+    const url = this.context.restUrl(
+      `${this.context.chatConversationsTable()}?store_id=${this.context.encodeEq(storeId)}&conversation_id=${this.context.encodeEq(conversationId)}`
+    )
+    const [code, body] = await this.context.httpPatch(url, {
+      updated_at: new Date().toISOString()
+    }, 'return=minimal', storeId, clientId || null)
+
+    this.context.setUpsertCode(code)
+    this.context.setUpsertBody(body)
+
+    return code >= 200 && code <= 299
+  }
+
+  async markChatMessagesRead(input: {
+    storeId?: string | null
+    clientId?: string | null
+    conversationId: string
+    readerRole: string
+  }): Promise<boolean> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const clientId = String(input.clientId || '').trim()
+    const conversationId = String(input.conversationId || '').trim()
+    const readerRole = String(input.readerRole || '').trim()
+
+    if (!conversationId || !readerRole) return false
+
+    const url = this.context.restUrl(
+      `${this.context.chatMessagesTable()}?store_id=${this.context.encodeEq(storeId)}${clientId ? `&client_id=${this.context.encodeEq(clientId)}` : ''}&conversation_id=${this.context.encodeEq(conversationId)}&sender_role=neq.${encodeURIComponent(readerRole)}&read_at=is.null`
+    )
+
+    const [code, body] = await this.context.httpPatch(url, {
+      read_at: new Date().toISOString()
+    }, 'return=minimal', storeId, clientId || null)
+
+    this.context.setUpsertCode(code)
+    this.context.setUpsertBody(body)
+
+    return code >= 200 && code <= 299
+  }
+
+  async markUserMessagesRead(
+    storeIdInput: string | null | undefined,
+    conversationIdInput: string,
+    clientIdInput?: string | null
+  ): Promise<boolean> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const clientId = String(clientIdInput || '').trim()
+    const conversationId = String(conversationIdInput || '').trim()
+
+    if (!conversationId) return false
+
+    const url = this.context.restUrl(
+      `${this.context.chatMessagesTable()}?store_id=${this.context.encodeEq(storeId)}${clientId ? `&client_id=${this.context.encodeEq(clientId)}` : ''}&conversation_id=${this.context.encodeEq(conversationId)}&sender_role=${this.context.encodeEq('user')}&read_at=is.null`
+    )
+
+    const [code, body] = await this.context.httpAuthPatch(url, {
+      read_at: new Date().toISOString()
+    }, 'return=minimal', storeId)
+
+    this.context.setUpsertCode(code)
+    this.context.setUpsertBody(body)
+
+    return code >= 200 && code <= 299
+  }
+
+  async fetchChatThreadSummaries(input: {
+    storeId?: string | null
+    limit?: number
+  } = {}): Promise<ChatThreadSummary[]> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const limit = Math.max(1, Math.min(Number(input.limit || 100), 300))
+
+    const query = [
+      'select=*',
+      `store_id=${this.context.encodeEq(storeId)}`,
+      'order=last_message_at.desc.nullslast,updated_at.desc.nullslast',
+      `limit=${limit}`
+    ].join('&')
+
+    const url = this.context.buildSelectUrl(this.context.chatThreadSummariesView(), query)
+
+    return this.context.executeOnce('fetchChatThreadSummaries', async () => {
+      const [code, body] = await this.context.httpAuthGet(url, storeId)
+      if (code < 200 || code > 299) return []
+
+      return this.context.parseObjectArray(body).map(row => this.parseChatThreadSummary(row, storeId))
+    }, [])
+  }
+
+  async updateChatThreadPinned(input: {
+    storeId?: string | null
+    conversationId: string
+    pinned: boolean
+  }): Promise<boolean> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const conversationId = String(input.conversationId || '').trim()
+    if (!conversationId) return false
+
+    const url = this.context.restUrl(`${this.context.chatConversationsTable()}?store_id=${this.context.encodeEq(storeId)}&conversation_id=${this.context.encodeEq(conversationId)}`)
+    const [code, body] = await this.context.httpAuthPatch(url, {
+      pinned: input.pinned,
+      updated_at: new Date().toISOString()
+    }, 'return=minimal', storeId)
+
+    this.context.setUpsertCode(code)
+    this.context.setUpsertBody(body)
+
+    return code >= 200 && code <= 299
+  }
+
+  async deleteChatThread(
+    storeIdInput: string | null | undefined,
+    conversationIdInput: string
+  ): Promise<boolean> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const conversationId = String(conversationIdInput || '').trim()
+    if (!conversationId) return false
+
+    const messagesUrl = this.context.restUrl(
+      `${this.context.chatMessagesTable()}?store_id=${this.context.encodeEq(storeId)}&conversation_id=${this.context.encodeEq(conversationId)}`
+    )
+    await this.context.httpAuthDelete(messagesUrl, storeId)
+
+    const threadUrl = this.context.restUrl(
+      `${this.context.chatConversationsTable()}?store_id=${this.context.encodeEq(storeId)}&conversation_id=${this.context.encodeEq(conversationId)}`
+    )
+    const [code, body] = await this.context.httpAuthDelete(threadUrl, storeId)
+
+    this.context.setDeleteCode(code)
+    this.context.setDeleteBody(body)
+
+    return code >= 200 && code <= 299
+  }
+
+  async uploadChatImageBytes(input: UploadBytesInput): Promise<string | null> {
+    const path = this.context.buildChatStorageUploadPath(input)
+    const bucket = this.context.chatImagesBucket()
+    const url = this.context.storageObjectUrl(bucket, path)
+
+    const [code, body] = await this.context.httpPutBytes(
+      url,
+      input.bytes,
+      input.contentType,
+      null,
+      input.storeId,
+      input.clientId || null
+    )
+
+    this.context.setUploadCode(code)
+    this.context.setUploadBody(body)
+
+    if (code < 200 || code > 299) return null
+
+    return this.context.buildStoragePublicObjectUrl(bucket, path)
+  }
 }

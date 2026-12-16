@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import {
   createShowcaseCloudRepository,
   showcaseCloudRepository,
+  type MerchantAuthSession,
   type ShowcaseRepositoryHttpResult
 } from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
+import type { Session } from '@supabase/supabase-js'
+import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/showcaseAuthSessionManager'
+import { createShowcaseChatCloudRepository } from '../../../src/features/feature-showcase-web/chat/showcaseChatCloudRepository'
 import {
   isMerchantAuthExpiredResponse,
   requestWithMerchantAuth
@@ -120,4 +124,188 @@ test('repository facade preserves scoped read requests and network failure repor
   assert.equal(repository.lastReadFailureLabel, 'request')
   assert.equal(repository.lastReadFailureMessage, 'network unavailable')
   assert.match(repository.lastReadFailureUrl || '', /\/rest\/v1\/categories\?/)
+})
+
+process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = 'https://example.invalid'
+process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY = 'test-anon-key'
+
+const merchant: MerchantAuthSession = {
+  accessToken: 'test-token',
+  refreshToken: null,
+  authUserId: 'user-1',
+  loginName: 'merchant@example.com',
+  expiresAt: 2000000000
+}
+
+function createRepository() {
+  return createShowcaseCloudRepository({
+    supabaseUrl: 'https://example.invalid',
+    supabaseAnonKey: 'test-anon-key',
+    defaultStoreId: 'store-1'
+  })
+}
+
+function mockSession(t: TestContext) {
+  const session: Session = {
+    access_token: 'test-token',
+    refresh_token: 'test-refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: {
+      id: 'user-1',
+      aud: 'authenticated',
+      role: 'authenticated',
+      app_metadata: {},
+      user_metadata: {},
+      created_at: '2026-01-01T00:00:00Z'
+    }
+  }
+  t.mock.method(getShowcaseSupabaseClient().auth, 'getSession', async () => ({ data: { session }, error: null }))
+}
+
+type RecordedRequest = { url: URL; method: string | undefined; headers: Headers; body: string | null }
+
+function mockRequests(t: TestContext, respond: (request: RecordedRequest) => Response) {
+  const requests: RecordedRequest[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const request = {
+      url: new URL(String(input)),
+      method: init?.method,
+      headers: new Headers(init?.headers),
+      body: init?.body ? String(init.body) : null
+    }
+    requests.push(request)
+    return respond(request)
+  })
+  return requests
+}
+
+test('chat facade preserves conversation identifiers, public scope and creation responses', async t => {
+  const requests = mockRequests(t, request => {
+    if (request.method === 'GET') return Response.json([])
+    return Response.json([{ conversation_id: 'cloud:store-1:client-1', store_id: 'store-1', client_id: 'client-1', customer_name: 'Customer', customer_seq: 3 }])
+  })
+  const repository = createRepository()
+  assert.equal(repository.buildConversationId(' store-1 ', ' client-1 '), 'cloud:store-1:client-1')
+  assert.equal(await repository.upsertChatConversation('', 'store-1', 'client-1'), false)
+  assert.equal(requests.length, 0)
+  const conversation = await repository.findOrCreateChatConversation({ storeId: 'store-1', clientId: 'client-1', customerName: 'Customer' })
+  assert.equal(conversation?.id, 'cloud:store-1:client-1')
+  assert.equal(conversation?.customerSeq, 3)
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0].url.searchParams.get('client_id'), 'eq.client-1')
+  assert.equal(requests[1].headers.get('x-ndjc-store-id'), 'store-1')
+  assert.equal(requests[1].headers.get('x-ndjc-client-id'), 'client-1')
+  assert.equal(requests[1].headers.get('authorization'), 'Bearer test-anon-key')
+  const rows = JSON.parse(requests[1].body || '[]')
+  assert.equal(rows[0].conversation_id, conversation?.id)
+  assert.equal(rows[0].customer_name, 'Customer')
+  assert.equal(repository.lastUpsertCode, 200)
+})
+
+test('chat facade preserves message mapping, conversation touch and write diagnostics', async t => {
+  const requests = mockRequests(t, request => {
+    if (request.method === 'POST') {
+      return Response.json([{ id: 'message-1', store_id: 'store-1', conversation_id: 'conversation-1', sender_role: 'user', body: 'Hello', image_urls: ['https://example.invalid/image.png'] }])
+    }
+    return new Response(null, { status: 204 })
+  })
+  const repository = createRepository()
+  const message = await repository.insertChatMessage({
+    storeId: 'store-1', clientId: 'client-1', conversationId: 'conversation-1',
+    senderRole: 'user', senderId: 'client-1', body: 'Hello', imageUrls: ['https://example.invalid/image.png']
+  })
+  assert.equal(message?.body, 'Hello')
+  assert.deepEqual(message?.imageUrls, ['https://example.invalid/image.png'])
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0].url.pathname, '/rest/v1/chat_messages')
+  assert.equal(requests[1].method, 'PATCH')
+  assert.equal(requests[1].url.pathname, '/rest/v1/chat_conversations')
+  assert.equal(repository.lastUpsertCode, 204)
+})
+
+test('chat facade keeps read limits, merchant mutations and image bucket configuration', async t => {
+  mockSession(t)
+  const requests = mockRequests(t, request => {
+    if (request.method === 'GET') return Response.json([{ id: 'message-1', conversation_id: 'conversation-1', store_id: 'store-1', body: 'Hello' }])
+    return new Response(null, { status: 204 })
+  })
+  const repository = createShowcaseCloudRepository({
+    supabaseUrl: 'https://example.invalid',
+    supabaseAnonKey: 'test-anon-key',
+    defaultStoreId: 'store-1',
+    buckets: { chatImages: 'custom-chat-images' }
+  })
+  repository.setMerchantSession(merchant)
+  const messages = await repository.fetchChatMessages({ storeId: 'store-1', clientId: 'client-1', conversationId: 'conversation-1', limit: 999 })
+  assert.equal(messages[0].body, 'Hello')
+  assert.equal(requests[0].url.searchParams.get('limit'), '500')
+  assert.equal(await repository.markUserMessagesRead('store-1', 'conversation-1'), true)
+  assert.equal(requests[1].headers.get('authorization'), 'Bearer test-token')
+  assert.equal(requests[1].url.searchParams.get('sender_role'), 'eq.user')
+  assert.equal(await repository.updateChatThreadPinned({ storeId: 'store-1', conversationId: 'conversation-1', pinned: true }), true)
+  assert.equal(JSON.parse(requests[2].body || '{}').pinned, true)
+  assert.equal(await repository.deleteChatThread('store-1', 'conversation-1'), true)
+  assert.equal(requests[3].method, 'DELETE')
+  assert.equal(requests[4].method, 'DELETE')
+  assert.equal(repository.lastDeleteCode, 204)
+  const url = await repository.uploadChatImageBytes({
+    storeId: 'store-1', clientId: 'client-1', pathPrefix: 'chat', fileName: 'image.png',
+    contentType: 'image/png', bytes: new Uint8Array([1, 2, 3])
+  })
+  assert.match(url || '', /custom-chat-images\/store-1\/client-1\/image.png$/)
+  assert.equal(repository.lastStoreImageUploadCode, 204)
+})
+
+test('existing chat cloud and relay keep their distinct wire formats', async t => {
+  t.mock.method(console, 'error', () => {})
+  const requests = mockRequests(t, request => {
+    if (request.method === 'GET') return Response.json([{
+      id: 'relay-1', conversation_id: 'conversation-1', store_id: 'store-1',
+      client_id: 'client-1', from_role: 'client', payload: { text: 'Hello' }
+    }])
+    return new Response(null, { status: 204 })
+  })
+  const cloud = createShowcaseChatCloudRepository('TestChat')
+  assert.equal(await cloud.enqueueRelay({
+    id: 'relay-1', conversationId: 'conversation-1', storeId: 'store-1',
+    clientId: 'client-1', fromRole: 'client', payload: { text: 'Hello' }
+  }), true)
+  assert.equal(requests[0].url.pathname, '/rest/v1/chat_relay')
+  assert.equal(requests[0].headers.get('x-ndjc-client-id'), 'client-1')
+  assert.equal(JSON.parse(requests[0].body || '{}').from_role, 'client')
+  const rows = await cloud.pullRelayByStore('store-1', 'client-1')
+  assert.equal(rows[0].id, 'relay-1')
+  assert.equal(requests[1].method, 'GET')
+  assert.equal(await cloud.deleteRelay('store-1', []), true)
+  assert.equal(requests.length, 2)
+})
+
+test('chat summary and read updates retain existing filters and failure results', async t => {
+  mockSession(t)
+  const requests = mockRequests(t, request => {
+    if (request.method === 'GET') {
+      return Response.json([{
+        conversation_id: 'conversation-1', store_id: 'store-1', client_id: 'client-1',
+        customer_name: 'Customer', last_message: 'Hello', unread_count: 2, pinned: true
+      }])
+    }
+    return new Response('rejected', { status: 403 })
+  })
+  const repository = createRepository()
+  repository.setMerchantSession(merchant)
+  const summaries = await repository.fetchChatThreadSummaries({ storeId: 'store-1', limit: 999 })
+  assert.equal(summaries[0].title, 'Customer')
+  assert.equal(summaries[0].unreadCount, 2)
+  assert.equal(summaries[0].pinned, true)
+  assert.equal(requests[0].url.searchParams.get('limit'), '300')
+  assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
+  assert.equal(await repository.markChatMessagesRead({
+    storeId: 'store-1', clientId: 'client-1', conversationId: 'conversation-1', readerRole: 'user'
+  }), false)
+  assert.equal(requests[1].url.searchParams.get('sender_role'), 'neq.user')
+  assert.equal(requests[1].headers.get('x-ndjc-client-id'), 'client-1')
+  assert.equal(repository.lastUpsertCode, 403)
+  assert.equal(repository.lastUpsertBody, 'rejected')
 })
