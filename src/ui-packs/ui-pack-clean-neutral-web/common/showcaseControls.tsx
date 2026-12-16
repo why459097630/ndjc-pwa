@@ -2,6 +2,7 @@
 
 import React from 'react'
 import {
+  APK_CORE_UI,
   APK_SHOWCASE_COLOR_TOKENS,
   NDJC_GLOBAL_UI_TOKENS,
   cx
@@ -519,3 +520,661 @@ export function NdjcPrimaryActionButton({
   )
 }
 
+export function apkPillButtonStyle(selected?: boolean, disabled?: boolean): React.CSSProperties {
+  return {
+    height: APK_CORE_UI.pillHeight,
+    minHeight: APK_CORE_UI.pillHeight,
+    flex: '0 0 auto',
+    maxWidth: 'none',
+    border: 0,
+    borderRadius: APK_CORE_UI.pillRadius,
+    padding: `0 ${APK_CORE_UI.pillPaddingX}px`,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    color: selected ? '#111111' : 'rgba(0, 0, 0, 0.44)',
+    background: selected ? 'rgba(0, 0, 0, 0.08)' : 'transparent',
+    boxShadow: 'none',
+    fontSize: APK_CORE_UI.pillFontSize,
+    lineHeight: 1,
+    fontWeight: selected ? 700 : 600,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    opacity: disabled ? 0.55 : 1,
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    boxSizing: 'border-box',
+    WebkitTapHighlightColor: 'transparent',
+    touchAction: 'manipulation',
+    ['--ndjc-pill-pressed-scale' as string]: String(APK_FILTER_UI.chipPressedScale)
+  } as React.CSSProperties
+}
+
+export function apkInlineTabStyle(selected?: boolean): React.CSSProperties {
+  return {
+    minHeight: APK_CORE_UI.inlineTabHeight,
+    border: 0,
+    borderRadius: APK_CORE_UI.inlineTabRadius,
+    padding: `${APK_CORE_UI.inlineTabPaddingY}px ${APK_CORE_UI.inlineTabPaddingX}px`,
+    display: 'inline-grid',
+    placeItems: 'center',
+    color: selected ? APK_CORE_UI.inlineTabSelectedColor : APK_CORE_UI.inlineTabUnselectedColor,
+    background: 'transparent',
+    boxShadow: 'none',
+    fontSize: 14,
+    lineHeight: 1,
+    fontWeight: selected ? APK_CORE_UI.inlineTabSelectedWeight : APK_CORE_UI.inlineTabUnselectedWeight,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    cursor: 'pointer'
+  }
+}
+
+export function NdjcCard({
+  children,
+  className
+}: {
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={cx('ndjc-card', className)}>
+      {children}
+    </section>
+  )
+}
+
+export function NdjcButton({
+  children,
+  onClick,
+  disabled,
+  variant = 'primary',
+  type = 'button'
+}: {
+  children: React.ReactNode
+  onClick?: () => void
+  disabled?: boolean
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+  type?: 'button' | 'submit'
+}) {
+  return (
+    <button
+      type={type}
+      className={cx('ndjc-button', `ndjc-button-${variant}`)}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function NdjcTextField({
+  value,
+  onChange,
+  placeholder,
+  label,
+  type = 'text',
+  multiline = false,
+  disabled = false,
+  isError = false,
+  className,
+  leadingIcon,
+  trailingIcon,
+  singleLine,
+  minLines = 1,
+  fillContentWidth = true,
+  fieldMinHeightOverride,
+  fieldHeightOverride,
+  inputMode,
+  autoComplete
+}: {
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  label?: string
+  type?: string
+  multiline?: boolean
+  disabled?: boolean
+  isError?: boolean
+  className?: string
+  leadingIcon?: React.ReactNode
+  trailingIcon?: React.ReactNode
+  singleLine?: boolean
+  minLines?: number
+  fillContentWidth?: boolean
+  fieldMinHeightOverride?: number
+  fieldHeightOverride?: number
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
+  autoComplete?: string
+}) {
+  const [isFocused, setIsFocused] = React.useState(false)
+  const isMultiline = multiline || singleLine === false
+  const cleanLabel = label?.trim() || ''
+  const hasLabel = Boolean(cleanLabel)
+
+  const calculatedFieldMinHeight = isMultiline
+    ? Math.max(APK_EDIT_ITEM_UI.fieldMinHeight, APK_EDIT_ITEM_UI.fieldMinHeight + Math.max(0, minLines - 1) * 28)
+    : APK_EDIT_ITEM_UI.fieldMinHeight
+
+  const fieldMinHeight = fieldMinHeightOverride ?? calculatedFieldMinHeight
+  const fieldFixedHeight = typeof fieldHeightOverride === 'number' && Number.isFinite(fieldHeightOverride)
+    ? Math.max(APK_EDIT_ITEM_UI.fieldMinHeight, fieldHeightOverride)
+    : null
+
+  const borderColor = isError
+    ? APK_EDIT_ITEM_UI.fieldErrorBorderColor
+    : isFocused
+      ? APK_EDIT_ITEM_UI.fieldFocusBorderColor
+      : disabled
+        ? NDJC_GLOBAL_UI_TOKENS.colors.divider
+        : APK_EDIT_ITEM_UI.fieldBorderColor
+
+  const shellStyle: React.CSSProperties = {
+    width: fillContentWidth ? '100%' : 'auto',
+    maxWidth: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
+    display: 'grid',
+    gap: hasLabel ? 7 : 0,
+    opacity: disabled ? 0.72 : 1
+  }
+
+  const inputShellColumns = leadingIcon && trailingIcon
+    ? `${APK_CORE_UI.fieldIconSize}px minmax(0, 1fr) ${APK_CORE_UI.fieldIconSize}px`
+    : leadingIcon
+      ? `${APK_CORE_UI.fieldIconSize}px minmax(0, 1fr)`
+      : trailingIcon
+        ? `minmax(0, 1fr) ${APK_CORE_UI.fieldIconSize}px`
+        : 'minmax(0, 1fr)'
+
+  const fieldShellStyle: React.CSSProperties = {
+    width: fillContentWidth ? '100%' : 'auto',
+    maxWidth: '100%',
+    minWidth: 0,
+    minHeight: fieldFixedHeight ?? fieldMinHeight,
+    height: fieldFixedHeight ?? undefined,
+    maxHeight: fieldFixedHeight ?? undefined,
+    boxSizing: 'border-box',
+    borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+    border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${borderColor}`,
+    background: isFocused
+      ? APK_EDIT_ITEM_UI.fieldFocusedBackground
+      : APK_EDIT_ITEM_UI.fieldBackground,
+    padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
+    display: 'grid',
+    gridTemplateColumns: inputShellColumns,
+    columnGap: leadingIcon || trailingIcon ? 8 : 0,
+    alignItems: isMultiline ? 'start' : 'center',
+    transition: `border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, box-shadow ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
+    boxShadow: isError
+      ? APK_EDIT_ITEM_UI.fieldErrorShadow
+      : isFocused
+        ? APK_EDIT_ITEM_UI.fieldFocusShadow
+        : 'none',
+    overflow: 'hidden'
+  }
+
+  const nativeFieldFixedHeight = fieldFixedHeight && isMultiline
+    ? Math.max(24, fieldFixedHeight - APK_EDIT_ITEM_UI.fieldPaddingY * 2)
+    : null
+
+  const nativeFieldStyle: React.CSSProperties = {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    minHeight: isMultiline ? Math.max(72, fieldMinHeight - APK_EDIT_ITEM_UI.fieldPaddingY * 2) : 24,
+    height: nativeFieldFixedHeight ?? (isMultiline ? 'auto' : 24),
+    maxHeight: nativeFieldFixedHeight ?? undefined,
+    boxSizing: 'border-box',
+    border: 0,
+    outline: 0,
+    padding: 0,
+    color: disabled ? NDJC_GLOBAL_UI_TOKENS.colors.textDisabled : NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
+    caretColor: 'rgba(15, 23, 42, 0.82)',
+    background: 'transparent',
+    boxShadow: 'none',
+    fontFamily: 'inherit',
+    fontSize: 16,
+    lineHeight: isMultiline ? 1.45 : '24px',
+    fontWeight: 500,
+    letterSpacing: 0,
+    resize: 'none',
+    overflowY: isMultiline ? 'auto' : undefined,
+    WebkitOverflowScrolling: isMultiline ? 'touch' : undefined,
+    appearance: 'none',
+    WebkitAppearance: 'none'
+  }
+
+  const labelStyle: React.CSSProperties = {
+    color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+    fontSize: APK_EDIT_ITEM_UI.labelFontSize,
+    lineHeight: APK_EDIT_ITEM_UI.labelLineHeight,
+    fontWeight: APK_EDIT_ITEM_UI.labelFontWeight
+  }
+
+  const iconSlotStyle: React.CSSProperties = {
+    width: APK_CORE_UI.fieldIconSize,
+    height: APK_CORE_UI.fieldIconSize,
+    display: 'grid',
+    placeItems: 'center',
+    color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+    fontSize: APK_CORE_UI.fieldIconSize,
+    lineHeight: 1
+  }
+
+  return (
+    <label
+      className={cx('ndjc-field-shell', 'ndjc-modern-field-shell', disabled && 'is-disabled', isError && 'is-error', className)}
+      style={shellStyle}
+    >
+      {hasLabel ? (
+        <span className="ndjc-field-label ndjc-modern-field-label" style={labelStyle}>
+          {cleanLabel}
+        </span>
+      ) : null}
+
+      <span className="ndjc-text-field-shell ndjc-modern-field-control" style={fieldShellStyle}>
+        {leadingIcon ? (
+          <span className="ndjc-text-field-leading-icon" style={iconSlotStyle}>
+            {leadingIcon}
+          </span>
+        ) : null}
+
+        {isMultiline ? (
+          <textarea
+            className="ndjc-text-field ndjc-textarea ndjc-modern-textarea"
+            style={nativeFieldStyle}
+            value={value}
+            placeholder={placeholder}
+            disabled={disabled}
+            aria-invalid={isError}
+            autoComplete={autoComplete}
+            rows={Math.max(1, minLines)}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            onChange={event => onChange(event.target.value)}
+          />
+        ) : (
+          <input
+            className="ndjc-text-field ndjc-modern-input"
+            style={nativeFieldStyle}
+            value={value}
+            type={type}
+            inputMode={inputMode}
+            placeholder={placeholder}
+            disabled={disabled}
+            aria-invalid={isError}
+            autoComplete={autoComplete}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            onChange={event => onChange(event.target.value)}
+          />
+        )}
+
+        {trailingIcon ? (
+          <span className="ndjc-text-field-trailing-icon" style={iconSlotStyle}>
+            {trailingIcon}
+          </span>
+        ) : null}
+      </span>
+    </label>
+  )
+}
+
+export function NdjcPasswordVisibilityToggle({
+  visible,
+  onToggle,
+  disabled = false
+}: {
+  visible: boolean
+  onToggle: () => void
+  disabled?: boolean
+}) {
+  const handleMouseDown = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault()
+  }
+
+  return (
+    <button
+      type="button"
+      className="ndjc-password-visibility-toggle"
+      aria-label={visible ? 'Hide password' : 'Show password'}
+      aria-pressed={visible}
+      disabled={disabled}
+      onMouseDown={handleMouseDown}
+      onClick={onToggle}
+      style={{
+        width: APK_CORE_UI.fieldIconSize,
+        height: APK_CORE_UI.fieldIconSize,
+        minWidth: APK_CORE_UI.fieldIconSize,
+        minHeight: APK_CORE_UI.fieldIconSize,
+        border: 0,
+        borderRadius: 999,
+        padding: 0,
+        margin: 0,
+        display: 'grid',
+        placeItems: 'center',
+        color: 'inherit',
+        background: 'transparent',
+        cursor: disabled ? 'default' : 'pointer',
+        opacity: disabled ? 0.45 : 1,
+        WebkitTapHighlightColor: 'transparent'
+      }}
+    >
+      <svg
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M2.75 12C4.7 7.9 7.85 5.85 12 5.85C16.15 5.85 19.3 7.9 21.25 12C19.3 16.1 16.15 18.15 12 18.15C7.85 18.15 4.7 16.1 2.75 12Z"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M12 14.65C13.4636 14.65 14.65 13.4636 14.65 12C14.65 10.5364 13.4636 9.35 12 9.35C10.5364 9.35 9.35 10.5364 9.35 12C9.35 13.4636 10.5364 14.65 12 14.65Z"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {!visible ? (
+          <path
+            d="M4.5 19.5L19.5 4.5"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+        ) : null}
+      </svg>
+    </button>
+  )
+}
+
+export function NdjcPillButton({
+  children,
+  selected,
+  onClick,
+  disabled,
+  className,
+  variant = 'default'
+}: {
+  children: React.ReactNode
+  selected?: boolean
+  onClick?: () => void
+  disabled?: boolean
+  className?: string
+  variant?: 'default' | 'date'
+}) {
+  const dateVariant = variant === 'date'
+
+  return (
+    <button
+      type="button"
+      className={cx('ndjc-pill-button', selected && 'is-selected', dateVariant && 'is-date-pill', className)}
+      style={{
+        ...apkPillButtonStyle(selected, disabled),
+        ...(dateVariant
+          ? {
+              minWidth: 76,
+              height: 48,
+              minHeight: 48,
+              padding: '0 14px',
+              borderRadius: 16,
+              opacity: disabled ? 0.42 : 1
+            }
+          : null)
+      }}
+      disabled={disabled}
+      onClick={() => {
+        if (disabled) return
+        onClick?.()
+      }}
+      aria-pressed={selected}
+    >
+      <span
+        style={{
+          minWidth: 0,
+          display: dateVariant ? 'grid' : 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          justifyItems: dateVariant ? 'center' : undefined,
+          gap: dateVariant ? 2 : undefined,
+          height: '100%',
+          lineHeight: dateVariant ? undefined : 1,
+          transform: dateVariant ? 'none' : 'translateY(1px)',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap'
+        }}
+      >
+        {children}
+      </span>
+    </button>
+  )
+}
+
+export function NdjcPillBadge({
+  children,
+  selected,
+  disabled,
+  className,
+  allowOverflow = false
+}: {
+  children: React.ReactNode
+  selected?: boolean
+  disabled?: boolean
+  className?: string
+  allowOverflow?: boolean
+}) {
+  return (
+    <span
+      className={cx('ndjc-pill-badge', selected && 'is-selected', className)}
+      style={{
+        ...apkPillButtonStyle(selected, disabled),
+        maxWidth: allowOverflow ? '100%' : 'none',
+        overflow: allowOverflow ? 'visible' : 'hidden',
+        textOverflow: allowOverflow ? 'clip' : 'ellipsis',
+        cursor: 'default',
+        pointerEvents: 'none'
+      }}
+      aria-hidden="true"
+    >
+      <span
+        style={{
+          minWidth: 0,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '100%',
+          lineHeight: 1,
+          transform: 'translateY(1px)',
+          overflow: allowOverflow ? 'visible' : 'hidden',
+          textOverflow: allowOverflow ? 'clip' : 'ellipsis',
+          whiteSpace: 'nowrap'
+        }}
+      >
+        {children}
+      </span>
+    </span>
+  )
+}
+
+export function NdjcInlineTextTab({
+  children,
+  text,
+  selected,
+  onClick
+}: {
+  children?: React.ReactNode
+  text?: string
+  selected?: boolean
+  onClick?: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className={cx('ndjc-inline-text-tab', selected && 'is-selected')}
+      style={apkInlineTabStyle(selected)}
+      onClick={onClick}
+      aria-pressed={selected}
+    >
+      <span
+        style={{
+          minWidth: 0,
+          maxWidth: '100%',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap'
+        }}
+      >
+        {text ?? children}
+      </span>
+    </button>
+  )
+}
+
+export function NdjcToggleRow({
+  label,
+  labelNode,
+  description,
+  checked,
+  onChange,
+  onCheckedChange,
+  enabled = true,
+  labelColor
+}: {
+  label: string
+  labelNode?: React.ReactNode
+  description?: string
+  checked: boolean
+  onChange?: (value: boolean) => void
+  onCheckedChange?: (value: boolean) => void
+  enabled?: boolean
+  labelColor?: string
+}) {
+  const nextChecked = !checked
+  const handleChange = () => {
+    if (!enabled) return
+    onCheckedChange?.(nextChecked)
+    onChange?.(nextChecked)
+  }
+
+  return (
+    <label
+      className={cx('ndjc-toggle-row', !enabled && 'is-disabled')}
+      style={{
+        width: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        color: labelColor || APK_CORE_UI.toggleLabelColor,
+        background: 'transparent',
+        opacity: enabled ? 1 : APK_CORE_UI.toggleDisabledOpacity,
+        cursor: enabled ? 'pointer' : 'not-allowed'
+      }}
+    >
+      <span
+        style={{
+          minWidth: 0,
+          display: 'grid',
+          gap: description ? 3 : 0
+        }}
+      >
+        {labelNode ? (
+          labelNode
+        ) : (
+          <strong
+            style={{
+              color: labelColor || NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+              fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.fontSize,
+              lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.lineHeight,
+              fontWeight: 500,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {label}
+          </strong>
+        )}
+
+        {description ? (
+          <em
+            style={{
+              color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+              fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
+              lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
+              fontStyle: 'normal',
+              fontWeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontWeight,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {description}
+          </em>
+        ) : null}
+      </span>
+
+      <button
+        type="button"
+        className={cx('ndjc-toggle-switch', checked && 'is-checked')}
+        style={{
+          position: 'relative',
+          width: APK_CORE_UI.toggleWidth,
+          minWidth: APK_CORE_UI.toggleWidth,
+          height: APK_CORE_UI.toggleHeight,
+          border: 0,
+          borderRadius: 999,
+          padding: 0,
+          background: checked ? APK_CORE_UI.toggleCheckedTrackColor : APK_CORE_UI.toggleUncheckedTrackColor,
+          boxShadow: 'none',
+          transition: 'background 120ms ease',
+          cursor: enabled ? 'pointer' : 'not-allowed'
+        }}
+        disabled={!enabled}
+        onClick={handleChange}
+        aria-pressed={checked}
+        aria-label={label}
+      >
+        <span
+          style={{
+            position: 'absolute',
+            top: APK_CORE_UI.toggleThumbInset,
+            left: checked
+              ? APK_CORE_UI.toggleWidth - APK_CORE_UI.toggleThumbSize - APK_CORE_UI.toggleThumbInset
+              : APK_CORE_UI.toggleThumbInset,
+            width: APK_CORE_UI.toggleThumbSize,
+            height: APK_CORE_UI.toggleThumbSize,
+            borderRadius: 999,
+            background: checked ? APK_CORE_UI.toggleCheckedThumbColor : APK_CORE_UI.toggleUncheckedThumbColor,
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.22)',
+            transition: 'left 120ms ease, background 120ms ease'
+          }}
+          aria-hidden="true"
+        />
+      </button>
+
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={!enabled}
+        onChange={event => {
+          onCheckedChange?.(event.target.checked)
+          onChange?.(event.target.checked)
+        }}
+        style={apkVisuallyHiddenStyle}
+      />
+    </label>
+  )
+}
