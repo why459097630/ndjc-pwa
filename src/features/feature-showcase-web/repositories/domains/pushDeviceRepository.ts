@@ -1,5 +1,6 @@
 import type { PushDeviceUnregister, PushDeviceUpsert, PushRequestActor, ShowcaseRepositoryJson, CloudStorePwaProfile } from '../showcaseRepositoryCommon'
-import { isSupportedPushAudience, normalizePushActor, normalizePushAudience, pickCloudStorePwaAppName, pickCloudStorePwaPushIconUrl, pushBadgeUrlForPushType } from '../showcaseRepositoryCommon'
+import { pickCloudStorePwaAppName, pickCloudStorePwaPushIconUrl } from '../showcaseRepositoryCommon'
+import { isSupportedPushAudience, normalizePushActor, normalizePushAudience, pushBadgeUrlForPushType } from '../shared/responseParser'
 
 type PushDeviceRepositoryContext = {
   requireStoreId: (storeId: string | null | undefined) => string

@@ -339,3 +339,35 @@ export function appointmentDateRange(
     preferredDateLt: null
   }
 }
+
+export function nowMillis(): number {
+  return Date.now()
+}
+
+export function nowSeconds(): number {
+  return Math.floor(Date.now() / 1000)
+}
+
+export function parseIsoMillis(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (!trimmed) return null
+
+    const numeric = Number(trimmed)
+    if (Number.isFinite(numeric) && trimmed.length <= 13) {
+      return numeric
+    }
+
+    const parsed = Date.parse(trimmed)
+    if (Number.isFinite(parsed)) return parsed
+  }
+
+  return null
+}
+
+export function formatIsoUtcMillis(value: number | null | undefined): string | null {
+  if (value == null || !Number.isFinite(value)) return null
+  return new Date(value).toISOString()
+}

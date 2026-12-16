@@ -1,6 +1,6 @@
 import { buildDefaultConversationId } from './showcaseChatModels'
 import type { ChatConversation, ChatMessage, ChatThreadSummary, ShowcaseRepositoryJson, UploadBytesInput } from '../repositories/showcaseRepositoryCommon'
-import { jsonBoolean, jsonNullableString, jsonNumber, jsonString } from '../repositories/showcaseRepositoryCommon'
+import { jsonBoolean, jsonNullableString, jsonNumber, jsonString } from '../repositories/shared/responseParser'
 import {
   ShowcaseCloudAuthActor,
   ShowcaseCloudHeaders,

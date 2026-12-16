@@ -1,5 +1,6 @@
 import type { DemoDish, ShowcaseImageVariants } from '../showcaseModels'
-import type { StoreScopedCloudJson as ShowcaseRepositoryJson } from '../showcaseStoreScopedCloudClient'
+import type { PushDeviceAudience } from './shared/responseParser'
+import { normalizePushNotificationImageUrl } from './shared/responseParser'
 import {
   getFreshShowcaseAccessToken,
   refreshShowcaseAuthSession,
@@ -14,6 +15,36 @@ import {
 } from '../showcaseI18n'
 
 export type { DemoDish, ShowcaseImageVariants } from '../showcaseModels'
+export type { PushDeviceAudience, PushRequestActor } from './shared/responseParser'
+export {
+  normalizePushAudience,
+  isSupportedPushAudience,
+  normalizePushActor,
+  normalizePushNotificationImageUrl,
+  pushBadgeUrlForPushType
+} from './shared/responseParser'
+export {
+  safeParseJsonObject,
+  safeParseJsonArray,
+  jsonString,
+  jsonNullableString,
+  firstNonBlankJsonString,
+  jsonNumber,
+  jsonNullableNumber,
+  jsonBoolean,
+  parseStringArray
+} from './shared/responseParser'
+export {
+  parseCloudImageVariants,
+  isCloudImageVariantSchemaError,
+  stripCloudImageVariantColumns
+} from './shared/responseParser'
+export {
+  nowMillis,
+  nowSeconds,
+  parseIsoMillis,
+  formatIsoUtcMillis
+} from '../showcaseDateTime'
 export type {
   RepositoryConfigInput,
   RepositoryTableNames,
@@ -213,13 +244,6 @@ export type CategoryWriteResult = {
   errorBody: string | null
 }
 
-export type PushDeviceAudience =
-  | 'announcement_subscriber'
-  | 'chat_client'
-  | 'chat_merchant'
-  | 'appointment_client'
-  | 'appointment_merchant'
-
 export type PushDeviceUpsert = {
   storeId: string
   audience: PushDeviceAudience | string
@@ -242,45 +266,6 @@ export type PushDeviceUnregister = {
   clientId?: string | null
   merchantId?: string | null
   deviceInstallId?: string | null
-}
-
-export type PushRequestActor = 'public' | 'merchant'
-
-export function normalizePushAudience(value: string | null | undefined): string {
-  const audience = String(value || '').trim().toLowerCase()
-
-  if (audience === 'merchant') return 'chat_merchant'
-  if (audience === 'customer') return 'announcement_subscriber'
-  if (audience === 'client') return 'chat_client'
-  if (audience === 'appointment') return 'appointment_client'
-  if (audience === 'booking') return 'appointment_client'
-  if (audience === 'booking_client') return 'appointment_client'
-  if (audience === 'appointment_customer') return 'appointment_client'
-  if (audience === 'appointment_merchant') return 'appointment_merchant'
-  if (audience === 'booking_merchant') return 'appointment_merchant'
-
-  if (audience === 'chat_merchant') return 'chat_merchant'
-  if (audience === 'chat_client') return 'chat_client'
-  if (audience === 'announcement_subscriber') return 'announcement_subscriber'
-  if (audience === 'appointment_client') return 'appointment_client'
-  if (audience === 'appointment_merchant') return 'appointment_merchant'
-
-  return audience
-}
-
-export function isSupportedPushAudience(value: string): value is PushDeviceAudience {
-  return (
-    value === 'announcement_subscriber' ||
-    value === 'chat_client' ||
-    value === 'chat_merchant' ||
-    value === 'appointment_client' ||
-    value === 'appointment_merchant'
-  )
-}
-
-export function normalizePushActor(value: string | null | undefined): PushRequestActor {
-  const actor = String(value || '').trim().toLowerCase()
-  return actor === 'merchant' ? 'merchant' : 'public'
 }
 
 export type ChatConversation = {
@@ -373,53 +358,6 @@ export function appendQuery(url: string, query: string): string {
   return `${url}?${query}`
 }
 
-export function nowMillis(): number {
-  return Date.now()
-}
-
-export function nowSeconds(): number {
-  return Math.floor(Date.now() / 1000)
-}
-
-export function safeParseJsonObject(text: string | null): Record<string, unknown> | null {
-  if (!text) return null
-  try {
-    const value = JSON.parse(text)
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      return value as Record<string, unknown>
-    }
-    return null
-  } catch {
-    return null
-  }
-}
-
-export function safeParseJsonArray(text: string | null): unknown[] {
-  if (!text) return []
-  try {
-    const value = JSON.parse(text)
-    return Array.isArray(value) ? value : []
-  } catch {
-    return []
-  }
-}
-
-export function jsonString(value: Record<string, unknown>, key: string, fallback = ''): string {
-  const raw = value[key]
-  if (typeof raw === 'string') return raw
-  if (typeof raw === 'number') return String(raw)
-  if (typeof raw === 'boolean') return raw ? 'true' : 'false'
-  return fallback
-}
-
-export function jsonNullableString(value: Record<string, unknown>, key: string): string | null {
-  const raw = value[key]
-  if (raw == null) return null
-  if (typeof raw === 'string') return raw || null
-  if (typeof raw === 'number') return String(raw)
-  if (typeof raw === 'boolean') return raw ? 'true' : 'false'
-  return null
-}
 export function createUuidLikeId(): string {
   const fallback = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, value => {
     const random = Math.floor(Math.random() * 16)
@@ -438,123 +376,6 @@ export function createUuidLikeId(): string {
 
   return fallback
 }
-export function firstNonBlankJsonString(value: Record<string, unknown>, keys: string[]): string | null {
-  for (const key of keys) {
-    const next = jsonNullableString(value, key)
-    if (next && next.trim()) return next.trim()
-  }
-
-  return null
-}
-export function jsonNumber(value: Record<string, unknown>, key: string, fallback = 0): number {
-  const raw = value[key]
-  if (typeof raw === 'number' && Number.isFinite(raw)) return raw
-  if (typeof raw === 'string') {
-    const parsed = Number(raw)
-    if (Number.isFinite(parsed)) return parsed
-  }
-  return fallback
-}
-
-export function jsonNullableNumber(value: Record<string, unknown>, key: string): number | null {
-  const raw = value[key]
-  if (raw == null) return null
-  if (typeof raw === 'number' && Number.isFinite(raw)) return raw
-  if (typeof raw === 'string') {
-    const parsed = Number(raw)
-    if (Number.isFinite(parsed)) return parsed
-  }
-  return null
-}
-
-export function jsonBoolean(value: Record<string, unknown>, key: string, fallback = false): boolean {
-  const raw = value[key]
-  if (typeof raw === 'boolean') return raw
-  if (typeof raw === 'number') return raw !== 0
-  if (typeof raw === 'string') {
-    const next = raw.trim().toLowerCase()
-    if (next === 'true') return true
-    if (next === 'false') return false
-    if (next === '1') return true
-    if (next === '0') return false
-  }
-  return fallback
-}
-
-export function parseStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.map(item => String(item || '').trim()).filter(Boolean)
-  }
-
-  if (typeof value === 'string') {
-    const trimmed = value.trim()
-    if (!trimmed) return []
-
-    try {
-      const parsed = JSON.parse(trimmed)
-      if (Array.isArray(parsed)) {
-        return parsed.map(item => String(item || '').trim()).filter(Boolean)
-      }
-    } catch {
-      return trimmed
-        .split(',')
-        .map(item => item.trim())
-        .filter(Boolean)
-    }
-  }
-
-  return []
-}
-
-export function parseCloudImageVariants(value: unknown): ShowcaseImageVariants | null {
-  let raw: unknown = value
-
-  if (typeof raw === 'string') {
-    const trimmed = raw.trim()
-    if (!trimmed) return null
-
-    try {
-      raw = JSON.parse(trimmed)
-    } catch {
-      return null
-    }
-  }
-
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-
-  const record = raw as Record<string, unknown>
-  const variants: ShowcaseImageVariants = {
-    originalUrl: jsonNullableString(record, 'originalUrl') || jsonNullableString(record, 'original_url'),
-    largeUrl: jsonNullableString(record, 'largeUrl') || jsonNullableString(record, 'large_url'),
-    mediumUrl: jsonNullableString(record, 'mediumUrl') || jsonNullableString(record, 'medium_url'),
-    thumbUrl: jsonNullableString(record, 'thumbUrl') || jsonNullableString(record, 'thumb_url'),
-    blurDataUrl: jsonNullableString(record, 'blurDataUrl') || jsonNullableString(record, 'blur_data_url')
-  }
-
-  if (
-    !variants.originalUrl &&
-    !variants.largeUrl &&
-    !variants.mediumUrl &&
-    !variants.thumbUrl &&
-    !variants.blurDataUrl
-  ) {
-    return null
-  }
-
-  return variants
-}
-
-export function normalizePushNotificationImageUrl(value: unknown): string {
-  const url = String(value || '').trim()
-
-  if (!url) return ''
-  if (url.startsWith('/')) return url
-  if (url.startsWith('https://')) return url
-  if (url.startsWith('http://')) return url
-
-  return ''
-}
-
 export function pickCloudStorePwaPushIconUrl(profile: CloudStorePwaProfile | null): string {
   if (!profile) return ''
 
@@ -567,78 +388,6 @@ export function pickCloudStorePwaAppName(profile: CloudStorePwaProfile | null): 
   const appName = String(profile?.appName || '').trim()
 
   return appName || 'NDJC'
-}
-
-export function pushBadgeUrlForPushType(value: unknown): string {
-  const type = String(value || '').trim().toLowerCase()
-
-  if (type === 'chat' || type === 'message' || type === 'chat_message') {
-    return '/icons/push/chat-badge.svg'
-  }
-
-  if (
-    type === 'appointment' ||
-    type === 'booking' ||
-    type === 'appointment_created' ||
-    type === 'appointment_cancelled' ||
-    type === 'appointment_status'
-  ) {
-    return '/icons/push/appointment-badge.svg'
-  }
-
-  if (type === 'announcement' || type === 'announcements') {
-    return '/icons/push/announcement-badge.svg'
-  }
-
-  return '/icons/maskable-192.png'
-}
-
-export function isCloudImageVariantSchemaError(body: string | null | undefined): boolean {
-  const text = String(body || '').toLowerCase()
-
-  return text.includes('image_variants') ||
-    text.includes('cover_image_variants') ||
-    text.includes('logo_image_variants') ||
-    text.includes("could not find the 'image_variants' column") ||
-    text.includes("could not find the 'cover_image_variants' column") ||
-    text.includes("could not find the 'logo_image_variants' column") ||
-    text.includes('column image_variants does not exist') ||
-    text.includes('column cover_image_variants does not exist') ||
-    text.includes('column logo_image_variants does not exist')
-}
-
-export function stripCloudImageVariantColumns<T extends Record<string, ShowcaseRepositoryJson>>(payload: T): T {
-  const next = { ...payload }
-
-  delete next.image_variants
-  delete next.cover_image_variants
-  delete next.logo_image_variants
-
-  return next as T
-}
-
-export function parseIsoMillis(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-
-  if (typeof value === 'string') {
-    const trimmed = value.trim()
-    if (!trimmed) return null
-
-    const numeric = Number(trimmed)
-    if (Number.isFinite(numeric) && trimmed.length <= 13) {
-      return numeric
-    }
-
-    const parsed = Date.parse(trimmed)
-    if (Number.isFinite(parsed)) return parsed
-  }
-
-  return null
-}
-
-export function formatIsoUtcMillis(value: number | null | undefined): string | null {
-  if (value == null || !Number.isFinite(value)) return null
-  return new Date(value).toISOString()
 }
 
 export function buildRawArrayBody(items: Record<string, unknown>[]): string {

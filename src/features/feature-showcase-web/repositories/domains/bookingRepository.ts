@@ -1,5 +1,7 @@
 import type { CloudAppointmentFilterRow, CloudAppointmentRequest, CloudAppointmentSettings, ShowcaseRepositoryJson } from '../showcaseRepositoryCommon'
-import { SHOWCASE_PAGE_SIZE, jsonBoolean, jsonNullableString, jsonNumber, jsonString, parseIsoMillis, parseStringArray } from '../showcaseRepositoryCommon'
+import { SHOWCASE_PAGE_SIZE } from '../showcaseRepositoryCommon'
+import { jsonBoolean, jsonNullableString, jsonNumber, jsonString, parseStringArray } from '../shared/responseParser'
+import { parseIsoMillis } from '../../showcaseDateTime'
 
 type BookingRepositoryContext = {
   requireStoreId: (storeId: string | null | undefined) => string

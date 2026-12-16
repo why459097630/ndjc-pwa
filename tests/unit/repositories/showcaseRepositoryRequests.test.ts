@@ -13,10 +13,28 @@ import {
   StoreScopedCloudClient,
   isRawArrayPayload,
   stringifyRequestBody,
+  safeParseJsonObject,
+  safeParseJsonArray,
+  jsonNullableString,
+  jsonNumber,
+  jsonBoolean,
+  parseStringArray,
+  parseCloudImageVariants,
+  stripCloudImageVariantColumns,
+  isCloudImageVariantSchemaError,
+  parseIsoMillis,
+  formatIsoUtcMillis,
+  normalizePushAudience,
+  isSupportedPushAudience,
+  normalizePushActor,
+  normalizePushNotificationImageUrl,
+  pushBadgeUrlForPushType,
   type MerchantAuthSession,
   type ShowcaseRepositoryHttpResult
 } from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
 import type { Session } from '@supabase/supabase-js'
+import { safeParseJsonObject as sharedParseObject, parseCloudImageVariants as sharedParseVariants, normalizePushAudience as sharedNormalizeAudience } from '../../../src/features/feature-showcase-web/repositories/shared/responseParser'
+import { parseIsoMillis as sharedParseIsoMillis } from '../../../src/features/feature-showcase-web/showcaseDateTime'
 import { isStoreScopedCloudSuccess, storeScopedCloudErrorResult } from '../../../src/features/feature-showcase-web/showcaseStoreScopedCloudClient'
 import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/showcaseAuthSessionManager'
 import { createShowcaseChatCloudRepository } from '../../../src/features/feature-showcase-web/chat/showcaseChatCloudRepository'
@@ -440,4 +458,57 @@ test('shared request errors retain code zero and caller-specific fallback messag
   assert.equal(storeScopedCloudErrorResult(null, 'Network error').body, 'Network error')
   assert.equal(storeScopedCloudErrorResult(null, '').body, '')
   assert.equal(storeScopedCloudErrorResult('offline', '').body, 'offline')
+})
+
+
+test('JSON compatibility exports preserve parsing and field conversions', () => {
+  assert.equal(safeParseJsonObject, sharedParseObject)
+  assert.deepEqual(safeParseJsonObject('{"id":1}'), { id: 1 })
+  assert.equal(safeParseJsonObject('[]'), null)
+  assert.equal(safeParseJsonObject('invalid'), null)
+  assert.deepEqual(safeParseJsonArray('{"id":1}'), [])
+  assert.deepEqual(safeParseJsonArray('[1,2]'), [1, 2])
+  assert.equal(jsonNullableString({ value: false }, 'value'), 'false')
+  assert.equal(jsonNullableString({ value: '' }, 'value'), null)
+  assert.equal(jsonNumber({ value: '12.5' }, 'value'), 12.5)
+  assert.equal(jsonNumber({ value: 'bad' }, 'value', 7), 7)
+  assert.equal(jsonBoolean({ value: ' 1 ' }, 'value'), true)
+  assert.deepEqual(parseStringArray('one, two'), ['one', 'two'])
+  assert.deepEqual(parseStringArray('{"value":1}'), [])
+})
+
+test('cloud image fields preserve legacy names and schema fallback', () => {
+  assert.equal(parseCloudImageVariants, sharedParseVariants)
+  assert.deepEqual(parseCloudImageVariants('{"original_url":"original","thumb_url":"thumb"}'), {
+    originalUrl: 'original',
+    largeUrl: null,
+    mediumUrl: null,
+    thumbUrl: 'thumb',
+    blurDataUrl: null
+  })
+  assert.equal(parseCloudImageVariants('invalid'), null)
+  assert.equal(parseCloudImageVariants([]), null)
+  const payload = { name: 'item', image_variants: 'legacy', cover_image_variants: 'cover', logo_image_variants: 'logo' }
+  assert.deepEqual(stripCloudImageVariantColumns(payload), { name: 'item' })
+  assert.equal(payload.image_variants, 'legacy')
+  assert.equal(isCloudImageVariantSchemaError('column image_variants does not exist'), true)
+  assert.equal(isCloudImageVariantSchemaError('permission denied'), false)
+})
+
+test('time and push compatibility exports preserve existing normalization', () => {
+  assert.equal(parseIsoMillis, sharedParseIsoMillis)
+  assert.equal(parseIsoMillis('1234'), 1234)
+  assert.equal(parseIsoMillis('2024-01-01T00:00:00Z'), Date.parse('2024-01-01T00:00:00Z'))
+  assert.equal(parseIsoMillis('invalid'), null)
+  assert.equal(formatIsoUtcMillis(0), '1970-01-01T00:00:00.000Z')
+  assert.equal(formatIsoUtcMillis(null), null)
+  assert.equal(normalizePushAudience, sharedNormalizeAudience)
+  assert.equal(normalizePushAudience(' Booking_Merchant '), 'appointment_merchant')
+  assert.equal(isSupportedPushAudience('appointment_merchant'), true)
+  assert.equal(isSupportedPushAudience('unknown'), false)
+  assert.equal(normalizePushActor(' Merchant '), 'merchant')
+  assert.equal(normalizePushActor('unknown'), 'public')
+  assert.equal(normalizePushNotificationImageUrl(' https://example.test/icon '), 'https://example.test/icon')
+  assert.equal(normalizePushNotificationImageUrl('data:image/png;base64,abc'), '')
+  assert.equal(pushBadgeUrlForPushType('booking'), '/icons/push/appointment-badge.svg')
 })
