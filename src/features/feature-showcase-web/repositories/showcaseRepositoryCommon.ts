@@ -1,12 +1,4 @@
 import type { DemoDish, ShowcaseImageVariants } from '../showcaseModels'
-import {
-  SHOWCASE_BUCKETS,
-  SHOWCASE_EDGE_FUNCTIONS,
-  SHOWCASE_PAGE_SIZE,
-  SHOWCASE_TABLES,
-  resolveShowcaseSupabaseAnonKey,
-  resolveShowcaseSupabaseUrl
-} from '../showcaseCloudConfig'
 import { StoreScopedCloudClient } from '../showcaseStoreScopedCloudClient'
 import {
   getFreshShowcaseAccessToken,
@@ -22,6 +14,21 @@ import {
 } from '../showcaseI18n'
 
 export type { DemoDish, ShowcaseImageVariants } from '../showcaseModels'
+export type {
+  RepositoryConfigInput,
+  RepositoryTableNames,
+  RepositoryBucketNames,
+  RepositoryEdgeFunctionNames
+} from './shared/repositoryConfig'
+export {
+  DEFAULT_TABLES,
+  DEFAULT_BUCKETS,
+  DEFAULT_EDGE_FUNCTIONS,
+  readEnv,
+  resolveSupabaseUrl,
+  resolveSupabaseAnonKey
+} from './shared/repositoryConfig'
+export { decodeJwtPayload, tokenExpiresAt } from './shared/authHelpers'
 export {
   SHOWCASE_BUCKETS,
   SHOWCASE_EDGE_FUNCTIONS,
@@ -341,88 +348,9 @@ export type UploadBytesInput = {
   bytes: Blob | ArrayBuffer | Uint8Array
 }
 
-export type RepositoryConfigInput = {
-  supabaseUrl?: string | null
-  supabaseAnonKey?: string | null
-  edgeFunctionBaseUrl?: string | null
-  defaultStoreId?: string | null
-  tables?: Partial<RepositoryTableNames>
-  buckets?: Partial<RepositoryBucketNames>
-  edgeFunctions?: Partial<RepositoryEdgeFunctionNames>
-}
-
-export type RepositoryTableNames = {
-  dishes: string
-  dishImages: string
-  categories: string
-  storeProfiles: string
-  storePwaProfiles: string
-  pushDevices: string
-  announcements: string
-  appointmentSettings: string
-  appointmentRequests: string
-  stores: string
-  chatConversations: string
-  chatMessages: string
-  chatThreadSummariesView: string
-  merchantStoreMemberships: string
-}
-
-export type RepositoryBucketNames = {
-  dishImages: string
-  storeImages: string
-  announcementImages: string
-  chatImages: string
-}
-
-export type RepositoryEdgeFunctionNames = {
-  sendPush: string
-}
-
 export type AuthRequestKind =
   | 'anonymous'
   | 'merchant'
-
-export const DEFAULT_TABLES: RepositoryTableNames = {
-  dishes: SHOWCASE_TABLES.dishes,
-  dishImages: SHOWCASE_TABLES.dishImages,
-  categories: SHOWCASE_TABLES.categories,
-  storeProfiles: SHOWCASE_TABLES.storeProfiles,
-  storePwaProfiles: SHOWCASE_TABLES.storePwaProfiles,
-  pushDevices: SHOWCASE_TABLES.pushDevices,
-  announcements: SHOWCASE_TABLES.announcements,
-  appointmentSettings: SHOWCASE_TABLES.appointmentSettings,
-  appointmentRequests: SHOWCASE_TABLES.appointmentRequests,
-  stores: SHOWCASE_TABLES.stores,
-  chatConversations: SHOWCASE_TABLES.chatConversations,
-  chatMessages: SHOWCASE_TABLES.chatMessages,
-  chatThreadSummariesView: SHOWCASE_TABLES.chatThreadSummariesView,
-  merchantStoreMemberships: SHOWCASE_TABLES.merchantStoreMemberships
-}
-
-export const DEFAULT_BUCKETS: RepositoryBucketNames = {
-  dishImages: SHOWCASE_BUCKETS.dishImages,
-  storeImages: SHOWCASE_BUCKETS.storeImages,
-  announcementImages: SHOWCASE_BUCKETS.announcementImages,
-  chatImages: SHOWCASE_BUCKETS.chatImages
-}
-
-export const DEFAULT_EDGE_FUNCTIONS: RepositoryEdgeFunctionNames = {
-  sendPush: SHOWCASE_EDGE_FUNCTIONS.sendPush
-}
-
-export function readEnv(name: string): string {
-  const source = typeof process !== 'undefined' ? process.env : undefined
-  return source?.[name] || ''
-}
-
-export function resolveSupabaseUrl(explicit?: string | null): string {
-  return resolveShowcaseSupabaseUrl(explicit)
-}
-
-export function resolveSupabaseAnonKey(explicit?: string | null): string {
-  return resolveShowcaseSupabaseAnonKey(explicit)
-}
 
 export const LOCAL_DEVELOPMENT_STORE_ID = 'store_showcase_trial_000001'
 
@@ -796,37 +724,5 @@ export function buildCategoryWriteErrorMessage(actionLabel: string, code: number
   }
 
   return `${actionLabel} failed. Cloud code=${code}.`
-}
-
-export function decodeJwtPayload(token: string): Record<string, unknown> | null {
-  const parts = String(token || '').split('.')
-  if (parts.length < 2) return null
-
-  const payload = parts[1]
-    .replace(/-/g, '+')
-    .replace(/_/g, '/')
-    .padEnd(Math.ceil(parts[1].length / 4) * 4, '=')
-
-  try {
-    if (typeof window === 'undefined') {
-      return null
-    }
-
-    const decoded = window.atob(payload)
-    const parsed = JSON.parse(decoded)
-    return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : null
-  } catch {
-    return null
-  }
-}
-
-export function tokenExpiresAt(token: string): number {
-  const payload = decodeJwtPayload(token)
-  if (!payload) return nowSeconds() + 60 * 60
-
-  const exp = jsonNullableNumber(payload, 'exp')
-  if (exp == null) return nowSeconds() + 60 * 60
-
-  return Math.trunc(exp)
 }
 

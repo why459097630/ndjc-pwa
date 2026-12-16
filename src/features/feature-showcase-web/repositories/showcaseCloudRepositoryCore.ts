@@ -71,7 +71,6 @@ import {
   buildRawArrayBody,
   isRawArrayPayload,
   stringifyRequestBody,
-  decodeJwtPayload,
 } from './showcaseRepositoryCommon'
 export class ShowcaseCloudRepository {
   private readonly supabaseUrl: string

@@ -3,6 +3,13 @@ import { test, type TestContext } from 'node:test'
 import {
   createShowcaseCloudRepository,
   showcaseCloudRepository,
+  DEFAULT_TABLES,
+  DEFAULT_BUCKETS,
+  DEFAULT_EDGE_FUNCTIONS,
+  resolveSupabaseUrl,
+  resolveSupabaseAnonKey,
+  decodeJwtPayload,
+  tokenExpiresAt,
   type MerchantAuthSession,
   type ShowcaseRepositoryHttpResult
 } from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
@@ -10,6 +17,13 @@ import type { Session } from '@supabase/supabase-js'
 import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/showcaseAuthSessionManager'
 import { createShowcaseChatCloudRepository } from '../../../src/features/feature-showcase-web/chat/showcaseChatCloudRepository'
 import {
+  DEFAULT_TABLES as sharedTables,
+  DEFAULT_BUCKETS as sharedBuckets,
+  DEFAULT_EDGE_FUNCTIONS as sharedEdgeFunctions
+} from '../../../src/features/feature-showcase-web/repositories/shared/repositoryConfig'
+import {
+  decodeJwtPayload as sharedDecodeJwtPayload,
+  tokenExpiresAt as sharedTokenExpiresAt,
   isMerchantAuthExpiredResponse,
   requestWithMerchantAuth
 } from '../../../src/features/feature-showcase-web/repositories/shared/authHelpers'
@@ -308,4 +322,37 @@ test('chat summary and read updates retain existing filters and failure results'
   assert.equal(requests[1].headers.get('x-ndjc-client-id'), 'client-1')
   assert.equal(repository.lastUpsertCode, 403)
   assert.equal(repository.lastUpsertBody, 'rejected')
+})
+
+test('repository configuration exports retain the shared defaults and explicit overrides', () => {
+  assert.equal(DEFAULT_TABLES, sharedTables)
+  assert.equal(DEFAULT_BUCKETS, sharedBuckets)
+  assert.equal(DEFAULT_EDGE_FUNCTIONS, sharedEdgeFunctions)
+  assert.equal(DEFAULT_TABLES.appointmentRequests, 'appointment_requests')
+  assert.equal(DEFAULT_BUCKETS.chatImages, 'chat-images')
+  assert.equal(DEFAULT_EDGE_FUNCTIONS.sendPush, 'send_push')
+  assert.equal(resolveSupabaseUrl('https://example.test///'), 'https://example.test')
+  assert.equal(resolveSupabaseAnonKey('explicit-key'), 'explicit-key')
+})
+
+test('JWT compatibility exports preserve decoding and expiry fallback behavior', t => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { atob } })
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'window', descriptor)
+    else Reflect.deleteProperty(globalThis, 'window')
+  })
+  t.mock.method(Date, 'now', () => 1_700_000_000_000)
+  const jwt = (payload: unknown) => `header.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.signature`
+
+  assert.equal(decodeJwtPayload, sharedDecodeJwtPayload)
+  assert.equal(tokenExpiresAt, sharedTokenExpiresAt)
+  assert.deepEqual(decodeJwtPayload(jwt({ exp: 123.9 })), { exp: 123.9 })
+  assert.equal(tokenExpiresAt(jwt({ exp: 123.9 })), 123)
+  assert.equal(tokenExpiresAt(jwt({ exp: '456' })), 456)
+  assert.equal(tokenExpiresAt(jwt({ exp: '' })), 0)
+  assert.equal(tokenExpiresAt(jwt({ exp: 'invalid' })), 1_700_003_600)
+  assert.equal(tokenExpiresAt(jwt({})), 1_700_003_600)
+  assert.equal(decodeJwtPayload('invalid'), null)
+  assert.equal(tokenExpiresAt('header.%%%'), 1_700_003_600)
 })

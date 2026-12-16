@@ -1,5 +1,6 @@
 import type { MerchantAuthSession, MerchantStoreMembership, ShowcaseRepositoryHttpResult, ShowcaseRepositoryRequestOptions } from '../showcaseRepositoryCommon'
-import { jsonNullableString, jsonString, refreshShowcaseAuthSession, requireFreshShowcaseAccessToken, signInShowcaseAuthWithPassword, signOutShowcaseAuth, tokenExpiresAt } from '../showcaseRepositoryCommon'
+import { jsonNullableString, jsonString, refreshShowcaseAuthSession, requireFreshShowcaseAccessToken, signInShowcaseAuthWithPassword, signOutShowcaseAuth } from '../showcaseRepositoryCommon'
+import { tokenExpiresAt } from '../shared/authHelpers'
 import { isMerchantAuthExpiredResponse } from '../shared/authHelpers'
 
 type AccountRepositoryContext = {

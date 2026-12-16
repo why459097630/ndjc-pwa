@@ -82,3 +82,34 @@ export async function requestWithMerchantAuth(
 
   return send(`Bearer ${retryAccessToken}`)
 }
+
+export function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  const parts = String(token || '').split('.')
+  if (parts.length < 2) return null
+
+  const payload = parts[1]
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .padEnd(Math.ceil(parts[1].length / 4) * 4, '=')
+
+  try {
+    if (typeof window === 'undefined') {
+      return null
+    }
+
+    const decoded = window.atob(payload)
+    const parsed = JSON.parse(decoded)
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : null
+  } catch {
+    return null
+  }
+}
+
+export function tokenExpiresAt(token: string): number {
+  const payload = decodeJwtPayload(token)
+  const raw = payload?.exp
+  const exp = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : null
+  if (exp == null || !Number.isFinite(exp)) return Math.floor(Date.now() / 1000) + 60 * 60
+
+  return Math.trunc(exp)
+}
