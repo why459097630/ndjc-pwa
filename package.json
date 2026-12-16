@@ -8,7 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "validate": "node scripts/validate-template.mjs",
-    "test:catalog": "tsc -p tsconfig.test.json && node --test .cache/ndjc-catalog-tests/tests/unit/catalog/showcaseCatalogDomain.test.js .cache/ndjc-catalog-tests/tests/unit/favorites/showcaseFavoritesDomain.test.js .cache/ndjc-catalog-tests/tests/unit/booking/showcaseBookingDomain.test.js .cache/ndjc-catalog-tests/tests/unit/chat/showcaseChatDomains.test.js"
+    "test:catalog": "tsc -p tsconfig.test.json && node --test .cache/ndjc-catalog-tests/tests/unit/catalog/showcaseCatalogDomain.test.js .cache/ndjc-catalog-tests/tests/unit/favorites/showcaseFavoritesDomain.test.js .cache/ndjc-catalog-tests/tests/unit/booking/showcaseBookingDomain.test.js .cache/ndjc-catalog-tests/tests/unit/chat/showcaseChatDomains.test.js .cache/ndjc-catalog-tests/tests/unit/sync/showcaseSyncDomain.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

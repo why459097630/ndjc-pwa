@@ -361,6 +361,10 @@ export function normalizeShowcaseImageVariants(input: unknown): ShowcaseImageVar
   return variants
 }
 
+export function hasUnsyncedDishChanges(item: Pick<DemoDish, 'dirty' | 'syncState'>): boolean {
+  return item.dirty === true || item.syncState === 'Pending' || item.syncState === 'Failed'
+}
+
 export function getDishTitle(dish: DemoDish): string {
   return pickDisplayText([
     dish.title,

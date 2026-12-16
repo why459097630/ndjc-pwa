@@ -1,3 +1,9 @@
+import {
+  normalizePendingSyncOperation,
+  parsePendingSyncOperationsFromUnknownList,
+  type PendingSyncOperation
+} from './sync/showcaseSyncDomain'
+
 const SHOWCASE_PENDING_SYNC_DB_NAME = 'ndjc_showcase_pending_sync'
 const SHOWCASE_PENDING_SYNC_DB_VERSION = 1
 const SHOWCASE_PENDING_SYNC_STORE_NAME = 'pending_sync_queue'
@@ -54,6 +60,42 @@ function openShowcasePendingSyncDb(): Promise<IDBDatabase | null> {
       resolve(null)
     }
   })
+}
+
+export function legacyPendingSyncStorageKey(storeId: string): string {
+  return `ndjc:pending-sync:${storeId}`
+}
+
+export function loadLegacyPendingSyncOperationsFromStorage(storeId: string): PendingSyncOperation[] {
+  if (typeof window === 'undefined') return []
+
+  try {
+    const raw = window.localStorage.getItem(legacyPendingSyncStorageKey(storeId))
+    if (!raw) return []
+
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+
+    return parsePendingSyncOperationsFromUnknownList(parsed, () => Date.now())
+  } catch {
+    return []
+  }
+}
+
+export function clearLegacyPendingSyncOperationsFromStorage(storeId: string): void {
+  if (typeof window === 'undefined') return
+
+  try {
+    window.localStorage.removeItem(legacyPendingSyncStorageKey(storeId))
+  } catch {
+  }
+}
+
+export function savePendingSyncOperationsToIndexedDb(storeId: string, operations: PendingSyncOperation[]): void {
+  const normalized = operations.map(operation => normalizePendingSyncOperation(operation, () => Date.now()))
+
+  void saveShowcasePendingSyncQueue(storeId, normalized)
+  clearLegacyPendingSyncOperationsFromStorage(storeId)
 }
 
 export async function loadShowcasePendingSyncQueue(storeIdInput: string): Promise<unknown[]> {

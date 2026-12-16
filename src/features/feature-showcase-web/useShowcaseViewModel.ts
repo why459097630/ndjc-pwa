@@ -22,6 +22,7 @@ import {
   deriveAllTags,
   deriveCategories as deriveCategoriesFromModels,
   getDishTitle,
+  hasUnsyncedDishChanges,
   mergeUniqueById,
   initialDishes,
   loadAdminAnnouncementEditorDraftFromStorage,
@@ -104,9 +105,28 @@ import {
   saveShowcaseBusinessCache
 } from './showcaseBusinessIndexedDb'
 import {
+  loadLegacyPendingSyncOperationsFromStorage,
   loadShowcasePendingSyncQueue,
-  saveShowcasePendingSyncQueue
+  savePendingSyncOperationsToIndexedDb
 } from './showcasePendingSyncIndexedDb'
+import {
+  buildPendingDishSyncOperations,
+  dishSyncOverviewState,
+  enqueuePendingSyncOperation,
+  formatSyncNoticeLabel,
+  markPendingSyncOperationFailed,
+  markPendingSyncOperationSyncing,
+  mergePendingSyncOperations,
+  normalizePendingSyncOperationsForRestore,
+  parsePendingSyncOperationsFromUnknownList,
+  pendingSyncOverviewState,
+  removePendingSyncOperation,
+  replaceDishPendingSyncOperationsInQueue,
+  restorePendingSyncQueue,
+  selectRetryablePendingSyncOperations,
+  shouldAttemptPendingSyncOperation,
+  type PendingSyncOperation
+} from './sync/showcaseSyncDomain'
 import {
   bindMerchantSessionToRepository,
   clearMerchantSession as clearStoreMerchantSession,
@@ -301,9 +321,6 @@ import type {
 
 import {
   type UseShowcaseViewModelInput,
-  type PendingSyncStatus,
-  type PendingSyncMetadata,
-  type PendingSyncOperation,
   type PendingDeleteCategoryDialog,
   type ShowcasePaginationRuntimeState,
   type AppointmentCloudQueryFilters,
@@ -453,19 +470,6 @@ import {
   manualCategoryNamesToCloudCategories,
   cloudCategoriesToManualCategoryNames,
   mergeCloudAndDishCategoryNames,
-  normalizePendingSyncStatus,
-  normalizePendingSyncOperation,
-  nextPendingSyncRetryDelayMs,
-  shouldAttemptPendingSyncOperation,
-  buildPendingDishSyncOperations,
-  legacyPendingSyncStorageKey,
-  parsePendingSyncOperation,
-  loadLegacyPendingSyncOperationsFromStorage,
-  clearLegacyPendingSyncOperationsFromStorage,
-  parsePendingSyncOperationsFromUnknownList,
-  savePendingSyncOperationsToIndexedDb,
-  mergePendingSyncOperations,
-  replaceDishPendingSyncOperationsInQueue,
   cloudAnnouncementToCard,
   appointmentsStatusFromCloud,
   appointmentsStatusToCloud,
@@ -904,9 +908,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(defaultUiState.lastSyncAt)
   const [pendingSyncOperations, setPendingSyncOperations] = useState<PendingSyncOperation[]>(() => {
     const legacyOperations = loadLegacyPendingSyncOperationsFromStorage(storeId)
-    const dishOperations = buildPendingDishSyncOperations(loadDishesFromStorage(storeId))
+    const dishOperations = buildPendingDishSyncOperations(loadDishesFromStorage(storeId), nowMillis)
 
-    return mergePendingSyncOperations(legacyOperations, dishOperations)
+    return mergePendingSyncOperations(legacyOperations, dishOperations, nowMillis)
   })
   const pendingSyncIndexedDbHydratedRef = useRef(false)
   const pendingSyncRetryInFlightRef = useRef(false)
@@ -2436,39 +2440,16 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function applySyncOverviewFromPendingOperations(operations: PendingSyncOperation[]): void {
+    setSyncOverviewState(pendingSyncOverviewState(operations))
+
     if (!operations.length) {
-      setSyncOverviewState(SyncOverviewStates.Idle)
       setSyncErrorMessage(null)
-      return
     }
-
-    if (operations.some(operation => operation.status === 'syncing')) {
-      setSyncOverviewState(SyncOverviewStates.Syncing)
-      return
-    }
-
-    if (operations.some(operation => operation.status === 'failed')) {
-      setSyncOverviewState(SyncOverviewStates.Failed)
-      return
-    }
-
-    setSyncOverviewState(SyncOverviewStates.HasPending)
   }
 
   function pushPendingSync(op: PendingSyncOperation): void {
     setPendingSyncOperations(current => {
-      const normalized = normalizePendingSyncOperation({
-        ...op,
-        status: 'pending',
-        retryCount: 0,
-        lastError: null,
-        nextRetryAt: null,
-        updatedAt: nowMillis()
-      } as PendingSyncOperation)
-
-      const next = current.some(item => item.id === normalized.id)
-        ? current.map(item => item.id === normalized.id ? normalized : item)
-        : [...current, normalized]
+      const next = enqueuePendingSyncOperation(current, op, nowMillis)
 
       savePendingSyncOperationsToIndexedDb(storeId, next)
       applySyncOverviewFromPendingOperations(next)
@@ -2481,16 +2462,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function markPendingSyncing(id: string): void {
     setPendingSyncOperations(current => {
-      const next = current.map(item => {
-        if (item.id !== id) return item
-
-        return normalizePendingSyncOperation({
-          ...item,
-          status: 'syncing',
-          lastError: null,
-          updatedAt: nowMillis()
-        } as PendingSyncOperation)
-      })
+      const next = markPendingSyncOperationSyncing(current, id, nowMillis)
 
       savePendingSyncOperationsToIndexedDb(storeId, next)
       applySyncOverviewFromPendingOperations(next)
@@ -2501,21 +2473,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function markPendingSyncFailed(id: string, errorMessage: string): void {
     setPendingSyncOperations(current => {
-      const now = nowMillis()
-      const next = current.map(item => {
-        if (item.id !== id) return item
-
-        const retryCount = Math.max(0, Number(item.retryCount || 0)) + 1
-
-        return normalizePendingSyncOperation({
-          ...item,
-          status: 'failed',
-          retryCount,
-          lastError: errorMessage,
-          nextRetryAt: now + nextPendingSyncRetryDelayMs(retryCount),
-          updatedAt: now
-        } as PendingSyncOperation)
-      })
+      const next = markPendingSyncOperationFailed(current, id, errorMessage, nowMillis)
 
       savePendingSyncOperationsToIndexedDb(storeId, next)
       applySyncOverviewFromPendingOperations(next)
@@ -2526,7 +2484,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function removePendingSync(id: string): void {
     setPendingSyncOperations(current => {
-      const next = current.filter(item => item.id !== id)
+      const next = removePendingSyncOperation(current, id)
 
       savePendingSyncOperationsToIndexedDb(storeId, next)
       applySyncOverviewFromPendingOperations(next)
@@ -2537,7 +2495,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function replaceDishPendingSyncOperations(dishesInput: DemoDish[]): void {
     setPendingSyncOperations(current => {
-      const next = replaceDishPendingSyncOperationsInQueue(current, dishesInput)
+      const next = replaceDishPendingSyncOperationsInQueue(current, dishesInput, nowMillis)
 
       savePendingSyncOperationsToIndexedDb(storeId, next)
       applySyncOverviewFromPendingOperations(next)
@@ -2560,11 +2518,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
       if (cancelled) return
 
-      const indexedDbOperations = parsePendingSyncOperationsFromUnknownList(indexedDbOperationsRaw)
-      const dishOperations = buildPendingDishSyncOperations(loadDishesFromStorage(storeId))
-      const mergedOperations = mergePendingSyncOperations(
-        mergePendingSyncOperations(indexedDbOperations, legacyOperations),
-        dishOperations
+      const indexedDbOperations = parsePendingSyncOperationsFromUnknownList(indexedDbOperationsRaw, nowMillis)
+      const mergedOperations = restorePendingSyncQueue(
+        indexedDbOperations,
+        legacyOperations,
+        loadDishesFromStorage(storeId),
+        nowMillis
       )
 
       pendingSyncIndexedDbHydratedRef.current = true
@@ -2582,17 +2541,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }, [storeId])
 
   useEffect(() => {
-    const normalized = pendingSyncOperations.map(operation => {
-      if (operation.status === 'syncing') {
-        return normalizePendingSyncOperation({
-          ...operation,
-          status: 'pending',
-          updatedAt: nowMillis()
-        } as PendingSyncOperation)
-      }
-
-      return normalizePendingSyncOperation(operation)
-    })
+    const normalized = normalizePendingSyncOperationsForRestore(pendingSyncOperations, nowMillis)
 
     pendingSyncOperationsRef.current = normalized
 
@@ -3297,7 +3246,7 @@ function backFromAppointments(): void {
     if (localDishes.length) {
       mergeDishEntities(localDishes)
       setDishes(localDishes)
-      setPendingSyncOperations(buildPendingDishSyncOperations(localDishes))
+      setPendingSyncOperations(buildPendingDishSyncOperations(localDishes, nowMillis))
     }
 
     if (localManualCategories.length) {
@@ -4035,9 +3984,7 @@ function backFromAppointments(): void {
 
       const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
 
-      const protectedLocalDishes = localDishes.filter(item => {
-        return item.dirty === true || item.syncState === 'Pending' || item.syncState === 'Failed'
-      })
+      const protectedLocalDishes = localDishes.filter(hasUnsyncedDishChanges)
 
       const shouldUseLocalDishCache = cloudUnavailable && !publicCloudDishes.length && localVisibleDishes.length > 0
 
@@ -4206,17 +4153,10 @@ function backFromAppointments(): void {
         }
       }
 
-      const pendingCount = effectiveDishes.filter(item => item.dirty === true || item.syncState === 'Pending').length
-      const failedCount = effectiveDishes.filter(item => item.syncState === 'Failed').length
+      const nextSyncOverviewState = dishSyncOverviewState(effectiveDishes, pendingSyncOperations.length)
 
       setLastSyncAt(nowMillis())
-      setSyncOverviewState(
-        failedCount > 0
-          ? SyncOverviewStates.Failed
-          : pendingSyncOperations.length || pendingCount > 0
-            ? SyncOverviewStates.HasPending
-            : SyncOverviewStates.Idle
-      )
+      setSyncOverviewState(nextSyncOverviewState)
       setSyncErrorMessage(null)
       setStatusMessage(
         cloudUnavailable && effectiveDishes.length
@@ -4404,9 +4344,7 @@ function backFromAppointments(): void {
 
       const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
 
-      const protectedLocalDishes = localDishes.filter(item => {
-        return item.dirty === true || item.syncState === 'Pending' || item.syncState === 'Failed'
-      })
+      const protectedLocalDishes = localDishes.filter(hasUnsyncedDishChanges)
 
       const shouldUseLocalDishCache = cloudUnavailable && !publicCloudDishes.length && localVisibleDishes.length > 0
 
@@ -4509,17 +4447,10 @@ function backFromAppointments(): void {
         persistPublishedAnnouncementsLocally(storeId, effectiveAnnouncements)
       }
 
-      const pendingCount = effectiveDishes.filter(item => item.dirty === true || item.syncState === 'Pending').length
-      const failedCount = effectiveDishes.filter(item => item.syncState === 'Failed').length
+      const nextSyncOverviewState = dishSyncOverviewState(effectiveDishes, pendingSyncOperations.length)
 
       setLastSyncAt(nowMillis())
-      setSyncOverviewState(
-        failedCount > 0
-          ? SyncOverviewStates.Failed
-          : pendingSyncOperations.length || pendingCount > 0
-            ? SyncOverviewStates.HasPending
-            : SyncOverviewStates.Idle
-      )
+      setSyncOverviewState(nextSyncOverviewState)
       setSyncErrorMessage(null)
       setStatusMessage(
         cloudUnavailable && effectiveDishes.length
@@ -4678,9 +4609,7 @@ function backFromAppointments(): void {
         .map(item => item.name.trim())
         .filter(Boolean)
 
-      const protectedLocalDishes = localDishes.filter(item => {
-        return item.dirty === true || item.syncState === 'Pending' || item.syncState === 'Failed'
-      })
+      const protectedLocalDishes = localDishes.filter(hasUnsyncedDishChanges)
 
       const effectiveDishes = mergeRemoteAndLocal(filteredItems, protectedLocalDishes)
 
@@ -4715,17 +4644,10 @@ function backFromAppointments(): void {
         saveManualCategoriesToStorage(storeId, effectiveManualCategories)
       }
 
-      const pendingCount = sortedEffectiveDishes.filter(item => item.dirty === true || item.syncState === 'Pending').length
-      const failedCount = sortedEffectiveDishes.filter(item => item.syncState === 'Failed').length
+      const nextSyncOverviewState = dishSyncOverviewState(sortedEffectiveDishes, pendingSyncOperations.length)
 
       setLastSyncAt(nowMillis())
-      setSyncOverviewState(
-        failedCount > 0
-          ? SyncOverviewStates.Failed
-          : pendingSyncOperations.length || pendingCount > 0
-            ? SyncOverviewStates.HasPending
-            : SyncOverviewStates.Idle
-      )
+      setSyncOverviewState(nextSyncOverviewState)
       setSyncErrorMessage(null)
     } catch (error) {
       ndjcTraceError('ERROR refreshAdminItemsData', error, {
@@ -5039,9 +4961,7 @@ function backFromAppointments(): void {
 
   const retryPendingSync = useCallback(async (): Promise<void> => {
     const now = nowMillis()
-    const retryableOperations = pendingSyncOperations
-      .map(normalizePendingSyncOperation)
-      .filter(operation => shouldAttemptPendingSyncOperation(operation, now))
+    const retryableOperations = selectRetryablePendingSyncOperations(pendingSyncOperations, now, nowMillis)
 
     if (!pendingSyncOperations.length) {
       await loadFromCloud(ShowcaseRetryOps.RetryPendingSync)
@@ -14131,16 +14051,11 @@ function onChatImageLimitReached(): void {
 
   const cloudStatusUi = cloudStatusToUi(cloudStatus, storeId)
 
-  const syncNoticeLabel =
-    syncOverviewState === SyncOverviewStates.Syncing
-      ? 'Syncing...'
-      : syncOverviewState === SyncOverviewStates.Failed
-        ? syncErrorMessage
-          ? `Sync failed: ${syncErrorMessage}`
-          : 'Sync failed'
-        : pendingSyncOperations.length
-          ? `Sync: ${pendingSyncOperations.length} changes pending`
-          : ''
+  const syncNoticeLabel = formatSyncNoticeLabel(
+    syncOverviewState,
+    syncErrorMessage,
+    pendingSyncOperations.length
+  )
 
   const bottomBarState = {
     showAppointments: appointmentsEnabled,

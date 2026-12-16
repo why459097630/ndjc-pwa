@@ -1,6 +1,7 @@
 import {
   getDishPrice,
   getDishTitle,
+  hasUnsyncedDishChanges,
   type DemoDish,
   type ShowcaseHomeSortMode
 } from '../showcaseModels'
@@ -370,10 +371,7 @@ export function mergeRemoteAndLocal(remoteItems: DemoDish[], localItems: DemoDis
   })
 
   localItems.forEach(item => {
-    const shouldKeepLocal =
-      item.dirty === true ||
-      item.syncState === 'Pending' ||
-      item.syncState === 'Failed'
+    const shouldKeepLocal = hasUnsyncedDishChanges(item)
 
     if (shouldKeepLocal) {
       map.set(item.id, item)
@@ -386,8 +384,8 @@ export function mergeRemoteAndLocal(remoteItems: DemoDish[], localItems: DemoDis
   })
 
   return Array.from(map.values()).sort((left, right) => {
-    const leftPending = left.dirty === true || left.syncState === 'Pending' || left.syncState === 'Failed'
-    const rightPending = right.dirty === true || right.syncState === 'Pending' || right.syncState === 'Failed'
+    const leftPending = hasUnsyncedDishChanges(left)
+    const rightPending = hasUnsyncedDishChanges(right)
 
     if (leftPending !== rightPending) {
       return leftPending ? -1 : 1

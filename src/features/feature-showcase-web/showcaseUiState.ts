@@ -4,10 +4,10 @@ import type {
   ShowcaseCloudStatusUi,
   ShowcaseRetryOp,
   ShowcaseScreen,
-  ShowcaseSyncOverviewState,
   ShowcaseUiState,
   SortMode
 } from './showcaseUiContract'
+import { SyncOverviewStates } from './sync/showcaseSyncDomain'
 
 export type {
   AdminEntryMode,
@@ -49,12 +49,7 @@ export const AdminEntryModes = {
   EditStoreProfile: 'EditStoreProfile'
 } as const satisfies Record<AdminEntryMode, AdminEntryMode>
 
-export const SyncOverviewStates = {
-  Idle: 'Idle',
-  Syncing: 'Syncing',
-  HasPending: 'HasPending',
-  Failed: 'Failed'
-} as const satisfies Record<ShowcaseSyncOverviewState, ShowcaseSyncOverviewState>
+export { SyncOverviewStates } from './sync/showcaseSyncDomain'
 
 export const ShowcaseRetryOps = {
   LoadFromCloud: 'LoadFromCloud',

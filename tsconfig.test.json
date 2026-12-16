@@ -17,7 +17,8 @@
     "tests/unit/catalog/showcaseCatalogDomain.test.ts",
     "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
     "tests/unit/booking/showcaseBookingDomain.test.ts",
-    "tests/unit/chat/showcaseChatDomains.test.ts"
+    "tests/unit/chat/showcaseChatDomains.test.ts",
+    "tests/unit/sync/showcaseSyncDomain.test.ts"
   ],
   "exclude": [
     "node_modules",

@@ -103,9 +103,14 @@ import {
   saveShowcaseBusinessCache
 } from '../showcaseBusinessIndexedDb'
 import {
-  loadShowcasePendingSyncQueue,
-  saveShowcasePendingSyncQueue
-} from '../showcasePendingSyncIndexedDb'
+  buildPendingDishSyncOperations as buildPendingDishSyncOperationsInDomain,
+  mergePendingSyncOperations as mergePendingSyncOperationsInDomain,
+  normalizePendingSyncOperation as normalizePendingSyncOperationInDomain,
+  parsePendingSyncOperation as parsePendingSyncOperationInDomain,
+  parsePendingSyncOperationsFromUnknownList as parsePendingSyncOperationsFromUnknownListInDomain,
+  replaceDishPendingSyncOperationsInQueue as replaceDishPendingSyncOperationsInQueueInDomain,
+  type PendingSyncOperation
+} from '../sync/showcaseSyncDomain'
 import {
   bindMerchantSessionToRepository,
   clearMerchantSession as clearStoreMerchantSession,
@@ -282,45 +287,11 @@ export type UseShowcaseViewModelInput = {
   repository?: ShowcaseCloudRepository | null
 }
 
-export type PendingSyncStatus = 'pending' | 'syncing' | 'failed'
-
-export type PendingSyncMetadata = {
-  status?: PendingSyncStatus
-  retryCount?: number
-  lastError?: string | null
-  nextRetryAt?: number | null
-  updatedAt?: number
-}
-
-export type PendingSyncOperation =
-  | ({
-      id: string
-      type: 'dish-upsert'
-      dishId: string
-      createdAt: number
-    } & PendingSyncMetadata)
-  | ({
-      id: string
-      type: 'dish-delete'
-      dishId: string
-      createdAt: number
-    } & PendingSyncMetadata)
-  | ({
-      id: string
-      type: 'store-profile-upsert'
-      createdAt: number
-    } & PendingSyncMetadata)
-  | ({
-      id: string
-      type: 'announcement-upsert'
-      announcementId: string
-      createdAt: number
-    } & PendingSyncMetadata)
-  | ({
-      id: string
-      type: 'appointment-settings-upsert'
-      createdAt: number
-    } & PendingSyncMetadata)
+export type {
+  PendingSyncMetadata,
+  PendingSyncOperation,
+  PendingSyncStatus
+} from '../sync/showcaseSyncDomain'
 
 export type PendingDeleteCategoryDialog = {
   name: string
@@ -1643,238 +1614,47 @@ export function mergeCloudAndDishCategoryNames(categories: CloudCategory[], item
   return result
 }
 
-export function normalizePendingSyncStatus(value: unknown): PendingSyncStatus {
-  const text = String(value || '').trim().toLowerCase()
+export {
+  normalizePendingSyncStatus,
+  nextPendingSyncRetryDelayMs,
+  shouldAttemptPendingSyncOperation
+} from '../sync/showcaseSyncDomain'
 
-  if (text === 'syncing') return 'syncing'
-  if (text === 'failed') return 'failed'
-
-  return 'pending'
-}
+export {
+  legacyPendingSyncStorageKey,
+  loadLegacyPendingSyncOperationsFromStorage,
+  clearLegacyPendingSyncOperationsFromStorage,
+  savePendingSyncOperationsToIndexedDb
+} from '../showcasePendingSyncIndexedDb'
 
 export function normalizePendingSyncOperation<T extends PendingSyncOperation>(operation: T): T {
-  const now = nowMillis()
-
-  return {
-    ...operation,
-    status: normalizePendingSyncStatus(operation.status),
-    retryCount: Math.max(0, Number(operation.retryCount || 0)),
-    lastError: operation.lastError ? String(operation.lastError) : null,
-    nextRetryAt: operation.nextRetryAt && Number.isFinite(operation.nextRetryAt)
-      ? Number(operation.nextRetryAt)
-      : null,
-    updatedAt: operation.updatedAt && Number.isFinite(operation.updatedAt)
-      ? Number(operation.updatedAt)
-      : now
-  }
-}
-
-export function nextPendingSyncRetryDelayMs(retryCountInput: number): number {
-  const retryCount = Math.max(0, retryCountInput)
-  const baseDelay = 1500
-  const maxDelay = 60 * 1000
-  const delay = baseDelay * Math.pow(2, Math.min(retryCount, 5))
-
-  return Math.min(maxDelay, delay)
-}
-
-export function shouldAttemptPendingSyncOperation(operation: PendingSyncOperation, now: number): boolean {
-  const status = normalizePendingSyncStatus(operation.status)
-
-  if (status === 'syncing') return false
-  if (status === 'pending') return true
-
-  const nextRetryAt = Number(operation.nextRetryAt || 0)
-
-  return !nextRetryAt || nextRetryAt <= now
+  return normalizePendingSyncOperationInDomain(operation, nowMillis)
 }
 
 export function buildPendingDishSyncOperations(items: DemoDish[]): PendingSyncOperation[] {
-  const operations = new Map<string, PendingSyncOperation>()
-
-  items.forEach(item => {
-    if (!item.id) return
-
-    const shouldSync =
-      item.dirty === true ||
-      item.syncState === 'Pending' ||
-      item.syncState === 'Failed'
-
-    if (!shouldSync) return
-
-    operations.set(`dish-upsert:${item.id}`, normalizePendingSyncOperation({
-      id: `dish-upsert:${item.id}`,
-      type: 'dish-upsert',
-      dishId: item.id,
-      createdAt: item.updatedAt || nowMillis()
-    }))
-  })
-
-  return Array.from(operations.values())
-}
-
-export function legacyPendingSyncStorageKey(storeId: string): string {
-  return `ndjc:pending-sync:${storeId}`
+  return buildPendingDishSyncOperationsInDomain(items, nowMillis)
 }
 
 export function parsePendingSyncOperation(raw: unknown): PendingSyncOperation | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-
-  const record = raw as Record<string, unknown>
-  const id = String(record.id || '').trim()
-  const type = String(record.type || '').trim()
-  const createdAt = Number(record.createdAt || nowMillis())
-
-  if (!id || !type) return null
-
-  const metadata: PendingSyncMetadata = {
-    status: normalizePendingSyncStatus(record.status),
-    retryCount: Math.max(0, Number(record.retryCount || 0)),
-    lastError: record.lastError ? String(record.lastError) : null,
-    nextRetryAt: record.nextRetryAt && Number.isFinite(Number(record.nextRetryAt))
-      ? Number(record.nextRetryAt)
-      : null,
-    updatedAt: record.updatedAt && Number.isFinite(Number(record.updatedAt))
-      ? Number(record.updatedAt)
-      : nowMillis()
-  }
-
-  if (type === 'dish-upsert') {
-    const dishId = String(record.dishId || '').trim()
-    if (!dishId) return null
-
-    return normalizePendingSyncOperation({
-      id,
-      type,
-      dishId,
-      createdAt,
-      ...metadata
-    })
-  }
-
-  if (type === 'dish-delete') {
-    const dishId = String(record.dishId || '').trim()
-    if (!dishId) return null
-
-    return normalizePendingSyncOperation({
-      id,
-      type,
-      dishId,
-      createdAt,
-      ...metadata
-    })
-  }
-
-  if (type === 'store-profile-upsert') {
-    return normalizePendingSyncOperation({
-      id,
-      type,
-      createdAt,
-      ...metadata
-    })
-  }
-
-  if (type === 'announcement-upsert') {
-    const announcementId = String(record.announcementId || '').trim()
-    if (!announcementId) return null
-
-    return normalizePendingSyncOperation({
-      id,
-      type,
-      announcementId,
-      createdAt,
-      ...metadata
-    })
-  }
-
-  if (type === 'appointment-settings-upsert') {
-    return normalizePendingSyncOperation({
-      id,
-      type,
-      createdAt,
-      ...metadata
-    })
-  }
-
-  return null
-}
-
-export function loadLegacyPendingSyncOperationsFromStorage(storeId: string): PendingSyncOperation[] {
-  if (!isBrowser()) return []
-
-  try {
-    const raw = window.localStorage.getItem(legacyPendingSyncStorageKey(storeId))
-    if (!raw) return []
-
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-
-    return parsed
-      .map(parsePendingSyncOperation)
-      .filter((item): item is PendingSyncOperation => Boolean(item))
-  } catch {
-    return []
-  }
-}
-
-export function clearLegacyPendingSyncOperationsFromStorage(storeId: string): void {
-  if (!isBrowser()) return
-
-  try {
-    window.localStorage.removeItem(legacyPendingSyncStorageKey(storeId))
-  } catch {
-  }
+  return parsePendingSyncOperationInDomain(raw, nowMillis)
 }
 
 export function parsePendingSyncOperationsFromUnknownList(items: unknown[]): PendingSyncOperation[] {
-  return items
-    .map(parsePendingSyncOperation)
-    .filter((item): item is PendingSyncOperation => Boolean(item))
-}
-
-export function savePendingSyncOperationsToIndexedDb(storeId: string, operations: PendingSyncOperation[]): void {
-  const normalized = operations.map(normalizePendingSyncOperation)
-
-  void saveShowcasePendingSyncQueue(storeId, normalized)
-  clearLegacyPendingSyncOperationsFromStorage(storeId)
+  return parsePendingSyncOperationsFromUnknownListInDomain(items, nowMillis)
 }
 
 export function mergePendingSyncOperations(
   current: PendingSyncOperation[],
   incoming: PendingSyncOperation[]
 ): PendingSyncOperation[] {
-  const byId = new Map<string, PendingSyncOperation>()
-
-  current.forEach(operation => {
-    byId.set(operation.id, normalizePendingSyncOperation(operation))
-  })
-
-  incoming.forEach(operation => {
-    const existing = byId.get(operation.id)
-
-    byId.set(operation.id, normalizePendingSyncOperation({
-      ...operation,
-      status: existing?.status === 'syncing' ? 'pending' : existing?.status || operation.status || 'pending',
-      retryCount: existing?.retryCount || operation.retryCount || 0,
-      lastError: existing?.lastError || operation.lastError || null,
-      nextRetryAt: existing?.nextRetryAt || operation.nextRetryAt || null,
-      updatedAt: existing?.updatedAt || operation.updatedAt || nowMillis()
-    } as PendingSyncOperation))
-  })
-
-  return Array.from(byId.values())
+  return mergePendingSyncOperationsInDomain(current, incoming, nowMillis)
 }
 
 export function replaceDishPendingSyncOperationsInQueue(
   current: PendingSyncOperation[],
   dishesInput: DemoDish[]
 ): PendingSyncOperation[] {
-  const nextDishOperations = buildPendingDishSyncOperations(dishesInput)
-  const nonDishOperations = current.filter(operation => {
-    return operation.type !== 'dish-upsert'
-  })
-
-  return mergePendingSyncOperations(nonDishOperations, nextDishOperations)
+  return replaceDishPendingSyncOperationsInQueueInDomain(current, dishesInput, nowMillis)
 }
 
 export function cloudAnnouncementToCard(item: CloudAnnouncement): ShowcaseAnnouncementCard {
