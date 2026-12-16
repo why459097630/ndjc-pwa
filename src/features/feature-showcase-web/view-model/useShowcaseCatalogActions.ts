@@ -1,6 +1,12 @@
 import type { DemoDish, ShowcaseFavoriteSnapshot, SyncState } from '../showcaseModels'
 import type { ShowcaseEditDishUiState, ShowcaseHomeSortMode } from '../showcaseUiContract'
 import type { UploadedShowcaseImage } from './showcaseViewModelUtils'
+import {
+  addFavorite,
+  isFavorite,
+  removeFavorites,
+  toggleFavoriteSelectionId
+} from '../catalog/showcaseCatalogDomain'
 
 type StateSetter = {
   (updater: (current: any) => any): void
@@ -26,6 +32,12 @@ type ShowcaseCatalogActionsContext = {
   favoriteIds: string[]
   favoriteSnapshots: Record<string, ShowcaseFavoriteSnapshot>
   favoritesSelectedIds: string[]
+  nowMillis: () => number
+  persistFavoritesState: (
+    ids: string[],
+    addedAt: Record<string, number>,
+    snapshots: Record<string, ShowcaseFavoriteSnapshot>
+  ) => void
   homeDishIds: string[]
   manualCategories: string[]
   selectedTags: string[]
@@ -153,7 +165,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     ensureValidMerchantSessionLoadedForCloud,
     favoriteAddedAt,
     favoriteIds,
-    favoriteSnapshotFromDish,
     favoriteSnapshots,
     favoritesAppliedMaxPrice,
     favoritesAppliedMinPrice,
@@ -1724,37 +1735,20 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const dishId = dishIdInput.trim()
     if (!dishId) return
 
-    const isRemoving = favoriteIds.includes(dishId)
+    const current = { favoriteIds, favoriteAddedAt, favoriteSnapshots }
+    const isRemoving = isFavorite(favoriteIds, dishId)
+    const next = isRemoving
+      ? removeFavorites(current, [dishId])
+      : addFavorite(current, dishId, getDishEntityById(dishId), nowMillis())
+
+    persistFavoritesState(next.favoriteIds, next.favoriteAddedAt, next.favoriteSnapshots)
 
     if (isRemoving) {
-      const nextIds = favoriteIds.filter((id: string) => id !== dishId)
-      const nextAddedAt = { ...favoriteAddedAt }
-      const nextSnapshots = { ...favoriteSnapshots }
-
-      delete nextAddedAt[dishId]
-      delete nextSnapshots[dishId]
-
-      persistFavoritesState(nextIds, nextAddedAt, nextSnapshots)
-      setFavoritesSelectedIds((current: any) => current.filter((id: string) => id !== dishId))
+      setFavoritesSelectedIds((ids: string[]) => ids.filter(id => id !== dishId))
       setStatusMessage('Removed from saved items.')
       return
     }
 
-    const dish = getDishEntityById(dishId)
-    const nextIds = [...favoriteIds, dishId]
-    const nextAddedAt = {
-      ...favoriteAddedAt,
-      [dishId]: nowMillis()
-    }
-    const nextSnapshots = {
-      ...favoriteSnapshots
-    }
-
-    if (dish) {
-      nextSnapshots[dishId] = favoriteSnapshotFromDish(dish)
-    }
-
-    persistFavoritesState(nextIds, nextAddedAt, nextSnapshots)
     setStatusMessage('Saved item.')
   }
 
@@ -1766,13 +1760,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const dishId = dishIdInput.trim()
     if (!dishId) return
 
-    setFavoritesSelectedIds((current: any) => {
-      if (current.includes(dishId)) {
-        return current.filter((id: string) => id !== dishId)
-      }
-
-      return [...current, dishId]
-    })
+    setFavoritesSelectedIds((current: string[]) => toggleFavoriteSelectionId(current, dishId))
   }
 
   function deleteSelectedFavorites(): void {
@@ -1782,17 +1770,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
     if (!selected.length) return
 
-    const deletingIds = new Set(selected)
-    const nextIds = favoriteIds.filter((id: string) => !deletingIds.has(id))
-    const nextAddedAt = { ...favoriteAddedAt }
-    const nextSnapshots = { ...favoriteSnapshots }
-
-    selected.forEach((id: string) => {
-      delete nextAddedAt[id]
-      delete nextSnapshots[id]
-    })
-
-    persistFavoritesState(nextIds, nextAddedAt, nextSnapshots)
+    const next = removeFavorites({ favoriteIds, favoriteAddedAt, favoriteSnapshots }, selected)
+    persistFavoritesState(next.favoriteIds, next.favoriteAddedAt, next.favoriteSnapshots)
     setFavoritesSelectedIds([])
 
     const removedCount = selected.length

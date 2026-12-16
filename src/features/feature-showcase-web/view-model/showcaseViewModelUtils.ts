@@ -7,6 +7,7 @@ import {
 } from '@/pwa/showcaseAppLifecycle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  formatUsd,
   hasDiscount as hasCatalogDiscount,
   normalizeSortMode as normalizeCatalogSortMode,
   parseHomePriceDraft as parseCatalogHomePriceDraft,
@@ -1545,11 +1546,7 @@ export function writePersistedStoreProfileDraft(storeId: string, draft: Showcase
   ])
 }
 
-export function formatUsd(value: number | null | undefined): string {
-  const price = Number(value || 0)
-  if (!Number.isFinite(price) || price <= 0) return '$0'
-  return `$${Number.isInteger(price) ? String(price) : price.toFixed(2).replace(/\.?0+$/, '')}`
-}
+export { formatUsd }
 export type ShowcaseDishPriceTextSnapshot = {
   priceText: string
   originalPriceText: string | null

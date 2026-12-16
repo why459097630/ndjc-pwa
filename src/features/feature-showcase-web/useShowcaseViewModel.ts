@@ -21,7 +21,6 @@ import {
   clearItemEditorDraftFromStorage,
   deriveAllTags,
   deriveCategories as deriveCategoriesFromModels,
-  getDishPrice,
   getDishTitle,
   initialDishes,
   loadAdminAnnouncementEditorDraftFromStorage,
@@ -30,6 +29,7 @@ import {
   loadFavoriteAddedAtFromStorage,
   loadFavoriteIdsFromStorage,
   loadFavoriteSnapshotsFromStorage,
+  loadFavoritesFromStorage,
   loadItemEditorDraftFromStorage,
   loadManualCategoriesFromStorage,
   loadPublishedAnnouncementsFromStorage,
@@ -38,9 +38,7 @@ import {
   saveAdminAnnouncementEditorDraftToStorage,
   saveCountedAnnouncementClickIdsToStorage,
   saveDishesToStorage,
-  saveFavoriteAddedAtToStorage,
-  saveFavoriteIdsToStorage,
-  saveFavoriteSnapshotsToStorage,
+  saveFavoritesToStorage,
   saveItemEditorDraftToStorage,
   saveManualCategoriesToStorage,
   savePublishedAnnouncementsToStorage,
@@ -343,8 +341,6 @@ import {
   writeRememberMe,
   readMerchantSession,
   writeMerchantSession,
-  readFavoriteIds,
-  writeFavoriteIds,
   readChatDraft,
   writeChatDraft,
   clearChatDraft,
@@ -424,7 +420,6 @@ import {
   blobToDataImageUrl,
   clearStoredMerchantSession,
   persistMerchantSession,
-  persistFavoritesToStorage,
   readPersistedStoreProfileDraft,
   writePersistedStoreProfileDraft,
   formatUsd,
@@ -441,7 +436,6 @@ import {
   resolveDishImages,
   resolveDishImage,
   clampIndex,
-  hasDiscount,
   parseHomePriceDraft,
   syncStateForCloudItem,
   manualCategoryNamesToCloudCategories,
@@ -513,8 +507,12 @@ import { createShowcaseChatActionObjects } from './view-model/useShowcaseChatAct
 import {
   buildCatalogFirstPagePaginationState,
   buildCatalogNextPagePaginationState,
+  buildFavoriteCards,
+  buildFavoriteRows,
+  categoriesFromFavoriteRows,
   catalogItemsFromIds,
   dishIdsFromItems as catalogDishIdsFromItems,
+  favoriteSnapshotsBeforeDishDelete,
   filterLocalAdminItems as filterCatalogLocalAdminItems,
   filterLocalHomeDishes as filterCatalogLocalHomeDishes,
   getAdminEditableCatalogItemById,
@@ -524,6 +522,9 @@ import {
   mergeCatalogItemsById,
   mergeDishIds as mergeCatalogDishIds,
   mergeRemoteAndLocal as mergeCatalogRemoteAndLocal,
+  missingFavoriteIds,
+  normalizeFavoritesData,
+  refreshFavoriteSnapshots,
   removeCatalogEntityById,
   removeDishIdFromList as removeCatalogDishIdFromList,
   sortedDishesForStorage as sortCatalogDishesForStorage,
@@ -855,7 +856,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return manualCategoryNamesToCloudCategories(categoryNames)
   })
   const [homeDishFilterRows, setHomeDishFilterRows] = useState<CloudDishFilterRow[]>([])
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => readFavoriteIds(storeId))
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavoriteIdsFromStorage(storeId))
   const [favoriteAddedAt, setFavoriteAddedAt] = useState<Record<string, number>>(() => loadFavoriteAddedAtFromStorage(storeId))
   const [favoriteSnapshots, setFavoriteSnapshots] = useState<Record<string, ShowcaseFavoriteSnapshot>>(() => loadFavoriteSnapshotsFromStorage(storeId))
   const [selectedDishId, setSelectedDishId] = useState<string | null>(null)
@@ -1564,14 +1565,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   ])
 
   useEffect(() => {
-    const missingFavoriteDishIds = Array.from(
-      new Set(
-        favoriteIds
-          .map(id => String(id || '').trim())
-          .filter(Boolean)
-          .filter(id => !dishEntitiesById[id])
-      )
-    )
+    const missingFavoriteDishIds = missingFavoriteIds(favoriteIds, dishEntitiesById)
 
     if (!missingFavoriteDishIds.length) return
 
@@ -1583,90 +1577,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }, [dishEntitiesById, favoriteIds, repository, storeId])
 
   const favoriteRows = useMemo(() => {
-    return favoriteIds
-      .map(id => {
-        const dish = getDishEntityById(id)
-
-        if (dish) {
-          const snapshot = favoriteSnapshotFromDish(dish)
-          const storedSnapshot = favoriteSnapshots[id] || null
-          const priceValue = getDishPrice(dish)
-          const stableCreatedAt = Number(
-            storedSnapshot?.createdAt ??
-            favoriteAddedAt[id] ??
-            dish.createdAt ??
-            dish.updatedAt ??
-            0
-          )
-
-          return {
-            dishId: id,
-            title: snapshot.title,
-            category: snapshot.category,
-            originalPriceText: snapshot.originalPriceText,
-            discountPriceText: snapshot.discountPriceText,
-            priceText: snapshot.priceText,
-            imageUrl: selectDishImageUrl(dish, 'list'),
-            imageVariants: dish.imageVariants ?? snapshot.imageVariants ?? null,
-            priceValue,
-            createdAt: stableCreatedAt,
-            isRecommended: Boolean(dish.isRecommended),
-            isOnSale: hasDiscount(dish),
-            itemAvailable: Boolean(!dish.isSoldOut && !dish.isHidden)
-          }
-        }
-
-        const snapshot = favoriteSnapshots[id] || null
-        if (!snapshot) return null
-
-        const priceValue = favoritePriceValueFromText(
-          snapshot.discountPriceText ||
-          snapshot.priceText ||
-          snapshot.originalPriceText
-        )
-
-        return {
-          dishId: id,
-          title: snapshot.title,
-          category: snapshot.category,
-          originalPriceText: snapshot.originalPriceText,
-          discountPriceText: snapshot.discountPriceText,
-          priceText: snapshot.priceText,
-          imageUrl: snapshot.imageUrl,
-          imageVariants: snapshot.imageVariants ?? createRemoteOnlyShowcaseImageVariants(snapshot.imageUrl),
-          priceValue,
-          createdAt: Number(snapshot.createdAt ?? favoriteAddedAt[id] ?? 0),
-          isRecommended: false,
-          isOnSale: Boolean(snapshot.discountPriceText),
-          itemAvailable: true
-        }
-      })
-      .filter((item): item is {
-        dishId: string
-        title: string
-        category: string | null
-        originalPriceText: string
-        discountPriceText: string | null
-        priceText: string
-        imageUrl: string | null
-        imageVariants: ShowcaseImageVariants | null
-        priceValue: number
-        createdAt: number
-        isRecommended: boolean
-        isOnSale: boolean
-        itemAvailable: boolean
-      } => Boolean(item))
+    return buildFavoriteRows({ favoriteIds, favoriteAddedAt, favoriteSnapshots }, dishEntitiesById)
   }, [dishEntitiesById, favoriteAddedAt, favoriteIds, favoriteSnapshots])
 
-  const favoriteCategories = useMemo(() => {
-    return Array.from(
-      new Set(
-        favoriteRows
-          .map(item => item.category?.trim() || '')
-          .filter(Boolean)
-      )
-    ).sort()
-  }, [favoriteRows])
+  const favoriteCategories = useMemo(() => categoriesFromFavoriteRows(favoriteRows), [favoriteRows])
+  const validFavoriteCategory = favoritesSelectedCategory && favoriteCategories.includes(favoritesSelectedCategory)
+    ? favoritesSelectedCategory
+    : null
 
   useEffect(() => {
     if (!favoritesSelectedCategory) return
@@ -1676,78 +1593,24 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }, [favoriteCategories, favoritesSelectedCategory])
 
   const favoriteCards = useMemo<ShowcaseFavoriteCard[]>(() => {
-    const validCategory = favoritesSelectedCategory &&
-      favoriteCategories.includes(favoritesSelectedCategory)
-      ? favoritesSelectedCategory
-      : null
-
-    let next = [...favoriteRows]
-
-    if (validCategory) {
-      next = next.filter(item => item.category === validCategory)
-    }
-
-    if (favoritesFilterRecommendedOnly) {
-      next = next.filter(item => item.itemAvailable && item.isRecommended)
-    }
-
-    if (favoritesFilterOnSaleOnly) {
-      next = next.filter(item => item.isOnSale)
-    }
-
-    const query = favoritesQuery.trim().toLowerCase()
-    if (query) {
-      next = next.filter(item => item.title.toLowerCase().includes(query))
-    }
-
-    if (favoritesAppliedMinPrice != null || favoritesAppliedMaxPrice != null) {
-      next = next.filter(item => {
-        return (favoritesAppliedMinPrice == null || item.priceValue >= favoritesAppliedMinPrice) &&
-          (favoritesAppliedMaxPrice == null || item.priceValue <= favoritesAppliedMaxPrice)
-      })
-    }
-
-    const sorted = (() => {
-      if (favoritesSortMode === 'PriceAsc') {
-        return [...next].sort((left, right) => left.priceValue - right.priceValue)
-      }
-
-      if (favoritesSortMode === 'PriceDesc') {
-        return [...next].sort((left, right) => right.priceValue - left.priceValue)
-      }
-
-      return [...next].sort((left, right) => {
-        const createdDiff = left.createdAt - right.createdAt
-
-        if (createdDiff !== 0) return createdDiff
-
-        return left.dishId.localeCompare(right.dishId)
-      })
-    })()
-
-    return sorted.map(item => ({
-      dishId: item.dishId,
-      title: item.title,
-      category: item.category,
-      originalPriceText: item.originalPriceText,
-      discountPriceText: item.discountPriceText,
-      priceText: item.priceText,
-      imageUrl: item.imageUrl,
-      isRecommended: item.isRecommended,
-      isHidden: false,
-      itemAvailable: item.itemAvailable
-    }))
+    return buildFavoriteCards(favoriteRows, {
+      selectedCategory: validFavoriteCategory,
+      filterRecommendedOnly: favoritesFilterRecommendedOnly,
+      filterOnSaleOnly: favoritesFilterOnSaleOnly,
+      query: favoritesQuery,
+      appliedMinPrice: favoritesAppliedMinPrice,
+      appliedMaxPrice: favoritesAppliedMaxPrice,
+      sortMode: favoritesSortMode
+    })
   }, [
     favoriteRows,
-    favoriteCategories,
-    favoritesSelectedCategory,
+    validFavoriteCategory,
     favoritesFilterRecommendedOnly,
     favoritesFilterOnSaleOnly,
     favoritesQuery,
     favoritesAppliedMinPrice,
     favoritesAppliedMaxPrice,
-    favoritesSortMode,
-    favoriteAddedAt
+    favoritesSortMode
   ])
 
   const appointmentDateOptions = useMemo(() => {
@@ -3494,43 +3357,13 @@ function backFromAppointments(): void {
     nextAddedAt: Record<string, number>,
     nextSnapshots: Record<string, ShowcaseFavoriteSnapshot>
   ): void {
-    const dedupedIds = Array.from(new Set(nextIds.map(id => String(id || '').trim()).filter(Boolean)))
-    const allowedIds = new Set(dedupedIds)
+    const next = normalizeFavoritesData(nextIds, nextAddedAt, nextSnapshots)
 
-    const normalizedAddedAt: Record<string, number> = {}
-    Object.entries(nextAddedAt).forEach(([idInput, value]) => {
-      const id = idInput.trim()
-      const timestamp = Number(value || 0)
+    setFavoriteIds(next.favoriteIds)
+    setFavoriteAddedAt(next.favoriteAddedAt)
+    setFavoriteSnapshots(next.favoriteSnapshots)
 
-      if (id && allowedIds.has(id) && Number.isFinite(timestamp) && timestamp > 0) {
-        normalizedAddedAt[id] = timestamp
-      }
-    })
-
-    const normalizedSnapshots: Record<string, ShowcaseFavoriteSnapshot> = {}
-    Object.entries(nextSnapshots).forEach(([idInput, snapshot]) => {
-      const id = idInput.trim()
-
-      if (id && allowedIds.has(id)) {
-        normalizedSnapshots[id] = {
-          dishId: id,
-          title: snapshot.title,
-          category: snapshot.category ?? null,
-          originalPriceText: snapshot.originalPriceText,
-          discountPriceText: snapshot.discountPriceText ?? null,
-          priceText: snapshot.priceText,
-          imageUrl: snapshot.imageUrl ?? null
-        }
-      }
-    })
-
-    setFavoriteIds(dedupedIds)
-    setFavoriteAddedAt(normalizedAddedAt)
-    setFavoriteSnapshots(normalizedSnapshots)
-
-    saveFavoriteIdsToStorage(storeId, dedupedIds)
-    saveFavoriteAddedAtToStorage(storeId, normalizedAddedAt)
-    saveFavoriteSnapshotsToStorage(storeId, normalizedSnapshots)
+    saveFavoritesToStorage(storeId, next)
   }
 
   function updateChatDraftPersistence(
@@ -7146,35 +6979,6 @@ function backFromAppointments(): void {
     await loadFromSources()
   }
 
-  function favoriteSnapshotFromDish(dish: DemoDish): ShowcaseFavoriteSnapshot {
-    const discount = Number(dish.discountPrice)
-    const hasValidDiscount = Number.isFinite(discount) && discount > 0
-    const originalPriceText = formatUsd(dish.originalPrice)
-    const discountPriceText = hasValidDiscount ? formatUsd(discount) : null
-
-    return {
-      dishId: dish.id,
-      title: getDishTitle(dish).trim() || 'Saved item',
-      category: dish.category?.trim() || null,
-      originalPriceText,
-      discountPriceText,
-      priceText: discountPriceText || originalPriceText,
-      imageUrl: selectDishImageUrl(dish, 'list'),
-      imageVariants: dish.imageVariants ?? null,
-      createdAt: Number(dish.createdAt ?? dish.updatedAt ?? 0)
-    }
-  }
-
-  function favoritePriceValueFromText(valueInput: string | null | undefined): number {
-    const normalized = String(valueInput || '')
-      .replace(/[^0-9.-]/g, '')
-      .trim()
-
-    const value = Number(normalized)
-
-    return Number.isFinite(value) ? value : 0
-  }
-
   function formatHHmm(valueInput: string | number | Date | null | undefined): string {
     if (valueInput == null) return ''
 
@@ -7222,12 +7026,6 @@ function backFromAppointments(): void {
       editDishDiscountPrice.trim() ||
       editDishImageUrls.length
     )
-  }
-
-  function isFavorite(dishIdInput: string): boolean {
-    const dishId = dishIdInput.trim()
-    if (!dishId) return false
-    return favoriteIds.includes(dishId)
   }
 
   function isReadableNonEmptyContentUri(valueInput: string): boolean {
@@ -7442,7 +7240,6 @@ function backFromAppointments(): void {
     ensureValidMerchantSessionLoadedForCloud,
     favoriteAddedAt,
     favoriteIds,
-    favoriteSnapshotFromDish,
     favoriteSnapshots,
     favoritesAppliedMaxPrice,
     favoritesAppliedMinPrice,
@@ -7695,23 +7492,10 @@ function backFromAppointments(): void {
   }
 
   function refreshFavoritesList(sourceDishes: DemoDish[] = dishes): void {
-    const storedIds = readFavoriteIds(storeId)
-    const storedAddedAt = loadFavoriteAddedAtFromStorage(storeId)
-    const storedSnapshots = loadFavoriteSnapshotsFromStorage(storeId)
+    const stored = loadFavoritesFromStorage(storeId)
+    const nextSnapshots = refreshFavoriteSnapshots(stored, sourceDishes)
 
-    const dishById = new Map(sourceDishes.map(dish => [dish.id, dish]))
-    const nextSnapshots: Record<string, ShowcaseFavoriteSnapshot> = {
-      ...storedSnapshots
-    }
-
-    storedIds.forEach(id => {
-      const dish = dishById.get(id)
-      if (dish) {
-        nextSnapshots[id] = favoriteSnapshotFromDish(dish)
-      }
-    })
-
-    persistFavoritesState(storedIds, storedAddedAt, nextSnapshots)
+    persistFavoritesState(stored.favoriteIds, stored.favoriteAddedAt, nextSnapshots)
   }
 
   function preserveFavoriteSnapshotsBeforeDishDelete(deletingDishesInput: DemoDish[]): void {
@@ -7721,27 +7505,11 @@ function backFromAppointments(): void {
       return
     }
 
-    const storedIds = readFavoriteIds(storeId)
-    const storedAddedAt = loadFavoriteAddedAtFromStorage(storeId)
-    const storedSnapshots = loadFavoriteSnapshotsFromStorage(storeId)
-    const favoriteIdSet = new Set(storedIds)
-    const nextSnapshots: Record<string, ShowcaseFavoriteSnapshot> = {
-      ...storedSnapshots
-    }
+    const stored = loadFavoritesFromStorage(storeId)
+    const nextSnapshots = favoriteSnapshotsBeforeDishDelete(stored, deletingDishes)
 
-    let changed = false
-
-    deletingDishes.forEach(dish => {
-      if (!favoriteIdSet.has(dish.id)) {
-        return
-      }
-
-      nextSnapshots[dish.id] = favoriteSnapshotFromDish(dish)
-      changed = true
-    })
-
-    if (changed) {
-      persistFavoritesState(storedIds, storedAddedAt, nextSnapshots)
+    if (nextSnapshots) {
+      persistFavoritesState(stored.favoriteIds, stored.favoriteAddedAt, nextSnapshots)
     }
   }
 
@@ -8306,9 +8074,7 @@ function backFromAppointments(): void {
   }, [merchantSession, repository])
 
   useEffect(() => {
-    saveFavoriteIdsToStorage(storeId, favoriteIds)
-    saveFavoriteAddedAtToStorage(storeId, favoriteAddedAt)
-    saveFavoriteSnapshotsToStorage(storeId, favoriteSnapshots)
+    saveFavoritesToStorage(storeId, { favoriteIds, favoriteAddedAt, favoriteSnapshots })
   }, [favoriteIds, favoriteAddedAt, favoriteSnapshots, storeId])
 
   useEffect(() => {
@@ -15074,9 +14840,7 @@ function onChatImageLimitReached(): void {
     showFilterMenu: favoritesShowFilterMenu,
     showPriceMenu: favoritesShowPriceMenu,
 
-    selectedCategory: favoriteCategories.includes(favoritesSelectedCategory || '')
-      ? favoritesSelectedCategory
-      : null,
+    selectedCategory: validFavoriteCategory,
     categories: favoriteCategories,
     manualCategories: favoriteCategories,
 
@@ -16785,11 +16549,9 @@ const editDishState: ShowcaseEditDishUiState = {
   void ensureAnnouncementRegistrationOnHome
   void ensureChatRealtimeStarted
   void ensureLoaded
-  void favoriteSnapshotFromDish
   void formatHHmm
   void formatYmdAmpmHm
   void hasUnsavedEditDraft
-  void isFavorite
   void isReadableNonEmptyContentUri
   void jumpToMessage
   void mapCloudPlanType

@@ -97,6 +97,12 @@ export type ShowcaseFavoriteSnapshot = {
   createdAt?: number
 }
 
+export type ShowcaseFavoritesData = {
+  favoriteIds: string[]
+  favoriteAddedAt: Record<string, number>
+  favoriteSnapshots: Record<string, ShowcaseFavoriteSnapshot>
+}
+
 export type CachedPublishedAnnouncement = {
   id: string
   coverUrl: string | null
@@ -757,6 +763,20 @@ export function saveFavoriteSnapshotsToStorage(
     })
 
   writeStoreScopedValue(SHOWCASE_FAVORITE_SNAPSHOTS_STORAGE_KEY, storeId, normalized)
+}
+
+export function loadFavoritesFromStorage(storeId: string): ShowcaseFavoritesData {
+  return {
+    favoriteIds: loadFavoriteIdsFromStorage(storeId),
+    favoriteAddedAt: loadFavoriteAddedAtFromStorage(storeId),
+    favoriteSnapshots: loadFavoriteSnapshotsFromStorage(storeId)
+  }
+}
+
+export function saveFavoritesToStorage(storeId: string, data: ShowcaseFavoritesData): void {
+  saveFavoriteIdsToStorage(storeId, data.favoriteIds)
+  saveFavoriteAddedAtToStorage(storeId, data.favoriteAddedAt)
+  saveFavoriteSnapshotsToStorage(storeId, data.favoriteSnapshots)
 }
 
 export function loadAdminAnnouncementEditorDraftFromStorage(storeId: string): CachedAdminAnnouncementEditorDraft | null {
