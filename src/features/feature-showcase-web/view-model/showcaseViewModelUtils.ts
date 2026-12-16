@@ -16,8 +16,6 @@ import {
   sortDishes as sortCatalogDishes
 } from '../catalog/showcaseCatalogDomain'
 import {
-  appointmentsStatusFromCloud,
-  canCustomerCancelAppointmentStatus,
   clearAdminAnnouncementEditorDraftFromStorage,
   clearItemEditorDraftFromStorage,
   deriveAllTags,
@@ -231,7 +229,6 @@ import type {
   ShowcaseAnnouncementsActions,
   ShowcaseAnnouncementsUiState,
   ShowcaseAppointment,
-  ShowcaseAppointmentCard,
   ShowcaseAppointmentDateOption,
   ShowcaseAppointmentsActions,
   ShowcaseAppointmentsUiState,
@@ -1564,54 +1561,13 @@ export function buildChatProductShareFromDish(dish: DemoDish): ShowcaseChatProdu
   }
 }
 
-export function encodeAppointmentPriceSnapshotFromDish(dish: DemoDish): string {
-  const priceSnapshot = buildDishPriceTextSnapshot(dish)
-
-  return JSON.stringify({
-    priceText: priceSnapshot.priceText,
-    originalPriceText: priceSnapshot.originalPriceText,
-    discountPriceText: priceSnapshot.discountPriceText
-  })
-}
-
-export function decodeAppointmentPriceSnapshot(value: string | null | undefined): ShowcaseDishPriceTextSnapshot {
-  const raw = String(value || '').trim()
-
-  if (!raw) {
-    return {
-      priceText: '',
-      originalPriceText: null,
-      discountPriceText: null
-    }
-  }
-
-  if (raw.startsWith('{')) {
-    try {
-      const parsed = JSON.parse(raw) as Partial<ShowcaseDishPriceTextSnapshot>
-      const priceText = String(parsed.priceText || '').trim()
-      const originalPriceText = String(parsed.originalPriceText || '').trim() || priceText || null
-      const discountPriceText = String(parsed.discountPriceText || '').trim() || null
-
-      return {
-        priceText,
-        originalPriceText,
-        discountPriceText
-      }
-    } catch {
-      return {
-        priceText: raw,
-        originalPriceText: raw,
-        discountPriceText: null
-      }
-    }
-  }
-
-  return {
-    priceText: raw,
-    originalPriceText: raw,
-    discountPriceText: null
-  }
-}
+export {
+  appointmentToCard,
+  cloudAppointmentToUi,
+  decodeAppointmentPriceSnapshot,
+  defaultAppointmentSettings,
+  encodeAppointmentPriceSnapshotFromDish
+} from '../booking/showcaseBookingDomain'
 export function formatPlainNumber(value: number | null | undefined): string {
   const price = Number(value || 0)
   if (!Number.isFinite(price) || price <= 0) return ''
@@ -2016,47 +1972,6 @@ export function appointmentCloudDateFiltersFromUi(
 
 export { appointmentStatusPushTitle } from '../showcaseModels'
 
-export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDish | null = null): ShowcaseAppointmentCard {
-  const sourceDishId = String(item.sourceDishId || '').trim()
-  const hasLinkedDish = Boolean(sourceDishId)
-  const itemAvailable = hasLinkedDish
-    ? Boolean(dish && !dish.isSoldOut && !dish.isHidden)
-    : true
-
-  const dishPriceSnapshot = dish ? buildDishPriceTextSnapshot(dish) : null
-  const storedPriceSnapshot = decodeAppointmentPriceSnapshot(item.sourcePriceSnapshot)
-  const snapshotImageUrl = String(item.sourceImageUrlSnapshot || '').trim()
-  const snapshotCategory = String(item.sourceCategorySnapshot || '').trim()
-
-  return {
-    id: item.id,
-    customerName: item.customerName,
-    customerContact: item.customerContact,
-    serviceTitle: item.serviceTitle,
-    preferredDate: item.preferredDate,
-    preferredTime: item.preferredTime,
-    note: item.note,
-    statusLabel: appointmentsStatusFromCloud(item.status),
-    cancelledBy: item.cancelledBy,
-    cancelledAt: item.cancelledAt,
-    canCancelByCustomer: canCustomerCancelAppointmentStatus(item.status) && item.cancelledBy !== 'customer',
-    createdAtText: formatDateTimeText(item.createdAt) || 'Just now',
-    imageUrl: dish ? selectDishImageUrl(dish, 'list') || snapshotImageUrl || null : snapshotImageUrl || null,
-    imageVariants: dish?.imageVariants ?? createRemoteOnlyShowcaseImageVariants(snapshotImageUrl),
-    sourceDishId: item.sourceDishId,
-    priceText: dishPriceSnapshot?.priceText || storedPriceSnapshot.priceText || null,
-    originalPriceText: dishPriceSnapshot?.originalPriceText || storedPriceSnapshot.originalPriceText,
-    discountPriceText: dishPriceSnapshot?.discountPriceText || storedPriceSnapshot.discountPriceText,
-    categoryText: dish?.category || snapshotCategory || null,
-    isRecommended: dish ? Boolean(dish.isRecommended) : Boolean(item.sourceRecommendedSnapshot),
-    itemAvailable
-  }
-}
-
-export function appointmentToCard(item: CloudAppointmentRequest, dish: DemoDish | null = null): ShowcaseAppointmentCard {
-  return cloudAppointmentToUi(item, dish)
-}
-
 export function chatMessageToUiMessage(message: ChatMessage, currentRole: 'merchant' | 'user', product: ShowcaseChatProductShare | null): ShowcaseChatMessage {
   const outgoing = message.senderRole === currentRole
   const parsedPayload = parseNdjcChatPayload(message.body)
@@ -2325,20 +2240,6 @@ export function mapFavoriteCard(dish: DemoDish): ShowcaseFavoriteCard {
     isRecommended: Boolean(dish.isRecommended),
     isHidden: Boolean(dish.isHidden),
     itemAvailable: !dish.isSoldOut && !dish.isHidden
-  }
-}
-
-export function defaultAppointmentSettings(storeId: string): CloudAppointmentSettings {
-  return {
-    storeId,
-    enabled: true,
-    bookingWindowDays: 7,
-    availableStartTime: '09:00',
-    availableEndTime: '17:00',
-    slotIntervalMinutes: 30,
-    closedDays: [],
-    minimumNotice: '2 hours',
-    updatedAt: null
   }
 }
 

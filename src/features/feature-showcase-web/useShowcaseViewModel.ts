@@ -422,8 +422,6 @@ import {
   writePersistedStoreProfileDraft,
   formatUsd,
   buildChatProductShareFromDish,
-  encodeAppointmentPriceSnapshotFromDish,
-  decodeAppointmentPriceSnapshot,
   formatPlainNumber,
   formatDateTimeText,
   formatChatCreatedAtText,
@@ -461,8 +459,6 @@ import {
   appointmentCloudServiceFilterFromUi,
   appointmentCloudDateFiltersFromUi,
   appointmentStatusPushTitle,
-  cloudAppointmentToUi,
-  appointmentToCard,
   chatMessageToUiMessage,
   chatThreadSummaryToUi,
   storeProfileFromCloud,
@@ -479,7 +475,6 @@ import {
   dishFilterRowsToCategoryNames,
   dishFilterRowsToTags,
   mapFavoriteCard,
-  defaultAppointmentSettings,
   appointmentTimeToMinutes,
   appointmentMinutesToTime,
   appointmentMinimumNoticeToMillis,
@@ -498,23 +493,28 @@ import {
 } from './view-model/showcaseViewModelUtils'
 import { createShowcaseStoreProfileActions } from './view-model/useShowcaseStoreProfileActions'
 import { createShowcaseCatalogActions } from './view-model/useShowcaseCatalogActions'
+import { createShowcaseBookingActions } from './view-model/useShowcaseBookingActions'
 import {
   activeDishForAppointment,
   adminAppointmentStatusFilterForPushType,
   appointmentCardsForClient,
   appointmentProductFromDish,
+  appointmentToCard,
   buildAppointmentCards,
   buildPendingAppointmentFromCard,
-  createShowcaseBookingActions,
+  cloudAppointmentToUi,
   customerAppointmentAlertKeys,
   customerAppointmentStatusFilterForPush,
+  decodeAppointmentPriceSnapshot,
+  defaultAppointmentSettings,
+  encodeAppointmentPriceSnapshotFromDish,
   hydrateChatAppointmentShareFromCard,
   indexAppointmentCards,
   mergeAppointmentLinkedDishes,
   missingAppointmentDishIds,
   pendingAppointmentCount,
   sortedAppointmentsForStorage
-} from './view-model/useShowcaseBookingActions'
+} from './booking/showcaseBookingDomain'
 import { createShowcaseAnnouncementActions } from './view-model/useShowcaseAnnouncementActions'
 import { createShowcaseChatActionObjects } from './view-model/useShowcaseChatActions'
 import {
