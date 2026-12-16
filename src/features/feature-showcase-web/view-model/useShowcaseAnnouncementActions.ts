@@ -1,6 +1,15 @@
 'use client'
 
-import { loadAdminAnnouncementEditorDraftLocally } from './showcaseViewModelUtils'
+import {
+  ANNOUNCEMENT_IMAGE_LONG_EDGE,
+  ANNOUNCEMENT_IMAGE_JPEG_QUALITY,
+  blobToDataImageUrl,
+  compressImage,
+  createRemoteOnlyImageVariants,
+  isBrowser,
+  loadAdminAnnouncementEditorDraftLocally,
+  validateShowcaseImageUploadFile
+} from './showcaseViewModelUtils'
 
 import type { ShowcaseImageVariants } from '../showcaseModels'
 import type {
@@ -20,6 +29,9 @@ type ShowcasePaginationRuntimeStateLike = {
 type StateSetter<T> = (value: T | ((current: T) => T)) => void
 
 type ShowcaseAnnouncementActionsContext = {
+  announcementsEntryPollingTimerRef: { current: number | null }
+  setPendingShowcasePushRoute: (route: { type: 'announcement'; announcementId: string } | null) => void
+  pickAndUploadImageWithVariants: (input: { bucket: 'announcement'; pathPrefix: string; file: Blob }) => Promise<UploadedShowcaseImage | null>
   adminAnnouncementIsBlocking: boolean
   adminAnnouncementPendingExitTarget: 'back' | 'home' | null
   setAdminAnnouncementPendingExitTarget: (target: 'back' | 'home' | null) => void
@@ -62,7 +74,6 @@ type ShowcaseAnnouncementActionsContext = {
   merchantSessionEnsureSnackbarMessage: () => string
   mergeUniqueById: <T extends { id: string }>(current: T[], next: T[]) => T[]
   nowMillis: () => number
-  onAnnouncementPushArrived: (id: string) => Promise<void>
   persistAdminAnnouncementEditorDraftLocally: (storeId: string, draft: DraftAnnouncement) => void
   persistPublishedAnnouncementsLocally: (storeId: string, items: CloudAnnouncement[]) => void
   pruneAnnouncementMarksWhenCompletePageLoaded: (...args: any[]) => void
@@ -72,7 +83,6 @@ type ShowcaseAnnouncementActionsContext = {
   rememberLocalTempImage: (storeId: string, scope: LocalTempImageRecord['scope'], url: string) => void
   removePendingSync: (id: string) => void
   repository: ShowcaseCloudRepository
-  resolveAnnouncementCoverDraftUrl: (value: File | Blob | string) => Promise<string | null>
   retryMerchantCloudOperationAfterAuthRefresh: (input: any) => Promise<any>
   saveCountedAnnouncementClickIdsLocally: (storeId: string, ids: string[]) => void
   saveViewedAnnouncementIdsLocally: (storeId: string, ids: string[]) => void
@@ -103,13 +113,14 @@ type ShowcaseAnnouncementActionsContext = {
   setStatusMessage: StateSetter<string | null>
   setStoreMerchantSessionFromAuthSession: (session: MerchantAuthSession) => void
   showSnackbar: (message: string) => void
-  sortedAnnouncementsForStorage: (items: CloudAnnouncement[]) => CloudAnnouncement[]
   storeId: string
-  uploadAnnouncementCoverIfNeeded: (value: string | null) => Promise<UploadedShowcaseImage | null>
 }
 
 export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementActionsContext) {
   const {
+    announcementsEntryPollingTimerRef,
+    setPendingShowcasePushRoute,
+    pickAndUploadImageWithVariants,
     adminAnnouncementIsBlocking,
     adminAnnouncementPendingExitTarget,
     setAdminAnnouncementPendingExitTarget,
@@ -149,7 +160,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     merchantSessionEnsureSnackbarMessage,
     mergeUniqueById,
     nowMillis,
-    onAnnouncementPushArrived,
     persistAdminAnnouncementEditorDraftLocally,
     persistPublishedAnnouncementsLocally,
     pruneAnnouncementMarksWhenCompletePageLoaded,
@@ -159,7 +169,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     rememberLocalTempImage,
     removePendingSync,
     repository,
-    resolveAnnouncementCoverDraftUrl,
     retryMerchantCloudOperationAfterAuthRefresh,
     saveCountedAnnouncementClickIdsLocally,
     saveViewedAnnouncementIdsLocally,
@@ -190,10 +199,217 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setStatusMessage,
     setStoreMerchantSessionFromAuthSession,
     showSnackbar,
-    sortedAnnouncementsForStorage,
     storeId,
-    uploadAnnouncementCoverIfNeeded
   } = context
+
+  function sortedAnnouncementsForStorage(items: CloudAnnouncement[]): CloudAnnouncement[] {
+    return items.slice().sort((left, right) => {
+      return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
+    })
+  }
+
+  function backFromAnnouncements(): void {
+    setFocusedAnnouncementId(null)
+    setScreen(announcementsBackTargetRef.current || ShowcaseScreens.Home)
+  }
+
+  function startAnnouncementsEntryPolling(): void {
+    if (!isBrowser()) return
+    if (announcementsEntryPollingTimerRef.current != null) return
+
+    void refreshAnnouncementsEntryDotOnce()
+
+    announcementsEntryPollingTimerRef.current = window.setInterval(() => {
+      void refreshAnnouncementsEntryDotOnce()
+    }, 10000)
+  }
+
+  function stopAnnouncementsEntryPolling(): void {
+    if (announcementsEntryPollingTimerRef.current != null && isBrowser()) {
+      window.clearInterval(announcementsEntryPollingTimerRef.current)
+      announcementsEntryPollingTimerRef.current = null
+    }
+  }
+
+  async function uploadAnnouncementCoverIfNeeded(valueInput: string | null): Promise<UploadedShowcaseImage | null> {
+    const value = valueInput?.trim() || null
+
+    if (!value) return null
+
+    if (!isLocalImageUri(value)) {
+      return {
+        url: value,
+        variants: createRemoteOnlyImageVariants(value)
+      }
+    }
+
+    try {
+      const response = await fetch(value)
+
+      if (!response.ok) {
+        return null
+      }
+
+      const blob = await response.blob()
+      const uploadedImage = await pickAndUploadImageWithVariants({
+        bucket: 'announcement',
+        pathPrefix: 'covers',
+        file: blob
+      })
+
+      if (!uploadedImage) {
+        return null
+      }
+
+      rememberLocalTempImage(storeId, 'admin-announcement', value)
+      return uploadedImage
+    } catch {
+      return null
+    }
+  }
+
+  async function resolveAnnouncementCoverDraftUrl(fileOrUrl: File | Blob | string): Promise<string | null> {
+    if (typeof fileOrUrl === 'string') {
+      const url = fileOrUrl.trim()
+      return url || null
+    }
+  
+    const uploadGuardMessage = validateShowcaseImageUploadFile(fileOrUrl, 'announcement')
+  
+    if (uploadGuardMessage) {
+      throw new Error(uploadGuardMessage)
+    }
+  
+    const compressed = await compressImage(
+      fileOrUrl,
+      ANNOUNCEMENT_IMAGE_LONG_EDGE,
+      ANNOUNCEMENT_IMAGE_JPEG_QUALITY
+    )
+  
+    return blobToDataImageUrl(compressed)
+  }
+
+  async function ensureAnnouncementPushTargetVisible(announcementIdInput: string): Promise<boolean> {
+    const announcementId = announcementIdInput.trim()
+    if (!announcementId) return false
+
+    const currentItems = announcements
+      .filter(item => item.status === 'published')
+      .map(item => ({
+        ...item,
+        status: 'published' as const
+      }))
+
+    if (currentItems.some(item => item.id === announcementId)) {
+      return true
+    }
+
+    const pageSize = SHOWCASE_PAGE_SIZE.publicAnnouncements
+    let offset = 0
+    let hasMore = true
+    let found = false
+    let collectedItems: CloudAnnouncement[] = []
+
+    while (hasMore && !found) {
+      const latest = await repository.fetchAnnouncements({
+        storeId,
+        includeDrafts: false,
+        limit: pageSize,
+        offset
+      })
+
+      const publishedItems = latest
+        .filter(item => item.status === 'published')
+        .map(item => ({
+          ...item,
+          status: 'published' as const
+        }))
+
+      collectedItems = sortedAnnouncementsForStorage(
+        mergeUniqueById(collectedItems, publishedItems)
+      )
+
+      found = publishedItems.some(item => item.id === announcementId)
+      offset += latest.length
+      hasMore = latest.length >= pageSize
+
+      if (!latest.length) {
+        break
+      }
+    }
+
+    if (!collectedItems.length) {
+      const cachedItems = loadPublishedAnnouncementsLocally(storeId)
+        .filter(item => item.status === 'published')
+        .map(item => ({
+          ...item,
+          status: 'published' as const
+        }))
+
+      const cachedHasTarget = cachedItems.some(item => item.id === announcementId)
+
+      if (cachedHasTarget) {
+        const mergedCachedItems = sortedAnnouncementsForStorage(
+          mergeUniqueById(currentItems, cachedItems)
+        )
+
+        setAnnouncements(mergedCachedItems)
+        setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(mergedCachedItems))
+        persistPublishedAnnouncementsLocally(storeId, mergedCachedItems)
+
+        return true
+      }
+
+      return false
+    }
+
+    const mergedItems = sortedAnnouncementsForStorage(
+      mergeUniqueById(currentItems, collectedItems)
+    )
+
+    setAnnouncements(mergedItems)
+    setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(mergedItems))
+    persistPublishedAnnouncementsLocally(storeId, mergedItems)
+    setPublicAnnouncementsPagination({
+      nextOffset: Math.max(offset, pageSize),
+      hasMore,
+      isLoadingMore: false
+    })
+
+    return mergedItems.some(item => item.id === announcementId)
+  }
+
+  async function onAnnouncementPushArrived(announcementIdInput: string): Promise<void> {
+    const announcementId = announcementIdInput.trim()
+    if (!announcementId) {
+      setPendingShowcasePushRoute(null)
+      return
+    }
+
+    announcementsBackTargetRef.current = ShowcaseScreens.Home
+
+    setPendingShowcasePushRoute({
+      type: 'announcement',
+      announcementId
+    })
+
+    setPreviousScreen(ShowcaseScreens.Home)
+    setScreen(ShowcaseScreens.Announcements)
+
+    try {
+      const targetVisible = await ensureAnnouncementPushTargetVisible(announcementId)
+
+      if (targetVisible) {
+        await ensureAnnouncementViewed(announcementId)
+        setFocusedAnnouncementId(announcementId)
+      } else {
+        setFocusedAnnouncementId(null)
+        setStatusMessage('Announcement unavailable.')
+      }
+    } finally {
+      setPendingShowcasePushRoute(null)
+    }
+  }
 
   function requestAdminAnnouncementExit(target: 'back' | 'home'): void {
     if (adminAnnouncementIsSubmitting || adminAnnouncementIsBlocking) return
@@ -1846,6 +2062,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   return {
+    backFromAnnouncements,
+    startAnnouncementsEntryPolling,
+    stopAnnouncementsEntryPolling,
+    onAnnouncementPushArrived,
     requestAdminAnnouncementExit,
     confirmAdminAnnouncementExit,
     openAdminAnnouncementPublisher,
