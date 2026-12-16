@@ -55,7 +55,6 @@ import {
   type SyncState
 } from '../showcaseModels'
 import {
-  createRemoteOnlyShowcaseImageVariants,
   selectDishImageUrl,
   selectImageVariantUrl,
   selectStoreCoverUrl,
@@ -64,8 +63,6 @@ import {
 import {
   createShowcaseCloudRepository,
   type ChatConversation,
-  type ChatMessage,
-  type ChatThreadSummary,
   type CloudAnnouncement,
   type CloudAppointmentFilterRow,
   type CloudAppointmentRequest,
@@ -174,7 +171,6 @@ import {
   normalizeChatSendErrorMessage,
   onFindQueryChange as onFindQueryChangeInDomain,
   openFind as openFindInDomain,
-  parseNdjcChatPayload,
   parseNdjcProductSharePayload,
   quoteMessage as quoteMessageInDomain,
   resolveChatQuotePreviewForSend,
@@ -188,7 +184,6 @@ import {
   buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaInDomain,
   buildMerchantThreadsFromCloudSummaries,
   buildThreadPreview,
-  chatThreadSummaryToUi as chatThreadSummaryToUiFromDomain,
   cloudThreadSummaryToLegacyChatThread,
   removeMerchantThread
 } from '../chat/showcaseChatListDomain'
@@ -239,12 +234,9 @@ import type {
   ShowcaseChatAppointmentShare,
   ShowcaseChatMediaActions,
   ShowcaseChatMediaItemUi,
-  ShowcaseChatMessage,
   ShowcaseChatProductShare,
   ShowcaseChatSearchResultUi,
-  ShowcaseChatThreadSummaryUi,
   ShowcaseChatUiState,
-  ShowcaseChatWindowMode,
   ShowcaseCloudStatusUi,
   ShowcaseCustomerBookingsActions,
   ShowcaseCustomerBookingsUiState,
@@ -335,39 +327,16 @@ export type PendingDeleteCategoryDialog = {
   id: string | null
 } | null
 
-export type ChatSearchResult = {
-  conversationId: string
-  messageId: string | null
-  senderLabel: string
-  snippet: string
-  createdAtText: string
-  createdAtMs: number
-  matchedInName: boolean
-}
-
-export type ChatMediaItem = {
-  conversationId: string
-  messageId: string
-  url: string
-  createdAtText: string
-  createdAtMs: number
-}
-
-export type ChatMode = 'Client' | 'Merchant'
-
-export const CHAT_LATEST_WINDOW_MAX_MESSAGES = 180
-export const CHAT_AROUND_MESSAGE_WINDOW_MAX_MESSAGES = 240
-
-export type ChatMessageWindowRuntimeState = {
-  mode: ShowcaseChatWindowMode
-  anchorMessageId: string | null
-  hasOlder: boolean
-  hasNewer: boolean
-  isLoadingOlder: boolean
-  isLoadingNewer: boolean
-  oldestTimeMs: number | null
-  newestTimeMs: number | null
-}
+export type {
+  ChatSearchResult,
+  ChatMediaItem,
+  ChatMode,
+  ChatMessageWindowRuntimeState
+} from '../chat/showcaseChatModels'
+export {
+  CHAT_LATEST_WINDOW_MAX_MESSAGES,
+  CHAT_AROUND_MESSAGE_WINDOW_MAX_MESSAGES
+} from '../chat/showcaseChatMessageDomain'
 
 export type ShowcasePaginationRuntimeState = {
   nextOffset: number
@@ -439,7 +408,7 @@ export const SHOWCASE_LOCAL_TEMP_IMAGES_KEY = 'ndjc_showcase_local_temp_images'
 export const SHOWCASE_PENDING_CHAT_CAMERA_KEY = 'ndjc_showcase_pending_chat_camera'
 export { NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY } from '../showcasePushRegistrationService'
 
-export const DEFAULT_CUSTOMER_NAME = 'Customer'
+export { DEFAULT_CUSTOMER_NAME } from '../chat/showcaseChatModels'
 export const DEFAULT_CHAT_INPUT_PLACEHOLDER = 'Message'
 export { DEFAULT_APPOINTMENT_STATUS } from '../showcaseModels'
 export const LOCAL_TEMP_IMAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000
@@ -1546,20 +1515,7 @@ export function writePersistedStoreProfileDraft(storeId: string, draft: Showcase
 export { formatUsd }
 export { buildDishPriceTextSnapshot, type ShowcaseDishPriceTextSnapshot }
 
-export function buildChatProductShareFromDish(dish: DemoDish): ShowcaseChatProductShare {
-  const priceSnapshot = buildDishPriceTextSnapshot(dish)
-
-  return {
-    dishId: dish.id,
-    title: getDishTitle(dish),
-    price: priceSnapshot.priceText,
-    originalPriceText: priceSnapshot.originalPriceText,
-    discountPriceText: priceSnapshot.discountPriceText,
-    imageUrl: selectDishImageUrl(dish, 'list'),
-    imageVariants: dish.imageVariants ?? null,
-    isRecommended: Boolean(dish.isRecommended)
-  }
-}
+export { buildChatProductShareFromDish } from '../chat/showcaseChatMessageDomain'
 
 export {
   appointmentToCard,
@@ -1578,31 +1534,10 @@ export function formatDateTimeText(value: number | null | undefined): string {
   return formatShowcaseDateTime(value)
 }
 
-export function formatChatCreatedAtText(value: number | null | undefined): string {
-  return formatShowcaseDateTime(value)
-}
-
-export function getChatMessageWindowBounds(messages: ChatMessage[]): {
-  oldestTimeMs: number | null
-  newestTimeMs: number | null
-} {
-  const times = messages
-    .map(message => Number(message.createdAt || 0))
-    .filter(value => Number.isFinite(value) && value > 0)
-    .sort((left, right) => left - right)
-
-  if (times.length === 0) {
-    return {
-      oldestTimeMs: null,
-      newestTimeMs: null
-    }
-  }
-
-  return {
-    oldestTimeMs: times[0],
-    newestTimeMs: times[times.length - 1]
-  }
-}
+export {
+  formatChatCreatedAtText,
+  getChatMessageWindowBounds
+} from '../chat/showcaseChatMessageDomain'
 
 export function formatDateLabel(value: string | number | null | undefined): string {
   if (typeof value === 'string' && value.trim()) return value.trim()
@@ -1972,80 +1907,8 @@ export function appointmentCloudDateFiltersFromUi(
 
 export { appointmentStatusPushTitle } from '../showcaseModels'
 
-export function chatMessageToUiMessage(message: ChatMessage, currentRole: 'merchant' | 'user', product: ShowcaseChatProductShare | null): ShowcaseChatMessage {
-  const outgoing = message.senderRole === currentRole
-  const parsedPayload = parseNdjcChatPayload(message.body)
-  const localStatus = String(message.localStatus || 'sent').trim().toLowerCase()
-  const isSending = localStatus === 'sending'
-  const isFailed = localStatus === 'failed'
-  const statusText = outgoing
-    ? isFailed
-      ? 'Failed to send'
-      : isSending
-        ? 'Sending...'
-        : message.readAt
-          ? 'Sent · Read'
-          : 'Sent · Unread'
-    : null
-  const payloadProduct = parsedPayload.product
-    ? {
-        dishId: parsedPayload.product.dishId,
-        title: parsedPayload.product.title,
-        price: parsedPayload.product.price,
-        originalPriceText: parsedPayload.product.originalPriceText,
-        discountPriceText: parsedPayload.product.discountPriceText,
-        imageUrl: parsedPayload.product.imageUrl,
-        imageVariants: parsedPayload.product.imageVariants ?? createRemoteOnlyShowcaseImageVariants(parsedPayload.product.imageUrl),
-        isRecommended: parsedPayload.product.isRecommended
-      }
-    : null
-  const payloadAppointment = parsedPayload.appointment
-    ? {
-        appointmentId: parsedPayload.appointment.appointmentId,
-        title: parsedPayload.appointment.title,
-        preferredDate: parsedPayload.appointment.preferredDate,
-        preferredTime: parsedPayload.appointment.preferredTime,
-        statusLabel: parsedPayload.appointment.statusLabel,
-        cancelledBy: parsedPayload.appointment.cancelledBy,
-        cancelledAt: parsedPayload.appointment.cancelledAt,
-        imageUrl: parsedPayload.appointment.imageUrl,
-        imageVariants: parsedPayload.appointment.imageVariants ?? createRemoteOnlyShowcaseImageVariants(parsedPayload.appointment.imageUrl),
-        customerName: parsedPayload.appointment.customerName,
-        customerContact: parsedPayload.appointment.customerContact,
-        note: parsedPayload.appointment.note,
-        sourceDishId: parsedPayload.appointment.sourceDishId,
-        priceText: parsedPayload.appointment.priceText,
-        originalPriceText: parsedPayload.appointment.originalPriceText,
-        discountPriceText: parsedPayload.appointment.discountPriceText,
-        categoryText: parsedPayload.appointment.categoryText,
-        itemAvailable: parsedPayload.appointment.itemAvailable,
-        createdAtText: parsedPayload.appointment.createdAtText
-      }
-    : null
-
-  return {
-    id: message.id,
-    body: parsedPayload.body,
-    createdAtText: formatChatCreatedAtText(message.createdAt) || '',
-    outgoing,
-    statusText,
-    imageUrls: Array.from(new Set([
-      ...message.imageUrls,
-      ...parsedPayload.imageUris
-    ].map(url => String(url || '').trim()).filter(Boolean))),
-    imageVariants: parsedPayload.imageVariants,
-    product: product || payloadProduct,
-    appointment: payloadAppointment,
-    quotedMessageId: message.quotedMessageId || parsedPayload.quoteMessageId,
-    quotePreviewText: parsedPayload.quotePreview,
-    failed: isFailed,
-    selected: false
-  }
-}
-
-export function chatThreadSummaryToUi(item: ChatThreadSummary): ShowcaseChatThreadSummaryUi {
-  return chatThreadSummaryToUiFromDomain(item)
-}
+export { chatMessageToUiMessage } from '../chat/showcaseChatMessageDomain'
+export { chatThreadSummaryToUi } from '../chat/showcaseChatListDomain'
 
 export function storeProfileFromCloud(profile: CloudStoreProfile | null): ShowcaseStoreProfile {
   return {
@@ -2267,9 +2130,7 @@ export function buildAppointmentTimeOptions(settings: CloudAppointmentSettings):
   return customerAppointmentTimeOptionsForDate(settings, '')
 }
 
-export function buildDefaultConversationId(storeId: string, clientId: string): string {
-  return `cloud:${storeId}:${clientId}`
-}
+export { buildDefaultConversationId } from '../chat/showcaseChatModels'
 
 export function decorateCloudHomeResults(input: {
   dishes: DemoDish[]

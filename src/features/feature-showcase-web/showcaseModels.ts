@@ -308,6 +308,22 @@ export function createDefaultDemoDish(input: Partial<DemoDish> & Pick<DemoDish, 
   }
 }
 
+export function mergeUniqueById<T extends { id: string }>(currentItems: T[], nextItems: T[]): T[] {
+  const merged = new Map<string, T>()
+
+  currentItems.forEach(item => {
+    const id = item.id.trim()
+    if (id) merged.set(id, item)
+  })
+
+  nextItems.forEach(item => {
+    const id = item.id.trim()
+    if (id) merged.set(id, item)
+  })
+
+  return Array.from(merged.values())
+}
+
 export function normalizeStringList(items: unknown): string[] {
   if (!Array.isArray(items)) return []
 

@@ -22,6 +22,7 @@ import {
   deriveAllTags,
   deriveCategories as deriveCategoriesFromModels,
   getDishTitle,
+  mergeUniqueById,
   initialDishes,
   loadAdminAnnouncementEditorDraftFromStorage,
   loadCountedAnnouncementClickIdsFromStorage,
@@ -181,10 +182,38 @@ import {
   buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaInDomain,
   buildMerchantThreadsFromCloudSummaries,
   buildThreadPreview,
-  chatThreadSummaryToUi as chatThreadSummaryToUiFromDomain,
+  chatThreadSummaryToUi,
+  mergeMerchantThreadSummariesByConversationId,
   cloudThreadSummaryToLegacyChatThread,
   removeMerchantThread
 } from './chat/showcaseChatListDomain'
+import {
+  buildAroundChatMessageWindow,
+  buildChatMediaItemsForUi,
+  buildChatMediaItemsFromEntity,
+  buildChatMessageMediaItems,
+  buildChatProductShareFromDish,
+  buildLocalChatMessageWindow,
+  chatEntityToCloudMessage as chatEntityToCloudMessageInDomain,
+  chatMessageToUiMessage,
+  getChatMessageWindowBounds,
+  mergeChatMediaItems,
+  mergeChatMessagesForConversation as mergeChatMessagesForConversationInDomain
+} from './chat/showcaseChatMessageDomain'
+import {
+  buildChatSearchResultFromEntity as buildChatSearchResultFromEntityInDomain,
+  buildChatSearchResultsForUi,
+  mergeChatSearchResults
+} from './chat/showcaseChatSearchDomain'
+import {
+  buildDefaultConversationId,
+  DEFAULT_CUSTOMER_NAME,
+  extractClientIdFromConversationId,
+  type ChatMediaItem,
+  type ChatMessageWindowRuntimeState,
+  type ChatMode,
+  type ChatSearchResult
+} from './chat/showcaseChatModels'
 import {
   createShowcaseChatCloudRepository
 } from './chat/showcaseChatCloudRepository'
@@ -232,10 +261,8 @@ import type {
   ShowcaseChatActions,
   ShowcaseChatAppointmentShare,
   ShowcaseChatMediaActions,
-  ShowcaseChatMediaItemUi,
   ShowcaseChatMessage,
   ShowcaseChatProductShare,
-  ShowcaseChatSearchResultUi,
   ShowcaseChatThreadSummaryUi,
   ShowcaseChatUiState,
   ShowcaseChatWindowMode,
@@ -278,10 +305,6 @@ import {
   type PendingSyncMetadata,
   type PendingSyncOperation,
   type PendingDeleteCategoryDialog,
-  type ChatSearchResult,
-  type ChatMediaItem,
-  type ChatMode,
-  type ChatMessageWindowRuntimeState,
   type ShowcasePaginationRuntimeState,
   type AppointmentCloudQueryFilters,
   type DishCloudQueryFilters,
@@ -294,8 +317,6 @@ import {
   type ShowcaseImageVariantSpec,
   type UploadedShowcaseImage,
   type ShowcaseDishPriceTextSnapshot,
-  CHAT_LATEST_WINDOW_MAX_MESSAGES,
-  CHAT_AROUND_MESSAGE_WINDOW_MAX_MESSAGES,
   SHOWCASE_CLIENT_ID_KEY,
   SHOWCASE_FAVORITES_KEY,
   SHOWCASE_CHAT_DRAFT_KEY,
@@ -307,7 +328,6 @@ import {
   SHOWCASE_ADMIN_ANNOUNCEMENT_EDITOR_DRAFT_KEY,
   SHOWCASE_LOCAL_TEMP_IMAGES_KEY,
   SHOWCASE_PENDING_CHAT_CAMERA_KEY,
-  DEFAULT_CUSTOMER_NAME,
   DEFAULT_CHAT_INPUT_PLACEHOLDER,
   DEFAULT_APPOINTMENT_STATUS,
   LOCAL_TEMP_IMAGE_MAX_AGE_MS,
@@ -421,11 +441,8 @@ import {
   readPersistedStoreProfileDraft,
   writePersistedStoreProfileDraft,
   formatUsd,
-  buildChatProductShareFromDish,
   formatPlainNumber,
   formatDateTimeText,
-  formatChatCreatedAtText,
-  getChatMessageWindowBounds,
   formatDateLabel,
   normalizeSortMode,
   resolveDishImages,
@@ -459,8 +476,6 @@ import {
   appointmentCloudServiceFilterFromUi,
   appointmentCloudDateFiltersFromUi,
   appointmentStatusPushTitle,
-  chatMessageToUiMessage,
-  chatThreadSummaryToUi,
   storeProfileFromCloud,
   storeProfileFromCachedProfile,
   storeProfileDraftFromProfile,
@@ -484,7 +499,6 @@ import {
   customerAppointmentTimeOptionsForDate,
   buildAppointmentDateOptions,
   buildAppointmentTimeOptions,
-  buildDefaultConversationId,
   decorateCloudHomeResults,
   toShowcaseHomeDish,
   NDJC_VM_TRACE_ENABLED,
@@ -1901,79 +1915,16 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
   }
 
-  function mergeUniqueById<T extends { id: string }>(currentItems: T[], nextItems: T[]): T[] {
-    const merged = new Map<string, T>()
-
-    currentItems.forEach(item => {
-      const id = item.id.trim()
-      if (id) merged.set(id, item)
-    })
-
-    nextItems.forEach(item => {
-      const id = item.id.trim()
-      if (id) merged.set(id, item)
-    })
-
-    return Array.from(merged.values())
-  }
-
-  function sortChatMessagesByCreatedAtAsc<T extends { createdAt?: number | null; id: string }>(items: T[]): T[] {
-    return items.slice().sort((left, right) => {
-      const leftTime = Number(left.createdAt || 0)
-      const rightTime = Number(right.createdAt || 0)
-
-      if (leftTime !== rightTime) return leftTime - rightTime
-
-      return left.id.localeCompare(right.id)
-    })
-  }
-
-  function limitChatMessagesForActiveWindow(
-    messages: ChatMessage[],
-    activeWindow: ChatMessageWindowRuntimeState
-  ): ChatMessage[] {
-    const sortedMessages = sortChatMessagesByCreatedAtAsc(messages)
-    const limit = activeWindow.mode === 'aroundMessage'
-      ? CHAT_AROUND_MESSAGE_WINDOW_MAX_MESSAGES
-      : CHAT_LATEST_WINDOW_MAX_MESSAGES
-
-    if (sortedMessages.length <= limit) return sortedMessages
-
-    if (activeWindow.mode === 'aroundMessage' && activeWindow.anchorMessageId) {
-      const anchorIndex = sortedMessages.findIndex(message => message.id === activeWindow.anchorMessageId)
-
-      if (anchorIndex >= 0) {
-        const halfWindow = Math.floor(limit / 2)
-        const start = Math.max(0, Math.min(anchorIndex - halfWindow, sortedMessages.length - limit))
-        const end = Math.min(sortedMessages.length, start + limit)
-
-        return sortedMessages.slice(start, end)
-      }
-    }
-
-    return sortedMessages.slice(-limit)
-  }
-
   function mergeChatMessagesForConversation(
     currentMessages: ChatMessage[],
     conversationIdInput: string,
     nextMessages: ChatMessage[]
   ): ChatMessage[] {
-    const conversationId = String(conversationIdInput || '').trim()
-    const activeWindow = chatMessageWindowRef.current
-
-    if (!conversationId) {
-      return limitChatMessagesForActiveWindow(
-        mergeUniqueById(currentMessages, nextMessages),
-        activeWindow
-      )
-    }
-
-    const currentConversationMessages = currentMessages.filter(message => message.conversationId === conversationId)
-
-    return limitChatMessagesForActiveWindow(
-      mergeUniqueById(currentConversationMessages, nextMessages),
-      activeWindow
+    return mergeChatMessagesForConversationInDomain(
+      currentMessages,
+      conversationIdInput,
+      nextMessages,
+      chatMessageWindowRef.current
     )
   }
 
@@ -2010,37 +1961,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     if (!localMessages.length) return false
 
-    const messages = limitChatMessagesForActiveWindow(
-      localMessages.map(chatEntityToCloudMessage),
-      {
-        mode: 'latest',
-        anchorMessageId: null,
-        hasOlder: localMessages.length >= SHOWCASE_PAGE_SIZE.chatMessages,
-        hasNewer: false,
-        isLoadingOlder: false,
-        isLoadingNewer: false,
-        oldestTimeMs: null,
-        newestTimeMs: null
-      }
+    const { messages, nextWindow, nextPaginationState } = buildLocalChatMessageWindow(
+      localMessages,
+      SHOWCASE_PAGE_SIZE.chatMessages,
+      () => Date.now()
     )
-    const bounds = getChatMessageWindowBounds(messages)
-
-    const nextWindow: ChatMessageWindowRuntimeState = {
-      mode: 'latest',
-      anchorMessageId: null,
-      hasOlder: localMessages.length >= SHOWCASE_PAGE_SIZE.chatMessages,
-      hasNewer: false,
-      isLoadingOlder: false,
-      isLoadingNewer: false,
-      oldestTimeMs: bounds.oldestTimeMs,
-      newestTimeMs: bounds.newestTimeMs
-    }
-
-    const nextPaginationState = {
-      nextOffset: localMessages.length,
-      hasMore: localMessages.length >= SHOWCASE_PAGE_SIZE.chatMessages,
-      isLoadingMore: false
-    }
 
     chatMessageWindowRef.current = nextWindow
     chatMessagesPaginationRef.current = nextPaginationState
@@ -2049,17 +1974,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setChatMessageWindow(nextWindow)
     setChatMessagesPagination(nextPaginationState)
 
-    const mediaItems = messages.flatMap(message => message.imageUrls
-      .map(url => url.trim())
-      .filter(Boolean)
-      .map(url => ({
-        conversationId,
-        messageId: message.id,
-        url,
-        createdAtText: formatChatCreatedAtText(message.createdAt),
-        createdAtMs: Number(message.createdAt || 0)
-      }))
-    )
+    const mediaItems = buildChatMessageMediaItems(messages, conversationId)
 
     setChatMediaItems(mediaItems)
 
@@ -9325,17 +9240,7 @@ function backFromAppointments(): void {
     }
 
     if (screen !== ShowcaseScreens.ChatMedia && activeWindow.mode !== 'aroundMessage') {
-      const latestMediaItems = messages.flatMap(message => message.imageUrls
-        .map(url => url.trim())
-        .filter(Boolean)
-        .map(url => ({
-          conversationId,
-          messageId: message.id,
-          url,
-          createdAtText: formatChatCreatedAtText(message.createdAt),
-          createdAtMs: Number(message.createdAt || 0)
-        }))
-      )
+      const latestMediaItems = buildChatMessageMediaItems(messages, conversationId)
 
       setChatMediaItems(current => mergeChatMediaItems(current, latestMediaItems))
     }
@@ -12145,7 +12050,7 @@ function backFromAppointments(): void {
       .map(item => item.trim())
       .filter(Boolean)
 
-    const fallbackPool = buildChatMediaItemsForUi()
+    const fallbackPool = buildChatMediaItemsForUi(chatMediaItems)
       .map(item => item.url)
       .map(item => item.trim())
       .filter(Boolean)
@@ -12230,18 +12135,6 @@ function backFromAppointments(): void {
       updateChatDraftPersistence(chatDraft, next, chatPendingProduct, chatQuotedMessageId)
       return next
     })
-  }
-
-  function extractClientIdFromConversationId(conversationIdInput: string): string | null {
-    const conversationId = conversationIdInput.trim()
-    if (!conversationId) return null
-
-    const parts = conversationId.split(':')
-    if (parts.length >= 3 && parts[0] === 'cloud') {
-      return parts[2] || null
-    }
-
-    return conversationId
   }
 
   function extractMainBodyForSearch(valueInput: string): string {
@@ -12358,23 +12251,7 @@ function backFromAppointments(): void {
   }
 
   function chatEntityToCloudMessage(entity: ChatMessageEntity): ChatMessage {
-    const parsed = parseNdjcChatPayload(entity.text)
-    const senderRole = entity.role === 'client' ? 'user' : entity.role
-
-    return {
-      id: entity.id,
-      storeId: entity.storeId,
-      conversationId: entity.conversationId,
-      senderRole,
-      senderId: null,
-      body: entity.text,
-      imageUrls: parsed.imageUris,
-      productDishId: parsed.product?.dishId || null,
-      quotedMessageId: parsed.quoteMessageId,
-      createdAt: entity.timeMs > 0 ? entity.timeMs : null,
-      readAt: entity.isRead ? entity.timeMs || Date.now() : null,
-      localStatus: entity.status
-    }
+    return chatEntityToCloudMessageInDomain(entity, () => Date.now())
   }
 
   async function loadChatMessagesFromRepository(conversationIdInput: string): Promise<ChatMessage[]> {
@@ -12490,35 +12367,6 @@ function backFromAppointments(): void {
     return buildMerchantThreadsWithLocalMetaInDomain({
       cloudThreads,
       localMetaList
-    })
-  }
-
-  function mergeMerchantThreadSummariesByConversationId(
-    currentThreads: ChatThreadSummary[],
-    nextThreads: ChatThreadSummary[]
-  ): ChatThreadSummary[] {
-    const merged = new Map<string, ChatThreadSummary>()
-
-    currentThreads.forEach(thread => {
-      const conversationId = String(thread.conversationId || '').trim()
-      if (conversationId) {
-        merged.set(conversationId, thread)
-      }
-    })
-
-    nextThreads.forEach(thread => {
-      const conversationId = String(thread.conversationId || '').trim()
-      if (conversationId) {
-        merged.set(conversationId, thread)
-      }
-    })
-
-    return Array.from(merged.values()).sort((left, right) => {
-      if (left.pinned !== right.pinned) {
-        return left.pinned ? -1 : 1
-      }
-
-      return (right.lastMessageAt || 0) - (left.lastMessageAt || 0)
     })
   }
 
@@ -12666,70 +12514,6 @@ function backFromAppointments(): void {
       chatMessageWindowRef.current = nextState
       return nextState
     })
-  }
-
-  function buildChatSearchResultsForUi(): ShowcaseChatSearchResultUi[] {
-    return chatSearchResults.map(result => ({
-      conversationId: result.conversationId,
-      messageId: result.messageId || '',
-      senderLabel: result.senderLabel,
-      createdAtText: result.createdAtText,
-      snippet: result.snippet
-    }))
-  }
-
-  function buildChatMediaItemsForUi(): ShowcaseChatMediaItemUi[] {
-    type SortableChatMediaItem = ShowcaseChatMediaItemUi & {
-      createdAtMsForSort: number
-    }
-
-    function formatChatMediaDayKey(timeMs: number): string {
-      const date = new Date(timeMs)
-
-      if (Number.isNaN(date.getTime())) {
-        return 'Unknown date'
-      }
-
-      const year = date.getFullYear()
-      const month = String(date.getMonth() + 1).padStart(2, '0')
-      const day = String(date.getDate()).padStart(2, '0')
-
-      return `${year}-${month}-${day}`
-    }
-
-    const byUrl = new Map<string, SortableChatMediaItem>()
-
-    chatMediaItems.forEach((item, itemIndex) => {
-      const url = String(item.url || '').trim()
-      const createdAtMs = Number(item.createdAtMs || 0) || itemIndex * 1000
-
-      if (!url) return
-
-      const current = byUrl.get(url)
-
-      const nextItem: SortableChatMediaItem = {
-        conversationId: item.conversationId,
-        messageId: item.messageId,
-        url,
-        dayKey: formatChatMediaDayKey(createdAtMs),
-        createdAtText: item.createdAtText,
-        createdAtMsForSort: createdAtMs
-      }
-
-      if (!current || nextItem.createdAtMsForSort > current.createdAtMsForSort) {
-        byUrl.set(url, nextItem)
-      }
-    })
-
-    return Array.from(byUrl.values())
-      .sort((left, right) => right.createdAtMsForSort - left.createdAtMsForSort)
-      .map(item => ({
-        conversationId: item.conversationId,
-        messageId: item.messageId,
-        url: item.url,
-        dayKey: item.dayKey,
-        createdAtText: item.createdAtText
-      }))
   }
 
   function buildChatProductClipboardPayload(product: ShowcaseChatProductShare): string {
@@ -13157,22 +12941,6 @@ function backFromAppointments(): void {
     const domainState = findPrevInDomain(buildCurrentChatDomainState())
     applyChatDomainInteractionState(domainState)
   }
-  function extractMainBodyForChatSearch(rawInput: string): string {
-    const raw = String(rawInput || '').trim()
-
-    if (!raw) return ''
-
-    const parsedPayload = parseNdjcChatPayload(raw)
-    const body = parsedPayload.body.trim()
-    const productTitle = parsedPayload.product?.title?.trim() || ''
-
-    if (body) return body
-    if (productTitle) return productTitle
-    if (parsedPayload.imageUris.length > 0) return 'Media message'
-
-    return raw
-  }
-
   function chatSearchThreadTitle(thread: ChatThreadSummary | null | undefined): string {
     const title = String(thread?.title || '').trim()
 
@@ -13202,80 +12970,10 @@ function backFromAppointments(): void {
 
   function buildChatSearchResultFromEntity(message: ChatMessageEntity): ChatSearchResult {
     const thread = resolveThreadForChatSearchResult(message.conversationId)
-    const createdAtMs = Number(message.timeMs || 0)
-    const snippet = extractMainBodyForChatSearch(message.text) || 'Message'
-
-    return {
-      conversationId: message.conversationId,
-      messageId: message.id,
-      senderLabel: resolvedSearchSenderLabelForEntity(message, thread),
-      snippet,
-      createdAtText: formatChatCreatedAtText(createdAtMs) || '',
-      createdAtMs,
-      matchedInName: false
-    }
-  }
-
-  function mergeChatSearchResults(
-    currentItems: ChatSearchResult[],
-    nextItems: ChatSearchResult[]
-  ): ChatSearchResult[] {
-    const merged = new Map<string, ChatSearchResult>()
-
-    currentItems.forEach(item => {
-      const key = `${item.conversationId}:${item.messageId || 'name'}`
-      if (!merged.has(key)) {
-        merged.set(key, item)
-      }
-    })
-
-    nextItems.forEach(item => {
-      const key = `${item.conversationId}:${item.messageId || 'name'}`
-      merged.set(key, item)
-    })
-
-    return Array.from(merged.values())
-      .sort((left, right) => right.createdAtMs - left.createdAtMs)
-  }
-
-  function buildChatMediaItemsFromEntity(message: ChatMessageEntity): ChatMediaItem[] {
-    const parsedPayload = parseNdjcChatPayload(message.text)
-    const createdAtMs = Number(message.timeMs || 0)
-    const createdAtText = formatChatCreatedAtText(createdAtMs) || ''
-    const imageUrls = Array.from(new Set(parsedPayload.imageUris
-      .map(url => String(url || '').trim())
-      .filter(Boolean)
-    ))
-
-    return imageUrls.map(url => ({
-      conversationId: message.conversationId,
-      messageId: message.id,
-      url,
-      createdAtText,
-      createdAtMs
-    }))
-  }
-
-  function mergeChatMediaItems(
-    currentItems: ChatMediaItem[],
-    nextItems: ChatMediaItem[]
-  ): ChatMediaItem[] {
-    const merged = new Map<string, ChatMediaItem>()
-
-    currentItems.forEach(item => {
-      const key = `${item.conversationId}:${item.messageId}:${item.url}`
-      if (!merged.has(key)) {
-        merged.set(key, item)
-      }
-    })
-
-    nextItems.forEach(item => {
-      const key = `${item.conversationId}:${item.messageId}:${item.url}`
-      merged.set(key, item)
-    })
-
-    return Array.from(merged.values())
-      .sort((left, right) => right.createdAtMs - left.createdAtMs)
+    return buildChatSearchResultFromEntityInDomain(
+      message,
+      resolvedSearchSenderLabelForEntity(message, thread)
+    )
   }
 
   async function rebuildChatSearchResultsForQuery(valueInput: string): Promise<void> {
@@ -13846,35 +13544,11 @@ function backFromAppointments(): void {
       return false
     }
 
-    const messages = limitChatMessagesForActiveWindow(
-      result.messages.map(chatEntityToCloudMessage),
-      {
-        mode: 'aroundMessage',
-        anchorMessageId: messageId,
-        hasOlder: result.hasOlder,
-        hasNewer: result.hasNewer,
-        isLoadingOlder: false,
-        isLoadingNewer: false,
-        oldestTimeMs: result.oldestTimeMs,
-        newestTimeMs: result.newestTimeMs
-      }
+    const { messages, nextWindow, nextPaginationState } = buildAroundChatMessageWindow(
+      result,
+      messageId,
+      () => Date.now()
     )
-    const bounds = getChatMessageWindowBounds(messages)
-    const nextWindow: ChatMessageWindowRuntimeState = {
-      mode: 'aroundMessage',
-      anchorMessageId: messageId,
-      hasOlder: result.hasOlder,
-      hasNewer: result.hasNewer,
-      isLoadingOlder: false,
-      isLoadingNewer: false,
-      oldestTimeMs: result.oldestTimeMs ?? bounds.oldestTimeMs,
-      newestTimeMs: result.newestTimeMs ?? bounds.newestTimeMs
-    }
-    const nextPaginationState = {
-      nextOffset: messages.length,
-      hasMore: result.hasOlder,
-      isLoadingMore: false
-    }
 
     chatMessageWindowRef.current = nextWindow
     chatMessagesPaginationRef.current = nextPaginationState
@@ -13883,17 +13557,7 @@ function backFromAppointments(): void {
     setChatMessageWindow(nextWindow)
     setChatMessagesPagination(nextPaginationState)
 
-    const mediaItems = messages.flatMap(message => message.imageUrls
-      .map(url => url.trim())
-      .filter(Boolean)
-      .map(url => ({
-        conversationId,
-        messageId: message.id,
-        url,
-        createdAtText: formatChatCreatedAtText(message.createdAt),
-        createdAtMs: Number(message.createdAt || 0)
-      }))
-    )
+    const mediaItems = buildChatMessageMediaItems(messages, conversationId)
 
     setChatMediaItems(mediaItems)
 
@@ -14834,8 +14498,8 @@ function onChatImageLimitReached(): void {
     scrollToBottomSignal: chatScrollToBottomSignal,
     flashMessageId: chatFlashMessageId,
     flashSignal: chatFlashSignal,
-    searchResults: buildChatSearchResultsForUi(),
-    mediaItems: buildChatMediaItemsForUi(),
+    searchResults: buildChatSearchResultsForUi(chatSearchResults),
+    mediaItems: buildChatMediaItemsForUi(chatMediaItems),
     mediaPreviewUrls: chatMediaPreviewUrls,
     mediaPreviewIndex: clampIndex(chatMediaPreviewIndex, chatMediaPreviewUrls.length),
     pinned: chatPinned,

@@ -217,6 +217,29 @@ export function mergeMerchantThreads(input: {
   return sortMerchantThreadsByPinnedAndLastMessage(Array.from(merged.values()))
 }
 
+export function mergeMerchantThreadSummariesByConversationId(
+  currentThreads: ChatThreadSummary[],
+  nextThreads: ChatThreadSummary[]
+): ChatThreadSummary[] {
+  const merged = new Map<string, ChatThreadSummary>()
+
+  currentThreads.forEach(thread => {
+    const conversationId = String(thread.conversationId || '').trim()
+    if (conversationId) {
+      merged.set(conversationId, thread)
+    }
+  })
+
+  nextThreads.forEach(thread => {
+    const conversationId = String(thread.conversationId || '').trim()
+    if (conversationId) {
+      merged.set(conversationId, thread)
+    }
+  })
+
+  return sortMerchantThreadsByPinnedAndLastMessage(Array.from(merged.values()))
+}
+
 export function buildMerchantThreadsFromCloudSummaries(summaries: ChatThreadSummary[]): ChatThreadSummary[] {
   const normalized = summaries
     .map(item => {

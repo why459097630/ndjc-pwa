@@ -27,6 +27,55 @@ export type ShowcaseChatGlobalSearchResultUi = {
   matchedInName: boolean
 }
 
+export type ChatSearchResult = {
+  conversationId: string
+  messageId: string | null
+  senderLabel: string
+  snippet: string
+  createdAtText: string
+  createdAtMs: number
+  matchedInName: boolean
+}
+
+export type ChatMediaItem = {
+  conversationId: string
+  messageId: string
+  url: string
+  createdAtText: string
+  createdAtMs: number
+}
+
+export type ChatMode = 'Client' | 'Merchant'
+
+export type ChatMessageWindowRuntimeState = {
+  mode: ShowcaseChatWindowMode
+  anchorMessageId: string | null
+  hasOlder: boolean
+  hasNewer: boolean
+  isLoadingOlder: boolean
+  isLoadingNewer: boolean
+  oldestTimeMs: number | null
+  newestTimeMs: number | null
+}
+
+export const DEFAULT_CUSTOMER_NAME = 'Customer'
+
+export function buildDefaultConversationId(storeId: string, clientId: string): string {
+  return `cloud:${storeId}:${clientId}`
+}
+
+export function extractClientIdFromConversationId(conversationIdInput: string): string | null {
+  const conversationId = conversationIdInput.trim()
+  if (!conversationId) return null
+
+  const parts = conversationId.split(':')
+  if (parts.length >= 3 && parts[0] === 'cloud') {
+    return parts[2] || null
+  }
+
+  return conversationId
+}
+
 export type ShowcaseChatIdentity = {
   storeId: string
   clientId: string
