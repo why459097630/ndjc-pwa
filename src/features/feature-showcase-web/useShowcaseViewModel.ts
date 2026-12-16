@@ -482,7 +482,7 @@ import {
   categoriesFromFavoriteRows,
   missingFavoriteIds
 } from './favorites/showcaseFavoritesDomain'
-import { useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
+import { recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
 import { useShowcaseAuthState } from './view-model/useShowcaseAuthState'
 import { useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
 import { useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfileState'
@@ -4021,7 +4021,6 @@ function backFromAppointments(): void {
     nowMillis,
     pendingSyncOperations,
     refreshFavoritesList,
-    refreshHomeMainData,
     refreshStoreProfile: () => refreshStoreProfile(),
     replaceDishPendingSyncOperations,
     repository,
@@ -4045,9 +4044,7 @@ function backFromAppointments(): void {
     setStoreMerchantSessionFromAuthSession,
     setSyncErrorMessage,
     setSyncOverviewState,
-    ShowcaseRetryOps,
-    storeId,
-    SyncOverviewStates
+    storeId
   }, { hasLoadedInitialCloudRef, currentScreenRef, refreshHomeMainData, refreshHomeBadgeData })
 
   const refreshCloud = useCallback(async (): Promise<void> => {
@@ -4057,80 +4054,24 @@ function backFromAppointments(): void {
   const recoverShowcaseAfterLifecycleResume = useCallback(async (
     source: 'app-start' | 'foreground' | 'online' | 'manual'
   ): Promise<void> => {
-    if (!isBrowser()) return
-    if (lifecycleRecoveryInFlightRef.current) return
-
-    const now = nowMillis()
-    const minIntervalMs = source === 'manual' ? 0 : 5000
-
-    if (minIntervalMs > 0 && now - lastLifecycleRecoveryAtRef.current < minIntervalMs) {
-      return
-    }
-
-    lifecycleRecoveryInFlightRef.current = true
-    lastLifecycleRecoveryAtRef.current = now
-
-    try {
-      await cleanupShowcaseBusinessCache(storeId)
-
-      if (window.navigator.onLine === false) {
-        if (pendingSyncOperationsRef.current.length) {
-          setSyncOverviewState(SyncOverviewStates.HasPending)
-          setSyncErrorMessage('You are offline. Pending changes will sync when the network is available.')
-        }
-
-        return
-      }
-
-      if (pendingSyncOperationsRef.current.length) {
-        setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
-      }
-
-      if (currentScreenRef.current === ShowcaseScreens.Home) {
-        await refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters())
-        void refreshHomeBadgeData()
-        return
-      }
-
-      if (currentScreenRef.current === ShowcaseScreens.AdminItems) {
-        await refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
-        return
-      }
-
-      if (currentScreenRef.current === ShowcaseScreens.CustomerBookings) {
-        const refreshCustomerAppointments = customerAppointmentsRefreshRef.current
-
-        if (refreshCustomerAppointments) {
-          await refreshCustomerAppointments()
-          return
-        }
-      }
-
-      if (currentScreenRef.current === ShowcaseScreens.AdminAppointmentManager) {
-        const refreshAdminAppointments = adminAppointmentsRefreshRef.current
-
-        if (refreshAdminAppointments) {
-          await refreshAdminAppointments()
-          return
-        }
-      }
-
-      await tryLoadFromCloud(ShowcaseRetryOps.LoadFromCloud)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error || 'Recovery failed.')
-
-      if (window.navigator.onLine === false) {
-        setSyncOverviewState(SyncOverviewStates.HasPending)
-        setSyncErrorMessage('You are offline. Cached data is available and changes will sync later.')
-        return
-      }
-
-      setSyncOverviewState(SyncOverviewStates.Failed)
-      setSyncErrorMessage(message)
-      setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
-    } finally {
-      lifecycleRecoveryInFlightRef.current = false
-    }
+    await recoverShowcaseAfterLifecycleResumeInBootstrap(source, {
+      lifecycleRecoveryInFlightRef,
+      lastLifecycleRecoveryAtRef,
+      storeId,
+      pendingSyncOperationsRef,
+      setSyncOverviewState,
+      setSyncErrorMessage,
+      setLastRetryOp,
+      currentScreenRef,
+      refreshHomeDishesFilteredFirstPage,
+      currentHomeDishCloudFilters,
+      refreshHomeBadgeData,
+      refreshAdminItemsFilteredFirstPage,
+      currentAdminItemsCloudFilters,
+      customerAppointmentsRefreshRef,
+      adminAppointmentsRefreshRef,
+      tryLoadFromCloud,
+    })
   }, [
     adminItemsAppliedMaxPrice,
     adminItemsAppliedMinPrice,
