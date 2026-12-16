@@ -327,9 +327,6 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     setIsLoginLoading(false)
   }
 
-  function resetLoginDrafts(): void {
-    prepareLoginScreen(null)
-  }
 
   async function signInMerchant(loginNameInput?: string, passwordInput?: string): Promise<void> {
     const loginName = (typeof loginNameInput === 'string' ? loginNameInput : loginUsernameDraft).trim()

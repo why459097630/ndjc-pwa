@@ -130,7 +130,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     adminAnnouncementIsBlocking,
     adminAnnouncementPendingExitTarget,
     setAdminAnnouncementPendingExitTarget,
-    closeToHome,
     SHOWCASE_PAGE_SIZE,
     SHOWCASE_PUBLISHED_ANNOUNCEMENTS_KEY,
     ShowcaseScreens,

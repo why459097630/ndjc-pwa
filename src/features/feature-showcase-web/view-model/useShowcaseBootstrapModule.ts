@@ -181,7 +181,6 @@ type ShowcaseBootstrapContext = {
   setDishes: Dispatch<SetStateAction<DemoDish[]>>
   setHomeDishIds: Dispatch<SetStateAction<string[]>>
   setIsWriteAllowed: Dispatch<SetStateAction<boolean>>
-  setLastRetryOp: Dispatch<SetStateAction<ShowcaseRetryOp | null>>
   setLastSyncAt: Dispatch<SetStateAction<number | null>>
   setMerchantChatThreads: Dispatch<SetStateAction<ChatThreadSummary[]>>
   setSelectedCategory: Dispatch<SetStateAction<string | null>>
@@ -240,7 +239,6 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
     setDishes,
     setHomeDishIds,
     setIsWriteAllowed,
-    setLastRetryOp,
     setLastSyncAt,
     setMerchantChatThreads,
     setSelectedCategory,
