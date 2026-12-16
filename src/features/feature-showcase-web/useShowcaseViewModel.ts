@@ -1621,7 +1621,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     onOpenChat: openChatFromBottomBar,
     onOpenCustomerBookings: openCustomerBookings,
     onOpenAnnouncements: openAnnouncementsFromBottomBar,
-    onOpenFavorites: openFavorites
+    onOpenFavorites: () => openFavorites()
   }
 
   function showSnackbar(message: string): void {
@@ -2211,82 +2211,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
   }
 
-  function shouldProtectEditDishImagesFromExternalHydration(dishId: string | null | undefined): boolean {
-    return currentScreenRef.current === 'Edit' &&
-      itemEditorImageDraftDirtyRef.current &&
-      Boolean(editDishId) &&
-      Boolean(dishId) &&
-      editDishId === dishId
-  }
-
-  function setEditDishImageUrlsFromEditor(
-    value: string[] | ((current: string[]) => string[])
-  ): void {
-    itemEditorImageDraftDirtyRef.current = true
-    setEditDishImageUrls(value)
-  }
-
-  function resetEditDishForm(): void {
-    const draft = loadItemEditorDraftLocally(storeId, 'new')
-
-    itemEditorImageDraftDirtyRef.current = false
-    setEditDishId(null)
-    setEditDishName(normalizeText(draft?.name))
-    setEditDishDescription(normalizeText(draft?.description))
-    setEditDishCategory(normalizeNullableText(draft?.category))
-    setEditDishOriginalPrice(draft?.price || '')
-    setEditDishDiscountPrice(draft?.discountPrice || '')
-    setEditDishRecommended(false)
-    setEditDishHidden(false)
-    setEditDishImageUrls([])
-    setEditValidationError(null)
-    setEditImageUploadError(null)
-    setIsSavingEditDish(false)
-    setIsBlockingEditDish(false)
-  }
-
-  function fillEditDishForm(dish: DemoDish): void {
-    const cached = loadItemEditorDraftLocally(storeId, 'edit')
-    const useCachedForEdit = Boolean(cached && cached.editingId === dish.id)
-    const shouldKeepCurrentImages = shouldProtectEditDishImagesFromExternalHydration(dish.id)
-
-    setEditDishId(dish.id)
-    setEditDishName(useCachedForEdit ? cached?.name || '' : dish.name || dish.title || '')
-    setEditDishDescription(useCachedForEdit ? cached?.description || '' : dish.description || '')
-    setEditDishCategory(useCachedForEdit ? cached?.category || null : dish.category || null)
-    setEditDishOriginalPrice(useCachedForEdit ? cached?.price || '' : formatPlainNumber(dish.originalPrice))
-    setEditDishDiscountPrice(useCachedForEdit ? cached?.discountPrice || '' : dish.discountPrice ? formatPlainNumber(dish.discountPrice) : '')
-    setEditDishRecommended(Boolean(dish.isRecommended))
-    setEditDishHidden(Boolean(dish.isHidden))
-
-    if (!shouldKeepCurrentImages) {
-      itemEditorImageDraftDirtyRef.current = false
-      setEditDishImageUrls(resolveDishImages(dish))
-    }
-
-    setEditValidationError(null)
-    setEditImageUploadError(null)
-    setIsSavingEditDish(false)
-    setIsBlockingEditDish(false)
-  }
-
-  function persistCurrentItemEditorDraftLocally(): void {
-    persistItemEditorDraftLocally(storeId, {
-      editingId: editDishId?.trim() || null,
-      isNew: !editDishId,
-      name: editDishName.trim(),
-      price: editDishOriginalPrice.trim(),
-      discountPrice: editDishDiscountPrice.trim(),
-      description: editDishDescription.trim(),
-      category: editDishCategory?.trim() || null
-    })
-  }
-
-  function clearCurrentItemEditorDraftLocally(): void {
-    clearItemEditorDraftLocally(storeId)
-    clearEditDraftLocalImages(storeId)
-  }
-
   function openDetail(dishId: string): void {
     const id = dishId.trim()
 
@@ -2541,34 +2465,6 @@ function backFromAppointments(): void {
     setScreen(target)
   }
 
-  function requestEditDishExit(target: 'back' | 'home'): void {
-    if (isSavingEditDish || isBlockingEditDish) return
-
-    if (hasUnsavedEditDraft()) {
-      setEditDishPendingExitTarget(target)
-      return
-    }
-
-    if (target === 'home') {
-      closeToHome()
-      return
-    }
-
-    backToAdminFromEdit()
-  }
-
-  function confirmEditDishExit(): void {
-    const target = editDishPendingExitTarget
-    setEditDishPendingExitTarget(null)
-
-    if (target === 'home') {
-      closeToHome()
-      return
-    }
-
-    backToAdminFromEdit()
-  }
-
   function requestStoreProfileExit(target: 'back' | 'home'): void {
     if (isSavingStoreProfile) return
 
@@ -2771,34 +2667,6 @@ function backFromAppointments(): void {
     setStoreProfileSaveSuccess(false)
     setScreen(ShowcaseScreens.StoreProfile)
   }
-  async function openAdminItemsScreen(): Promise<void> {
-    const localDishes = loadDishesFromStorage(storeId)
-    const localManualCategories = loadManualCategoriesFromStorage(storeId)
-
-    if (localDishes.length) {
-      mergeDishEntities(localDishes)
-      setDishes(localDishes)
-      setPendingSyncOperations(buildPendingDishSyncOperations(localDishes, nowMillis))
-    }
-
-    if (localManualCategories.length) {
-      setCategories(manualCategoryNamesToCloudCategories(localManualCategories))
-    }
-
-    setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
-    setPreviousScreen(screen)
-    setScreen('AdminItems')
-
-    void refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
-  }
-
-  async function openAdminCategoriesScreen(): Promise<void> {
-    setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
-    setPreviousScreen(screen)
-    setScreen('AdminCategories')
-
-    void refreshAdminCategoriesData()
-  }
 
   async function openAdminAnnouncementPublisher(): Promise<void> {
     void syncMerchantAnnouncementsFromCloud()
@@ -2879,22 +2747,6 @@ function backFromAppointments(): void {
     setPreviousScreen('Admin')
     setStatusMessage(null)
     setScreen('MerchantChatList')
-  }
-
-  function openFavorites(): void {
-    if (screen === ShowcaseScreens.Favorites) {
-      refreshFavoritesList()
-      return
-    }
-
-    setPreviousScreen(screen)
-    setScreen(ShowcaseScreens.Favorites)
-    refreshFavoritesList()
-  }
-
-  function closeFavorites(): void {
-    setFavoritesSelectedIds([])
-    setScreen(ShowcaseScreens.Home)
   }
 
   function openCustomerBookings(): void {
@@ -5166,8 +5018,37 @@ function backFromAppointments(): void {
     onFavoritesPriceMaxDraftChange,
     onFavoritesApplyPriceRange,
     onFavoritesClearPriceRange,
-    onFavoritesCategorySelected
+    onFavoritesCategorySelected,
+    requestEditDishExit,
+    confirmEditDishExit,
+    openAdminItemsScreen,
+    openAdminCategoriesScreen,
+    openFavorites,
+    closeFavorites,
+    openEditDish,
+    startNewDish,
+    loadMoreHomeDishes,
+    loadMoreAdminItems,
   } = createShowcaseCatalogActions({
+    currentScreenRef,
+    itemEditorImageDraftDirtyRef,
+    isSavingEditDish,
+    isBlockingEditDish,
+    editDishPendingExitTarget,
+    hasUnsavedEditDraft,
+    setEditDishPendingExitTarget,
+    closeToHome,
+    backToAdminFromEdit,
+    setPendingSyncOperations,
+    refreshAdminCategoriesData,
+    screen,
+    homePagination,
+    adminItemsPagination,
+    setHomePagination,
+    setAdminItemsPagination,
+    adminItemIds,
+    fetchHomeDishesFilteredPage,
+    fetchAdminItemsFilteredPage,
     ShowcaseRetryOps,
     ShowcaseScreens,
     SyncOverviewStates,
@@ -5192,7 +5073,6 @@ function backFromAppointments(): void {
     bindMerchantSessionToRepository,
     buildDishFromEditForm,
     categorySubmittingAction,
-    clearCurrentItemEditorDraftLocally,
     clearEditDraftLocalImages,
     cloudCategoriesToManualCategoryNames,
     createEditDishLocalPreviewUrl,
@@ -5257,7 +5137,6 @@ function backFromAppointments(): void {
     nowMillis,
     openDetail,
     parseHomePriceDraft,
-    persistCurrentItemEditorDraftLocally,
     persistDishesLocally,
     persistFavoritesState,
     persistItemEditorDraftLocally,
@@ -5308,7 +5187,7 @@ function backFromAppointments(): void {
     setEditDishDiscountPrice,
     setEditDishHidden,
     setEditDishId,
-    setEditDishImageUrls: setEditDishImageUrlsFromEditor,
+    setEditDishImageUrls,
     setEditDishName,
     setEditDishOriginalPrice,
     setEditDishRecommended,
@@ -6778,105 +6657,6 @@ function backFromAppointments(): void {
     refreshAdminAppointmentsFromCloud,
     refreshCustomerAppointmentsFromCloud
   ])
-
-  async function loadMoreHomeDishes(): Promise<void> {
-  if (homePagination.isLoadingMore || !homePagination.hasMore) return
-
-  setHomePagination(current => ({
-    nextOffset: current.nextOffset,
-    hasMore: current.hasMore,
-    isLoadingMore: true
-  }))
-
-  try {
-    const filters = currentHomeDishCloudFilters()
-    const nextItems = await fetchHomeDishesFilteredPage(
-      filters,
-      homePagination.nextOffset
-    )
-    const currentItems = dishesFromIds(homeDishIds)
-    const merged = filters.sortMode === 'Default'
-      ? sortedHomeDishesForDisplay(mergeUniqueById(currentItems, nextItems))
-      : mergeUniqueById(currentItems, nextItems)
-
-    setHomeDishIds(dishIdsFromItems(merged))
-    setDishes(current => mergeCatalogItemsById(current, merged))
-    refreshFavoritesList(merged)
-    replaceDishPendingSyncOperations(merged)
-
-    setHomePagination(
-      buildCatalogNextPagePaginationState(
-        homePagination,
-        nextItems.length,
-        SHOWCASE_PAGE_SIZE.homeDishes
-      )
-    )
-  } catch (error) {
-    setHomePagination(current => ({
-      nextOffset: current.nextOffset,
-      hasMore: current.hasMore,
-      isLoadingMore: false
-    }))
-    setStatusMessage(error instanceof Error ? error.message : 'Failed to load more items.')
-  }
-}
-
-  async function loadMoreAdminItems(): Promise<void> {
-  if (adminItemsPagination.isLoadingMore || !adminItemsPagination.hasMore) return
-
-  setAdminItemsPagination(current => ({
-    nextOffset: current.nextOffset,
-    hasMore: current.hasMore,
-    isLoadingMore: true
-  }))
-
-  try {
-    const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-    if (!validSession) {
-      setStatusMessage(merchantSessionEnsureFailureMessage())
-      setAdminItemsPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
-      return
-    }
-
-    setStoreMerchantSessionFromAuthSession(validSession)
-    bindMerchantSessionToRepository(repository)
-
-    const filters = currentAdminItemsCloudFilters()
-    const nextItems = await fetchAdminItemsFilteredPage(
-      filters,
-      adminItemsPagination.nextOffset
-    )
-    const currentItems = dishesFromIds(adminItemIds)
-    const merged = filters.sortMode === 'Default'
-      ? sortedDishesForStorage(mergeUniqueById(currentItems, nextItems))
-      : mergeUniqueById(currentItems, nextItems)
-
-    setAdminItemIds(dishIdsFromItems(merged))
-    setDishes(current => mergeCatalogItemsById(current, merged))
-    refreshFavoritesList(merged)
-    replaceDishPendingSyncOperations(merged)
-
-    setAdminItemsPagination(
-      buildCatalogNextPagePaginationState(
-        adminItemsPagination,
-        nextItems.length,
-        SHOWCASE_PAGE_SIZE.adminItems
-      )
-    )
-  } catch (error) {
-    setAdminItemsPagination(current => ({
-      nextOffset: current.nextOffset,
-      hasMore: current.hasMore,
-      isLoadingMore: false
-    }))
-    setStatusMessage(error instanceof Error ? error.message : 'Failed to load more items.')
-  }
-}
 
   const {
     computeAnnouncementsEntryDot,
@@ -11923,38 +11703,6 @@ function onChatImageLimitReached(): void {
       next.splice(toIndex, 0, item)
       return next
     })
-  }
-
-  function openEditDish(dishIdInput: string): void {
-    const dishId = dishIdInput.trim()
-    if (!dishId) return
-
-    const dish = getAdminEditableDishById(dishId)
-    if (!dish) return
-
-    fillEditDishForm(dish)
-
-    if (screen !== 'Edit') {
-      setPreviousScreen(screen)
-    }
-
-    setSelectedDishId(dish.id)
-    setStatusMessage(null)
-    setEditValidationError(null)
-    setScreen('Edit')
-  }
-
-  function startNewDish(): void {
-    resetEditDishForm()
-    setSelectedDishId(null)
-
-    if (screen !== 'Edit') {
-      setPreviousScreen(screen)
-    }
-
-    setStatusMessage(null)
-    setEditValidationError(null)
-    setScreen('Edit')
   }
 
   function copyToClipboard(label: string, value: string): void {

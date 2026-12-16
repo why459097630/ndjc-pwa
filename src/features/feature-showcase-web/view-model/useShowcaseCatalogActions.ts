@@ -1,6 +1,10 @@
-import type { DemoDish, ShowcaseFavoriteSnapshot, SyncState } from '../showcaseModels'
-import type { ShowcaseEditDishUiState, ShowcaseHomeSortMode } from '../showcaseUiContract'
-import type { UploadedShowcaseImage } from './showcaseViewModelUtils'
+import { buildPendingDishSyncOperations, type PendingSyncOperation } from '../sync/showcaseSyncDomain'
+import { buildCatalogNextPagePaginationState, mergeCatalogItemsById, sortedHomeDishesForDisplay } from '../catalog/showcaseCatalogDomain'
+import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
+import { normalizeText, normalizeNullableText, loadItemEditorDraftLocally, clearItemEditorDraftLocally, formatPlainNumber, manualCategoryNamesToCloudCategories } from './showcaseViewModelUtils'
+import { loadManualCategoriesFromStorage, mergeUniqueById, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
+import type { ShowcaseEditDishUiState, ShowcaseHomeSortMode, ShowcaseScreenName } from '../showcaseUiContract'
+import type { DishCloudQueryFilters, ShowcasePaginationRuntimeState, UploadedShowcaseImage } from './showcaseViewModelUtils'
 import {
   addFavorite,
   isFavorite,
@@ -16,6 +20,36 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseCatalogActionsContext = {
+  homePagination: ShowcasePaginationRuntimeState
+  adminItemsPagination: ShowcasePaginationRuntimeState
+  setHomePagination: (value: ShowcasePaginationRuntimeState | ((current: ShowcasePaginationRuntimeState) => ShowcasePaginationRuntimeState)) => void
+  setAdminItemsPagination: (value: ShowcasePaginationRuntimeState | ((current: ShowcasePaginationRuntimeState) => ShowcasePaginationRuntimeState)) => void
+  adminItemIds: string[]
+  fetchHomeDishesFilteredPage: (filters: DishCloudQueryFilters, offset: number) => Promise<DemoDish[]>
+  fetchAdminItemsFilteredPage: (filters: DishCloudQueryFilters, offset: number) => Promise<DemoDish[]>
+  currentScreenRef: { current: ShowcaseScreenName }
+  itemEditorImageDraftDirtyRef: { current: boolean }
+  editDishName: string
+  editDishOriginalPrice: string
+  editDishDiscountPrice: string
+  editDishDescription: string
+  editDishCategory: string | null
+  isSavingEditDish: boolean
+  isBlockingEditDish: boolean
+  editDishPendingExitTarget: 'back' | 'home' | null
+  hasUnsavedEditDraft: () => boolean
+  setEditDishPendingExitTarget: (target: 'back' | 'home' | null) => void
+  closeToHome: () => void
+  backToAdminFromEdit: () => void
+  mergeDishEntities: (items: DemoDish[]) => void
+  setPendingSyncOperations: (operations: PendingSyncOperation[]) => void
+  currentAdminItemsCloudFilters: (input?: Partial<DishCloudQueryFilters>) => DishCloudQueryFilters
+  currentHomeDishCloudFilters: (input?: Partial<DishCloudQueryFilters>) => DishCloudQueryFilters
+  refreshAdminCategoriesData: () => Promise<void>
+  refreshAdminItemsFilteredFirstPage: (filters: DishCloudQueryFilters, requestSeq?: number) => Promise<void>
+  refreshFavoritesList: (sourceDishes?: DemoDish[]) => void
+  screen: ShowcaseScreenName
+  storeId: string
   [key: string]: any
   adminItemsSearchDebounceTimerRef: MutableRefLike<number | null>
   adminItemsSearchRequestSeqRef: MutableRefLike<number>
@@ -63,13 +97,13 @@ type ShowcaseCatalogActionsContext = {
   setCategories: StateSetter
   setCategorySubmittingAction: StateSetter
   setDishEntitiesById: StateSetter
-  setDishes: StateSetter
+  setDishes: (value: DemoDish[] | ((current: DemoDish[]) => DemoDish[])) => void
   setEditDishCategory: StateSetter
   setEditDishDescription: StateSetter
   setEditDishDiscountPrice: StateSetter
   setEditDishHidden: StateSetter
   setEditDishId: StateSetter
-  setEditDishImageUrls: StateSetter
+  setEditDishImageUrls: (value: string[] | ((current: string[]) => string[])) => void
   setEditDishName: StateSetter
   setEditDishOriginalPrice: StateSetter
   setEditDishRecommended: StateSetter
@@ -118,6 +152,25 @@ type ShowcaseCatalogActionsContext = {
 
 export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext) {
   const {
+    homePagination,
+    adminItemsPagination,
+    setHomePagination,
+    setAdminItemsPagination,
+    adminItemIds,
+    fetchHomeDishesFilteredPage,
+    fetchAdminItemsFilteredPage,
+    currentScreenRef,
+    itemEditorImageDraftDirtyRef,
+    isSavingEditDish,
+    isBlockingEditDish,
+    editDishPendingExitTarget,
+    hasUnsavedEditDraft,
+    setEditDishPendingExitTarget,
+    closeToHome,
+    backToAdminFromEdit,
+    setPendingSyncOperations,
+    refreshAdminCategoriesData,
+    screen,
     ShowcaseRetryOps,
     ShowcaseScreens,
     SyncOverviewStates,
@@ -142,7 +195,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     bindMerchantSessionToRepository,
     buildDishFromEditForm,
     categorySubmittingAction,
-    clearCurrentItemEditorDraftLocally,
     clearEditDraftLocalImages,
     cloudCategoriesToManualCategoryNames,
     createEditDishLocalPreviewUrl,
@@ -207,7 +259,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     nowMillis,
     openDetail,
     parseHomePriceDraft,
-    persistCurrentItemEditorDraftLocally,
     persistDishesLocally,
     persistFavoritesState,
     persistItemEditorDraftLocally,
@@ -258,7 +309,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishDiscountPrice,
     setEditDishHidden,
     setEditDishId,
-    setEditDishImageUrls,
+    setEditDishImageUrls: setEditDishImageUrlsState,
     setEditDishName,
     setEditDishOriginalPrice,
     setEditDishRecommended,
@@ -310,6 +361,286 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     validateEditDish,
     visibleDishesForUi
   } = ctx
+
+  function shouldProtectEditDishImagesFromExternalHydration(dishId: string | null | undefined): boolean {
+    return currentScreenRef.current === 'Edit' &&
+      itemEditorImageDraftDirtyRef.current &&
+      Boolean(editDishId) &&
+      Boolean(dishId) &&
+      editDishId === dishId
+  }
+
+  function setEditDishImageUrls(
+    value: string[] | ((current: string[]) => string[])
+  ): void {
+    itemEditorImageDraftDirtyRef.current = true
+    setEditDishImageUrlsState(value)
+  }
+
+  function resetEditDishForm(): void {
+    const draft = loadItemEditorDraftLocally(storeId, 'new')
+
+    itemEditorImageDraftDirtyRef.current = false
+    setEditDishId(null)
+    setEditDishName(normalizeText(draft?.name))
+    setEditDishDescription(normalizeText(draft?.description))
+    setEditDishCategory(normalizeNullableText(draft?.category))
+    setEditDishOriginalPrice(draft?.price || '')
+    setEditDishDiscountPrice(draft?.discountPrice || '')
+    setEditDishRecommended(false)
+    setEditDishHidden(false)
+    setEditDishImageUrlsState([])
+    setEditValidationError(null)
+    setEditImageUploadError(null)
+    setIsSavingEditDish(false)
+    setIsBlockingEditDish(false)
+  }
+
+  function fillEditDishForm(dish: DemoDish): void {
+    const cached = loadItemEditorDraftLocally(storeId, 'edit')
+    const useCachedForEdit = Boolean(cached && cached.editingId === dish.id)
+    const shouldKeepCurrentImages = shouldProtectEditDishImagesFromExternalHydration(dish.id)
+
+    setEditDishId(dish.id)
+    setEditDishName(useCachedForEdit ? cached?.name || '' : dish.name || dish.title || '')
+    setEditDishDescription(useCachedForEdit ? cached?.description || '' : dish.description || '')
+    setEditDishCategory(useCachedForEdit ? cached?.category || null : dish.category || null)
+    setEditDishOriginalPrice(useCachedForEdit ? cached?.price || '' : formatPlainNumber(dish.originalPrice))
+    setEditDishDiscountPrice(useCachedForEdit ? cached?.discountPrice || '' : dish.discountPrice ? formatPlainNumber(dish.discountPrice) : '')
+    setEditDishRecommended(Boolean(dish.isRecommended))
+    setEditDishHidden(Boolean(dish.isHidden))
+
+    if (!shouldKeepCurrentImages) {
+      itemEditorImageDraftDirtyRef.current = false
+      setEditDishImageUrlsState(resolveDishImages(dish))
+    }
+
+    setEditValidationError(null)
+    setEditImageUploadError(null)
+    setIsSavingEditDish(false)
+    setIsBlockingEditDish(false)
+  }
+
+  function persistCurrentItemEditorDraftLocally(): void {
+    persistItemEditorDraftLocally(storeId, {
+      editingId: editDishId?.trim() || null,
+      isNew: !editDishId,
+      name: editDishName.trim(),
+      price: editDishOriginalPrice.trim(),
+      discountPrice: editDishDiscountPrice.trim(),
+      description: editDishDescription.trim(),
+      category: editDishCategory?.trim() || null
+    })
+  }
+
+  function clearCurrentItemEditorDraftLocally(): void {
+    clearItemEditorDraftLocally(storeId)
+    clearEditDraftLocalImages(storeId)
+  }
+
+  function requestEditDishExit(target: 'back' | 'home'): void {
+    if (isSavingEditDish || isBlockingEditDish) return
+
+    if (hasUnsavedEditDraft()) {
+      setEditDishPendingExitTarget(target)
+      return
+    }
+
+    if (target === 'home') {
+      closeToHome()
+      return
+    }
+
+    backToAdminFromEdit()
+  }
+
+  function confirmEditDishExit(): void {
+    const target = editDishPendingExitTarget
+    setEditDishPendingExitTarget(null)
+
+    if (target === 'home') {
+      closeToHome()
+      return
+    }
+
+    backToAdminFromEdit()
+  }
+
+  async function openAdminItemsScreen(): Promise<void> {
+    const localDishes = loadDishesFromStorage(storeId)
+    const localManualCategories = loadManualCategoriesFromStorage(storeId)
+
+    if (localDishes.length) {
+      mergeDishEntities(localDishes)
+      setDishes(localDishes)
+      setPendingSyncOperations(buildPendingDishSyncOperations(localDishes, nowMillis))
+    }
+
+    if (localManualCategories.length) {
+      setCategories(manualCategoryNamesToCloudCategories(localManualCategories))
+    }
+
+    setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
+    setPreviousScreen(screen)
+    setScreen('AdminItems')
+
+    void refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
+  }
+
+  async function openAdminCategoriesScreen(): Promise<void> {
+    setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
+    setPreviousScreen(screen)
+    setScreen('AdminCategories')
+
+    void refreshAdminCategoriesData()
+  }
+
+  function openFavorites(): void {
+    if (screen === ShowcaseScreens.Favorites) {
+      refreshFavoritesList()
+      return
+    }
+
+    setPreviousScreen(screen)
+    setScreen(ShowcaseScreens.Favorites)
+    refreshFavoritesList()
+  }
+
+  function closeFavorites(): void {
+    setFavoritesSelectedIds([])
+    setScreen(ShowcaseScreens.Home)
+  }
+
+  async function loadMoreHomeDishes(): Promise<void> {
+  if (homePagination.isLoadingMore || !homePagination.hasMore) return
+
+  setHomePagination(current => ({
+    nextOffset: current.nextOffset,
+    hasMore: current.hasMore,
+    isLoadingMore: true
+  }))
+
+  try {
+    const filters = currentHomeDishCloudFilters()
+    const nextItems = await fetchHomeDishesFilteredPage(
+      filters,
+      homePagination.nextOffset
+    )
+    const currentItems = dishesFromIds(homeDishIds)
+    const merged = filters.sortMode === 'Default'
+      ? sortedHomeDishesForDisplay(mergeUniqueById(currentItems, nextItems))
+      : mergeUniqueById(currentItems, nextItems)
+
+    setHomeDishIds(dishIdsFromItems(merged))
+    setDishes(current => mergeCatalogItemsById(current, merged))
+    refreshFavoritesList(merged)
+    replaceDishPendingSyncOperations(merged)
+
+    setHomePagination(
+      buildCatalogNextPagePaginationState(
+        homePagination,
+        nextItems.length,
+        SHOWCASE_PAGE_SIZE.homeDishes
+      )
+    )
+  } catch (error) {
+    setHomePagination(current => ({
+      nextOffset: current.nextOffset,
+      hasMore: current.hasMore,
+      isLoadingMore: false
+    }))
+    setStatusMessage(error instanceof Error ? error.message : 'Failed to load more items.')
+  }
+}
+
+  async function loadMoreAdminItems(): Promise<void> {
+  if (adminItemsPagination.isLoadingMore || !adminItemsPagination.hasMore) return
+
+  setAdminItemsPagination(current => ({
+    nextOffset: current.nextOffset,
+    hasMore: current.hasMore,
+    isLoadingMore: true
+  }))
+
+  try {
+    const validSession = await ensureValidMerchantSessionLoadedForCloud()
+
+    if (!validSession) {
+      setStatusMessage(merchantSessionEnsureFailureMessage())
+      setAdminItemsPagination(current => ({
+        nextOffset: current.nextOffset,
+        hasMore: current.hasMore,
+        isLoadingMore: false
+      }))
+      return
+    }
+
+    setStoreMerchantSessionFromAuthSession(validSession)
+    bindMerchantSessionToRepository(repository)
+
+    const filters = currentAdminItemsCloudFilters()
+    const nextItems = await fetchAdminItemsFilteredPage(
+      filters,
+      adminItemsPagination.nextOffset
+    )
+    const currentItems = dishesFromIds(adminItemIds)
+    const merged = filters.sortMode === 'Default'
+      ? sortedDishesForStorage(mergeUniqueById(currentItems, nextItems))
+      : mergeUniqueById(currentItems, nextItems)
+
+    setAdminItemIds(dishIdsFromItems(merged))
+    setDishes(current => mergeCatalogItemsById(current, merged))
+    refreshFavoritesList(merged)
+    replaceDishPendingSyncOperations(merged)
+
+    setAdminItemsPagination(
+      buildCatalogNextPagePaginationState(
+        adminItemsPagination,
+        nextItems.length,
+        SHOWCASE_PAGE_SIZE.adminItems
+      )
+    )
+  } catch (error) {
+    setAdminItemsPagination(current => ({
+      nextOffset: current.nextOffset,
+      hasMore: current.hasMore,
+      isLoadingMore: false
+    }))
+    setStatusMessage(error instanceof Error ? error.message : 'Failed to load more items.')
+  }
+}
+
+  function openEditDish(dishIdInput: string): void {
+    const dishId = dishIdInput.trim()
+    if (!dishId) return
+
+    const dish = getAdminEditableDishById(dishId)
+    if (!dish) return
+
+    fillEditDishForm(dish)
+
+    if (screen !== 'Edit') {
+      setPreviousScreen(screen)
+    }
+
+    setSelectedDishId(dish.id)
+    setStatusMessage(null)
+    setEditValidationError(null)
+    setScreen('Edit')
+  }
+
+  function startNewDish(): void {
+    resetEditDishForm()
+    setSelectedDishId(null)
+
+    if (screen !== 'Edit') {
+      setPreviousScreen(screen)
+    }
+
+    setStatusMessage(null)
+    setEditValidationError(null)
+    setScreen('Edit')
+  }
 
   function onAdminItemsApplyPriceRange(): void {
     const min = parseHomePriceDraft(adminItemsPriceMinDraft)
@@ -2185,6 +2516,16 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   return {
+    requestEditDishExit,
+    confirmEditDishExit,
+    openAdminItemsScreen,
+    openAdminCategoriesScreen,
+    openFavorites,
+    closeFavorites,
+    openEditDish,
+    startNewDish,
+    loadMoreHomeDishes,
+    loadMoreAdminItems,
     onAdminItemsApplyPriceRange,
     onAdminItemsClearPriceRange,
     onAdminItemsFilterDiscountOnlyChange,
