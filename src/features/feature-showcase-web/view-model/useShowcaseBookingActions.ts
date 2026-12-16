@@ -1,5 +1,7 @@
 'use client'
 
+import { type ShowcaseAppointmentsActions, type ShowcaseBottomNavigationActions, type ShowcaseCustomerBookingsActions, type ShowcaseAdminAppointmentsActions } from '../showcaseUiContract'
+import { type Dispatch, type SetStateAction } from 'react'
 import { saveSeenAppointmentStatusAlertKeys, appointmentStatusPushTitle } from './showcaseViewModelUtils'
 import { customerAppointmentAlertKeys } from '../booking/showcaseBookingDomain'
 import type { DemoDish } from '../showcaseModels'
@@ -110,6 +112,18 @@ type ShowcaseBookingActionsContext = {
   setPreviousScreen: StateSetter
   setScreen: StateSetter
   setStatusMessage: StateSetter
+}
+
+type ShowcaseBookingUiActionsInput = {
+  closeToHome: () => void
+  handleShowcaseBack: () => boolean
+  openDetail: (dishId: string) => void
+  bottomNavigationActions: ShowcaseBottomNavigationActions
+  copyText: (label: string, value: string) => void
+  setFocusedCustomerAppointmentId: Dispatch<SetStateAction<string | null>>
+  openChatFromCustomerBooking: (appointmentIdInput: string) => void
+  setFocusedAdminAppointmentId: Dispatch<SetStateAction<string | null>>
+  openChatFromAppointment: (appointmentIdInput: string) => Promise<void>
 }
 
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
@@ -1657,7 +1671,158 @@ const {
       } catch {
       }
     }
+  function buildShowcaseBookingUiActions(input: ShowcaseBookingUiActionsInput) {
+    const {
+      closeToHome,
+      handleShowcaseBack,
+      openDetail,
+      bottomNavigationActions,
+      copyText,
+      setFocusedCustomerAppointmentId,
+      openChatFromCustomerBooking,
+      setFocusedAdminAppointmentId,
+      openChatFromAppointment,
+    } = input
+
+    const appointmentsActions: ShowcaseAppointmentsActions = {
+      onBackToHome: closeToHome,
+
+      onBack: handleShowcaseBack,
+
+      onServiceChange: onAppointmentServiceDraftChange,
+
+      onNameChange: onAppointmentNameDraftChange,
+
+      onContactChange: onAppointmentContactDraftChange,
+
+      onDateChange: onAppointmentDateDraftChange,
+
+      onTimeChange: onAppointmentTimeDraftChange,
+
+      onNoteChange: onAppointmentNoteDraftChange,
+
+      onOpenProductDetail: openDetail,
+
+      onSubmit: () => {
+        return submitAppointmentRequest()
+      }
+    }
+
+    const customerBookingsActions: ShowcaseCustomerBookingsActions = {
+      ...bottomNavigationActions,
+
+      onBackToHome: closeToHome,
+
+      onBack: handleShowcaseBack,
+
+      onRefresh: () => {
+        void refreshCustomerAppointmentsFromCloud()
+      },
+
+      onCopy: copyText,
+
+      onLoadMore: () => {
+        void loadMoreCustomerAppointments()
+      },
+
+      onDateFilterChange: onAppointmentCustomerDateFilterChange,
+
+      onStatusFilterChange: onAppointmentCustomerStatusFilterChange,
+
+      onServiceFilterChange: onAppointmentCustomerServiceFilterChange,
+
+      onConsumeFocusedAppointment: () => {
+        setFocusedCustomerAppointmentId(null)
+      },
+
+      onContactMerchant: appointmentId => {
+        openChatFromCustomerBooking(appointmentId)
+      },
+
+      onCancelBooking: appointmentId => {
+        return cancelCustomerBooking(appointmentId)
+      },
+
+      onOpenAppointmentProductDetail: openDetail
+    }
+
+    const adminAppointmentsActions: ShowcaseAdminAppointmentsActions = {
+      onBackToHome: closeToHome,
+
+      onBack: handleShowcaseBack,
+
+      onRefresh: () => {
+        void refreshAdminAppointmentsFromCloud()
+      },
+
+      onCopy: copyText,
+
+      onLoadMore: () => {
+        void loadMoreAdminAppointments()
+      },
+
+      onEnabledChange: onAppointmentsEnabledChange,
+
+      onBookingWindowDaysChange: onAppointmentBookingWindowDaysChange,
+
+      onAvailableHoursTextChange: onAppointmentAvailableHoursTextChange,
+
+      onSlotIntervalMinutesChange: onAppointmentSlotIntervalMinutesChange,
+
+      onClosedDayToggle: onAppointmentClosedDayToggle,
+
+      onMinimumNoticeChange: onAppointmentMinimumNoticeChange,
+
+      onSettingsSave: value => {
+        return saveAppointmentSettings(value)
+      },
+
+      onDateFilterChange: onAppointmentAdminDateFilterChange,
+
+      onStatusFilterChange: onAppointmentAdminStatusFilterChange,
+
+      onServiceFilterChange: onAppointmentAdminServiceFilterChange,
+
+      onHistoryDateSelected: onAppointmentAdminHistoryDateSelected,
+
+      onHistoryDateClear: onAppointmentAdminHistoryDateClear,
+
+      onConsumeFocusedAppointment: () => {
+        setFocusedAdminAppointmentId(null)
+      },
+
+      onContactCustomer: appointmentId => {
+        void openChatFromAppointment(appointmentId)
+      },
+
+      onOpenAppointmentProductDetail: openDetail,
+
+      onPending: id => {
+        return updateAppointmentStatus(id, 'Pending')
+      },
+
+      onConfirm: id => {
+        return updateAppointmentStatus(id, 'Confirmed')
+      },
+
+      onCancel: id => {
+        return updateAppointmentStatus(id, 'Cancelled')
+      },
+
+      onComplete: id => {
+        return updateAppointmentStatus(id, 'Completed')
+      },
+
+      onNoShow: id => {
+        return updateAppointmentStatus(id, 'No-show')
+      }
+    }
+
+    return { appointmentsActions, customerBookingsActions, adminAppointmentsActions }
+  }
+
   return {
+    buildShowcaseBookingUiActions,
     openAdminAppointmentManager,
     openCustomerBookings,
     openAppointmentFromSelectedDish,

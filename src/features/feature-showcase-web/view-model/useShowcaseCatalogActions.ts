@@ -1,3 +1,5 @@
+import { type ShowcaseBottomNavigationActions, type ShowcaseHomeActions, type ShowcaseChatProductShare, type ShowcaseChatAppointmentShare, type ShowcaseDetailActions, type ShowcaseFavoritesActions, type ShowcaseEditDishActions, type ShowcaseAdminActions } from '../showcaseUiContract'
+import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import { buildPendingDishSyncOperations, type PendingSyncOperation } from '../sync/showcaseSyncDomain'
 import { buildCatalogNextPagePaginationState, mergeCatalogItemsById, sortedHomeDishesForDisplay } from '../catalog/showcaseCatalogDomain'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
@@ -148,6 +150,56 @@ type ShowcaseCatalogActionsContext = {
   setStoreMerchantSessionFromAuthSession: (session: any) => void
   setSyncErrorMessage: StateSetter
   setSyncOverviewState: StateSetter
+}
+
+type ShowcaseAdminCatalogActions = Pick<ShowcaseAdminActions,
+  | 'onLoadMoreItems'
+  | 'onItemsSortModeChange'
+  | 'onItemsSearchQueryChange'
+  | 'onClearItemsSearchQuery'
+  | 'onItemsFilterRecommendedChange'
+  | 'onItemsFilterHiddenOnlyChange'
+  | 'onItemsFilterDiscountOnlyChange'
+  | 'onApplyItemsFilters'
+  | 'onPriceMinDraftChange'
+  | 'onPriceMaxDraftChange'
+  | 'onApplyPriceRange'
+  | 'onClearPriceRange'
+  | 'onSelectCategory'
+  | 'onAddCategory'
+  | 'onDeleteCategory'
+  | 'onRenameCategory'
+  | 'onOpenItemsManager'
+  | 'onOpenCategoriesManager'
+  | 'onAddNewDish'
+  | 'onEditDish'
+  | 'onDeleteDish'
+  | 'onToggleSelectDish'
+  | 'onClearSelectedDishes'
+  | 'onDeleteSelectedDishes'
+  | 'onDismissPendingDelete'
+  | 'onConfirmPendingDelete'
+  | 'onRequestDeleteCategory'
+  | 'onDismissCategoryDeleteDialogs'
+  | 'onConfirmPendingDeleteCategory'
+>
+
+type ShowcaseCatalogUiActionsInput = {
+  bottomNavigationActions: ShowcaseBottomNavigationActions
+  refresh: () => Promise<void>
+  handleShowcaseBack: () => boolean
+  selectedDish: ShowcaseCatalogItem | null
+  openCustomerChatFromScreen: (backTarget: ShowcaseScreenName, pendingProduct?: ShowcaseChatProductShare | null, pendingAppointment?: ShowcaseChatAppointmentShare | null) => Promise<void>
+  buildPendingFromSelectedDish: () => ShowcaseChatProductShare | null
+  selectedDishImages: string[]
+  onDetailImageIndexChanged: (index: number) => void
+  openAppointmentFromSelectedDish: () => void
+  savePreviewImage: (urlInput: string) => void
+  clearAdminItemsSearchQuery: () => void
+  openNewDishScreen: () => void
+  pendingDeleteDishId: string | null
+  dismissCategoryDeleteDialogs: () => void
+  confirmPendingDeleteCategory: () => Promise<void>
 }
 
 export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext) {
@@ -2515,7 +2567,263 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setFavoritesSelectedCategory(category || null)
   }
 
+  function buildShowcaseCatalogUiActions(input: ShowcaseCatalogUiActionsInput) {
+    const {
+      bottomNavigationActions,
+      refresh,
+      handleShowcaseBack,
+      selectedDish,
+      openCustomerChatFromScreen,
+      buildPendingFromSelectedDish,
+      selectedDishImages,
+      onDetailImageIndexChanged,
+      openAppointmentFromSelectedDish,
+      savePreviewImage,
+      clearAdminItemsSearchQuery,
+      openNewDishScreen,
+      pendingDeleteDishId,
+      dismissCategoryDeleteDialogs,
+      confirmPendingDeleteCategory,
+    } = input
+
+    const { closeToHome, ShowcaseScreens, setEditDishPendingExitTarget, setEditValidationError } = ctx
+
+    const homeActions: ShowcaseHomeActions = {
+      ...bottomNavigationActions,
+
+      onRefresh: () => {
+        void refresh()
+      },
+
+      onLoadMore: () => {
+        void loadMoreHomeDishes()
+      },
+
+      onCategorySelected,
+
+      onDishSelected: onHomeDishSelected,
+
+      onProfileClick: onHomeProfileClick,
+
+      onBackToHome: closeToHome,
+
+      onSearchQueryChange,
+
+      onToggleTag,
+
+      onClearTags,
+
+      onSelectedTagsChange,
+
+      onSortModeChange,
+
+      onFilterRecommendedOnlyChange,
+
+      onFilterOnSaleOnlyChange,
+
+      onApplyHomeFilters,
+
+      onClearSortAndFilters,
+
+      onClearAll,
+
+      onShowSortMenuChange: onHomeShowSortMenuChange,
+
+      onShowFilterMenuChange: onHomeShowFilterMenuChange,
+
+      onPriceMinDraftChange: onHomePriceMinDraftChange,
+
+      onPriceMaxDraftChange: onHomePriceMaxDraftChange,
+
+      onApplyPriceRange: onHomeApplyPriceRange,
+
+      onClearPriceRange: onHomeClearPriceRange,
+
+      onShowPriceMenuChange: onHomeShowPriceMenuChange,
+
+      onToggleFavorite: toggleFavorite
+    }
+
+    const detailActions: ShowcaseDetailActions = {
+      ...bottomNavigationActions,
+
+      onBackToHome: closeToHome,
+
+      onBack: handleShowcaseBack,
+
+      onEdit: () => {
+        if (!selectedDish) return
+        openEditDish(selectedDish.id)
+      },
+
+      onToggleFavorite: () => {
+        if (!selectedDish) return
+        toggleFavorite(selectedDish.id)
+      },
+
+      onOpenChat: () => {
+        void openCustomerChatFromScreen(
+          ShowcaseScreens.Detail,
+          buildPendingFromSelectedDish()
+        )
+      },
+
+      onOpenImage: url => {
+        const index = selectedDishImages.indexOf(url)
+        onDetailImageIndexChanged(index >= 0 ? index : 0)
+      },
+
+      onImageIndexChanged: onDetailImageIndexChanged,
+
+      onBookAppointment: openAppointmentFromSelectedDish,
+
+      onSavePreviewImage: savePreviewImage
+    }
+
+    const favoritesActions: ShowcaseFavoritesActions = {
+      ...bottomNavigationActions,
+
+      onBackToHome: closeToHome,
+
+      onBack: handleShowcaseBack,
+
+      onQueryChange: onFavoritesQueryChange,
+
+      onOpenDetail: onFavoritesOpenDetail,
+
+      onToggleSelect: onFavoritesToggleSelect,
+
+      onClearSelection: onFavoritesClearSelection,
+
+      onDeleteSelected: onFavoritesDeleteSelected,
+
+      onSortModeChange: onFavoritesSortModeChange,
+
+      onFilterRecommendedOnlyChange: onFavoritesFilterRecommendedOnlyChange,
+
+      onFilterOnSaleOnlyChange: onFavoritesFilterOnSaleOnlyChange,
+
+      onClearSortAndFilters: onFavoritesClearSortAndFilters,
+
+      onShowSortMenuChange: onFavoritesShowSortMenuChange,
+
+      onShowFilterMenuChange: onFavoritesShowFilterMenuChange,
+
+      onPriceMinDraftChange: onFavoritesPriceMinDraftChange,
+
+      onPriceMaxDraftChange: onFavoritesPriceMaxDraftChange,
+
+      onApplyPriceRange: onFavoritesApplyPriceRange,
+
+      onClearPriceRange: onFavoritesClearPriceRange,
+
+      onShowPriceMenuChange: onFavoritesShowPriceMenuChange,
+
+      onCategorySelected: onFavoritesCategorySelected
+    }
+
+    const editDishActions: ShowcaseEditDishActions = {
+      onBackToHome: () => requestEditDishExit('home'),
+
+      onBack: handleShowcaseBack,
+
+      onConfirmExit: confirmEditDishExit,
+
+      onDismissExitConfirm: () => setEditDishPendingExitTarget(null),
+
+      onNameChange: onEditNameChange,
+
+      onPriceChange: onEditPriceChange,
+
+      onDiscountPriceChange: onEditDiscountPriceChange,
+
+      onDescriptionChange: onEditDescriptionChange,
+
+      onCategorySelected: onEditCategorySelected,
+
+      onToggleRecommended: onEditToggleRecommended,
+
+      onToggleHidden: onEditToggleHidden,
+
+      onPickImage: onEditPickImageClick,
+
+      onImagePicked: value => {
+        void onEditImageSelected(value)
+      },
+
+      onRemoveImage: onEditRemoveImage,
+
+      onMoveImage: onEditMoveImage,
+
+      onSave: () => {
+        void onEditSave()
+      },
+
+      onDelete: null,
+
+      onDismissError: () => {
+        setEditValidationError(null)
+      }
+    }
+
+    const adminCatalogActions: ShowcaseAdminCatalogActions = {
+      onLoadMoreItems: () => {
+        void loadMoreAdminItems()
+      },
+      onItemsSortModeChange: onAdminItemsSortModeChange,
+      onItemsSearchQueryChange: onAdminItemsSearchQueryChange,
+      onClearItemsSearchQuery: clearAdminItemsSearchQuery,
+      onItemsFilterRecommendedChange: onAdminItemsFilterRecommendedChange,
+      onItemsFilterHiddenOnlyChange: onAdminItemsFilterHiddenOnlyChange,
+      onItemsFilterDiscountOnlyChange: onAdminItemsFilterDiscountOnlyChange,
+      onApplyItemsFilters: onAdminItemsApplyFilters,
+      onPriceMinDraftChange: onAdminItemsPriceMinDraftChange,
+      onPriceMaxDraftChange: onAdminItemsPriceMaxDraftChange,
+      onApplyPriceRange: onAdminItemsApplyPriceRange,
+      onClearPriceRange: onAdminItemsClearPriceRange,
+      onSelectCategory: onAdminItemsCategorySelected,
+      onAddCategory: value => {
+        void addCategory(value)
+      },
+      onDeleteCategory: value => {
+        void requestDeleteCategory(value)
+      },
+      onRenameCategory: (oldName, newName) => {
+        void renameCategory(oldName, newName)
+      },
+      onOpenItemsManager: () => {
+        void openAdminItemsScreen()
+      },
+      onOpenCategoriesManager: () => {
+        void openAdminCategoriesScreen()
+      },
+      onAddNewDish: openNewDishScreen,
+      onEditDish: openEditDish,
+      onDeleteDish: requestDeleteDish,
+      onToggleSelectDish: toggleAdminDishSelected,
+      onClearSelectedDishes: clearAdminDishSelection,
+      onDeleteSelectedDishes: () => {
+        void deleteSelectedDishes()
+      },
+      onDismissPendingDelete: dismissPendingDelete,
+      onConfirmPendingDelete: () => {
+        if (!pendingDeleteDishId) return
+        void deleteDish(pendingDeleteDishId)
+      },
+      onRequestDeleteCategory: value => {
+        requestDeleteCategory(value)
+      },
+      onDismissCategoryDeleteDialogs: dismissCategoryDeleteDialogs,
+      onConfirmPendingDeleteCategory: () => {
+        void confirmPendingDeleteCategory()
+      }
+    }
+
+    return { homeActions, detailActions, favoritesActions, editDishActions, adminCatalogActions }
+  }
+
   return {
+    buildShowcaseCatalogUiActions,
     requestEditDishExit,
     confirmEditDishExit,
     openAdminItemsScreen,

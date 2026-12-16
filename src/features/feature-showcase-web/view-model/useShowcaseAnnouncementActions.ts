@@ -1,5 +1,6 @@
 'use client'
 
+import { type ShowcaseBottomNavigationActions, type ShowcaseAnnouncementsActions, type ShowcaseAnnouncementEditActions } from '../showcaseUiContract'
 import {
   ANNOUNCEMENT_IMAGE_LONG_EDGE,
   ANNOUNCEMENT_IMAGE_JPEG_QUALITY,
@@ -114,6 +115,11 @@ type ShowcaseAnnouncementActionsContext = {
   setStoreMerchantSessionFromAuthSession: (session: MerchantAuthSession) => void
   showSnackbar: (message: string) => void
   storeId: string
+}
+
+type ShowcaseAnnouncementUiActionsInput = {
+  bottomNavigationActions: ShowcaseBottomNavigationActions
+  handleShowcaseBack: () => boolean
 }
 
 export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementActionsContext) {
@@ -2061,7 +2067,91 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     return
   }
 
+  function buildShowcaseAnnouncementUiActions(input: ShowcaseAnnouncementUiActionsInput) {
+    const {
+      bottomNavigationActions,
+      handleShowcaseBack,
+    } = input
+
+    const { closeToHome, setAdminAnnouncementPendingExitTarget } = context
+
+    const announcementsActions: ShowcaseAnnouncementsActions = {
+      ...bottomNavigationActions,
+
+      onBackToHome: closeToHome,
+
+      onBack: handleShowcaseBack,
+
+      onRefresh: () => {
+        void refreshAnnouncements()
+      },
+
+      onLoadMore: () => {
+        void loadMorePublicAnnouncements()
+      },
+
+      onOpenAnnouncement: id => {
+        onAnnouncementExpanded(id)
+      },
+
+      onTrackAnnouncementView: id => {
+        void trackAnnouncementClickOnce(id)
+      },
+
+      onOpenAnnouncementImage: id => {
+        onAnnouncementImageOpened(id)
+      },
+
+      onConsumeFocusedAnnouncement: clearFocusedAnnouncement
+    }
+
+    const announcementEditActions: ShowcaseAnnouncementEditActions = {
+      onBackToHome: () => requestAdminAnnouncementExit('home'),
+
+      onBack: handleShowcaseBack,
+
+      onConfirmExit: confirmAdminAnnouncementExit,
+
+      onDismissExitConfirm: () => setAdminAnnouncementPendingExitTarget(null),
+
+      onStartNew: onAdminAnnouncementStartNew,
+
+      onPickCover: value => {
+        void onAdminAnnouncementCoverPicked(value)
+      },
+
+      onRemoveCover: onAdminAnnouncementClearCover,
+
+      onOpenCoverPreview: () => undefined,
+
+      onBodyChange: onAdminAnnouncementBodyDraftChange,
+
+      onSaveDraft: onAdminAnnouncementSaveDraft,
+
+      onPushNow: onAdminAnnouncementPushNow,
+
+      onOpenItem: onAdminAnnouncementOpenItem,
+
+      onPreviewItem: onAdminAnnouncementPreviewItem,
+
+      onDismissPreview: onAdminAnnouncementDismissPreview,
+
+      onToggleSelect: onAdminAnnouncementToggleSelect,
+
+      onClearSelection: onAdminAnnouncementClearSelection,
+
+      onDeleteSelected: onAdminAnnouncementDeleteSelected,
+
+      onLoadMore: () => {
+        void loadMoreAdminAnnouncements()
+      }
+    }
+
+    return { announcementsActions, announcementEditActions }
+  }
+
   return {
+    buildShowcaseAnnouncementUiActions,
     backFromAnnouncements,
     startAnnouncementsEntryPolling,
     stopAnnouncementsEntryPolling,

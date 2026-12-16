@@ -204,17 +204,12 @@ import {
 } from './showcaseUiWiring'
 import type {
   ShowcaseAdminActions,
-  ShowcaseAdminAppointmentsActions,
   ShowcaseAdminUiState,
   ShowcaseAppointmentSettingsSaveInput,
   ShowcaseAnnouncementCard,
-  ShowcaseAnnouncementEditActions,
-  ShowcaseAnnouncementsActions,
   ShowcaseAppointment,
   ShowcaseAppointmentDateOption,
-  ShowcaseAppointmentsActions,
   ShowcaseBottomNavigationActions,
-  ShowcaseChangePasswordActions,
   ShowcaseChatActions,
   ShowcaseChatAppointmentShare,
   ShowcaseChatMediaActions,
@@ -223,14 +218,8 @@ import type {
   ShowcaseChatThreadSummaryUi,
   ShowcaseChatWindowMode,
   ShowcaseCloudStatusUi,
-  ShowcaseCustomerBookingsActions,
-  ShowcaseDetailActions,
-  ShowcaseEditDishActions,
   ShowcaseFavoriteCard,
-  ShowcaseFavoritesActions,
-  ShowcaseHomeActions,
   ShowcaseHomeDish,
-  ShowcaseLoginActions,
   ShowcaseMerchantChatListActions,
   ShowcaseOfflineStatusUi,
   ShowcaseRetryOp,
@@ -537,6 +526,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   const [clientId] = useState(initialClientIdRef.current)
   const {
+    buildShowcaseAuthUiActions,
     merchantSession,
     merchantBindings,
     setMerchantBindings,
@@ -4757,6 +4747,7 @@ function backFromAppointments(): void {
   }
 
   const {
+    buildShowcaseCatalogUiActions,
     onAdminItemsApplyPriceRange,
     onAdminItemsClearPriceRange,
     onAdminItemsFilterDiscountOnlyChange,
@@ -5952,6 +5943,7 @@ function backFromAppointments(): void {
 
 
   const {
+    buildShowcaseBookingUiActions,
     openAdminAppointmentManager,
     openCustomerBookings,
     openAppointmentFromSelectedDish,
@@ -6170,6 +6162,7 @@ function backFromAppointments(): void {
   ])
 
   const {
+    buildShowcaseAnnouncementUiActions,
     backFromAnnouncements,
     startAnnouncementsEntryPolling,
     stopAnnouncementsEntryPolling,
@@ -9907,364 +9900,49 @@ const editDishState = buildShowcaseEditDishUiState({
     uiState: showcaseState
   })
 
-  const homeActions: ShowcaseHomeActions = {
-    ...bottomNavigationActions,
-
-    onRefresh: () => {
-      void refresh()
-    },
-
-    onLoadMore: () => {
-      void loadMoreHomeDishes()
-    },
-
-    onCategorySelected,
-
-    onDishSelected: onHomeDishSelected,
-
-    onProfileClick: onHomeProfileClick,
-
-    onBackToHome: closeToHome,
-
-    onSearchQueryChange,
-
-    onToggleTag,
-
-    onClearTags,
-
-    onSelectedTagsChange,
-
-    onSortModeChange,
-
-    onFilterRecommendedOnlyChange,
-
-    onFilterOnSaleOnlyChange,
-
-    onApplyHomeFilters,
-
-    onClearSortAndFilters,
-
-    onClearAll,
-
-    onShowSortMenuChange: onHomeShowSortMenuChange,
-
-    onShowFilterMenuChange: onHomeShowFilterMenuChange,
-
-    onPriceMinDraftChange: onHomePriceMinDraftChange,
-
-    onPriceMaxDraftChange: onHomePriceMaxDraftChange,
-
-    onApplyPriceRange: onHomeApplyPriceRange,
-
-    onClearPriceRange: onHomeClearPriceRange,
-
-    onShowPriceMenuChange: onHomeShowPriceMenuChange,
-
-    onToggleFavorite: toggleFavorite
-  }
-
-  const loginActions: ShowcaseLoginActions = {
-    onUsernameDraftChange: onLoginUsernameDraftChange,
-
-    onPasswordDraftChange: onLoginPasswordDraftChange,
-
-    onRememberMeChange: setLoginRememberMe,
-
-    onLogin: (username, password) => {
-      void tryAdminLogin(username, password)
-    },
-
-    onBackToHome: closeToHome
-  }
-
-  const detailActions: ShowcaseDetailActions = {
-    ...bottomNavigationActions,
-
-    onBackToHome: closeToHome,
-
-    onBack: handleShowcaseBack,
-
-    onEdit: () => {
-      if (!selectedDish) return
-      openEditDish(selectedDish.id)
-    },
-
-    onToggleFavorite: () => {
-      if (!selectedDish) return
-      toggleFavorite(selectedDish.id)
-    },
-
-    onOpenChat: () => {
-      void openCustomerChatFromScreen(
-        ShowcaseScreens.Detail,
-        buildPendingFromSelectedDish()
-      )
-    },
-
-    onOpenImage: url => {
-      const index = selectedDishImages.indexOf(url)
-      onDetailImageIndexChanged(index >= 0 ? index : 0)
-    },
-
-    onImageIndexChanged: onDetailImageIndexChanged,
-
-    onBookAppointment: openAppointmentFromSelectedDish,
-
-    onSavePreviewImage: savePreviewImage
-  }
-
-  const favoritesActions: ShowcaseFavoritesActions = {
-    ...bottomNavigationActions,
-
-    onBackToHome: closeToHome,
-
-    onBack: handleShowcaseBack,
-
-    onQueryChange: onFavoritesQueryChange,
-
-    onOpenDetail: onFavoritesOpenDetail,
-
-    onToggleSelect: onFavoritesToggleSelect,
-
-    onClearSelection: onFavoritesClearSelection,
-
-    onDeleteSelected: onFavoritesDeleteSelected,
-
-    onSortModeChange: onFavoritesSortModeChange,
-
-    onFilterRecommendedOnlyChange: onFavoritesFilterRecommendedOnlyChange,
-
-    onFilterOnSaleOnlyChange: onFavoritesFilterOnSaleOnlyChange,
-
-    onClearSortAndFilters: onFavoritesClearSortAndFilters,
-
-    onShowSortMenuChange: onFavoritesShowSortMenuChange,
-
-    onShowFilterMenuChange: onFavoritesShowFilterMenuChange,
-
-    onPriceMinDraftChange: onFavoritesPriceMinDraftChange,
-
-    onPriceMaxDraftChange: onFavoritesPriceMaxDraftChange,
-
-    onApplyPriceRange: onFavoritesApplyPriceRange,
-
-    onClearPriceRange: onFavoritesClearPriceRange,
-
-    onShowPriceMenuChange: onFavoritesShowPriceMenuChange,
-
-    onCategorySelected: onFavoritesCategorySelected
-  }
-
-  const appointmentsActions: ShowcaseAppointmentsActions = {
-    onBackToHome: closeToHome,
-
-    onBack: handleShowcaseBack,
-
-    onServiceChange: onAppointmentServiceDraftChange,
-
-    onNameChange: onAppointmentNameDraftChange,
-
-    onContactChange: onAppointmentContactDraftChange,
-
-    onDateChange: onAppointmentDateDraftChange,
-
-    onTimeChange: onAppointmentTimeDraftChange,
-
-    onNoteChange: onAppointmentNoteDraftChange,
-
-    onOpenProductDetail: openDetail,
-
-    onSubmit: () => {
-      return submitAppointmentRequest()
-    }
-  }
-
-  const customerBookingsActions: ShowcaseCustomerBookingsActions = {
-    ...bottomNavigationActions,
-
-    onBackToHome: closeToHome,
-
-    onBack: handleShowcaseBack,
-
-    onRefresh: () => {
-      void refreshCustomerAppointmentsFromCloud()
-    },
-
-    onCopy: copyText,
-
-    onLoadMore: () => {
-      void loadMoreCustomerAppointments()
-    },
-
-    onDateFilterChange: onAppointmentCustomerDateFilterChange,
-
-    onStatusFilterChange: onAppointmentCustomerStatusFilterChange,
-
-    onServiceFilterChange: onAppointmentCustomerServiceFilterChange,
-
-    onConsumeFocusedAppointment: () => {
-      setFocusedCustomerAppointmentId(null)
-    },
-
-    onContactMerchant: appointmentId => {
-      openChatFromCustomerBooking(appointmentId)
-    },
-
-    onCancelBooking: appointmentId => {
-      return cancelCustomerBooking(appointmentId)
-    },
-
-    onOpenAppointmentProductDetail: openDetail
-  }
-
-  const adminAppointmentsActions: ShowcaseAdminAppointmentsActions = {
-    onBackToHome: closeToHome,
-
-    onBack: handleShowcaseBack,
-
-    onRefresh: () => {
-      void refreshAdminAppointmentsFromCloud()
-    },
-
-    onCopy: copyText,
-
-    onLoadMore: () => {
-      void loadMoreAdminAppointments()
-    },
-
-    onEnabledChange: onAppointmentsEnabledChange,
-
-    onBookingWindowDaysChange: onAppointmentBookingWindowDaysChange,
-
-    onAvailableHoursTextChange: onAppointmentAvailableHoursTextChange,
-
-    onSlotIntervalMinutesChange: onAppointmentSlotIntervalMinutesChange,
-
-    onClosedDayToggle: onAppointmentClosedDayToggle,
-
-    onMinimumNoticeChange: onAppointmentMinimumNoticeChange,
-
-    onSettingsSave: value => {
-      return saveAppointmentSettings(value)
-    },
-
-    onDateFilterChange: onAppointmentAdminDateFilterChange,
-
-    onStatusFilterChange: onAppointmentAdminStatusFilterChange,
-
-    onServiceFilterChange: onAppointmentAdminServiceFilterChange,
-
-    onHistoryDateSelected: onAppointmentAdminHistoryDateSelected,
-
-    onHistoryDateClear: onAppointmentAdminHistoryDateClear,
-
-    onConsumeFocusedAppointment: () => {
-      setFocusedAdminAppointmentId(null)
-    },
-
-    onContactCustomer: appointmentId => {
-      void openChatFromAppointment(appointmentId)
-    },
-
-    onOpenAppointmentProductDetail: openDetail,
-
-    onPending: id => {
-      return updateAppointmentStatus(id, 'Pending')
-    },
-
-    onConfirm: id => {
-      return updateAppointmentStatus(id, 'Confirmed')
-    },
-
-    onCancel: id => {
-      return updateAppointmentStatus(id, 'Cancelled')
-    },
-
-    onComplete: id => {
-      return updateAppointmentStatus(id, 'Completed')
-    },
-
-    onNoShow: id => {
-      return updateAppointmentStatus(id, 'No-show')
-    }
-  }
-
-  const announcementsActions: ShowcaseAnnouncementsActions = {
-    ...bottomNavigationActions,
-
-    onBackToHome: closeToHome,
-
-    onBack: handleShowcaseBack,
-
-    onRefresh: () => {
-      void refreshAnnouncements()
-    },
-
-    onLoadMore: () => {
-      void loadMorePublicAnnouncements()
-    },
-
-    onOpenAnnouncement: id => {
-      onAnnouncementExpanded(id)
-    },
-
-    onTrackAnnouncementView: id => {
-      void trackAnnouncementClickOnce(id)
-    },
-
-    onOpenAnnouncementImage: id => {
-      onAnnouncementImageOpened(id)
-    },
-
-    onConsumeFocusedAnnouncement: clearFocusedAnnouncement
-  }
-
-  const announcementEditActions: ShowcaseAnnouncementEditActions = {
-    onBackToHome: () => requestAdminAnnouncementExit('home'),
-
-    onBack: handleShowcaseBack,
-
-    onConfirmExit: confirmAdminAnnouncementExit,
-
-    onDismissExitConfirm: () => setAdminAnnouncementPendingExitTarget(null),
-
-    onStartNew: onAdminAnnouncementStartNew,
-
-    onPickCover: value => {
-      void onAdminAnnouncementCoverPicked(value)
-    },
-
-    onRemoveCover: onAdminAnnouncementClearCover,
-
-    onOpenCoverPreview: () => {
-    },
-
-    onBodyChange: onAdminAnnouncementBodyDraftChange,
-
-    onSaveDraft: onAdminAnnouncementSaveDraft,
-
-    onPushNow: onAdminAnnouncementPushNow,
-
-    onOpenItem: onAdminAnnouncementOpenItem,
-
-    onPreviewItem: onAdminAnnouncementPreviewItem,
-
-    onDismissPreview: onAdminAnnouncementDismissPreview,
-
-    onToggleSelect: onAdminAnnouncementToggleSelect,
-
-    onClearSelection: onAdminAnnouncementClearSelection,
-
-    onDeleteSelected: onAdminAnnouncementDeleteSelected,
-
-    onLoadMore: () => {
-      void loadMoreAdminAnnouncements()
-    }
-  }
-
-  
+  const { homeActions, detailActions, favoritesActions, editDishActions, adminCatalogActions } = buildShowcaseCatalogUiActions({
+    bottomNavigationActions,
+    refresh,
+    handleShowcaseBack,
+    selectedDish,
+    openCustomerChatFromScreen,
+    buildPendingFromSelectedDish,
+    selectedDishImages,
+    onDetailImageIndexChanged,
+    openAppointmentFromSelectedDish,
+    savePreviewImage,
+    clearAdminItemsSearchQuery,
+    openNewDishScreen,
+    pendingDeleteDishId,
+    dismissCategoryDeleteDialogs,
+    confirmPendingDeleteCategory,
+  })
+
+  const { loginActions, changePasswordActions } = buildShowcaseAuthUiActions({
+    closeToHome,
+    handleShowcaseBack,
+  })
+
+  const { appointmentsActions, customerBookingsActions, adminAppointmentsActions } = buildShowcaseBookingUiActions({
+    closeToHome,
+    handleShowcaseBack,
+    openDetail,
+    bottomNavigationActions,
+    copyText,
+    setFocusedCustomerAppointmentId,
+    openChatFromCustomerBooking,
+    setFocusedAdminAppointmentId,
+    openChatFromAppointment,
+  })
+
+  const { announcementsActions, announcementEditActions } = buildShowcaseAnnouncementUiActions({
+    bottomNavigationActions,
+    handleShowcaseBack,
+  })
 
   const adminActions: ShowcaseAdminActions = {
+    ...adminCatalogActions,
+
     onBackToHome: closeToHome,
 
     onBack: handleShowcaseBack,
@@ -10277,54 +9955,6 @@ const editDishState = buildShowcaseEditDishUiState({
       void refresh()
     },
 
-    onLoadMoreItems: () => {
-      void loadMoreAdminItems()
-    },
-
-    onItemsSortModeChange: onAdminItemsSortModeChange,
-
-    onItemsSearchQueryChange: onAdminItemsSearchQueryChange,
-
-    onClearItemsSearchQuery: clearAdminItemsSearchQuery,
-
-    onItemsFilterRecommendedChange: onAdminItemsFilterRecommendedChange,
-
-    onItemsFilterHiddenOnlyChange: onAdminItemsFilterHiddenOnlyChange,
-
-    onItemsFilterDiscountOnlyChange: onAdminItemsFilterDiscountOnlyChange,
-
-    onApplyItemsFilters: onAdminItemsApplyFilters,
-
-    onPriceMinDraftChange: onAdminItemsPriceMinDraftChange,
-
-    onPriceMaxDraftChange: onAdminItemsPriceMaxDraftChange,
-
-    onApplyPriceRange: onAdminItemsApplyPriceRange,
-
-    onClearPriceRange: onAdminItemsClearPriceRange,
-
-    onSelectCategory: onAdminItemsCategorySelected,
-
-    onAddCategory: value => {
-      void addCategory(value)
-    },
-
-    onDeleteCategory: value => {
-      void requestDeleteCategory(value)
-    },
-
-    onRenameCategory: (oldName, newName) => {
-      void renameCategory(oldName, newName)
-    },
-
-    onOpenItemsManager: () => {
-      void openAdminItemsScreen()
-    },
-
-    onOpenCategoriesManager: () => {
-      void openAdminCategoriesScreen()
-    },
-
     onOpenStoreProfile: () => {
       void openStoreProfile()
     },
@@ -10335,27 +9965,6 @@ const editDishState = buildShowcaseEditDishUiState({
 
     onOpenMerchantChatList: () => {
       void openMerchantChatList()
-    },
-
-    onAddNewDish: openNewDishScreen,
-
-    onEditDish: openEditDish,
-
-    onDeleteDish: requestDeleteDish,
-
-    onToggleSelectDish: toggleAdminDishSelected,
-
-    onClearSelectedDishes: clearAdminDishSelection,
-
-    onDeleteSelectedDishes: () => {
-      void deleteSelectedDishes()
-    },
-
-    onDismissPendingDelete: dismissPendingDelete,
-
-    onConfirmPendingDelete: () => {
-      if (!pendingDeleteDishId) return
-      void deleteDish(pendingDeleteDishId)
     },
 
     onRetryPendingSync: () => {
@@ -10374,89 +9983,12 @@ const editDishState = buildShowcaseEditDishUiState({
       void setAdminCredentials(username, password)
     },
 
-    onRequestDeleteCategory: value => {
-      requestDeleteCategory(value)
-    },
-
-    onDismissCategoryDeleteDialogs: dismissCategoryDeleteDialogs,
-
-    onConfirmPendingDeleteCategory: () => {
-      void confirmPendingDeleteCategory()
-    },
-
     onOpenAnnouncementPublisher: () => {
       void openAdminAnnouncementPublisher()
     },
 
     onOpenAppointmentManager: () => {
       void openAdminAppointmentManager()
-    }
-  }
-
-  const editDishActions: ShowcaseEditDishActions = {
-    onBackToHome: () => requestEditDishExit('home'),
-
-    onBack: handleShowcaseBack,
-
-    onConfirmExit: confirmEditDishExit,
-
-    onDismissExitConfirm: () => setEditDishPendingExitTarget(null),
-
-    onNameChange: onEditNameChange,
-
-    onPriceChange: onEditPriceChange,
-
-    onDiscountPriceChange: onEditDiscountPriceChange,
-
-    onDescriptionChange: onEditDescriptionChange,
-
-    onCategorySelected: onEditCategorySelected,
-
-    onToggleRecommended: onEditToggleRecommended,
-
-    onToggleHidden: onEditToggleHidden,
-
-    onPickImage: onEditPickImageClick,
-
-    onImagePicked: value => {
-      void onEditImageSelected(value)
-    },
-
-    onRemoveImage: onEditRemoveImage,
-
-    onMoveImage: onEditMoveImage,
-
-    onSave: () => {
-      void onEditSave()
-    },
-
-    onDelete: null,
-
-    onDismissError: () => {
-      setEditValidationError(null)
-    }
-  }
-
-  const changePasswordActions: ShowcaseChangePasswordActions = {
-    onBackToHome: () => {
-      setChangePasswordCurrentDraft('')
-      setChangePasswordNewDraft('')
-      setChangePasswordConfirmDraft('')
-      setChangePasswordError(null)
-      setChangePasswordSuccess(null)
-      closeToHome()
-    },
-
-    onBack: handleShowcaseBack,
-
-    onCurrentChange: onChangePasswordCurrentDraftChange,
-
-    onNextChange: onChangePasswordNewDraftChange,
-
-    onConfirmChange: onChangePasswordConfirmDraftChange,
-
-    onSubmit: () => {
-      void submitChangePassword()
     }
   }
 

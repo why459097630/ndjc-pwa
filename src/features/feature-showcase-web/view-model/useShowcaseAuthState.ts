@@ -1,5 +1,6 @@
 'use client'
 
+import { type ShowcaseLoginActions, type ShowcaseChangePasswordActions } from '../showcaseUiContract'
 import { type ShowcaseLoginUiState, type ShowcaseChangePasswordUiState } from '../showcaseUiContract'
 import { useRef, useState } from 'react'
 import {
@@ -73,6 +74,11 @@ type AuthStateInput<Route extends { openAs?: string | null }> = {
   setPendingShowcasePushRoute: (route: Route | null) => void
   handlePushRoute: (route: Route) => Promise<void>
   consumePendingPushRouteAfterAuthRestore: () => Promise<void>
+}
+
+type ShowcaseAuthUiActionsInput = {
+  closeToHome: () => void
+  handleShowcaseBack: () => boolean
 }
 
 export function useShowcaseAuthState<Route extends { openAs?: string | null }>(input: AuthStateInput<Route>) {
@@ -1523,7 +1529,54 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     await signInMerchant(nextUsername, nextPassword)
   }
 
+  function buildShowcaseAuthUiActions(input: ShowcaseAuthUiActionsInput) {
+    const {
+      closeToHome,
+      handleShowcaseBack,
+    } = input
+
+    const loginActions: ShowcaseLoginActions = {
+      onUsernameDraftChange: onLoginUsernameDraftChange,
+
+      onPasswordDraftChange: onLoginPasswordDraftChange,
+
+      onRememberMeChange: setLoginRememberMe,
+
+      onLogin: (username, password) => {
+        void tryAdminLogin(username, password)
+      },
+
+      onBackToHome: closeToHome
+    }
+
+    const changePasswordActions: ShowcaseChangePasswordActions = {
+      onBackToHome: () => {
+        setChangePasswordCurrentDraft('')
+        setChangePasswordNewDraft('')
+        setChangePasswordConfirmDraft('')
+        setChangePasswordError(null)
+        setChangePasswordSuccess(null)
+        closeToHome()
+      },
+
+      onBack: handleShowcaseBack,
+
+      onCurrentChange: onChangePasswordCurrentDraftChange,
+
+      onNextChange: onChangePasswordNewDraftChange,
+
+      onConfirmChange: onChangePasswordConfirmDraftChange,
+
+      onSubmit: () => {
+        void submitChangePassword()
+      }
+    }
+
+    return { loginActions, changePasswordActions }
+  }
+
   return {
+    buildShowcaseAuthUiActions,
     merchantSession,
     merchantBindings,
     setMerchantBindings,
