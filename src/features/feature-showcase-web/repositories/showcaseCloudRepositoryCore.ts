@@ -1,3 +1,4 @@
+import { StoreProfileRepository } from './domains/storeProfileRepository'
 import { CatalogRepository } from './domains/catalogRepository'
 import { isMerchantAuthExpiredResponse, requestWithMerchantAuth } from './shared/authHelpers'
 import type {
@@ -42,7 +43,6 @@ import {
   resolveShowcaseSupabaseAnonKey,
   resolveShowcaseSupabaseUrl,
   StoreScopedCloudClient,
-  getFreshShowcaseAccessToken,
   refreshShowcaseAuthSession,
   requireFreshShowcaseAccessToken,
   signInShowcaseAuthWithPassword,
@@ -132,6 +132,7 @@ export class ShowcaseCloudRepository {
   private readonly edgeFunctions: RepositoryEdgeFunctionNames
   private readonly scopedCloud: StoreScopedCloudClient
   private readonly catalogRepository: CatalogRepository
+  private readonly storeProfileRepository: StoreProfileRepository
 
   private merchantSession: MerchantAuthSession | null = null
 
@@ -190,6 +191,36 @@ export class ShowcaseCloudRepository {
       supabaseAnonKey: this.supabaseAnonKey,
       edgeFunctionBaseUrl: this.edgeFunctionBaseUrl,
       defaultStoreId: this.defaultStoreId
+    })
+    this.storeProfileRepository = new StoreProfileRepository({
+      buildSelectUrl: (...args) => this.buildSelectUrl(...args),
+      buildStoragePublicObjectUrl: (...args) => this.buildStoragePublicObjectUrl(...args),
+      buildStorageUploadPath: (...args) => this.buildStorageUploadPath(...args),
+      encodeEq: (...args) => this.encodeEq(...args),
+      executeOnce: (...args) => this.executeOnce(...args),
+      httpAuthGet: (...args) => this.httpAuthGet(...args),
+      httpAuthPatch: (...args) => this.httpAuthPatch(...args),
+      httpAuthPost: (...args) => this.httpAuthPost(...args),
+      httpAuthPutBytes: (...args) => this.httpAuthPutBytes(...args),
+      httpGet: (...args) => this.httpGet(...args),
+      isMerchantAuthExpired: (...args) => this.isMerchantAuthExpired(...args),
+      parseFirstObject: (...args) => this.parseFirstObject(...args),
+      parseObjectArray: (...args) => this.parseObjectArray(...args),
+      requireStoreId: (...args) => this.requireStoreId(...args),
+      restUrl: (...args) => this.restUrl(...args),
+      storageObjectUrl: (...args) => this.storageObjectUrl(...args),
+      storeImagesBucket: (...args) => this.storeImagesBucket(...args),
+      storeProfileTable: (...args) => this.storeProfileTable(...args),
+      storePwaProfileTable: (...args) => this.storePwaProfileTable(...args),
+      storesTable: (...args) => this.storesTable(...args),
+      recordUpsertResult: (code, body) => {
+        this.lastUpsertCode = code
+        this.lastUpsertBody = body
+      },
+      recordStoreImageUploadResult: (code, body) => {
+        this.lastStoreImageUploadCode = code
+        this.lastStoreImageUploadBody = body
+      }
     })
     this.catalogRepository = new CatalogRepository({
       buildSelectUrl: (...args) => this.buildSelectUrl(...args),
@@ -607,96 +638,6 @@ export class ShowcaseCloudRepository {
     return parseStringArray(value)
   }
 
-private parseStoreProfile(raw: Record<string, unknown>, storeIdFallback: string): CloudStoreProfile {
-  const titleFallback = jsonString(raw, 'title', jsonString(raw, 'display_name', 'Showcase Store'))
-  const subtitleFallback = jsonString(raw, 'subtitle', jsonString(raw, 'tagline', ''))
-  const descriptionFallback = jsonString(raw, 'description')
-  const addressFallback = jsonString(raw, 'address')
-  const hoursFallback = jsonString(raw, 'hours', jsonString(raw, 'business_hours', ''))
-  const businessStatusFallback = jsonString(raw, 'business_status')
-
-  return {
-    storeId: jsonString(raw, 'store_id', storeIdFallback),
-    title: pickI18nText(jsonRecord(raw, 'title_i18n'), titleFallback),
-    subtitle: pickI18nText(jsonRecord(raw, 'subtitle_i18n'), subtitleFallback),
-    description: pickI18nText(jsonRecord(raw, 'description_i18n'), descriptionFallback),
-    address: pickI18nText(jsonRecord(raw, 'address_i18n'), addressFallback),
-    hours: pickI18nText(jsonRecord(raw, 'hours_i18n'), hoursFallback),
-    mapUrl: jsonString(raw, 'map_url'),
-    extraContactsJson: typeof raw.extra_contacts_json === 'string'
-      ? raw.extra_contacts_json
-      : JSON.stringify(raw.extra_contacts || []),
-    servicesJson: typeof raw.services_json === 'string'
-      ? raw.services_json
-      : JSON.stringify(raw.services || []),
-    coverUrl: jsonString(raw, 'cover_url'),
-    logoUrl: jsonString(raw, 'logo_url'),
-    coverImageVariants: parseCloudImageVariants(raw.cover_image_variants),
-    logoImageVariants: parseCloudImageVariants(raw.logo_image_variants),
-    businessStatus: pickI18nText(jsonRecord(raw, 'business_status_i18n'), businessStatusFallback),
-    updatedAt: this.parseIsoMillis(raw.updated_at)
-  }
-}
-
-private parseStorePwaProfile(raw: Record<string, unknown>, storeIdFallback: string): CloudStorePwaProfile {
-  const appName = jsonString(raw, 'app_name', 'NDJC')
-  const shortName = jsonString(raw, 'short_name', appName)
-
-  return {
-    storeId: jsonString(raw, 'store_id', storeIdFallback),
-    appName,
-    merchantEmail: jsonString(raw, 'merchant_email'),
-    shortName,
-    description: jsonString(raw, 'description', `${appName} official PWA app.`),
-    notificationIconUrl: jsonString(raw, 'notification_icon_url'),
-    icon192Url: jsonString(raw, 'icon_192_url'),
-    icon512Url: jsonString(raw, 'icon_512_url'),
-    maskable192Url: jsonString(raw, 'maskable_192_url'),
-    maskable512Url: jsonString(raw, 'maskable_512_url'),
-    appleTouchIconUrl: jsonString(raw, 'apple_touch_icon_url'),
-    themeColor: jsonString(raw, 'theme_color', '#ffffff'),
-    backgroundColor: jsonString(raw, 'background_color', '#ffffff'),
-    updatedAt: this.parseIsoMillis(raw.updated_at)
-  }
-}
-
-private storeProfilePayload(profile: CloudStoreProfile): Record<string, ShowcaseRepositoryJson> {
-  return {
-    store_id: profile.storeId,
-    title: profile.title,
-    title_i18n: buildI18nValue({
-      default: profile.title
-    }),
-    subtitle: profile.subtitle,
-    subtitle_i18n: buildI18nValue({
-      default: profile.subtitle
-    }),
-    description: profile.description,
-    description_i18n: buildI18nValue({
-      default: profile.description
-    }),
-    address: profile.address,
-    address_i18n: buildI18nValue({
-      default: profile.address
-    }),
-    hours: profile.hours,
-    hours_i18n: buildI18nValue({
-      default: profile.hours
-    }),
-    map_url: profile.mapUrl,
-    extra_contacts_json: profile.extraContactsJson || '[]',
-    services_json: profile.servicesJson || '[]',
-    cover_url: profile.coverUrl,
-    logo_url: profile.logoUrl,
-    cover_image_variants: profile.coverImageVariants || null,
-    logo_image_variants: profile.logoImageVariants || null,
-    business_status: profile.businessStatus,
-    business_status_i18n: buildI18nValue({
-      default: profile.businessStatus
-    }),
-    updated_at: new Date().toISOString()
-  }
-}
 async fetchCategories(storeIdInput?: string | null): Promise<CloudCategory[]> {
     return this.catalogRepository.fetchCategories(storeIdInput)
   }
@@ -847,183 +788,19 @@ async renameCategoryById(input: {
   }
 
   async uploadStoreImageBytes(input: UploadBytesInput): Promise<string | null> {
-    const path = this.buildStorageUploadPath(input)
-    const bucket = this.storeImagesBucket()
-    const url = this.storageObjectUrl(bucket, path)
-
-    const [code, body] = await this.httpAuthPutBytes(
-      url,
-      input.bytes,
-      input.contentType,
-      input.storeId
-    )
-
-    this.lastStoreImageUploadCode = code
-    this.lastStoreImageUploadBody = body
-
-    if (code < 200 || code > 299) return null
-
-    return this.buildStoragePublicObjectUrl(bucket, path)
+    return this.storeProfileRepository.uploadStoreImageBytes(input)
   }
 
   async fetchStoreProfile(storeIdInput?: string | null): Promise<CloudStoreProfile | null> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const query = [
-      'select=*',
-      `store_id=${this.encodeEq(storeId)}`,
-      'limit=1'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.storeProfileTable(), query)
-
-    return this.executeOnce('fetchStoreProfile', async () => {
-      const [code, body] = await this.httpGet(url, storeId)
-      if (code < 200 || code > 299) return null
-
-      const row = this.parseFirstObject(body)
-      if (!row) return null
-
-      return this.parseStoreProfile(row, storeId)
-    }, null)
+    return this.storeProfileRepository.fetchStoreProfile(storeIdInput)
   }
 
   async fetchStorePwaProfile(storeIdInput?: string | null): Promise<CloudStorePwaProfile | null> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const query = [
-      'select=store_id,app_name,merchant_email,short_name,description,notification_icon_url,icon_192_url,icon_512_url,maskable_192_url,maskable_512_url,apple_touch_icon_url,theme_color,background_color,updated_at',
-      `store_id=${this.encodeEq(storeId)}`,
-      'limit=1'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.storePwaProfileTable(), query)
-
-    return this.executeOnce('fetchStorePwaProfile', async () => {
-      const [code, body] = await this.httpGet(url, storeId)
-      if (code < 200 || code > 299) return null
-
-      const row = this.parseFirstObject(body)
-      if (!row) return null
-
-      return this.parseStorePwaProfile(row, storeId)
-    }, null)
+    return this.storeProfileRepository.fetchStorePwaProfile(storeIdInput)
   }
 
   async upsertStoreProfile(profileInput: CloudStoreProfile): Promise<boolean> {
-    const storeId = this.requireStoreId(profileInput.storeId)
-    const profile: CloudStoreProfile = {
-      ...profileInput,
-      storeId
-    }
-
-    const table = this.storeProfileTable()
-    const payload = this.storeProfilePayload(profile)
-
-    const checkQuery = [
-      'select=store_id',
-      `store_id=${this.encodeEq(storeId)}`,
-      'limit=1'
-    ].join('&')
-
-    const checkUrl = this.buildSelectUrl(table, checkQuery)
-    const [checkCode, checkBody] = await this.httpAuthGet(checkUrl, storeId)
-
-    const exists = checkCode >= 200 &&
-      checkCode <= 299 &&
-      this.parseObjectArray(checkBody).length > 0
-
-    let code = 0
-    let body: string | null = null
-
-    if (exists) {
-      const patchUrl = this.restUrl(`${table}?store_id=${this.encodeEq(storeId)}`)
-      const result = await this.httpAuthPatch(
-        patchUrl,
-        payload,
-        'return=representation',
-        storeId
-      )
-
-      code = result[0]
-      body = result[1]
-    } else {
-      const postUrl = this.restUrl(table)
-      const result = await this.httpAuthPost(
-        postUrl,
-        payload,
-        'return=representation',
-        storeId
-      )
-
-      code = result[0]
-      body = result[1]
-
-      if (
-        code === 409 ||
-        body?.includes('duplicate key value violates unique constraint') ||
-        body?.includes('uq_store_profiles_store_id')
-      ) {
-        const patchUrl = this.restUrl(`${table}?store_id=${this.encodeEq(storeId)}`)
-        const retryResult = await this.httpAuthPatch(
-          patchUrl,
-          payload,
-          'return=representation',
-          storeId
-        )
-
-        code = retryResult[0]
-        body = retryResult[1]
-      }
-    }
-
-    if ((code < 200 || code > 299) && isCloudImageVariantSchemaError(body)) {
-      const legacyPayload = stripCloudImageVariantColumns(payload)
-
-      if (exists) {
-        const patchUrl = this.restUrl(`${table}?store_id=${this.encodeEq(storeId)}`)
-        const legacyResult = await this.httpAuthPatch(
-          patchUrl,
-          legacyPayload,
-          'return=representation',
-          storeId
-        )
-
-        code = legacyResult[0]
-        body = legacyResult[1]
-      } else {
-        const postUrl = this.restUrl(table)
-        const legacyResult = await this.httpAuthPost(
-          postUrl,
-          legacyPayload,
-          'return=representation',
-          storeId
-        )
-
-        code = legacyResult[0]
-        body = legacyResult[1]
-
-        if (
-          code === 409 ||
-          body?.includes('duplicate key value violates unique constraint') ||
-          body?.includes('uq_store_profiles_store_id')
-        ) {
-          const patchUrl = this.restUrl(`${table}?store_id=${this.encodeEq(storeId)}`)
-          const retryResult = await this.httpAuthPatch(
-            patchUrl,
-            legacyPayload,
-            'return=representation',
-            storeId
-          )
-
-          code = retryResult[0]
-          body = retryResult[1]
-        }
-      }
-    }
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.storeProfileRepository.upsertStoreProfile(profileInput)
   }
   private parseAppointmentSettings(raw: Record<string, unknown>, storeIdFallback: string): CloudAppointmentSettings {
     return {
@@ -2907,58 +2684,11 @@ async dispatchAppointmentPush(input: {
     return false
   }
 
-  private parseStoreServiceStatus(raw: Record<string, unknown>, storeIdFallback: string): CloudStoreServiceStatus {
-    return {
-      storeId: jsonString(raw, 'store_id', storeIdFallback),
-      planType: jsonString(raw, 'plan_type', 'trial'),
-      serviceStatus: jsonString(raw, 'service_status', 'active'),
-      serviceEndAt: jsonNullableString(raw, 'service_end_at'),
-      deleteAt: jsonNullableString(raw, 'delete_at'),
-      isWriteAllowed: jsonBoolean(raw, 'is_write_allowed', true)
-    }
-  }
-
   async fetchStoreServiceStatus(storeIdInput?: string | null): Promise<CloudStoreServiceStatus | null> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const query = [
-      'select=*',
-      `store_id=${this.encodeEq(storeId)}`,
-      'limit=1'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.storesTable(), query)
-
-    return this.executeOnce('fetchStoreServiceStatus', async () => {
-      const accessToken = await getFreshShowcaseAccessToken()
-      const [code, body] = accessToken
-        ? await this.httpAuthGet(url, storeId)
-        : await this.httpGet(url, storeId)
-
-      if (code < 200 || code > 299) {
-        if (this.isMerchantAuthExpired(code, body)) {
-          throw new Error(`Merchant auth expired while fetching store service status: ${body || code}`)
-        }
-
-        return null
-      }
-
-      const row = this.parseFirstObject(body)
-      if (!row) return null
-
-      return this.parseStoreServiceStatus(row, storeId)
-    }, null)
+    return this.storeProfileRepository.fetchStoreServiceStatus(storeIdInput)
   }
     async isStoreWriteAllowed(storeIdInput?: string | null): Promise<boolean> {
-    const status = await this.fetchStoreServiceStatus(storeIdInput)
-    if (!status) return true
-
-    const serviceStatus = status.serviceStatus.trim().toLowerCase()
-
-    return Boolean(
-      status.isWriteAllowed &&
-      serviceStatus !== 'read_only' &&
-      serviceStatus !== 'deleted'
-    )
+    return this.storeProfileRepository.isStoreWriteAllowed(storeIdInput)
   }
 
   async updateStoreServiceStatus(input: {
@@ -2969,26 +2699,7 @@ async dispatchAppointmentPush(input: {
     deleteAt?: string | null
     isWriteAllowed?: boolean | null
   }): Promise<boolean> {
-    const storeId = this.requireStoreId(input.storeId)
-
-    const payload: Record<string, ShowcaseRepositoryJson> = {
-      store_id: storeId,
-      updated_at: new Date().toISOString()
-    }
-
-    if (input.planType != null) payload.plan_type = input.planType
-    if (input.serviceStatus != null) payload.service_status = input.serviceStatus
-    if (input.serviceEndAt !== undefined) payload.service_end_at = input.serviceEndAt
-    if (input.deleteAt !== undefined) payload.delete_at = input.deleteAt
-    if (input.isWriteAllowed != null) payload.is_write_allowed = input.isWriteAllowed
-
-    const url = this.restUrl(this.storesTable())
-    const [code, body] = await this.httpAuthPost(url, payload, 'resolution=merge-duplicates,return=representation', storeId)
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.storeProfileRepository.updateStoreServiceStatus(input)
   }
 }
 
