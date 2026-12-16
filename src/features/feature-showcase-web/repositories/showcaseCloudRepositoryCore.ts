@@ -1,3 +1,4 @@
+import { isMerchantAuthExpiredResponse, requestWithMerchantAuth } from './shared/authHelpers'
 import type {
   DemoDish,
   ShowcaseImageVariants,
@@ -324,28 +325,9 @@ export class ShowcaseCloudRepository {
     return encodeURIComponent(`*${value}*`)
   }
 
-  private async openConnection(url: string, options: ShowcaseRepositoryRequestOptions = {}): Promise<Response> {
-    return this.scopedCloud.openConnection(url, options)
-  }
-
-  private async readResponseBody(response: Response): Promise<string | null> {
-    try {
-      return await response.text()
-    } catch {
-      return null
-    }
-  }
-
   private async request(url: string, options: ShowcaseRepositoryRequestOptions = {}): Promise<ShowcaseRepositoryHttpResult> {
     try {
-      const response = await this.openConnection(url, options)
-      const text = await this.readResponseBody(response)
-
-      return {
-        code: response.status,
-        body: text,
-        headers: response.headers
-      }
+      return await this.scopedCloud.request(url, options)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error || 'Network error')
 
@@ -455,95 +437,22 @@ export class ShowcaseCloudRepository {
     scopeStoreId?: string | null,
     scopeClientId?: string | null
   ): Promise<[number, string | null]> {
-    let accessToken: string
-
-    try {
-      accessToken = await requireFreshShowcaseAccessToken()
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Merchant session missing'
-      return [0, message]
-    }
-
-    const first = await this.request(url, {
+    const result = await requestWithMerchantAuth(authorization => this.request(url, {
       method: 'PUT',
       body: bytes,
       contentType,
-      authorization: `Bearer ${accessToken}`,
+      authorization,
       scopeStoreId,
       scopeClientId,
       extraHeaders: {
         'x-upsert': 'true'
       }
-    })
-
-    if (!this.isJwtExpiredBody(first.code, first.body)) {
-      return [first.code, first.body]
-    }
-
-    let retryAccessToken = ''
-
-    try {
-      const refreshed = await refreshShowcaseAuthSession()
-      retryAccessToken = refreshed?.accessToken || ''
-    } catch {
-      return [first.code, first.body]
-    }
-
-    if (!retryAccessToken || retryAccessToken === accessToken) {
-      return [first.code, first.body]
-    }
-
-    const second = await this.request(url, {
-      method: 'PUT',
-      body: bytes,
-      contentType,
-      authorization: `Bearer ${retryAccessToken}`,
-      scopeStoreId,
-      scopeClientId,
-      extraHeaders: {
-        'x-upsert': 'true'
-      }
-    })
-
-    return [second.code, second.body]
-  }
-
-  private isJwtExpiredBody(code: number | null | undefined, body: string | null | undefined): boolean {
-    const c = code || 0
-    const text = String(body || '').trim().toLowerCase()
-
-    const tokenExpired = (
-      text.includes('jwt expired') ||
-      text.includes('"exp" claim timestamp check failed') ||
-      text.includes('exp claim timestamp check failed') ||
-      text.includes('access token expired') ||
-      text.includes('token expired') ||
-      text.includes('invalid jwt') ||
-      (text.includes('jwt') && text.includes('expired'))
-    )
-
-    if (tokenExpired) {
-      return true
-    }
-
-    if (c !== 401) {
-      return false
-    }
-
-    return (
-      text.includes('unauthorized') ||
-      text.includes('not authenticated') ||
-      text.includes('authentication') ||
-      text.includes('bearer') ||
-      text.includes('jwt') ||
-      text.includes('access token') ||
-      text.includes('auth token') ||
-      text.includes('session')
-    )
+    }))
+    return [result.code, result.body]
   }
 
   isMerchantAuthExpired(code: number | null | undefined, body: string | null | undefined): boolean {
-    return this.isJwtExpiredBody(code, body)
+    return isMerchantAuthExpiredResponse(code, body)
   }
 
   private async httpAuthRequest(
@@ -554,51 +463,15 @@ export class ShowcaseCloudRepository {
     scopeStoreId?: string | null,
     scopeClientId?: string | null
   ): Promise<[number, string | null]> {
-    let accessToken: string
-
-    try {
-      accessToken = await requireFreshShowcaseAccessToken()
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Merchant session missing'
-      return [0, message]
-    }
-
-    const first = await this.request(url, {
+    const result = await requestWithMerchantAuth(authorization => this.request(url, {
       method,
       body,
       prefer,
-      authorization: `Bearer ${accessToken}`,
+      authorization,
       scopeStoreId,
       scopeClientId
-    })
-
-    if (!this.isJwtExpiredBody(first.code, first.body)) {
-      return [first.code, first.body]
-    }
-
-    let retryAccessToken = ''
-
-    try {
-      const refreshed = await refreshShowcaseAuthSession()
-      retryAccessToken = refreshed?.accessToken || ''
-    } catch {
-      return [first.code, first.body]
-    }
-
-    if (!retryAccessToken || retryAccessToken === accessToken) {
-      return [first.code, first.body]
-    }
-
-    const second = await this.request(url, {
-      method,
-      body,
-      prefer,
-      authorization: `Bearer ${retryAccessToken}`,
-      scopeStoreId,
-      scopeClientId
-    })
-
-    return [second.code, second.body]
+    }))
+    return [result.code, result.body]
   }
 
   private async httpAuthGet(
@@ -3783,7 +3656,7 @@ async dispatchAppointmentPush(input: {
       return true
     }
 
-    if (!this.isJwtExpiredBody(first.code, first.body)) {
+    if (!isMerchantAuthExpiredResponse(first.code, first.body)) {
       return false
     }
 
@@ -3847,7 +3720,7 @@ async dispatchAppointmentPush(input: {
       return true
     }
 
-    if (!this.isJwtExpiredBody(first.code, first.body)) {
+    if (!isMerchantAuthExpiredResponse(first.code, first.body)) {
       return false
     }
 
