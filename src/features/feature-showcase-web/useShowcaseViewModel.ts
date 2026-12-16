@@ -50,9 +50,7 @@ import {
   type SyncState
 } from './showcaseModels'
 import {
-  selectImageVariantUrl,
-  selectStoreCoverUrl,
-  selectStoreLogoUrl
+  selectStoreCoverUrl
 } from './showcaseImageVariants'
 import {
   createShowcaseCloudRepository,
@@ -66,8 +64,6 @@ import {
   type ShowcaseCloudRepository
 } from './showcaseCloudRepository'
 import {
-  SHOWCASE_APP_VERSION,
-  SHOWCASE_OFFICIAL_WEBSITE_URL,
   SHOWCASE_PAGE_SIZE
 } from './showcaseCloudConfig'
 import {
@@ -174,7 +170,6 @@ import {
 } from './chat/showcaseChatMessageDomain'
 import {
   buildChatSearchResultFromEntity as buildChatSearchResultFromEntityInDomain,
-  buildChatSearchResultsForUi,
   mergeChatSearchResults
 } from './chat/showcaseChatSearchDomain'
 import {
@@ -210,51 +205,38 @@ import {
 import type {
   ShowcaseAdminActions,
   ShowcaseAdminAppointmentsActions,
-  ShowcaseAdminAppointmentsUiState,
   ShowcaseAdminUiState,
   ShowcaseAppointmentSettingsSaveInput,
   ShowcaseAnnouncementCard,
   ShowcaseAnnouncementEditActions,
-  ShowcaseAnnouncementEditUiState,
   ShowcaseAnnouncementsActions,
-  ShowcaseAnnouncementsUiState,
   ShowcaseAppointment,
   ShowcaseAppointmentDateOption,
   ShowcaseAppointmentsActions,
-  ShowcaseAppointmentsUiState,
   ShowcaseBottomNavigationActions,
   ShowcaseChangePasswordActions,
-  ShowcaseChangePasswordUiState,
   ShowcaseChatActions,
   ShowcaseChatAppointmentShare,
   ShowcaseChatMediaActions,
   ShowcaseChatMessage,
   ShowcaseChatProductShare,
   ShowcaseChatThreadSummaryUi,
-  ShowcaseChatUiState,
   ShowcaseChatWindowMode,
   ShowcaseCloudStatusUi,
   ShowcaseCustomerBookingsActions,
-  ShowcaseCustomerBookingsUiState,
   ShowcaseDetailActions,
-  ShowcaseDetailUiState,
   ShowcaseEditDishActions,
-  ShowcaseEditDishUiState,
   ShowcaseFavoriteCard,
   ShowcaseFavoritesActions,
-  ShowcaseFavoritesUiState,
   ShowcaseHomeActions,
   ShowcaseHomeDish,
-  ShowcaseHomeUiState,
   ShowcaseLoginActions,
-  ShowcaseLoginUiState,
   ShowcaseMerchantChatListActions,
   ShowcaseOfflineStatusUi,
   ShowcaseRetryOp,
   ShowcaseScreen,
   ShowcaseScreenName,
   ShowcaseStoreProfileDraft,
-  ShowcaseStoreProfileUiState,
   ShowcaseStoreUnavailableUiState,
   ShowcaseUiModel,
   ShowcaseUiState,
@@ -262,6 +244,7 @@ import type {
 } from './showcaseUiContract'
 
 import {
+  pageStateForUi,
   type UseShowcaseViewModelInput,
   type AppointmentCloudQueryFilters,
   type DishCloudQueryFilters,
@@ -283,7 +266,6 @@ import {
   SHOWCASE_ADMIN_ANNOUNCEMENT_EDITOR_DRAFT_KEY,
   SHOWCASE_LOCAL_TEMP_IMAGES_KEY,
   SHOWCASE_PENDING_CHAT_CAMERA_KEY,
-  DEFAULT_CHAT_INPUT_PLACEHOLDER,
   DEFAULT_APPOINTMENT_STATUS,
   LOCAL_TEMP_IMAGE_MAX_AGE_MS,
   NDJC_CHAT_VISIBILITY_HEARTBEAT_MS,
@@ -388,7 +370,6 @@ import {
   buildImageVariantFileName,
   blobToDataImageUrl,
   writePersistedStoreProfileDraft,
-  formatUsd,
   formatPlainNumber,
   formatDateTimeText,
   formatDateLabel,
@@ -483,12 +464,12 @@ import {
   missingFavoriteIds
 } from './favorites/showcaseFavoritesDomain'
 import { recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
-import { useShowcaseAuthState } from './view-model/useShowcaseAuthState'
-import { useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
-import { useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfileState'
-import { useShowcaseBookingState } from './view-model/useShowcaseBookingState'
-import { useShowcaseAnnouncementState } from './view-model/useShowcaseAnnouncementState'
-import { useShowcaseChatState } from './view-model/useShowcaseChatState'
+import { buildShowcaseLoginUiState, buildShowcaseChangePasswordUiState, useShowcaseAuthState } from './view-model/useShowcaseAuthState'
+import { buildShowcaseHomeUiState, buildShowcaseDetailUiState, buildShowcaseFavoritesUiState, buildShowcaseEditDishUiState, useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
+import { buildShowcaseStoreProfileUiState, useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfileState'
+import { buildShowcaseAppointmentsUiState, buildShowcaseCustomerBookingsUiState, buildShowcaseAdminAppointmentsUiState, useShowcaseBookingState } from './view-model/useShowcaseBookingState'
+import { buildShowcaseAnnouncementsUiState, buildShowcaseAnnouncementEditUiState, useShowcaseAnnouncementState } from './view-model/useShowcaseAnnouncementState'
+import { buildShowcaseChatUiState, useShowcaseChatState } from './view-model/useShowcaseChatState'
 import { useShowcaseSyncState } from './view-model/useShowcaseSyncState'
 
 export type { ShowcaseScreenName } from './showcaseUiContract'
@@ -1844,12 +1825,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
   }, [])
 
-  function pageStateForUi(pageState: { hasMore: boolean; isLoadingMore: boolean }): { hasMore: boolean; isLoadingMore: boolean } {
-    return {
-      hasMore: pageState.hasMore,
-      isLoadingMore: pageState.isLoadingMore
-    }
-  }
+  
 
   function mergeChatMessagesForConversation(
     currentMessages: ChatMessage[],
@@ -9408,348 +9384,245 @@ function onChatImageLimitReached(): void {
     bannerMessage: offlineBannerMessage
   }
 
-  const homeState: ShowcaseHomeUiState = {
-    dishes: effectiveHomeDishesForUi,
+  const homeState = buildShowcaseHomeUiState({
+    effectiveHomeDishesForUi,
     selectedCategory,
-    manualCategories: homeVisibleCategories,
-    isLoading: isLoading || isCloudLoading,
+    homeVisibleCategories,
+    isLoading,
+    isCloudLoading,
     statusMessage,
     snackbarMessage,
-
-    storeProfile: storeProfileForUi,
-
+    storeProfileForUi,
     searchQuery,
     sortMode,
     filterRecommendedOnly,
     filterOnSaleOnly,
-
-    priceMinDraft: homePriceMinDraft,
-    priceMaxDraft: homePriceMaxDraft,
-    appliedMinPrice: homeAppliedMinPrice,
-    appliedMaxPrice: homeAppliedMaxPrice,
-
+    homePriceMinDraft,
+    homePriceMaxDraft,
+    homeAppliedMinPrice,
+    homeAppliedMaxPrice,
     allTags,
     selectedTags,
+    homeShowSortMenu,
+    homeShowFilterMenu,
+    homeShowPriceMenu,
+    bottomBarState,
+    homePagination,
+  })
 
-    showSortMenu: homeShowSortMenu,
-    showFilterMenu: homeShowFilterMenu,
-    showPriceMenu: homeShowPriceMenu,
-
-    showAppointments: bottomBarState.showAppointments,
-    showChatDot: bottomBarState.showChatDot,
-    showBookingsDot: bottomBarState.showBookingsDot,
-    showAnnouncementsDot: bottomBarState.showAnnouncementsDot,
-
-    pagination: pageStateForUi(homePagination)
-  }
-
-  const loginState: ShowcaseLoginUiState = {
-    isLoading: isLoginLoading,
+  const loginState = buildShowcaseLoginUiState({
+    isLoginLoading,
     loginError,
-    usernameDraft: loginUsernameDraft,
-    passwordDraft: loginPasswordDraft,
-    rememberMe: loginRememberMeDraft,
-    canLogin: canLogin()
-  }
+    loginUsernameDraft,
+    loginPasswordDraft,
+    loginRememberMeDraft,
+    canLogin,
+  })
 
-  const detailState: ShowcaseDetailUiState = {
-    bottomBar: bottomBarState,
+  const detailState = buildShowcaseDetailUiState({
+    bottomBarState,
+    selectedDish,
+    favoriteIds,
+    selectedDishOriginalPrice,
+    selectedDishHasDiscount,
+    selectedDishDiscount,
+    selectedDishImages,
+    safeDetailImageIndex,
+    detailImageIndex,
+    appointmentsEnabled,
+  })
 
-    dishId: selectedDish?.id || '',
-    isFavorite: selectedDish ? favoriteIds.includes(selectedDish.id) : false,
-    title: selectedDish ? getDishTitle(selectedDish) : 'Item not found',
-    subtitle: selectedDish?.description?.trim() || null,
-    price: formatUsd(selectedDishOriginalPrice),
-    discountPrice: selectedDishHasDiscount ? formatUsd(selectedDishDiscount) : null,
-    description: selectedDish?.description || '',
-    category: selectedDish?.category?.trim() || null,
-    isRecommended: Boolean(selectedDish?.isRecommended),
-    isUnavailable: Boolean(selectedDish?.isSoldOut),
-    imagePreviewUrl: selectedDish
-      ? selectImageVariantUrl(selectedDish.imageVariants, 'detail') || selectedDishImages[safeDetailImageIndex] || null
-      : selectedDishImages[safeDetailImageIndex] || null,
-    imageUrls: selectedDishImages,
-    imageVariants: selectedDish?.imageVariants ?? null,
-    currentImageIndex: detailImageIndex,
-    safeImageIndex: safeDetailImageIndex,
-    tags: selectedDish?.tags || [],
-    externalLink: selectedDish?.externalLink?.trim() || null,
-    canBookAppointment: Boolean(selectedDish && appointmentsEnabled && !selectedDish.isSoldOut)
-  }
-
-  const storeProfileState: ShowcaseStoreProfileUiState = {
-    bottomBar: bottomBarState,
-
-    canEdit: isAdminLoggedIn,
-
-    title: storeProfileForUi.displayName,
-    subtitle: storeProfileForUi.tagline,
-    description: storeProfileCloud?.description || draftStoreProfileDescription || '',
-    services: storeProfileServices,
-    extraContacts: storeProfileExtraContacts,
-
-    address: storeProfileForUi.address,
-    hours: storeProfileForUi.businessHours,
-    mapUrl: storeProfileForUi.mapUrl,
-    businessStatus: storeProfileCloud?.businessStatus || draftBusinessStatus || '',
-
-    appName: storePwaProfileCloud?.appName || assemblyAppName || 'App',
-    versionName: SHOWCASE_APP_VERSION,
-    merchantEmail: storePwaProfileCloud?.merchantEmail || assemblyMerchantEmail || 'Not provided',
-    privacyUrl: assemblyPrivacyUrl || `/privacy/${encodeURIComponent(storeId)}`,
-    poweredByUrl: SHOWCASE_OFFICIAL_WEBSITE_URL,
-
+  const storeProfileState = buildShowcaseStoreProfileUiState({
+    bottomBarState,
+    isAdminLoggedIn,
+    storeProfileForUi,
+    storeProfileCloud,
+    draftStoreProfileDescription,
+    storeProfileServices,
+    storeProfileExtraContacts,
     draftBusinessStatus,
-
-    logoUrl: selectStoreLogoUrl({
-      logoUrl: storeProfileLogoUrl,
-      logoImageVariants: storeProfileCloud?.logoImageVariants ?? null
-    }) || storeProfileLogoUrl,
-    coverUrl: storeProfileCoverUrl,
-    logoImageVariants: storeProfileCloud?.logoImageVariants ?? null,
-    coverImageVariants: storeProfileCloud?.coverImageVariants ?? null,
-
-    openStatusText: storeProfileCloud?.businessStatus || draftBusinessStatus || '',
-    isOpenNow: null,
-
-    isEditing: isEditingStoreProfile,
-    draftTitle: storeProfileDraftForUi?.displayName || '',
-    draftSubtitle: storeProfileDraftForUi?.tagline || '',
-    draftDescription: draftStoreProfileDescription,
-    draftAddress: storeProfileDraftForUi?.address || '',
-    draftHours: storeProfileDraftForUi?.businessHours || '',
-    draftMapUrl: storeProfileDraftForUi?.mapUrl || '',
-    draftLogoUrl: draftStoreProfileLogoUrl,
-    draftCoverUrl: draftStoreProfileCoverUrl,
-    draftServices: draftStoreProfileServices,
-    draftExtraContacts: draftStoreProfileExtraContacts,
-
-    validationError: storeProfileSaveError,
-    logoUploadErrorMessage: storeProfileLogoUploadError,
-    coverUploadErrorMessage: storeProfileCoverUploadError,
-
-    isSaving: isSavingStoreProfile,
-    isRefreshing: isRefreshingStoreProfile,
+    storePwaProfileCloud,
+    assemblyAppName,
+    assemblyMerchantEmail,
+    assemblyPrivacyUrl,
+    storeId,
+    storeProfileLogoUrl,
+    storeProfileCoverUrl,
+    isEditingStoreProfile,
+    storeProfileDraftForUi,
+    draftStoreProfileLogoUrl,
+    draftStoreProfileCoverUrl,
+    draftStoreProfileServices,
+    draftStoreProfileExtraContacts,
+    storeProfileSaveError,
+    storeProfileLogoUploadError,
+    storeProfileCoverUploadError,
+    isSavingStoreProfile,
+    isRefreshingStoreProfile,
     statusMessage,
-    errorMessage: storeProfileSaveError,
-    successMessage: storeProfileSaveSuccess ? 'Store profile saved.' : null,
-    hasUnsavedChanges: hasUnsavedStoreProfileDraft(),
-    pendingExitTarget: storeProfilePendingExitTarget
-  }
+    storeProfileSaveSuccess,
+    hasUnsavedStoreProfileDraft,
+    storeProfilePendingExitTarget,
+  })
 
-  const favoritesState: ShowcaseFavoritesUiState = {
-    bottomBar: bottomBarState,
+  const favoritesState = buildShowcaseFavoritesUiState({
+    bottomBarState,
+    favoritesQuery,
+    favoriteCards,
+    favoritesSelectedIds,
+    favoriteIds,
+    favoritesSortMode,
+    favoritesFilterRecommendedOnly,
+    favoritesFilterOnSaleOnly,
+    favoritesPriceMinDraft,
+    favoritesPriceMaxDraft,
+    favoritesAppliedMinPrice,
+    favoritesAppliedMaxPrice,
+    favoritesShowSortMenu,
+    favoritesShowFilterMenu,
+    favoritesShowPriceMenu,
+    validFavoriteCategory,
+    favoriteCategories,
+    statusMessage,
+    snackbarMessage,
+  })
 
-    query: favoritesQuery,
-    items: favoriteCards,
+  const appointmentsState = buildShowcaseAppointmentsUiState({
+    appointmentsEnabled,
+    activeProductForAppointment,
+    appointmentServiceDraft,
+    appointmentNameDraft,
+    appointmentContactDraft,
+    appointmentDateDraft,
+    appointmentTimeDraft,
+    appointmentNoteDraft,
+    appointmentError,
+    appointmentSuccess,
+    appointmentSourceDishId,
+    customerAppointmentDateChoices,
+    customerAppointmentTimeOptions,
+    appointmentsRefreshing,
+    customerAppointmentRuleSummary,
+  })
 
-    selectedIds: favoritesSelectedIds.filter(id => favoriteIds.includes(id)),
-
-    sortMode: favoritesSortMode,
-    filterRecommendedOnly: favoritesFilterRecommendedOnly,
-    filterOnSaleOnly: favoritesFilterOnSaleOnly,
-
-    priceMinDraft: favoritesPriceMinDraft,
-    priceMaxDraft: favoritesPriceMaxDraft,
-    appliedMinPrice: favoritesAppliedMinPrice,
-    appliedMaxPrice: favoritesAppliedMaxPrice,
-
-    showSortMenu: favoritesShowSortMenu,
-    showFilterMenu: favoritesShowFilterMenu,
-    showPriceMenu: favoritesShowPriceMenu,
-
-    selectedCategory: validFavoriteCategory,
-    categories: favoriteCategories,
-    manualCategories: favoriteCategories,
-
-    statusMessage: statusMessage || snackbarMessage
-  }
-
-  const appointmentsState: ShowcaseAppointmentsUiState = {
-    enabled: appointmentsEnabled,
-    product: activeProductForAppointment,
-    serviceDraft: appointmentServiceDraft,
-    nameDraft: appointmentNameDraft,
-    contactDraft: appointmentContactDraft,
-    dateDraft: appointmentDateDraft,
-    timeDraft: appointmentTimeDraft,
-    noteDraft: appointmentNoteDraft,
-    errorMessage: appointmentError,
-    successMessage: appointmentSuccess,
-    canSubmit: Boolean(
-      appointmentsEnabled &&
-      activeProductForAppointment &&
-      appointmentSourceDishId &&
-      appointmentServiceDraft.trim() &&
-      appointmentNameDraft.trim() &&
-      appointmentContactDraft.trim() &&
-      appointmentDateDraft.trim() &&
-      appointmentTimeDraft.trim() &&
-      customerAppointmentDateChoices()
-        .filter(option => option.available)
-        .some(option => option.value === appointmentDateDraft.trim()) &&
-      customerAppointmentTimeOptions(appointmentDateDraft)
-        .includes(appointmentTimeDraft.trim())
-    ) && !appointmentsRefreshing,
-    isSubmitting: appointmentsRefreshing,
-
-    bookingRuleSummary: customerAppointmentRuleSummary(),
-    dateOptions: customerAppointmentDateChoices(),
-    timeOptions: customerAppointmentTimeOptions()
-  }
-
-  const customerBookingsState: ShowcaseCustomerBookingsUiState = {
-    bottomBar: bottomBarState,
-
-    enabled: appointmentsEnabled,
-    items: filteredCustomerAppointmentCards,
-    statusMessage: statusMessage || snackbarMessage,
-    isRefreshing: appointmentsRefreshing,
-    cancellationSubmittingId: appointmentStatusSubmittingId,
+  const customerBookingsState = buildShowcaseCustomerBookingsUiState({
+    bottomBarState,
+    appointmentsEnabled,
+    filteredCustomerAppointmentCards,
+    statusMessage,
+    snackbarMessage,
+    appointmentsRefreshing,
+    appointmentStatusSubmittingId,
     focusedCustomerAppointmentId,
-
-    dateFilterOptions: customerDateFilterOptions,
+    customerDateFilterOptions,
     statusFilterOptions,
-    serviceFilterOptions: customerServiceFilterOptions,
+    customerServiceFilterOptions,
+    appointmentCustomerDateFilter,
+    appointmentCustomerStatusFilter,
+    appointmentCustomerServiceFilter,
+    customerAppointmentsPagination,
+  })
 
-    selectedDateFilter: appointmentCustomerDateFilter,
-    selectedStatusFilter: appointmentCustomerStatusFilter,
-    selectedServiceFilter: appointmentCustomerServiceFilter,
-
-    pagination: pageStateForUi(customerAppointmentsPagination)
-  }
-
-  const adminAppointmentsState: ShowcaseAdminAppointmentsUiState = {
-    enabled: appointmentsEnabled,
-    items: filteredAdminAppointmentCards,
-    statusMessage: statusMessage || snackbarMessage,
-    isRefreshing: appointmentsRefreshing,
-    statusSubmittingId: appointmentStatusSubmittingId,
-    settingsSubmitting: appointmentSettingsSubmitting,
+  const adminAppointmentsState = buildShowcaseAdminAppointmentsUiState({
+    appointmentsEnabled,
+    filteredAdminAppointmentCards,
+    statusMessage,
+    snackbarMessage,
+    appointmentsRefreshing,
+    appointmentStatusSubmittingId,
+    appointmentSettingsSubmitting,
     focusedAdminAppointmentId,
-
-    bookingWindowDays: appointmentBookingWindowDays,
-    availableHoursText: appointmentAvailableHoursText,
-    slotIntervalMinutes: appointmentSlotIntervalMinutes,
-    closedDays: appointmentClosedDays,
-    minimumNotice: appointmentMinimumNotice,
-
+    appointmentBookingWindowDays,
+    appointmentAvailableHoursText,
+    appointmentSlotIntervalMinutes,
+    appointmentClosedDays,
+    appointmentMinimumNotice,
     dateFilterOptions,
     statusFilterOptions,
-    serviceFilterOptions: adminServiceFilterOptions,
+    adminServiceFilterOptions,
+    appointmentAdminDateFilter,
+    appointmentAdminStatusFilter,
+    appointmentAdminServiceFilter,
+    appointmentAdminHistoryDateFilter,
+    adminAppointmentsPagination,
+  })
 
-    selectedDateFilter: appointmentAdminDateFilter,
-    selectedStatusFilter: appointmentAdminStatusFilter,
-    selectedServiceFilter: appointmentAdminServiceFilter,
-    historyDateFilter: appointmentAdminHistoryDateFilter,
-
-    pagination: pageStateForUi(adminAppointmentsPagination)
-  }
-
-  const announcementsState: ShowcaseAnnouncementsUiState = {
-    bottomBar: bottomBarState,
-
-    title: storeProfileForUi.displayName || 'Announcements',
-    items: announcementCards,
+  const announcementsState = buildShowcaseAnnouncementsUiState({
+    bottomBarState,
+    storeProfileForUi,
+    announcementCards,
     isLoading,
-    statusMessage: statusMessage || snackbarMessage,
-    focusedAnnouncementId,
-
-    pagination: pageStateForUi(publicAnnouncementsPagination)
-  }
-
-  const hasAnnouncementSelection = adminAnnouncementSelectedIds.length > 0
-  const hasAnnouncementEditorCover = adminAnnouncementComposerExpanded && Boolean(adminAnnouncementCoverDraftUrl?.trim())
-  const selectedAnnouncementDraftCount = adminAnnouncementSelectedIds.length
-  const canPublishAnnouncementFromEditor = hasAnnouncementEditorCover && selectedAnnouncementDraftCount === 0
-  const canPublishSelectedAnnouncementDraft = !hasAnnouncementEditorCover && selectedAnnouncementDraftCount === 1
-
-  const announcementEditState: ShowcaseAnnouncementEditUiState = {
-    coverDraftUrl: adminAnnouncementCoverDraftUrl,
-    bodyDraft: adminAnnouncementBodyDraft,
-    editingId: adminAnnouncementEditingId,
-    errorMessage: adminAnnouncementError,
-    successMessage: adminAnnouncementSuccess,
     statusMessage,
-    coverUploadErrorMessage: adminAnnouncementCoverUploadError,
-    isSubmitting: adminAnnouncementIsSubmitting,
-    isBlockingInput: adminAnnouncementIsBlocking,
-    submittingAction: adminAnnouncementSubmittingAction,
+    snackbarMessage,
+    focusedAnnouncementId,
+    publicAnnouncementsPagination,
+  })
 
-    composerExpanded: adminAnnouncementComposerExpanded,
+  
+  
+  
+  
+  
 
-    canStartNew: !adminAnnouncementComposerExpanded && !adminAnnouncementIsSubmitting,
-    canDeleteSelected: hasAnnouncementSelection && !adminAnnouncementIsSubmitting,
-    canSaveDraft: hasAnnouncementEditorCover && !adminAnnouncementIsSubmitting,
-    canPublish: (
-      canPublishAnnouncementFromEditor ||
-      canPublishSelectedAnnouncementDraft
-    ) && !adminAnnouncementIsSubmitting,
+  const announcementEditState = buildShowcaseAnnouncementEditUiState({
+    adminAnnouncementSelectedIds,
+    adminAnnouncementComposerExpanded,
+    adminAnnouncementCoverDraftUrl,
+    adminAnnouncementBodyDraft,
+    adminAnnouncementEditingId,
+    adminAnnouncementError,
+    adminAnnouncementSuccess,
+    statusMessage,
+    adminAnnouncementCoverUploadError,
+    adminAnnouncementIsSubmitting,
+    adminAnnouncementIsBlocking,
+    adminAnnouncementSubmittingAction,
+    adminAnnouncementCards,
+    adminAnnouncementPreviewId,
+    hasUnsavedAdminAnnouncementDraft,
+    adminAnnouncementPendingExitTarget,
+    adminAnnouncementsPagination,
+  })
 
-    draftItems: adminAnnouncementCards,
+  
 
-    selectedIds: adminAnnouncementSelectedIds,
-
-    previewItem: adminAnnouncementPreviewId
-      ? adminAnnouncementCards.find(item => item.id === adminAnnouncementPreviewId) || null
-      : null,
-    previewVisible: Boolean(adminAnnouncementPreviewId),
-    hasUnsavedChanges: hasUnsavedAdminAnnouncementDraft(),
-    pendingExitTarget: adminAnnouncementPendingExitTarget,
-
-    pagination: pageStateForUi(adminAnnouncementsPagination)
-  }
-
-  const chatRoleForUi = currentChatRole()
-
-  const chatState: ShowcaseChatUiState = {
-    title: chatRoleForUi === 'merchant'
-      ? merchantThreadSummaries.find(item => item.conversationId === activeConversationId)?.title || DEFAULT_CUSTOMER_NAME
-      : storeProfileForUi.displayName,
-    subtitle: chatRoleForUi === 'merchant'
-      ? activeConversation?.clientId || ''
-      : storeProfileForUi.tagline,
-    messages: chatUiMessages,
-    draft: chatDraft,
-    draftImageUrls: chatDraftImageUrls,
-    pendingProduct: chatPendingProduct,
-    pendingAppointment: chatPendingAppointment,
-    quotedMessageId: chatQuotedMessageId,
-    isSending: chatIsSending || chatIsOpening,
-    statusMessage: chatStatusMessage || snackbarMessage || (chatPollingEnabled || chatEntryPollingEnabled ? null : null),
-    inputPlaceholder: DEFAULT_CHAT_INPUT_PLACEHOLDER,
-
-    selectionMode: chatSelectedMessageIds.length > 0,
-    selectedMessageIds: chatSelectedMessageIds,
-    findQuery: chatFindQuery,
-    findResultIds: chatFindResultIds,
-    focusedMessageId: chatFocusedMessageId,
-    scrollToMessageId: chatScrollToMessageId,
-    scrollToMessageSignal: chatScrollToMessageSignal,
-    scrollToBottomSignal: chatScrollToBottomSignal,
-    flashMessageId: chatFlashMessageId,
-    flashSignal: chatFlashSignal,
-    searchResults: buildChatSearchResultsForUi(chatSearchResults),
-    mediaItems: buildChatMediaItemsForUi(chatMediaItems),
-    mediaPreviewUrls: chatMediaPreviewUrls,
-    mediaPreviewIndex: clampIndex(chatMediaPreviewIndex, chatMediaPreviewUrls.length),
-    pinned: chatPinned,
-    canTogglePinned: chatRoleForUi === 'merchant',
-
-    windowMode: chatMessageWindow.mode,
-    anchorMessageId: chatMessageWindow.anchorMessageId,
-    hasNewerMessages: chatMessageWindow.hasNewer,
-    isLoadingNewerMessages: chatMessageWindow.isLoadingNewer,
-    oldestMessageTimeMs: chatMessageWindow.oldestTimeMs,
-    newestMessageTimeMs: chatMessageWindow.newestTimeMs,
-
-    pagination: pageStateForUi({
-      hasMore: chatMessageWindow.hasOlder,
-      isLoadingMore: chatMessageWindow.isLoadingOlder || chatMessagesPagination.isLoadingMore
-    }),
-    searchPagination: pageStateForUi(chatSearchPagination),
-    mediaPagination: pageStateForUi(chatMediaPagination)
-  }
+  const chatState = buildShowcaseChatUiState({
+    currentChatRole,
+    merchantThreadSummaries,
+    activeConversationId,
+    storeProfileForUi,
+    activeConversation,
+    chatUiMessages,
+    chatDraft,
+    chatDraftImageUrls,
+    chatPendingProduct,
+    chatPendingAppointment,
+    chatQuotedMessageId,
+    chatIsSending,
+    chatIsOpening,
+    chatStatusMessage,
+    snackbarMessage,
+    chatPollingEnabled,
+    chatEntryPollingEnabled,
+    chatSelectedMessageIds,
+    chatFindQuery,
+    chatFindResultIds,
+    chatFocusedMessageId,
+    chatScrollToMessageId,
+    chatScrollToMessageSignal,
+    chatScrollToBottomSignal,
+    chatFlashMessageId,
+    chatFlashSignal,
+    chatSearchResults,
+    chatMediaItems,
+    chatMediaPreviewUrls,
+    chatMediaPreviewIndex,
+    chatPinned,
+    chatMessageWindow,
+    chatMessagesPagination,
+    chatSearchPagination,
+    chatMediaPagination,
+  })
 
   const adminState: ShowcaseAdminUiState = {
     isLoading,
@@ -9808,112 +9681,60 @@ function onChatImageLimitReached(): void {
     itemsPagination: pageStateForUi(adminItemsPagination)
   }
 
-  const editDishRequiredErrorMessages = new Set([
-    'Please enter Name.',
-    'Please enter Price.',
-    'Please enter Description.',
-    'Please enter Category.',
-    'Please add at least 1 image.'
-  ])
+  
 
-  const editDishShowsRequiredFieldErrors = Boolean(
-    editValidationError &&
-    editDishRequiredErrorMessages.has(editValidationError)
-  )
+  
 
-  const editDishNameRequiredError = editDishShowsRequiredFieldErrors &&
-    editDishName.trim().length === 0
+  
 
-  const editDishPriceRequiredError = editDishShowsRequiredFieldErrors &&
-    editDishOriginalPrice.trim().length === 0
+  
 
-  const editDishDescriptionRequiredError = editDishShowsRequiredFieldErrors &&
-    editDishDescription.trim().length === 0
+  
 
-  const editDishCategoryRequiredError = editDishShowsRequiredFieldErrors &&
-    String(editDishCategory || '').trim().length === 0
+  
 
-  const editDishImagesRequiredError = editDishShowsRequiredFieldErrors &&
-    editDishImageUrls.length === 0
+  
 
-  const editDishInlinePriceErrorText = editValidationError === 'Please enter Price.'
-    ? 'Price is required.'
-    : editValidationError === 'Please enter a valid Price.'
-      ? 'Enter a valid price.'
-      : null
+  
 
-  const editDishDiscountValidationErrorMessages = new Set([
-    'Invalid discount price.',
-    'Discount price must be > 0.',
-    'Discount price must be lower than price.'
-  ])
+  
 
-  const editDishDiscountValidationError = Boolean(
-    editValidationError &&
-    editDishDiscountValidationErrorMessages.has(editValidationError)
-  )
+  
 
-  const editDishShowErrorDialog = Boolean(
-    editValidationError &&
-    !editDishShowsRequiredFieldErrors &&
-    !editDishInlinePriceErrorText &&
-    !editDishDiscountValidationError
-  )
+  
 
-const editDishState: ShowcaseEditDishUiState = {
-    id: editDishId || 'new',
-    name: editDishName,
-    description: editDishDescription,
-    category: editDishCategory,
-    availableCategories: manualCategories,
-    originalPrice: editDishOriginalPrice,
-    discountPrice: editDishDiscountPrice,
-    isRecommended: editDishRecommended,
-    isHidden: editDishHidden,
-    imageUrls: editDishImageUrls,
-    imageVariants: editDishId ? getDishEntityById(editDishId)?.imageVariants ?? null : null,
-    isSaving: isSavingEditDish,
-    isBlocking: isBlockingEditDish,
+const editDishState = buildShowcaseEditDishUiState({
+    editValidationError,
+    editDishName,
+    editDishOriginalPrice,
+    editDishDescription,
+    editDishCategory,
+    editDishImageUrls,
+    editDishId,
+    manualCategories,
+    editDishDiscountPrice,
+    editDishRecommended,
+    editDishHidden,
+    getDishEntityById,
+    isSavingEditDish,
+    isBlockingEditDish,
     statusMessage,
-    isNew: !editDishId,
-    errorMessage: editValidationError,
-    isDiscountInvalidNumber: selectedDishDiscountInvalid,
-    isDiscountGEPrice: selectedDishDiscountGEPrice,
-    priceErrorText: editDishInlinePriceErrorText,
-    discountErrorText: editValidationError === 'Invalid discount price.'
-      ? 'Discount price must be a valid number.'
-      : editValidationError === 'Discount price must be > 0.'
-        ? 'Discount price must be greater than 0.'
-        : editValidationError === 'Discount price must be lower than price.'
-          ? 'Discount price must be lower than price.'
-          : selectedDishDiscountInvalid
-            ? 'Discount price must be a valid number.'
-            : selectedDishDiscountGEPrice
-              ? 'Discount price must be lower than original price.'
-              : null,
-    discountValidationError: editDishDiscountValidationError,
-    nameRequiredError: editDishNameRequiredError,
-    priceRequiredError: editDishPriceRequiredError,
-    descriptionRequiredError: editDishDescriptionRequiredError,
-    categoryRequiredError: editDishCategoryRequiredError,
-    imagesRequiredError: editDishImagesRequiredError,
-    imageUploadErrorMessage: editImageUploadError,
-    showErrorDialog: editDishShowErrorDialog,
-    canSave: editDishCanSave,
-    canAddImageSlot: editDishImageUrls.length < 9,
-    maxImages: 9,
-    hasUnsavedChanges: hasUnsavedEditDraft(),
-    pendingExitTarget: editDishPendingExitTarget
-  }
+    selectedDishDiscountInvalid,
+    selectedDishDiscountGEPrice,
+    editImageUploadError,
+    editDishCanSave,
+    hasUnsavedEditDraft,
+    editDishPendingExitTarget,
+  })
 
-  const changePasswordState: ShowcaseChangePasswordUiState = {
-    current: changePasswordCurrentDraft,
-    next: changePasswordNewDraft,
-    confirm: changePasswordConfirmDraft,
-    isSaving: isChangingPassword,
-    error: changePasswordError,
-    success: changePasswordSuccess
-  }
+  const changePasswordState = buildShowcaseChangePasswordUiState({
+    changePasswordCurrentDraft,
+    changePasswordNewDraft,
+    changePasswordConfirmDraft,
+    isChangingPassword,
+    changePasswordError,
+    changePasswordSuccess,
+  })
 
   const showcaseState: ShowcaseUiState = {
     dishes,

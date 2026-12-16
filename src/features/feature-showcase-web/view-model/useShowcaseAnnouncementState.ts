@@ -1,5 +1,7 @@
 'use client'
 
+import { type ShowcaseAnnouncementsUiState, type ShowcaseStoreProfile, type ShowcaseAnnouncementEditUiState } from '../showcaseUiContract'
+import { pageStateForUi } from './showcaseViewModelUtils'
 import {
   useMemo,
   useRef,
@@ -127,5 +129,128 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
     setAdminAnnouncementsPagination,
     announcementClickCountInFlightRef,
     announcementCards
+  }
+}
+type ShowcaseAnnouncementsUiInput = {
+  bottomBarState: { showAppointments: boolean; showChatDot: boolean; showBookingsDot: boolean; showAnnouncementsDot: boolean; }
+  storeProfileForUi: ShowcaseStoreProfile
+  announcementCards: ShowcaseAnnouncementCard[]
+  isLoading: boolean
+  statusMessage: string | null
+  snackbarMessage: string | null
+  focusedAnnouncementId: string | null
+  publicAnnouncementsPagination: ShowcasePaginationRuntimeState
+}
+
+export function buildShowcaseAnnouncementsUiState(input: ShowcaseAnnouncementsUiInput): ShowcaseAnnouncementsUiState {
+  const {
+    bottomBarState,
+    storeProfileForUi,
+    announcementCards,
+    isLoading,
+    statusMessage,
+    snackbarMessage,
+    focusedAnnouncementId,
+    publicAnnouncementsPagination,
+  } = input
+
+  return {
+    bottomBar: bottomBarState,
+
+    title: storeProfileForUi.displayName || 'Announcements',
+    items: announcementCards,
+    isLoading,
+    statusMessage: statusMessage || snackbarMessage,
+    focusedAnnouncementId,
+
+    pagination: pageStateForUi(publicAnnouncementsPagination)
+  }
+}
+
+type ShowcaseAnnouncementEditUiInput = {
+  adminAnnouncementSelectedIds: string[]
+  adminAnnouncementComposerExpanded: boolean
+  adminAnnouncementCoverDraftUrl: string | null
+  adminAnnouncementBodyDraft: string
+  adminAnnouncementEditingId: string | null
+  adminAnnouncementError: string | null
+  adminAnnouncementSuccess: string | null
+  statusMessage: string | null
+  adminAnnouncementCoverUploadError: string | null
+  adminAnnouncementIsSubmitting: boolean
+  adminAnnouncementIsBlocking: boolean
+  adminAnnouncementSubmittingAction: "delete" | "save" | "publish" | null
+  adminAnnouncementCards: ShowcaseAnnouncementCard[]
+  adminAnnouncementPreviewId: string | null
+  hasUnsavedAdminAnnouncementDraft: () => boolean
+  adminAnnouncementPendingExitTarget: "back" | "home" | null
+  adminAnnouncementsPagination: ShowcasePaginationRuntimeState
+}
+
+export function buildShowcaseAnnouncementEditUiState(input: ShowcaseAnnouncementEditUiInput): ShowcaseAnnouncementEditUiState {
+  const {
+    adminAnnouncementSelectedIds,
+    adminAnnouncementComposerExpanded,
+    adminAnnouncementCoverDraftUrl,
+    adminAnnouncementBodyDraft,
+    adminAnnouncementEditingId,
+    adminAnnouncementError,
+    adminAnnouncementSuccess,
+    statusMessage,
+    adminAnnouncementCoverUploadError,
+    adminAnnouncementIsSubmitting,
+    adminAnnouncementIsBlocking,
+    adminAnnouncementSubmittingAction,
+    adminAnnouncementCards,
+    adminAnnouncementPreviewId,
+    hasUnsavedAdminAnnouncementDraft,
+    adminAnnouncementPendingExitTarget,
+    adminAnnouncementsPagination,
+  } = input
+
+  const hasAnnouncementSelection = adminAnnouncementSelectedIds.length > 0
+
+  const hasAnnouncementEditorCover = adminAnnouncementComposerExpanded && Boolean(adminAnnouncementCoverDraftUrl?.trim())
+
+  const selectedAnnouncementDraftCount = adminAnnouncementSelectedIds.length
+
+  const canPublishAnnouncementFromEditor = hasAnnouncementEditorCover && selectedAnnouncementDraftCount === 0
+
+  const canPublishSelectedAnnouncementDraft = !hasAnnouncementEditorCover && selectedAnnouncementDraftCount === 1
+
+  return {
+    coverDraftUrl: adminAnnouncementCoverDraftUrl,
+    bodyDraft: adminAnnouncementBodyDraft,
+    editingId: adminAnnouncementEditingId,
+    errorMessage: adminAnnouncementError,
+    successMessage: adminAnnouncementSuccess,
+    statusMessage,
+    coverUploadErrorMessage: adminAnnouncementCoverUploadError,
+    isSubmitting: adminAnnouncementIsSubmitting,
+    isBlockingInput: adminAnnouncementIsBlocking,
+    submittingAction: adminAnnouncementSubmittingAction,
+
+    composerExpanded: adminAnnouncementComposerExpanded,
+
+    canStartNew: !adminAnnouncementComposerExpanded && !adminAnnouncementIsSubmitting,
+    canDeleteSelected: hasAnnouncementSelection && !adminAnnouncementIsSubmitting,
+    canSaveDraft: hasAnnouncementEditorCover && !adminAnnouncementIsSubmitting,
+    canPublish: (
+      canPublishAnnouncementFromEditor ||
+      canPublishSelectedAnnouncementDraft
+    ) && !adminAnnouncementIsSubmitting,
+
+    draftItems: adminAnnouncementCards,
+
+    selectedIds: adminAnnouncementSelectedIds,
+
+    previewItem: adminAnnouncementPreviewId
+      ? adminAnnouncementCards.find(item => item.id === adminAnnouncementPreviewId) || null
+      : null,
+    previewVisible: Boolean(adminAnnouncementPreviewId),
+    hasUnsavedChanges: hasUnsavedAdminAnnouncementDraft(),
+    pendingExitTarget: adminAnnouncementPendingExitTarget,
+
+    pagination: pageStateForUi(adminAnnouncementsPagination)
   }
 }

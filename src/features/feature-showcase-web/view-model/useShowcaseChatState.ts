@@ -1,5 +1,10 @@
 'use client'
 
+import { DEFAULT_CUSTOMER_NAME } from '../chat/showcaseChatModels'
+import { DEFAULT_CHAT_INPUT_PLACEHOLDER, clampIndex, pageStateForUi } from './showcaseViewModelUtils'
+import { buildChatSearchResultsForUi } from '../chat/showcaseChatSearchDomain'
+import { buildChatMediaItemsForUi } from '../chat/showcaseChatMessageDomain'
+import { type ShowcaseChatThreadSummaryUi, type ShowcaseStoreProfile, type ShowcaseChatMessage } from '../showcaseUiContract'
 import { useRef, useState } from 'react'
 import {
   type ChatConversation,
@@ -312,5 +317,133 @@ export function useShowcaseChatState(
     chatSearchLoadSeqRef,
     chatMediaLoadSeqRef,
     chatContextSnapshotRef
+  }
+}
+type ShowcaseChatUiInput = {
+  currentChatRole: () => "merchant" | "user"
+  merchantThreadSummaries: ShowcaseChatThreadSummaryUi[]
+  activeConversationId: string
+  storeProfileForUi: ShowcaseStoreProfile
+  activeConversation: ChatConversation | null
+  chatUiMessages: ShowcaseChatMessage[]
+  chatDraft: string
+  chatDraftImageUrls: string[]
+  chatPendingProduct: ShowcaseChatProductShare | null
+  chatPendingAppointment: ShowcaseChatAppointmentShare | null
+  chatQuotedMessageId: string | null
+  chatIsSending: boolean
+  chatIsOpening: boolean
+  chatStatusMessage: string | null
+  snackbarMessage: string | null
+  chatPollingEnabled: boolean
+  chatEntryPollingEnabled: boolean
+  chatSelectedMessageIds: string[]
+  chatFindQuery: string
+  chatFindResultIds: string[]
+  chatFocusedMessageId: string | null
+  chatScrollToMessageId: string | null
+  chatScrollToMessageSignal: number
+  chatScrollToBottomSignal: number
+  chatFlashMessageId: string | null
+  chatFlashSignal: number
+  chatSearchResults: ChatSearchResult[]
+  chatMediaItems: ChatMediaItem[]
+  chatMediaPreviewUrls: string[]
+  chatMediaPreviewIndex: number
+  chatPinned: boolean
+  chatMessageWindow: ChatMessageWindowRuntimeState
+  chatMessagesPagination: ShowcasePaginationRuntimeState
+  chatSearchPagination: ShowcasePaginationRuntimeState
+  chatMediaPagination: ShowcasePaginationRuntimeState
+}
+
+export function buildShowcaseChatUiState(input: ShowcaseChatUiInput): ShowcaseChatUiState {
+  const {
+    currentChatRole,
+    merchantThreadSummaries,
+    activeConversationId,
+    storeProfileForUi,
+    activeConversation,
+    chatUiMessages,
+    chatDraft,
+    chatDraftImageUrls,
+    chatPendingProduct,
+    chatPendingAppointment,
+    chatQuotedMessageId,
+    chatIsSending,
+    chatIsOpening,
+    chatStatusMessage,
+    snackbarMessage,
+    chatPollingEnabled,
+    chatEntryPollingEnabled,
+    chatSelectedMessageIds,
+    chatFindQuery,
+    chatFindResultIds,
+    chatFocusedMessageId,
+    chatScrollToMessageId,
+    chatScrollToMessageSignal,
+    chatScrollToBottomSignal,
+    chatFlashMessageId,
+    chatFlashSignal,
+    chatSearchResults,
+    chatMediaItems,
+    chatMediaPreviewUrls,
+    chatMediaPreviewIndex,
+    chatPinned,
+    chatMessageWindow,
+    chatMessagesPagination,
+    chatSearchPagination,
+    chatMediaPagination,
+  } = input
+
+  const chatRoleForUi = currentChatRole()
+
+  return {
+    title: chatRoleForUi === 'merchant'
+      ? merchantThreadSummaries.find(item => item.conversationId === activeConversationId)?.title || DEFAULT_CUSTOMER_NAME
+      : storeProfileForUi.displayName,
+    subtitle: chatRoleForUi === 'merchant'
+      ? activeConversation?.clientId || ''
+      : storeProfileForUi.tagline,
+    messages: chatUiMessages,
+    draft: chatDraft,
+    draftImageUrls: chatDraftImageUrls,
+    pendingProduct: chatPendingProduct,
+    pendingAppointment: chatPendingAppointment,
+    quotedMessageId: chatQuotedMessageId,
+    isSending: chatIsSending || chatIsOpening,
+    statusMessage: chatStatusMessage || snackbarMessage || (chatPollingEnabled || chatEntryPollingEnabled ? null : null),
+    inputPlaceholder: DEFAULT_CHAT_INPUT_PLACEHOLDER,
+
+    selectionMode: chatSelectedMessageIds.length > 0,
+    selectedMessageIds: chatSelectedMessageIds,
+    findQuery: chatFindQuery,
+    findResultIds: chatFindResultIds,
+    focusedMessageId: chatFocusedMessageId,
+    scrollToMessageId: chatScrollToMessageId,
+    scrollToMessageSignal: chatScrollToMessageSignal,
+    scrollToBottomSignal: chatScrollToBottomSignal,
+    flashMessageId: chatFlashMessageId,
+    flashSignal: chatFlashSignal,
+    searchResults: buildChatSearchResultsForUi(chatSearchResults),
+    mediaItems: buildChatMediaItemsForUi(chatMediaItems),
+    mediaPreviewUrls: chatMediaPreviewUrls,
+    mediaPreviewIndex: clampIndex(chatMediaPreviewIndex, chatMediaPreviewUrls.length),
+    pinned: chatPinned,
+    canTogglePinned: chatRoleForUi === 'merchant',
+
+    windowMode: chatMessageWindow.mode,
+    anchorMessageId: chatMessageWindow.anchorMessageId,
+    hasNewerMessages: chatMessageWindow.hasNewer,
+    isLoadingNewerMessages: chatMessageWindow.isLoadingNewer,
+    oldestMessageTimeMs: chatMessageWindow.oldestTimeMs,
+    newestMessageTimeMs: chatMessageWindow.newestTimeMs,
+
+    pagination: pageStateForUi({
+      hasMore: chatMessageWindow.hasOlder,
+      isLoadingMore: chatMessageWindow.isLoadingOlder || chatMessagesPagination.isLoadingMore
+    }),
+    searchPagination: pageStateForUi(chatSearchPagination),
+    mediaPagination: pageStateForUi(chatMediaPagination)
   }
 }

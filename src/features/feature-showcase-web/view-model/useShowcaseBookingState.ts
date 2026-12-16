@@ -1,5 +1,7 @@
 'use client'
 
+import { type ShowcaseAppointmentsUiState, type ShowcaseAppointmentProductCard, type ShowcaseAppointmentDateOption, type ShowcaseCustomerBookingsUiState, type ShowcaseAdminAppointmentsUiState } from '../showcaseUiContract'
+import { pageStateForUi } from './showcaseViewModelUtils'
 import {
   useMemo,
   useState
@@ -306,5 +308,211 @@ export function useShowcaseBookingState(
     setBookingsEntryDotVisibleAndPersist,
     updateAdminPendingAppointmentCountSnapshotFromItems,
     hydrateAppointmentLinkedDishesFromRequests
+  }
+}
+type ShowcaseAppointmentsUiInput = {
+  appointmentsEnabled: boolean
+  activeProductForAppointment: ShowcaseAppointmentProductCard | null
+  appointmentServiceDraft: string
+  appointmentNameDraft: string
+  appointmentContactDraft: string
+  appointmentDateDraft: string
+  appointmentTimeDraft: string
+  appointmentNoteDraft: string
+  appointmentError: string | null
+  appointmentSuccess: string | null
+  appointmentSourceDishId: string | null
+  customerAppointmentDateChoices: () => ShowcaseAppointmentDateOption[]
+  customerAppointmentTimeOptions: (dateValue?: string | null) => string[]
+  appointmentsRefreshing: boolean
+  customerAppointmentRuleSummary: () => string
+}
+
+export function buildShowcaseAppointmentsUiState(input: ShowcaseAppointmentsUiInput): ShowcaseAppointmentsUiState {
+  const {
+    appointmentsEnabled,
+    activeProductForAppointment,
+    appointmentServiceDraft,
+    appointmentNameDraft,
+    appointmentContactDraft,
+    appointmentDateDraft,
+    appointmentTimeDraft,
+    appointmentNoteDraft,
+    appointmentError,
+    appointmentSuccess,
+    appointmentSourceDishId,
+    customerAppointmentDateChoices,
+    customerAppointmentTimeOptions,
+    appointmentsRefreshing,
+    customerAppointmentRuleSummary,
+  } = input
+
+  return {
+    enabled: appointmentsEnabled,
+    product: activeProductForAppointment,
+    serviceDraft: appointmentServiceDraft,
+    nameDraft: appointmentNameDraft,
+    contactDraft: appointmentContactDraft,
+    dateDraft: appointmentDateDraft,
+    timeDraft: appointmentTimeDraft,
+    noteDraft: appointmentNoteDraft,
+    errorMessage: appointmentError,
+    successMessage: appointmentSuccess,
+    canSubmit: Boolean(
+      appointmentsEnabled &&
+      activeProductForAppointment &&
+      appointmentSourceDishId &&
+      appointmentServiceDraft.trim() &&
+      appointmentNameDraft.trim() &&
+      appointmentContactDraft.trim() &&
+      appointmentDateDraft.trim() &&
+      appointmentTimeDraft.trim() &&
+      customerAppointmentDateChoices()
+        .filter(option => option.available)
+        .some(option => option.value === appointmentDateDraft.trim()) &&
+      customerAppointmentTimeOptions(appointmentDateDraft)
+        .includes(appointmentTimeDraft.trim())
+    ) && !appointmentsRefreshing,
+    isSubmitting: appointmentsRefreshing,
+
+    bookingRuleSummary: customerAppointmentRuleSummary(),
+    dateOptions: customerAppointmentDateChoices(),
+    timeOptions: customerAppointmentTimeOptions()
+  }
+}
+
+type ShowcaseCustomerBookingsUiInput = {
+  bottomBarState: { showAppointments: boolean; showChatDot: boolean; showBookingsDot: boolean; showAnnouncementsDot: boolean; }
+  appointmentsEnabled: boolean
+  filteredCustomerAppointmentCards: ShowcaseAppointmentCard[]
+  statusMessage: string | null
+  snackbarMessage: string | null
+  appointmentsRefreshing: boolean
+  appointmentStatusSubmittingId: string | null
+  focusedCustomerAppointmentId: string | null
+  customerDateFilterOptions: string[]
+  statusFilterOptions: string[]
+  customerServiceFilterOptions: string[]
+  appointmentCustomerDateFilter: string
+  appointmentCustomerStatusFilter: string
+  appointmentCustomerServiceFilter: string
+  customerAppointmentsPagination: ShowcasePaginationRuntimeState
+}
+
+export function buildShowcaseCustomerBookingsUiState(input: ShowcaseCustomerBookingsUiInput): ShowcaseCustomerBookingsUiState {
+  const {
+    bottomBarState,
+    appointmentsEnabled,
+    filteredCustomerAppointmentCards,
+    statusMessage,
+    snackbarMessage,
+    appointmentsRefreshing,
+    appointmentStatusSubmittingId,
+    focusedCustomerAppointmentId,
+    customerDateFilterOptions,
+    statusFilterOptions,
+    customerServiceFilterOptions,
+    appointmentCustomerDateFilter,
+    appointmentCustomerStatusFilter,
+    appointmentCustomerServiceFilter,
+    customerAppointmentsPagination,
+  } = input
+
+  return {
+    bottomBar: bottomBarState,
+
+    enabled: appointmentsEnabled,
+    items: filteredCustomerAppointmentCards,
+    statusMessage: statusMessage || snackbarMessage,
+    isRefreshing: appointmentsRefreshing,
+    cancellationSubmittingId: appointmentStatusSubmittingId,
+    focusedCustomerAppointmentId,
+
+    dateFilterOptions: customerDateFilterOptions,
+    statusFilterOptions,
+    serviceFilterOptions: customerServiceFilterOptions,
+
+    selectedDateFilter: appointmentCustomerDateFilter,
+    selectedStatusFilter: appointmentCustomerStatusFilter,
+    selectedServiceFilter: appointmentCustomerServiceFilter,
+
+    pagination: pageStateForUi(customerAppointmentsPagination)
+  }
+}
+
+type ShowcaseAdminAppointmentsUiInput = {
+  appointmentsEnabled: boolean
+  filteredAdminAppointmentCards: ShowcaseAppointmentCard[]
+  statusMessage: string | null
+  snackbarMessage: string | null
+  appointmentsRefreshing: boolean
+  appointmentStatusSubmittingId: string | null
+  appointmentSettingsSubmitting: boolean
+  focusedAdminAppointmentId: string | null
+  appointmentBookingWindowDays: number
+  appointmentAvailableHoursText: string
+  appointmentSlotIntervalMinutes: number
+  appointmentClosedDays: string[]
+  appointmentMinimumNotice: string
+  dateFilterOptions: string[]
+  statusFilterOptions: string[]
+  adminServiceFilterOptions: string[]
+  appointmentAdminDateFilter: string
+  appointmentAdminStatusFilter: string
+  appointmentAdminServiceFilter: string
+  appointmentAdminHistoryDateFilter: string | null
+  adminAppointmentsPagination: ShowcasePaginationRuntimeState
+}
+
+export function buildShowcaseAdminAppointmentsUiState(input: ShowcaseAdminAppointmentsUiInput): ShowcaseAdminAppointmentsUiState {
+  const {
+    appointmentsEnabled,
+    filteredAdminAppointmentCards,
+    statusMessage,
+    snackbarMessage,
+    appointmentsRefreshing,
+    appointmentStatusSubmittingId,
+    appointmentSettingsSubmitting,
+    focusedAdminAppointmentId,
+    appointmentBookingWindowDays,
+    appointmentAvailableHoursText,
+    appointmentSlotIntervalMinutes,
+    appointmentClosedDays,
+    appointmentMinimumNotice,
+    dateFilterOptions,
+    statusFilterOptions,
+    adminServiceFilterOptions,
+    appointmentAdminDateFilter,
+    appointmentAdminStatusFilter,
+    appointmentAdminServiceFilter,
+    appointmentAdminHistoryDateFilter,
+    adminAppointmentsPagination,
+  } = input
+
+  return {
+    enabled: appointmentsEnabled,
+    items: filteredAdminAppointmentCards,
+    statusMessage: statusMessage || snackbarMessage,
+    isRefreshing: appointmentsRefreshing,
+    statusSubmittingId: appointmentStatusSubmittingId,
+    settingsSubmitting: appointmentSettingsSubmitting,
+    focusedAdminAppointmentId,
+
+    bookingWindowDays: appointmentBookingWindowDays,
+    availableHoursText: appointmentAvailableHoursText,
+    slotIntervalMinutes: appointmentSlotIntervalMinutes,
+    closedDays: appointmentClosedDays,
+    minimumNotice: appointmentMinimumNotice,
+
+    dateFilterOptions,
+    statusFilterOptions,
+    serviceFilterOptions: adminServiceFilterOptions,
+
+    selectedDateFilter: appointmentAdminDateFilter,
+    selectedStatusFilter: appointmentAdminStatusFilter,
+    selectedServiceFilter: appointmentAdminServiceFilter,
+    historyDateFilter: appointmentAdminHistoryDateFilter,
+
+    pagination: pageStateForUi(adminAppointmentsPagination)
   }
 }

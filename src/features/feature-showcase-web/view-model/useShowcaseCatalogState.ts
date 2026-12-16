@@ -1,5 +1,10 @@
 'use client'
 
+import { type ShowcaseHomeUiState, type ShowcaseHomeDish, type ShowcaseStoreProfile, type ShowcaseDetailUiState, type ShowcaseFavoritesUiState, type ShowcaseFavoriteCard, type ShowcaseEditDishUiState } from '../showcaseUiContract'
+import { pageStateForUi, formatUsd } from './showcaseViewModelUtils'
+import { getDishTitle } from '../showcaseModels'
+import { selectImageVariantUrl } from '../showcaseImageVariants'
+import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import {
   useEffect,
   useRef,
@@ -536,5 +541,368 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     persistFavoritesState,
     refreshFavoritesList,
     preserveFavoriteSnapshotsBeforeDishDelete
+  }
+}
+type ShowcaseHomeUiInput = {
+  effectiveHomeDishesForUi: ShowcaseHomeDish[]
+  selectedCategory: string | null
+  homeVisibleCategories: string[]
+  isLoading: boolean
+  isCloudLoading: boolean
+  statusMessage: string | null
+  snackbarMessage: string | null
+  storeProfileForUi: ShowcaseStoreProfile
+  searchQuery: string
+  sortMode: ShowcaseHomeSortMode
+  filterRecommendedOnly: boolean
+  filterOnSaleOnly: boolean
+  homePriceMinDraft: string
+  homePriceMaxDraft: string
+  homeAppliedMinPrice: number | null
+  homeAppliedMaxPrice: number | null
+  allTags: string[]
+  selectedTags: string[]
+  homeShowSortMenu: boolean
+  homeShowFilterMenu: boolean
+  homeShowPriceMenu: boolean
+  bottomBarState: { showAppointments: boolean; showChatDot: boolean; showBookingsDot: boolean; showAnnouncementsDot: boolean; }
+  homePagination: ShowcasePaginationRuntimeState
+}
+
+export function buildShowcaseHomeUiState(input: ShowcaseHomeUiInput): ShowcaseHomeUiState {
+  const {
+    effectiveHomeDishesForUi,
+    selectedCategory,
+    homeVisibleCategories,
+    isLoading,
+    isCloudLoading,
+    statusMessage,
+    snackbarMessage,
+    storeProfileForUi,
+    searchQuery,
+    sortMode,
+    filterRecommendedOnly,
+    filterOnSaleOnly,
+    homePriceMinDraft,
+    homePriceMaxDraft,
+    homeAppliedMinPrice,
+    homeAppliedMaxPrice,
+    allTags,
+    selectedTags,
+    homeShowSortMenu,
+    homeShowFilterMenu,
+    homeShowPriceMenu,
+    bottomBarState,
+    homePagination,
+  } = input
+
+  return {
+    dishes: effectiveHomeDishesForUi,
+    selectedCategory,
+    manualCategories: homeVisibleCategories,
+    isLoading: isLoading || isCloudLoading,
+    statusMessage,
+    snackbarMessage,
+
+    storeProfile: storeProfileForUi,
+
+    searchQuery,
+    sortMode,
+    filterRecommendedOnly,
+    filterOnSaleOnly,
+
+    priceMinDraft: homePriceMinDraft,
+    priceMaxDraft: homePriceMaxDraft,
+    appliedMinPrice: homeAppliedMinPrice,
+    appliedMaxPrice: homeAppliedMaxPrice,
+
+    allTags,
+    selectedTags,
+
+    showSortMenu: homeShowSortMenu,
+    showFilterMenu: homeShowFilterMenu,
+    showPriceMenu: homeShowPriceMenu,
+
+    showAppointments: bottomBarState.showAppointments,
+    showChatDot: bottomBarState.showChatDot,
+    showBookingsDot: bottomBarState.showBookingsDot,
+    showAnnouncementsDot: bottomBarState.showAnnouncementsDot,
+
+    pagination: pageStateForUi(homePagination)
+  }
+}
+
+type ShowcaseDetailUiInput = {
+  bottomBarState: { showAppointments: boolean; showChatDot: boolean; showBookingsDot: boolean; showAnnouncementsDot: boolean; }
+  selectedDish: ShowcaseCatalogItem | null
+  favoriteIds: string[]
+  selectedDishOriginalPrice: number
+  selectedDishHasDiscount: boolean
+  selectedDishDiscount: number
+  selectedDishImages: string[]
+  safeDetailImageIndex: number
+  detailImageIndex: number
+  appointmentsEnabled: boolean
+}
+
+export function buildShowcaseDetailUiState(input: ShowcaseDetailUiInput): ShowcaseDetailUiState {
+  const {
+    bottomBarState,
+    selectedDish,
+    favoriteIds,
+    selectedDishOriginalPrice,
+    selectedDishHasDiscount,
+    selectedDishDiscount,
+    selectedDishImages,
+    safeDetailImageIndex,
+    detailImageIndex,
+    appointmentsEnabled,
+  } = input
+
+  return {
+    bottomBar: bottomBarState,
+
+    dishId: selectedDish?.id || '',
+    isFavorite: selectedDish ? favoriteIds.includes(selectedDish.id) : false,
+    title: selectedDish ? getDishTitle(selectedDish) : 'Item not found',
+    subtitle: selectedDish?.description?.trim() || null,
+    price: formatUsd(selectedDishOriginalPrice),
+    discountPrice: selectedDishHasDiscount ? formatUsd(selectedDishDiscount) : null,
+    description: selectedDish?.description || '',
+    category: selectedDish?.category?.trim() || null,
+    isRecommended: Boolean(selectedDish?.isRecommended),
+    isUnavailable: Boolean(selectedDish?.isSoldOut),
+    imagePreviewUrl: selectedDish
+      ? selectImageVariantUrl(selectedDish.imageVariants, 'detail') || selectedDishImages[safeDetailImageIndex] || null
+      : selectedDishImages[safeDetailImageIndex] || null,
+    imageUrls: selectedDishImages,
+    imageVariants: selectedDish?.imageVariants ?? null,
+    currentImageIndex: detailImageIndex,
+    safeImageIndex: safeDetailImageIndex,
+    tags: selectedDish?.tags || [],
+    externalLink: selectedDish?.externalLink?.trim() || null,
+    canBookAppointment: Boolean(selectedDish && appointmentsEnabled && !selectedDish.isSoldOut)
+  }
+}
+
+type ShowcaseFavoritesUiInput = {
+  bottomBarState: { showAppointments: boolean; showChatDot: boolean; showBookingsDot: boolean; showAnnouncementsDot: boolean; }
+  favoritesQuery: string
+  favoriteCards: ShowcaseFavoriteCard[]
+  favoritesSelectedIds: string[]
+  favoriteIds: string[]
+  favoritesSortMode: ShowcaseHomeSortMode
+  favoritesFilterRecommendedOnly: boolean
+  favoritesFilterOnSaleOnly: boolean
+  favoritesPriceMinDraft: string
+  favoritesPriceMaxDraft: string
+  favoritesAppliedMinPrice: number | null
+  favoritesAppliedMaxPrice: number | null
+  favoritesShowSortMenu: boolean
+  favoritesShowFilterMenu: boolean
+  favoritesShowPriceMenu: boolean
+  validFavoriteCategory: string | null
+  favoriteCategories: string[]
+  statusMessage: string | null
+  snackbarMessage: string | null
+}
+
+export function buildShowcaseFavoritesUiState(input: ShowcaseFavoritesUiInput): ShowcaseFavoritesUiState {
+  const {
+    bottomBarState,
+    favoritesQuery,
+    favoriteCards,
+    favoritesSelectedIds,
+    favoriteIds,
+    favoritesSortMode,
+    favoritesFilterRecommendedOnly,
+    favoritesFilterOnSaleOnly,
+    favoritesPriceMinDraft,
+    favoritesPriceMaxDraft,
+    favoritesAppliedMinPrice,
+    favoritesAppliedMaxPrice,
+    favoritesShowSortMenu,
+    favoritesShowFilterMenu,
+    favoritesShowPriceMenu,
+    validFavoriteCategory,
+    favoriteCategories,
+    statusMessage,
+    snackbarMessage,
+  } = input
+
+  return {
+    bottomBar: bottomBarState,
+
+    query: favoritesQuery,
+    items: favoriteCards,
+
+    selectedIds: favoritesSelectedIds.filter(id => favoriteIds.includes(id)),
+
+    sortMode: favoritesSortMode,
+    filterRecommendedOnly: favoritesFilterRecommendedOnly,
+    filterOnSaleOnly: favoritesFilterOnSaleOnly,
+
+    priceMinDraft: favoritesPriceMinDraft,
+    priceMaxDraft: favoritesPriceMaxDraft,
+    appliedMinPrice: favoritesAppliedMinPrice,
+    appliedMaxPrice: favoritesAppliedMaxPrice,
+
+    showSortMenu: favoritesShowSortMenu,
+    showFilterMenu: favoritesShowFilterMenu,
+    showPriceMenu: favoritesShowPriceMenu,
+
+    selectedCategory: validFavoriteCategory,
+    categories: favoriteCategories,
+    manualCategories: favoriteCategories,
+
+    statusMessage: statusMessage || snackbarMessage
+  }
+}
+
+type ShowcaseEditDishUiInput = {
+  editValidationError: string | null
+  editDishName: string
+  editDishOriginalPrice: string
+  editDishDescription: string
+  editDishCategory: string | null
+  editDishImageUrls: string[]
+  editDishId: string | null
+  manualCategories: string[]
+  editDishDiscountPrice: string
+  editDishRecommended: boolean
+  editDishHidden: boolean
+  getDishEntityById: (dishIdInput: string | null | undefined) => DemoDish | null
+  isSavingEditDish: boolean
+  isBlockingEditDish: boolean
+  statusMessage: string | null
+  selectedDishDiscountInvalid: boolean
+  selectedDishDiscountGEPrice: boolean
+  editImageUploadError: string | null
+  editDishCanSave: boolean
+  hasUnsavedEditDraft: () => boolean
+  editDishPendingExitTarget: "back" | "home" | null
+}
+
+export function buildShowcaseEditDishUiState(input: ShowcaseEditDishUiInput): ShowcaseEditDishUiState {
+  const {
+    editValidationError,
+    editDishName,
+    editDishOriginalPrice,
+    editDishDescription,
+    editDishCategory,
+    editDishImageUrls,
+    editDishId,
+    manualCategories,
+    editDishDiscountPrice,
+    editDishRecommended,
+    editDishHidden,
+    getDishEntityById,
+    isSavingEditDish,
+    isBlockingEditDish,
+    statusMessage,
+    selectedDishDiscountInvalid,
+    selectedDishDiscountGEPrice,
+    editImageUploadError,
+    editDishCanSave,
+    hasUnsavedEditDraft,
+    editDishPendingExitTarget,
+  } = input
+
+  const editDishRequiredErrorMessages = new Set([
+    'Please enter Name.',
+    'Please enter Price.',
+    'Please enter Description.',
+    'Please enter Category.',
+    'Please add at least 1 image.'
+  ])
+
+  const editDishShowsRequiredFieldErrors = Boolean(
+    editValidationError &&
+    editDishRequiredErrorMessages.has(editValidationError)
+  )
+
+  const editDishNameRequiredError = editDishShowsRequiredFieldErrors &&
+    editDishName.trim().length === 0
+
+  const editDishPriceRequiredError = editDishShowsRequiredFieldErrors &&
+    editDishOriginalPrice.trim().length === 0
+
+  const editDishDescriptionRequiredError = editDishShowsRequiredFieldErrors &&
+    editDishDescription.trim().length === 0
+
+  const editDishCategoryRequiredError = editDishShowsRequiredFieldErrors &&
+    String(editDishCategory || '').trim().length === 0
+
+  const editDishImagesRequiredError = editDishShowsRequiredFieldErrors &&
+    editDishImageUrls.length === 0
+
+  const editDishInlinePriceErrorText = editValidationError === 'Please enter Price.'
+    ? 'Price is required.'
+    : editValidationError === 'Please enter a valid Price.'
+      ? 'Enter a valid price.'
+      : null
+
+  const editDishDiscountValidationErrorMessages = new Set([
+    'Invalid discount price.',
+    'Discount price must be > 0.',
+    'Discount price must be lower than price.'
+  ])
+
+  const editDishDiscountValidationError = Boolean(
+    editValidationError &&
+    editDishDiscountValidationErrorMessages.has(editValidationError)
+  )
+
+  const editDishShowErrorDialog = Boolean(
+    editValidationError &&
+    !editDishShowsRequiredFieldErrors &&
+    !editDishInlinePriceErrorText &&
+    !editDishDiscountValidationError
+  )
+
+  return {
+    id: editDishId || 'new',
+    name: editDishName,
+    description: editDishDescription,
+    category: editDishCategory,
+    availableCategories: manualCategories,
+    originalPrice: editDishOriginalPrice,
+    discountPrice: editDishDiscountPrice,
+    isRecommended: editDishRecommended,
+    isHidden: editDishHidden,
+    imageUrls: editDishImageUrls,
+    imageVariants: editDishId ? getDishEntityById(editDishId)?.imageVariants ?? null : null,
+    isSaving: isSavingEditDish,
+    isBlocking: isBlockingEditDish,
+    statusMessage,
+    isNew: !editDishId,
+    errorMessage: editValidationError,
+    isDiscountInvalidNumber: selectedDishDiscountInvalid,
+    isDiscountGEPrice: selectedDishDiscountGEPrice,
+    priceErrorText: editDishInlinePriceErrorText,
+    discountErrorText: editValidationError === 'Invalid discount price.'
+      ? 'Discount price must be a valid number.'
+      : editValidationError === 'Discount price must be > 0.'
+        ? 'Discount price must be greater than 0.'
+        : editValidationError === 'Discount price must be lower than price.'
+          ? 'Discount price must be lower than price.'
+          : selectedDishDiscountInvalid
+            ? 'Discount price must be a valid number.'
+            : selectedDishDiscountGEPrice
+              ? 'Discount price must be lower than original price.'
+              : null,
+    discountValidationError: editDishDiscountValidationError,
+    nameRequiredError: editDishNameRequiredError,
+    priceRequiredError: editDishPriceRequiredError,
+    descriptionRequiredError: editDishDescriptionRequiredError,
+    categoryRequiredError: editDishCategoryRequiredError,
+    imagesRequiredError: editDishImagesRequiredError,
+    imageUploadErrorMessage: editImageUploadError,
+    showErrorDialog: editDishShowErrorDialog,
+    canSave: editDishCanSave,
+    canAddImageSlot: editDishImageUrls.length < 9,
+    maxImages: 9,
+    hasUnsavedChanges: hasUnsavedEditDraft(),
+    pendingExitTarget: editDishPendingExitTarget
   }
 }

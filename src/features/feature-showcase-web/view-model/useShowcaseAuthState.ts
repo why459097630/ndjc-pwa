@@ -1,5 +1,6 @@
 'use client'
 
+import { type ShowcaseLoginUiState, type ShowcaseChangePasswordUiState } from '../showcaseUiContract'
 import { useRef, useState } from 'react'
 import {
   NDJC_SHOWCASE_APP_LIFECYCLE_EVENT,
@@ -1582,5 +1583,62 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     bindCurrentMerchantSession,
     subscribeToMerchantAuthState,
     observeMerchantResume
+  }
+}
+type ShowcaseLoginUiInput = {
+  isLoginLoading: boolean
+  loginError: string | null
+  loginUsernameDraft: string
+  loginPasswordDraft: string
+  loginRememberMeDraft: boolean
+  canLogin: () => boolean
+}
+
+export function buildShowcaseLoginUiState(input: ShowcaseLoginUiInput): ShowcaseLoginUiState {
+  const {
+    isLoginLoading,
+    loginError,
+    loginUsernameDraft,
+    loginPasswordDraft,
+    loginRememberMeDraft,
+    canLogin,
+  } = input
+
+  return {
+    isLoading: isLoginLoading,
+    loginError,
+    usernameDraft: loginUsernameDraft,
+    passwordDraft: loginPasswordDraft,
+    rememberMe: loginRememberMeDraft,
+    canLogin: canLogin()
+  }
+}
+
+type ShowcaseChangePasswordUiInput = {
+  changePasswordCurrentDraft: string
+  changePasswordNewDraft: string
+  changePasswordConfirmDraft: string
+  isChangingPassword: boolean
+  changePasswordError: string | null
+  changePasswordSuccess: string | null
+}
+
+export function buildShowcaseChangePasswordUiState(input: ShowcaseChangePasswordUiInput): ShowcaseChangePasswordUiState {
+  const {
+    changePasswordCurrentDraft,
+    changePasswordNewDraft,
+    changePasswordConfirmDraft,
+    isChangingPassword,
+    changePasswordError,
+    changePasswordSuccess,
+  } = input
+
+  return {
+    current: changePasswordCurrentDraft,
+    next: changePasswordNewDraft,
+    confirm: changePasswordConfirmDraft,
+    isSaving: isChangingPassword,
+    error: changePasswordError,
+    success: changePasswordSuccess
   }
 }

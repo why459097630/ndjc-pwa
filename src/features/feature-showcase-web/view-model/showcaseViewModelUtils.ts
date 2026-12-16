@@ -1975,3 +1975,10 @@ export function ndjcTraceError(label: string, errorInput: unknown, payload?: Rec
   })
 }
 
+
+export function pageStateForUi(pageState: { hasMore: boolean; isLoadingMore: boolean }): { hasMore: boolean; isLoadingMore: boolean } {
+  return {
+    hasMore: pageState.hasMore,
+    isLoadingMore: pageState.isLoadingMore
+  }
+}

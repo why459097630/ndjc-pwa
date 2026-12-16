@@ -1,5 +1,8 @@
 'use client'
 
+import { SHOWCASE_APP_VERSION, SHOWCASE_OFFICIAL_WEBSITE_URL } from '../showcaseCloudConfig'
+import { selectStoreLogoUrl } from '../showcaseImageVariants'
+import { type ShowcaseStoreProfileUiState, type ExtraContact } from '../showcaseUiContract'
 import {
   useEffect,
   useRef,
@@ -331,5 +334,132 @@ export function useShowcaseStoreProfileState(
     applyCloudStoreProfile,
     buildCloudStoreProfileFromDraft,
     persistStoreProfileDraft
+  }
+}
+type ShowcaseStoreProfileUiInput = {
+  bottomBarState: { showAppointments: boolean; showChatDot: boolean; showBookingsDot: boolean; showAnnouncementsDot: boolean; }
+  isAdminLoggedIn: boolean
+  storeProfileForUi: ShowcaseStoreProfile
+  storeProfileCloud: CloudStoreProfile | null
+  draftStoreProfileDescription: string
+  storeProfileServices: string[]
+  storeProfileExtraContacts: ExtraContact[]
+  draftBusinessStatus: string
+  storePwaProfileCloud: CloudStorePwaProfile | null
+  assemblyAppName: string | null
+  assemblyMerchantEmail: string | null
+  assemblyPrivacyUrl: string | null
+  storeId: string
+  storeProfileLogoUrl: string
+  storeProfileCoverUrl: string
+  isEditingStoreProfile: boolean
+  storeProfileDraftForUi: ShowcaseStoreProfileDraft | null
+  draftStoreProfileLogoUrl: string
+  draftStoreProfileCoverUrl: string
+  draftStoreProfileServices: string[]
+  draftStoreProfileExtraContacts: DraftExtraContact[]
+  storeProfileSaveError: string | null
+  storeProfileLogoUploadError: string | null
+  storeProfileCoverUploadError: string | null
+  isSavingStoreProfile: boolean
+  isRefreshingStoreProfile: boolean
+  statusMessage: string | null
+  storeProfileSaveSuccess: boolean
+  hasUnsavedStoreProfileDraft: () => boolean
+  storeProfilePendingExitTarget: "back" | "home" | null
+}
+
+export function buildShowcaseStoreProfileUiState(input: ShowcaseStoreProfileUiInput): ShowcaseStoreProfileUiState {
+  const {
+    bottomBarState,
+    isAdminLoggedIn,
+    storeProfileForUi,
+    storeProfileCloud,
+    draftStoreProfileDescription,
+    storeProfileServices,
+    storeProfileExtraContacts,
+    draftBusinessStatus,
+    storePwaProfileCloud,
+    assemblyAppName,
+    assemblyMerchantEmail,
+    assemblyPrivacyUrl,
+    storeId,
+    storeProfileLogoUrl,
+    storeProfileCoverUrl,
+    isEditingStoreProfile,
+    storeProfileDraftForUi,
+    draftStoreProfileLogoUrl,
+    draftStoreProfileCoverUrl,
+    draftStoreProfileServices,
+    draftStoreProfileExtraContacts,
+    storeProfileSaveError,
+    storeProfileLogoUploadError,
+    storeProfileCoverUploadError,
+    isSavingStoreProfile,
+    isRefreshingStoreProfile,
+    statusMessage,
+    storeProfileSaveSuccess,
+    hasUnsavedStoreProfileDraft,
+    storeProfilePendingExitTarget,
+  } = input
+
+  return {
+    bottomBar: bottomBarState,
+
+    canEdit: isAdminLoggedIn,
+
+    title: storeProfileForUi.displayName,
+    subtitle: storeProfileForUi.tagline,
+    description: storeProfileCloud?.description || draftStoreProfileDescription || '',
+    services: storeProfileServices,
+    extraContacts: storeProfileExtraContacts,
+
+    address: storeProfileForUi.address,
+    hours: storeProfileForUi.businessHours,
+    mapUrl: storeProfileForUi.mapUrl,
+    businessStatus: storeProfileCloud?.businessStatus || draftBusinessStatus || '',
+
+    appName: storePwaProfileCloud?.appName || assemblyAppName || 'App',
+    versionName: SHOWCASE_APP_VERSION,
+    merchantEmail: storePwaProfileCloud?.merchantEmail || assemblyMerchantEmail || 'Not provided',
+    privacyUrl: assemblyPrivacyUrl || `/privacy/${encodeURIComponent(storeId)}`,
+    poweredByUrl: SHOWCASE_OFFICIAL_WEBSITE_URL,
+
+    draftBusinessStatus,
+
+    logoUrl: selectStoreLogoUrl({
+      logoUrl: storeProfileLogoUrl,
+      logoImageVariants: storeProfileCloud?.logoImageVariants ?? null
+    }) || storeProfileLogoUrl,
+    coverUrl: storeProfileCoverUrl,
+    logoImageVariants: storeProfileCloud?.logoImageVariants ?? null,
+    coverImageVariants: storeProfileCloud?.coverImageVariants ?? null,
+
+    openStatusText: storeProfileCloud?.businessStatus || draftBusinessStatus || '',
+    isOpenNow: null,
+
+    isEditing: isEditingStoreProfile,
+    draftTitle: storeProfileDraftForUi?.displayName || '',
+    draftSubtitle: storeProfileDraftForUi?.tagline || '',
+    draftDescription: draftStoreProfileDescription,
+    draftAddress: storeProfileDraftForUi?.address || '',
+    draftHours: storeProfileDraftForUi?.businessHours || '',
+    draftMapUrl: storeProfileDraftForUi?.mapUrl || '',
+    draftLogoUrl: draftStoreProfileLogoUrl,
+    draftCoverUrl: draftStoreProfileCoverUrl,
+    draftServices: draftStoreProfileServices,
+    draftExtraContacts: draftStoreProfileExtraContacts,
+
+    validationError: storeProfileSaveError,
+    logoUploadErrorMessage: storeProfileLogoUploadError,
+    coverUploadErrorMessage: storeProfileCoverUploadError,
+
+    isSaving: isSavingStoreProfile,
+    isRefreshing: isRefreshingStoreProfile,
+    statusMessage,
+    errorMessage: storeProfileSaveError,
+    successMessage: storeProfileSaveSuccess ? 'Store profile saved.' : null,
+    hasUnsavedChanges: hasUnsavedStoreProfileDraft(),
+    pendingExitTarget: storeProfilePendingExitTarget
   }
 }
