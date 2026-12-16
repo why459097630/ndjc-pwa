@@ -1,3 +1,4 @@
+import { AccountRepository } from './domains/accountRepository'
 import { AnnouncementRepository } from './domains/announcementRepository'
 import { BookingRepository } from './domains/bookingRepository'
 import { StoreProfileRepository } from './domains/storeProfileRepository'
@@ -44,10 +45,6 @@ import {
   resolveShowcaseSupabaseAnonKey,
   resolveShowcaseSupabaseUrl,
   StoreScopedCloudClient,
-  refreshShowcaseAuthSession,
-  requireFreshShowcaseAccessToken,
-  signInShowcaseAuthWithPassword,
-  signOutShowcaseAuth,
   normalizePushAudience,
   isSupportedPushAudience,
   normalizePushActor,
@@ -84,7 +81,6 @@ import {
   isRawArrayPayload,
   stringifyRequestBody,
   decodeJwtPayload,
-  tokenExpiresAt
 } from './showcaseRepositoryCommon'
 function resolveCurrentPushAppOrigin(): string {
   if (typeof window === 'undefined') return ''
@@ -127,6 +123,7 @@ export class ShowcaseCloudRepository {
   private readonly edgeFunctions: RepositoryEdgeFunctionNames
   private readonly scopedCloud: StoreScopedCloudClient
   private readonly catalogRepository: CatalogRepository
+  private readonly accountRepository: AccountRepository
   private readonly announcementRepository: AnnouncementRepository
   private readonly bookingRepository: BookingRepository
   private readonly storeProfileRepository: StoreProfileRepository
@@ -267,6 +264,24 @@ export class ShowcaseCloudRepository {
         this.lastDeleteCode = code
         this.lastDeleteBody = body
       }
+    })
+    this.accountRepository = new AccountRepository({
+      authUrl: (...args) => this.authUrl(...args),
+      buildSelectUrl: (...args) => this.buildSelectUrl(...args),
+      encodeEq: (...args) => this.encodeEq(...args),
+      executeOnce: (...args) => this.executeOnce(...args),
+      httpAuthGet: (...args) => this.httpAuthGet(...args),
+      merchantStoreMembershipsTable: (...args) => this.merchantStoreMembershipsTable(...args),
+      parseFirstObject: (...args) => this.parseFirstObject(...args),
+      parseObjectArray: (...args) => this.parseObjectArray(...args),
+      request: (...args) => this.request(...args),
+      requireStoreId: (...args) => this.requireStoreId(...args),
+      getSession: () => this.currentMerchantSession,
+      setSession: session => this.setMerchantSession(session),
+      setAuthCode: code => { this.lastMerchantAuthCode = code },
+      setAuthBody: body => { this.lastMerchantAuthBody = body },
+      setBindingCode: code => { this.lastMerchantBindingCode = code },
+      setBindingBody: body => { this.lastMerchantBindingBody = body }
     })
     this.catalogRepository = new CatalogRepository({
       buildSelectUrl: (...args) => this.buildSelectUrl(...args),
@@ -1900,299 +1915,37 @@ async dispatchAppointmentPush(input: {
     loginName: string
     password: string
   }): Promise<MerchantAuthSession | null> {
-    const loginName = String(input.loginName || '').trim()
-    const password = String(input.password || '').trim()
-
-    if (!loginName || !password) return null
-
-    try {
-      const snapshot = await signInShowcaseAuthWithPassword({
-        email: loginName,
-        password
-      })
-
-      this.lastMerchantAuthCode = 200
-      this.lastMerchantAuthBody = JSON.stringify({
-        auth_user_id: snapshot.authUserId,
-        email: snapshot.email,
-        expires_at: snapshot.expiresAt
-      })
-
-      const session: MerchantAuthSession = {
-        accessToken: snapshot.accessToken,
-        refreshToken: null,
-        authUserId: snapshot.authUserId,
-        loginName: snapshot.email || loginName,
-        expiresAt: snapshot.expiresAt || tokenExpiresAt(snapshot.accessToken)
-      }
-
-      this.merchantSession = session
-
-      return session
-    } catch (error) {
-      const status = typeof (error as { status?: unknown })?.status === 'number'
-        ? (error as { status: number }).status
-        : 0
-      const code = typeof (error as { code?: unknown })?.code === 'string'
-        ? String((error as { code: string }).code)
-        : ''
-      const name = typeof (error as { name?: unknown })?.name === 'string'
-        ? String((error as { name: string }).name)
-        : ''
-      const message = error instanceof Error ? error.message : 'Invalid account or password.'
-
-      this.lastMerchantAuthCode = status
-      this.lastMerchantAuthBody = JSON.stringify({
-        error: message,
-        code: code || name || 'auth_sign_in_failed',
-        status
-      })
-      this.merchantSession = null
-
-      return null
-    }
+    return this.accountRepository.signInMerchant(input)
   }
 
   async signOutMerchant(): Promise<void> {
-    this.merchantSession = null
-
-    try {
-      await signOutShowcaseAuth()
-    } catch {
-      return
-    }
+    return this.accountRepository.signOutMerchant()
   }
 
   async fetchMerchantStoreMemberships(authUserIdInput?: string | null): Promise<MerchantStoreMembership[]> {
-    const authUserId = String(authUserIdInput || this.merchantSession?.authUserId || '').trim()
-    if (!authUserId) return []
-
-    const query = [
-      'select=*',
-      `auth_user_id=${this.encodeEq(authUserId)}`
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.merchantStoreMembershipsTable(), query)
-
-    return this.executeOnce('fetchMerchantStoreMemberships', async () => {
-      const [code, body] = await this.httpAuthGet(url)
-      if (code < 200 || code > 299) return []
-
-      return this.parseObjectArray(body).map(row => ({
-        storeId: jsonString(row, 'store_id'),
-        authUserId: jsonString(row, 'auth_user_id'),
-        loginName: jsonNullableString(row, 'login_name')
-      }))
-    }, [])
+    return this.accountRepository.fetchMerchantStoreMemberships(authUserIdInput)
   }
     async fetchMerchantBindingForCurrentStore(storeIdInput: string): Promise<MerchantStoreMembership | null> {
-    const storeId = this.requireStoreId(storeIdInput)
-
-    const query = [
-      'select=store_id,auth_user_id,login_name',
-      `store_id=${this.encodeEq(storeId)}`,
-      'limit=1'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.merchantStoreMembershipsTable(), query)
-
-    return this.executeOnce('fetchMerchantBindingForCurrentStore', async () => {
-      const [code, body] = await this.httpAuthGet(url, storeId)
-      if (code < 200 || code > 299) return null
-
-      const row = this.parseFirstObject(body)
-      if (!row) return null
-
-      return {
-        storeId: jsonString(row, 'store_id'),
-        authUserId: jsonString(row, 'auth_user_id'),
-        loginName: jsonNullableString(row, 'login_name')
-      }
-    }, null)
+    return this.accountRepository.fetchMerchantBindingForCurrentStore(storeIdInput)
   }
 
   async fetchMerchantBindingForStoreAndAuthUser(
     storeIdInput: string,
     authUserIdInput: string
   ): Promise<MerchantStoreMembership | null> {
-    const storeId = String(storeIdInput || '').trim()
-    const authUserId = String(authUserIdInput || '').trim()
-
-    this.lastMerchantBindingCode = null
-    this.lastMerchantBindingBody = null
-
-    if (!storeId || !authUserId) {
-      this.lastMerchantBindingCode = 0
-      this.lastMerchantBindingBody = JSON.stringify({
-        error: 'Missing store id or auth user id.'
-      })
-      return null
-    }
-
-    const query = [
-      'select=store_id,auth_user_id,login_name',
-      `store_id=${this.encodeEq(storeId)}`,
-      `auth_user_id=${this.encodeEq(authUserId)}`,
-      'limit=1'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.merchantStoreMembershipsTable(), query)
-
-    return this.executeOnce('fetchMerchantBindingForStoreAndAuthUser', async () => {
-      const [code, body] = await this.httpAuthGet(url, storeId)
-
-      this.lastMerchantBindingCode = code
-      this.lastMerchantBindingBody = body
-
-      if (code < 200 || code > 299) return null
-
-      const row = this.parseFirstObject(body)
-      if (!row) {
-        this.lastMerchantBindingCode = 404
-        this.lastMerchantBindingBody = JSON.stringify({
-          error: 'Merchant account is not bound to current store.'
-        })
-        return null
-      }
-
-      return {
-        storeId: jsonString(row, 'store_id'),
-        authUserId: jsonString(row, 'auth_user_id'),
-        loginName: jsonNullableString(row, 'login_name')
-      }
-    }, null)
+    return this.accountRepository.fetchMerchantBindingForStoreAndAuthUser(storeIdInput, authUserIdInput)
   }
 
   async updateMerchantPassword(input: {
     newPassword: string
   }): Promise<boolean> {
-    const newPassword = String(input.newPassword || '').trim()
-    if (!newPassword) return false
-
-    let accessToken: string
-
-    try {
-      accessToken = await requireFreshShowcaseAccessToken()
-    } catch {
-      return false
-    }
-
-    const first = await this.request(this.authUrl('/user'), {
-      method: 'PUT',
-      authorization: `Bearer ${accessToken}`,
-      body: {
-        password: newPassword
-      }
-    })
-
-    this.lastMerchantAuthCode = first.code
-    this.lastMerchantAuthBody = first.body
-
-    if (first.code >= 200 && first.code <= 299) {
-      return true
-    }
-
-    if (!isMerchantAuthExpiredResponse(first.code, first.body)) {
-      return false
-    }
-
-    let retryAccessToken = ''
-
-    try {
-      const refreshed = await refreshShowcaseAuthSession()
-      retryAccessToken = refreshed?.accessToken || ''
-    } catch {
-      return false
-    }
-
-    if (!retryAccessToken || retryAccessToken === accessToken) {
-      return false
-    }
-
-    const second = await this.request(this.authUrl('/user'), {
-      method: 'PUT',
-      authorization: `Bearer ${retryAccessToken}`,
-      body: {
-        password: newPassword
-      }
-    })
-
-    this.lastMerchantAuthCode = second.code
-    this.lastMerchantAuthBody = second.body
-
-    return second.code >= 200 && second.code <= 299
+    return this.accountRepository.updateMerchantPassword(input)
   }
 
   async updateMerchantLoginName(input: {
     newLoginName: string
   }): Promise<boolean> {
-    const newLoginName = String(input.newLoginName || '').trim()
-    if (!newLoginName) return false
-
-    let accessToken: string
-
-    try {
-      accessToken = await requireFreshShowcaseAccessToken()
-    } catch {
-      return false
-    }
-
-    const first = await this.request(this.authUrl('/user'), {
-      method: 'PUT',
-      authorization: `Bearer ${accessToken}`,
-      body: {
-        email: newLoginName
-      }
-    })
-
-    this.lastMerchantAuthCode = first.code
-    this.lastMerchantAuthBody = first.body
-
-    if (first.code >= 200 && first.code <= 299 && this.merchantSession) {
-      this.merchantSession = {
-        ...this.merchantSession,
-        loginName: newLoginName
-      }
-      return true
-    }
-
-    if (!isMerchantAuthExpiredResponse(first.code, first.body)) {
-      return false
-    }
-
-    let retryAccessToken = ''
-
-    try {
-      const refreshed = await refreshShowcaseAuthSession()
-      retryAccessToken = refreshed?.accessToken || ''
-    } catch {
-      return false
-    }
-
-    if (!retryAccessToken || retryAccessToken === accessToken) {
-      return false
-    }
-
-    const second = await this.request(this.authUrl('/user'), {
-      method: 'PUT',
-      authorization: `Bearer ${retryAccessToken}`,
-      body: {
-        email: newLoginName
-      }
-    })
-
-    this.lastMerchantAuthCode = second.code
-    this.lastMerchantAuthBody = second.body
-
-    if (second.code >= 200 && second.code <= 299 && this.merchantSession) {
-      this.merchantSession = {
-        ...this.merchantSession,
-        loginName: newLoginName
-      }
-      return true
-    }
-
-    return false
+    return this.accountRepository.updateMerchantLoginName(input)
   }
 
   async fetchStoreServiceStatus(storeIdInput?: string | null): Promise<CloudStoreServiceStatus | null> {

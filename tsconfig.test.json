@@ -23,7 +23,8 @@
     "tests/unit/repositories/showcaseCatalogRepository.test.ts",
     "tests/unit/repositories/showcaseStoreProfileRepository.test.ts",
     "tests/unit/repositories/showcaseBookingRepository.test.ts",
-    "tests/unit/repositories/showcaseAnnouncementRepository.test.ts"
+    "tests/unit/repositories/showcaseAnnouncementRepository.test.ts",
+    "tests/unit/repositories/showcaseAccountRepository.test.ts"
   ],
   "exclude": [
     "node_modules",
