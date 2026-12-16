@@ -6,6 +6,7 @@ import { BookingRepository } from './domains/bookingRepository'
 import { StoreProfileRepository } from './domains/storeProfileRepository'
 import { CatalogRepository } from './domains/catalogRepository'
 import { isMerchantAuthExpiredResponse, requestWithMerchantAuth } from './shared/authHelpers'
+import { storeScopedCloudErrorResult } from '../showcaseStoreScopedCloudClient'
 import type {
   DemoDish,
   ShowcaseImageVariants,
@@ -69,8 +70,6 @@ import {
   parseIsoMillis,
   formatIsoUtcMillis,
   buildRawArrayBody,
-  isRawArrayPayload,
-  stringifyRequestBody,
 } from './showcaseRepositoryCommon'
 export class ShowcaseCloudRepository {
   private readonly supabaseUrl: string
@@ -461,21 +460,17 @@ export class ShowcaseCloudRepository {
     try {
       return await this.scopedCloud.request(url, options)
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error || 'Network error')
+      const result = storeScopedCloudErrorResult(error, 'Network error')
 
       if ((options.method || 'GET') === 'GET') {
         this.markReadFailure({
           label: 'request',
-          message,
+          message: result.body,
           url
         })
       }
 
-      return {
-        code: 0,
-        body: message,
-        headers: new Headers()
-      }
+      return result
     }
   }
 

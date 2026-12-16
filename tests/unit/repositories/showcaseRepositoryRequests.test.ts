@@ -10,10 +10,14 @@ import {
   resolveSupabaseAnonKey,
   decodeJwtPayload,
   tokenExpiresAt,
+  StoreScopedCloudClient,
+  isRawArrayPayload,
+  stringifyRequestBody,
   type MerchantAuthSession,
   type ShowcaseRepositoryHttpResult
 } from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
 import type { Session } from '@supabase/supabase-js'
+import { isStoreScopedCloudSuccess, storeScopedCloudErrorResult } from '../../../src/features/feature-showcase-web/showcaseStoreScopedCloudClient'
 import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/showcaseAuthSessionManager'
 import { createShowcaseChatCloudRepository } from '../../../src/features/feature-showcase-web/chat/showcaseChatCloudRepository'
 import {
@@ -355,4 +359,85 @@ test('JWT compatibility exports preserve decoding and expiry fallback behavior',
   assert.equal(tokenExpiresAt(jwt({})), 1_700_003_600)
   assert.equal(decodeJwtPayload('invalid'), null)
   assert.equal(tokenExpiresAt('header.%%%'), 1_700_003_600)
+})
+
+
+test('shared request serialization preserves JSON, raw arrays and binary bodies', async () => {
+  assert.equal(stringifyRequestBody(null), undefined)
+  assert.equal(stringifyRequestBody('plain'), 'plain')
+  assert.equal(stringifyRequestBody({ name: 'item' }), '{"name":"item"}')
+  assert.equal(isRawArrayPayload({ __raw_array__: '[1,2]' }), true)
+  assert.equal(stringifyRequestBody({ __raw_array__: '[1,2]' }), '[1,2]')
+  assert.equal(stringifyRequestBody({ __raw_array__: [1, 2] }), '[1,2]')
+  assert.equal(isRawArrayPayload([1, 2]), false)
+
+  const bytes = new Uint8Array([1, 2, 3, 4])
+  const body = stringifyRequestBody(bytes.subarray(1, 3))
+  bytes[1] = 9
+  assert.ok(body instanceof Blob)
+  assert.deepEqual(Array.from(new Uint8Array(await body.arrayBuffer())), [2, 3])
+  const buffer = new ArrayBuffer(2)
+  assert.equal(stringifyRequestBody(buffer), buffer)
+})
+
+test('shared client preserves scoped headers, status and cancellation', async t => {
+  const client = new StoreScopedCloudClient({
+    supabaseUrl: 'https://example.invalid/',
+    supabaseAnonKey: 'key',
+    defaultStoreId: 'default-store'
+  })
+  const controller = new AbortController()
+  const requests: { url: string; init?: RequestInit }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: String(input), init })
+    return new Response('denied', { status: 403, headers: { 'x-result': 'denied' } })
+  })
+
+  const result = await client.request(client.restUrl('dishes'), {
+    method: 'POST',
+    body: { name: 'item' },
+    authorization: 'Bearer merchant',
+    prefer: 'return=representation',
+    scopeStoreId: 'store-1',
+    scopeClientId: 'client-1',
+    extraHeaders: { 'x-ndjc-store-id': 'ignored', 'x-extra': 'value' },
+    signal: controller.signal
+  })
+  const headers = new Headers(requests[0].init?.headers)
+  assert.equal(requests[0].url, 'https://example.invalid/rest/v1/dishes')
+  assert.equal(requests[0].init?.body, '{"name":"item"}')
+  assert.equal(requests[0].init?.signal, controller.signal)
+  assert.equal(headers.get('apikey'), 'key')
+  assert.equal(headers.get('authorization'), 'Bearer merchant')
+  assert.equal(headers.get('content-type'), 'application/json')
+  assert.equal(headers.get('prefer'), 'return=representation')
+  assert.equal(headers.get('x-ndjc-store-id'), 'store-1')
+  assert.equal(headers.get('x-ndjc-client-id'), 'client-1')
+  assert.equal(headers.get('x-extra'), 'value')
+  assert.equal(result.code, 403)
+  assert.equal(result.body, 'denied')
+  assert.equal(result.headers.get('x-result'), 'denied')
+  assert.equal(isStoreScopedCloudSuccess(result.code), false)
+  assert.equal(isStoreScopedCloudSuccess(200), true)
+  assert.equal(isStoreScopedCloudSuccess(299), true)
+  assert.equal(isStoreScopedCloudSuccess(300), false)
+  assert.equal(isStoreScopedCloudSuccess(0), false)
+
+  await client.request(client.authUrl('user'))
+  const authHeaders = new Headers(requests[1].init?.headers)
+  assert.equal(authHeaders.get('x-ndjc-store-id'), null)
+  assert.equal(authHeaders.get('x-ndjc-client-id'), null)
+  assert.equal(authHeaders.get('content-type'), null)
+  assert.equal(authHeaders.get('authorization'), 'Bearer key')
+})
+
+
+test('shared request errors retain code zero and caller-specific fallback messages', () => {
+  const failure = storeScopedCloudErrorResult(new Error('network unavailable'), 'fallback')
+  assert.equal(failure.code, 0)
+  assert.equal(failure.body, 'network unavailable')
+  assert.ok(failure.headers instanceof Headers)
+  assert.equal(storeScopedCloudErrorResult(null, 'Network error').body, 'Network error')
+  assert.equal(storeScopedCloudErrorResult(null, '').body, '')
+  assert.equal(storeScopedCloudErrorResult('offline', '').body, 'offline')
 })

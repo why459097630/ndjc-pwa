@@ -1,5 +1,5 @@
 import type { DemoDish, ShowcaseImageVariants } from '../showcaseModels'
-import { StoreScopedCloudClient } from '../showcaseStoreScopedCloudClient'
+import type { StoreScopedCloudJson as ShowcaseRepositoryJson } from '../showcaseStoreScopedCloudClient'
 import {
   getFreshShowcaseAccessToken,
   refreshShowcaseAuthSession,
@@ -37,7 +37,16 @@ export {
   resolveShowcaseSupabaseAnonKey,
   resolveShowcaseSupabaseUrl
 } from '../showcaseCloudConfig'
-export { StoreScopedCloudClient } from '../showcaseStoreScopedCloudClient'
+export {
+  StoreScopedCloudClient,
+  isRawArrayPayload,
+  stringifyRequestBody
+} from '../showcaseStoreScopedCloudClient'
+export type {
+  StoreScopedCloudHttpResult as ShowcaseRepositoryHttpResult,
+  StoreScopedCloudJson as ShowcaseRepositoryJson,
+  StoreScopedCloudRequestOptions as ShowcaseRepositoryRequestOptions
+} from '../showcaseStoreScopedCloudClient'
 export {
   getFreshShowcaseAccessToken,
   refreshShowcaseAuthSession,
@@ -51,32 +60,6 @@ export {
   pickI18nText
 } from '../showcaseI18n'
 
-
-export type ShowcaseRepositoryHttpResult = {
-  code: number
-  body: string | null
-  headers: Headers
-}
-
-export type ShowcaseRepositoryJson =
-  | null
-  | boolean
-  | number
-  | string
-  | ShowcaseRepositoryJson[]
-  | { [key: string]: ShowcaseRepositoryJson }
-
-export type ShowcaseRepositoryRequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT'
-  body?: ShowcaseRepositoryJson | string | Blob | ArrayBuffer | Uint8Array | null
-  prefer?: string | null
-  contentType?: string | null
-  authorization?: string | null
-  signal?: AbortSignal | null
-  extraHeaders?: Record<string, string | null | undefined>
-  scopeStoreId?: string | null
-  scopeClientId?: string | null
-}
 
 export type CloudCategory = {
   id: string
@@ -660,40 +643,6 @@ export function formatIsoUtcMillis(value: number | null | undefined): string | n
 
 export function buildRawArrayBody(items: Record<string, unknown>[]): string {
   return JSON.stringify(items)
-}
-
-export function isRawArrayPayload(value: ShowcaseRepositoryJson | string | Blob | ArrayBuffer | Uint8Array | null | undefined): value is Record<string, ShowcaseRepositoryJson> {
-  if (!value || typeof value !== 'object' || value instanceof Blob || value instanceof ArrayBuffer || value instanceof Uint8Array) {
-    return false
-  }
-
-  return !Array.isArray(value) && Object.prototype.hasOwnProperty.call(value, '__raw_array__')
-}
-
-export function stringifyRequestBody(value: ShowcaseRepositoryJson | string | Blob | ArrayBuffer | Uint8Array | null | undefined): BodyInit | undefined {
-  if (value == null) return undefined
-
-  if (typeof value === 'string') return value
-  if (value instanceof Blob) return value
-  if (value instanceof ArrayBuffer) return value
-
-  if (value instanceof Uint8Array) {
-    const copy = new Uint8Array(value.byteLength)
-    copy.set(value)
-    return new Blob([copy.buffer as ArrayBuffer])
-  }
-
-  if (isRawArrayPayload(value)) {
-    const raw = value.__raw_array__
-
-    if (typeof raw === 'string') {
-      return raw
-    }
-
-    return JSON.stringify(raw)
-  }
-
-  return JSON.stringify(value)
 }
 
 export function buildCategoryWriteErrorMessage(actionLabel: string, code: number, body: string | null): string {

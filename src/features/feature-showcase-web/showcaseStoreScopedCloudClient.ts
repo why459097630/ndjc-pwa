@@ -59,6 +59,22 @@ function normalizePathPart(value: string): string {
   return trimSlashes(value).split('/').map(part => encodeURIComponent(part)).join('/')
 }
 
+export function storeScopedCloudErrorResult(error: unknown, fallback: string): {
+  code: number
+  body: string
+  headers: Headers
+} {
+  return {
+    code: 0,
+    body: error instanceof Error ? error.message : String(error || fallback),
+    headers: new Headers()
+  }
+}
+
+export function isStoreScopedCloudSuccess(code: number): boolean {
+  return code >= 200 && code <= 299
+}
+
 function isStoreScopedCloudUrl(url: string): boolean {
   const text = String(url || '')
   return (
@@ -68,7 +84,7 @@ function isStoreScopedCloudUrl(url: string): boolean {
   )
 }
 
-function isRawArrayPayload(value: StoreScopedCloudJson | string | Blob | ArrayBuffer | Uint8Array | null | undefined): value is Record<string, StoreScopedCloudJson> {
+export function isRawArrayPayload(value: StoreScopedCloudJson | string | Blob | ArrayBuffer | Uint8Array | null | undefined): value is Record<string, StoreScopedCloudJson> {
   if (!value || typeof value !== 'object') return false
   if (typeof Blob !== 'undefined' && value instanceof Blob) return false
   if (value instanceof ArrayBuffer) return false
@@ -77,7 +93,7 @@ function isRawArrayPayload(value: StoreScopedCloudJson | string | Blob | ArrayBu
   return !Array.isArray(value) && Object.prototype.hasOwnProperty.call(value, '__raw_array__')
 }
 
-function stringifyRequestBody(value: StoreScopedCloudJson | string | Blob | ArrayBuffer | Uint8Array | null | undefined): BodyInit | undefined {
+export function stringifyRequestBody(value: StoreScopedCloudJson | string | Blob | ArrayBuffer | Uint8Array | null | undefined): BodyInit | undefined {
   if (value == null) return undefined
 
   if (typeof value === 'string') return value

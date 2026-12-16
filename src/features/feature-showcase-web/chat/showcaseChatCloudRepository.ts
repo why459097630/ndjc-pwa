@@ -10,7 +10,12 @@ import {
   resolveShowcaseSupabaseAnonKey,
   resolveShowcaseSupabaseUrl
 } from '../showcaseCloudConfig'
-import { StoreScopedCloudClient } from '../showcaseStoreScopedCloudClient'
+import { isMerchantAuthExpiredResponse } from '../repositories/shared/authHelpers'
+import {
+  isStoreScopedCloudSuccess,
+  storeScopedCloudErrorResult,
+  StoreScopedCloudClient
+} from '../showcaseStoreScopedCloudClient'
 import {
   refreshShowcaseAuthSession,
   requireFreshShowcaseAccessToken
@@ -125,19 +130,6 @@ function normalizeNullableString(value: unknown): string | null {
 function normalizeHeaderValue(value: string | null | undefined): string | null {
   const text = String(value ?? '').trim()
   return text || null
-}
-
-function byteBodyToFetchBody(
-  body: string | Blob | ArrayBuffer | Uint8Array | null | undefined
-): BodyInit | null {
-  if (body == null) return null
-  if (typeof body === 'string') return body
-  if (typeof Blob !== 'undefined' && body instanceof Blob) return body
-  if (body instanceof ArrayBuffer) return body
-  if (body instanceof Uint8Array) {
-    return new Blob([body as unknown as BlobPart])
-  }
-  return null
 }
 
 function fallbackTraceId(prefix = 'C'): string {
@@ -359,31 +351,6 @@ export class ShowcaseChatCloudRepository {
     return String(merchantAccessToken || '').trim() || cfg.apiKey
   }
 
-  private buildHeaders(
-    options: ChatCloudRequestOptions,
-    cfg: ChatCloudConfig,
-    merchantAccessToken?: string | null
-  ): Headers {
-    const token = this.authToken(options.actor, cfg, merchantAccessToken)
-
-    const headers = this.scopedCloud.buildHeaders({
-      authorization: `Bearer ${token}`,
-      prefer: normalizeHeaderValue(options.prefer),
-      contentType: options.method !== 'GET' && options.method !== 'DELETE'
-        ? options.contentType || 'application/json'
-        : null,
-      extraHeaders: options.extraHeaders
-    })
-
-    headers.set(ShowcaseCloudHeaders.ACCEPT, options.accept || 'application/json')
-
-    Object.entries(this.scopedCloud.buildScopeHeaders(options.scopeStoreId, options.scopeClientId || null)).forEach(([key, value]) => {
-      headers.set(key, value)
-    })
-
-    return headers
-  }
-
   private async openRequest(
     options: ChatCloudRequestOptions,
     merchantAccessToken?: string | null
@@ -423,66 +390,15 @@ export class ShowcaseChatCloudRepository {
         code: result.code,
         body: result.body,
         headers: result.headers,
-        ok: result.code >= 200 && result.code <= 299
+        ok: isStoreScopedCloudSuccess(result.code)
       }
     } catch (error) {
-      return {
-        code: 0,
-        body: error instanceof Error ? error.message : String(error || ''),
-        headers: new Headers(),
-        ok: false
-      }
-    }
-  }
-
-  private async readBody(response: Response): Promise<string | null> {
-    try {
-      return await response.text()
-    } catch {
-      return null
-    }
-  }
-
-  private async readAll(response: Response): Promise<string> {
-    try {
-      return await response.text()
-    } catch {
-      return ''
+      return { ...storeScopedCloudErrorResult(error, ''), ok: false }
     }
   }
 
   isMerchantAuthExpired(code: number | null | undefined, body: string | null | undefined): boolean {
-    const status = Number(code || 0)
-    const text = String(body || '').trim().toLowerCase()
-
-    const tokenExpired = (
-      text.includes('jwt expired') ||
-      text.includes('"exp" claim timestamp check failed') ||
-      text.includes('exp claim timestamp check failed') ||
-      text.includes('access token expired') ||
-      text.includes('token expired') ||
-      text.includes('invalid jwt') ||
-      (text.includes('jwt') && text.includes('expired'))
-    )
-
-    if (tokenExpired) {
-      return true
-    }
-
-    if (status !== 401) {
-      return false
-    }
-
-    return (
-      text.includes('unauthorized') ||
-      text.includes('not authenticated') ||
-      text.includes('authentication') ||
-      text.includes('bearer') ||
-      text.includes('jwt') ||
-      text.includes('access token') ||
-      text.includes('auth token') ||
-      text.includes('session')
-    )
+    return isMerchantAuthExpiredResponse(code, body)
   }
 
   protected effectiveTraceId(traceId?: string | null): string {
