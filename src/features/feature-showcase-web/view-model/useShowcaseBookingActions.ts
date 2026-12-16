@@ -1,5 +1,9 @@
 'use client'
 
+import { saveSeenAppointmentStatusAlertKeys, appointmentStatusPushTitle } from './showcaseViewModelUtils'
+import { customerAppointmentAlertKeys } from '../booking/showcaseBookingDomain'
+import type { DemoDish } from '../showcaseModels'
+
 import type {
   CloudAppointmentFilterRow,
   CloudAppointmentRequest,
@@ -39,6 +43,11 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  hasLoadedInitialCloudRef: { current: boolean }
+  ensureLoaded: () => Promise<void>
+  prepareLoginScreen: (message: string | null) => void
+  currentChatRole: () => 'merchant' | 'user'
+  selectedDish: DemoDish | null
   [key: string]: any
   adminAppointmentsPagination: ShowcasePaginationRuntimeState
   appointmentAdminDateFilter: string
@@ -105,6 +114,11 @@ type ShowcaseBookingActionsContext = {
 
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
+    hasLoadedInitialCloudRef,
+    ensureLoaded,
+    prepareLoginScreen,
+    currentChatRole,
+    selectedDish,
   SHOWCASE_PAGE_SIZE, ShowcaseScreens, adminAppointmentsPagination, appointmentAdminDateFilter, appointmentAdminHistoryDateFilter, appointmentAdminServiceFilter,
   appointmentAdminStatusFilter, appointmentAvailableHoursText, appointmentBookingWindowDays, appointmentCards, appointmentClosedDays, appointmentCloudCancelledByFilterFromUi,
   appointmentCloudCancelledByNotFilterFromUi, appointmentCloudDateFiltersFromUi, appointmentCloudServiceFilterFromUi, appointmentCloudStatusFilterFromUi, appointmentContactDraft, appointmentCustomerDateFilter,
@@ -113,7 +127,7 @@ const {
   appointmentSourceDishId, appointmentStatusAlertKey, appointmentStatusSubmittingId, appointmentTimeDraft, appointmentsEnabled, appointmentsRefreshing,
   appointmentsStatusFromCloud, appointmentsStatusToCloud, bindMerchantSessionToRepository, canCustomerCancelAppointmentStatus, clientId, currentScreenRef,
   customerAppointmentCards, customerAppointmentDateOptions, customerAppointmentTimeOptionsForDate, customerAppointmentsPagination, defaultAppointmentSettings, detailBackTargetRef,
-  dispatchAppointmentStatusPushToCustomer, dispatchCustomerCancelledAppointmentPushToMerchant, dispatchNewAppointmentPushToMerchant, encodeAppointmentPriceSnapshotFromDish, ensureDishEntityLoaded, ensureValidMerchantSessionLoadedForCloud,
+  encodeAppointmentPriceSnapshotFromDish, ensureDishEntityLoaded, ensureValidMerchantSessionLoadedForCloud,
   formatDateTimeText, formatShowcaseDateAndTimeParts, getDishEntityById, getDishTitle, guardOfflineWriteOperation, hydrateAppointmentLinkedDishesFromRequests,
   isAdminLoggedIn, isAdminLoggedInRef, isCustomerBookingAlertStatus, isMerchantLoggedInInStoreSession, loadAppointmentsFromStorage, loadSeenAppointmentStatusAlertKeys,
   merchantSessionEnsureFailureMessage, merchantSessionEnsureSnackbarMessage, mergeUniqueById, nowMillis, parseShowcaseDateInput, persistAppointmentsLocally,
@@ -127,7 +141,199 @@ const {
   setStatusMessage, setStoreMerchantSessionFromAuthSession, showSnackbar, sortedAppointmentsForStorage, storeId
 } = context
 
-    async function openAppointmentForDish(dishIdInput: string): Promise<void> {
+  async function openAdminAppointmentManager(): Promise<void> {
+    if (!isAdminLoggedIn) {
+      setPreviousScreen(screen)
+      prepareLoginScreen(null)
+      setScreen('Login')
+      return
+    }
+
+    if (!hasLoadedInitialCloudRef.current) {
+      void ensureLoaded()
+    }
+
+    setPreviousScreen(screen)
+    setStatusMessage(null)
+    setScreen('AdminAppointmentManager')
+    void refreshAdminAppointmentsFromCloud()
+  }
+
+  function openCustomerBookings(): void {
+    const alertKeys = customerAppointmentAlertKeys(customerAppointmentCards)
+
+    if (alertKeys.length) {
+      const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, clientId)
+      saveSeenAppointmentStatusAlertKeys(storeId, clientId, [...seenKeys, ...alertKeys])
+    }
+
+    setBookingsEntryDotVisible(false)
+
+    if (!isAdminLoggedIn && currentChatRole() !== 'merchant') {
+      void registerAppointmentClientPushDevice('customer-bookings-opened', true)
+    }
+
+    if (screen === ShowcaseScreens.CustomerBookings) {
+      setStatusMessage(appointmentsEnabled
+        ? null
+        : 'Checking appointment booking status...')
+      void refreshCustomerAppointmentsFromCloud()
+      return
+    }
+
+    setPreviousScreen(screen)
+    setStatusMessage(appointmentsEnabled
+      ? null
+      : 'Checking appointment booking status...')
+    setScreen(ShowcaseScreens.CustomerBookings)
+    void refreshCustomerAppointmentsFromCloud()
+  }
+
+  function openAppointmentFromDish(dishId: string): void {
+    void openAppointmentForDish(dishId)
+  }
+
+  function openAppointmentFromSelectedDish(): void {
+    if (!selectedDish) {
+      setStatusMessage('Please select an item first.')
+      return
+    }
+
+    openAppointmentFromDish(selectedDish.id)
+  }
+
+  async function dispatchNewAppointmentPushToMerchant(appointment: CloudAppointmentRequest): Promise<void> {
+    const body = formatNewAppointmentMerchantPushBody(appointment)
+
+    const pushOk = await repository.dispatchAppointmentPush({
+      storeId,
+      appointmentId: appointment.id,
+      targetAudience: 'appointment_merchant',
+      openAs: 'merchant',
+      actor: 'public',
+      scopeClientId: appointment.clientId,
+      targetClientId: appointment.clientId,
+      title: 'New booking request',
+      body,
+      bodyPreview: body
+    })
+
+    if (!pushOk) {
+      console.warn('[NDJC_PUSH] New appointment push to merchant failed.', {
+        storeId,
+        appointmentId: appointment.id,
+        clientId: appointment.clientId,
+        code: repository.lastAnnouncementPushCode,
+        body: repository.lastAnnouncementPushBody
+      })
+    }
+  }
+
+  async function dispatchCustomerCancelledAppointmentPushToMerchant(appointment: CloudAppointmentRequest): Promise<void> {
+  const body = formatCancelledAppointmentMerchantPushBody(appointment)
+
+  console.log('[NDJC_PUSH] Customer cancelled appointment push to merchant started.', {
+    storeId,
+    appointmentId: appointment.id,
+    clientId: appointment.clientId,
+    targetAudience: 'appointment_merchant',
+    actor: 'public',
+    pushType: 'appointment_cancelled'
+  })
+
+  const pushOk = await repository.dispatchAppointmentPush({
+    storeId,
+    appointmentId: appointment.id,
+    targetAudience: 'appointment_merchant',
+    openAs: 'merchant',
+    actor: 'public',
+    pushType: 'appointment_cancelled',
+    scopeClientId: appointment.clientId,
+    targetClientId: appointment.clientId,
+    title: 'Booking cancelled by customer',
+    body,
+    bodyPreview: body
+  })
+
+  console.log('[NDJC_PUSH] Customer cancelled appointment push to merchant finished.', {
+    storeId,
+    appointmentId: appointment.id,
+    clientId: appointment.clientId,
+    pushOk,
+    code: repository.lastAnnouncementPushCode,
+    responseBody: repository.lastAnnouncementPushBody
+  })
+
+  if (!pushOk) {
+    const detail = [
+      repository.lastAnnouncementPushCode != null ? `code=${repository.lastAnnouncementPushCode}` : '',
+      repository.lastAnnouncementPushBody ? `body=${repository.lastAnnouncementPushBody.slice(0, 500)}` : ''
+    ].filter(Boolean).join(' ')
+
+    console.error('[NDJC_PUSH] Customer cancelled appointment push to merchant failed.', {
+      storeId,
+      appointmentId: appointment.id,
+      clientId: appointment.clientId,
+      code: repository.lastAnnouncementPushCode,
+      body: repository.lastAnnouncementPushBody
+    })
+
+    throw new Error(detail || 'Customer cancelled appointment push to merchant failed.')
+  }
+}
+
+  async function dispatchAppointmentStatusPushToCustomer(appointment: CloudAppointmentRequest, nextStatus: string): Promise<void> {
+    const targetClientId = appointment.clientId.trim()
+
+    if (!targetClientId) return
+
+    const body = formatAppointmentStatusCustomerPushBody(appointment)
+
+    let pushOk = await repository.dispatchAppointmentPush({
+      storeId,
+      appointmentId: appointment.id,
+      targetAudience: 'appointment_client',
+      openAs: 'client',
+      targetClientId,
+      actor: 'merchant',
+      pushType: 'appointment_status',
+      appointmentStatus: nextStatus,
+      title: appointmentStatusPushTitle(nextStatus),
+      body,
+      bodyPreview: body
+    })
+
+    if (!pushOk) {
+      const detail = [
+        repository.lastAnnouncementPushCode != null ? `code=${repository.lastAnnouncementPushCode}` : '',
+        repository.lastAnnouncementPushBody ? `body=${repository.lastAnnouncementPushBody.slice(0, 300)}` : ''
+      ].filter(Boolean).join(' ')
+
+      const retry = await retryMerchantCloudOperationAfterAuthRefresh({
+        errorInput: new Error(detail || 'Appointment status push failed.'),
+        operation: () => repository.dispatchAppointmentPush({
+          storeId,
+          appointmentId: appointment.id,
+          targetAudience: 'appointment_client',
+          openAs: 'client',
+          targetClientId,
+          actor: 'merchant',
+          pushType: 'appointment_status',
+          appointmentStatus: nextStatus,
+          title: appointmentStatusPushTitle(nextStatus),
+          body,
+          bodyPreview: body
+        }),
+        isSuccess: (value: boolean) => value
+      })
+
+      if (retry.status === 'retried_success') {
+        pushOk = true
+      }
+    }
+  }
+
+  async function openAppointmentForDish(dishIdInput: string): Promise<void> {
       const dishId = dishIdInput.trim()
       const dish = getDishEntityById(dishId) || await ensureDishEntityLoaded(dishId)
 
@@ -1452,6 +1658,9 @@ const {
       }
     }
   return {
+    openAdminAppointmentManager,
+    openCustomerBookings,
+    openAppointmentFromSelectedDish,
     openAppointmentForDish,
     submitAppointmentRequest,
     saveAppointmentSettings,

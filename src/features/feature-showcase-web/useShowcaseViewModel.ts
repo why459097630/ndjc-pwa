@@ -132,15 +132,10 @@ import {
   buildPendingAppointmentShareSendPlan,
   buildPendingProductShareSendPlan,
   buildProductSharePayloadForClipboard,
-  cancelQuote as cancelQuoteInDomain,
   clearJumpOnExit,
   clearLocalChatState,
   closeFind as closeFindInDomain,
-  deleteSelectedMessagesFromState,
-  enterSelection as enterSelectionInDomain,
   exitSelection as exitSelectionInDomain,
-  findNext as findNextInDomain,
-  findPrev as findPrevInDomain,
   jumpToMessage as jumpToMessageInDomain,
   markRetryResult,
   markRetrySending,
@@ -149,10 +144,8 @@ import {
   openFind as openFindInDomain,
   parseNdjcChatPayload,
   parseNdjcProductSharePayload,
-  quoteMessage as quoteMessageInDomain,
   resolveChatQuotePreviewForSend,
-  toShowcaseChatDomainMessage,
-  toggleSelection as toggleSelectionInDomain
+  toShowcaseChatDomainMessage
 } from './chat/showcaseChatDomain'
 import {
   buildMerchantThreadAliasOperationResult,
@@ -1617,10 +1610,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const selectedDishHasDiscount = selectedDishDiscount > 0 && selectedDishOriginalPrice > 0 && selectedDishDiscount < selectedDishOriginalPrice
 
   const bottomNavigationActions: ShowcaseBottomNavigationActions = {
-    onOpenStoreProfileView: openStoreProfileView,
+    onOpenStoreProfileView: () => openStoreProfileView(),
     onOpenChat: openChatFromBottomBar,
-    onOpenCustomerBookings: openCustomerBookings,
-    onOpenAnnouncements: openAnnouncementsFromBottomBar,
+    onOpenCustomerBookings: () => openCustomerBookings(),
+    onOpenAnnouncements: () => openAnnouncementsFromBottomBar(),
     onOpenFavorites: () => openFavorites()
   }
 
@@ -2396,19 +2389,6 @@ function backFromAppointments(): void {
     closeToHome()
   }
 
-  function backFromStoreProfile(): void {
-    clearStoreProfileDraftLocalImages(storeId)
-    resetStoreProfileDraftDirty()
-    setStoreProfileDraft(null)
-    setIsEditingStoreProfile(false)
-    setIsSavingStoreProfile(false)
-    setStoreProfileSaveError(null)
-    setStoreProfileSaveSuccess(false)
-    setStatusMessage(null)
-    writePersistedStoreProfileDraft(storeId, null)
-    setScreen(storeProfileBackTargetRef.current || ShowcaseScreens.Home)
-  }
-
   function backFromChangePassword(): void {
     setChangePasswordError(null)
     setScreen(changePasswordBackTargetRef.current)
@@ -2463,62 +2443,6 @@ function backFromAppointments(): void {
 
     setPreviousScreen('Admin')
     setScreen(target)
-  }
-
-  function requestStoreProfileExit(target: 'back' | 'home'): void {
-    if (isSavingStoreProfile) return
-
-    if (hasUnsavedStoreProfileDraft()) {
-      setStoreProfilePendingExitTarget(target)
-      return
-    }
-
-    if (target === 'home') {
-      closeToHome()
-      return
-    }
-
-    backFromStoreProfile()
-  }
-
-  function confirmStoreProfileExit(): void {
-    const target = storeProfilePendingExitTarget
-    setStoreProfilePendingExitTarget(null)
-
-    if (target === 'home') {
-      discardStoreProfileDraftAndGoHome()
-      return
-    }
-
-    backFromStoreProfile()
-  }
-
-  function requestAdminAnnouncementExit(target: 'back' | 'home'): void {
-    if (adminAnnouncementIsSubmitting || adminAnnouncementIsBlocking) return
-
-    if (hasUnsavedAdminAnnouncementDraft()) {
-      setAdminAnnouncementPendingExitTarget(target)
-      return
-    }
-
-    if (target === 'home') {
-      discardAdminAnnouncementDraftAndGoHome()
-      return
-    }
-
-    discardAdminAnnouncementDraftAndBack()
-  }
-
-  function confirmAdminAnnouncementExit(): void {
-    const target = adminAnnouncementPendingExitTarget
-    setAdminAnnouncementPendingExitTarget(null)
-
-    if (target === 'home') {
-      discardAdminAnnouncementDraftAndGoHome()
-      return
-    }
-
-    discardAdminAnnouncementDraftAndBack()
   }
 
   function handleShowcaseBack(): boolean {
@@ -2622,106 +2546,6 @@ function backFromAppointments(): void {
     openDetail(dishId)
   }
 
-  function openStoreProfileView(): void {
-    if (!hasLoadedInitialCloudRef.current) {
-      void ensureLoaded()
-    }
-
-    if (screen === ShowcaseScreens.StoreProfileView) {
-      setStoreProfileDraft(null)
-      setIsEditingStoreProfile(false)
-      setIsSavingStoreProfile(false)
-      setStoreProfileSaveError(null)
-      setStoreProfileSaveSuccess(false)
-      setStatusMessage(null)
-      void refreshStoreProfile()
-      return
-    }
-
-    const backTarget = screen || ShowcaseScreens.Home
-
-    storeProfileBackTargetRef.current = backTarget
-    setPreviousScreen(backTarget)
-    setStoreProfileDraft(null)
-    setIsEditingStoreProfile(false)
-    setIsSavingStoreProfile(false)
-    setStoreProfileSaveError(null)
-    setStoreProfileSaveSuccess(false)
-    setStatusMessage(null)
-    setScreen(ShowcaseScreens.StoreProfileView)
-
-    void refreshStoreProfile()
-  }
-
-  async function openStoreProfile(): Promise<void> {
-    if (!hasLoadedInitialCloudRef.current) {
-      void ensureLoaded()
-    }
-
-    const backTarget = screen || ShowcaseScreens.Home
-
-    storeProfileBackTargetRef.current = backTarget
-    setPreviousScreen(backTarget)
-    startEditStoreProfile()
-    setStoreProfileSaveError(null)
-    setStoreProfileSaveSuccess(false)
-    setScreen(ShowcaseScreens.StoreProfile)
-  }
-
-  async function openAdminAnnouncementPublisher(): Promise<void> {
-    void syncMerchantAnnouncementsFromCloud()
-
-    const cached = loadAdminAnnouncementEditorDraftLocally(storeId)
-
-    setPreviousScreen(screen)
-
-    if (cached) {
-      setScreen('AdminAnnouncementEdit')
-      setAdminAnnouncementComposerExpanded(true)
-      setAdminAnnouncementCoverDraftUrl(null)
-      setAdminAnnouncementBodyDraft(cached.body)
-      setAdminAnnouncementEditingId(cached.id || null)
-      setAdminAnnouncementSelectedIds([])
-      setAdminAnnouncementPreviewId(null)
-      setAdminAnnouncementError(null)
-      setAdminAnnouncementSuccess(null)
-      setAdminAnnouncementIsSubmitting(false)
-      setAdminAnnouncementIsBlocking(false)
-      return
-    }
-
-    setScreen('AdminAnnouncementEdit')
-    setAdminAnnouncementComposerExpanded(false)
-    setAdminAnnouncementCoverDraftUrl(null)
-    setAdminAnnouncementBodyDraft('')
-    setAdminAnnouncementEditingId(null)
-    setAdminAnnouncementSelectedIds([])
-    setAdminAnnouncementPreviewId(null)
-    setAdminAnnouncementError(null)
-    setAdminAnnouncementSuccess(null)
-    setAdminAnnouncementIsSubmitting(false)
-    setAdminAnnouncementIsBlocking(false)
-    setAdminAnnouncementSubmittingAction(null)
-  }
-
-  async function openAdminAppointmentManager(): Promise<void> {
-    if (!isAdminLoggedIn) {
-      setPreviousScreen(screen)
-      prepareLoginScreen(null)
-      setScreen('Login')
-      return
-    }
-
-    if (!hasLoadedInitialCloudRef.current) {
-      void ensureLoaded()
-    }
-
-    setPreviousScreen(screen)
-    setStatusMessage(null)
-    setScreen('AdminAppointmentManager')
-    void refreshAdminAppointmentsFromCloud()
-  }
-
   function openChangePasswordPage(): void {
     changePasswordBackTargetRef.current = screen
 
@@ -2749,56 +2573,9 @@ function backFromAppointments(): void {
     setScreen('MerchantChatList')
   }
 
-  function openCustomerBookings(): void {
-    const alertKeys = customerAppointmentAlertKeys(customerAppointmentCards)
-
-    if (alertKeys.length) {
-      const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, clientId)
-      saveSeenAppointmentStatusAlertKeys(storeId, clientId, [...seenKeys, ...alertKeys])
-    }
-
-    setBookingsEntryDotVisibleAndPersist(false)
-
-    if (!isAdminLoggedIn && currentChatRole() !== 'merchant') {
-      void registerAppointmentClientPushDevice('customer-bookings-opened', true)
-    }
-
-    if (screen === ShowcaseScreens.CustomerBookings) {
-      setStatusMessage(appointmentsEnabled
-        ? null
-        : 'Checking appointment booking status...')
-      void refreshCustomerAppointmentsFromCloud()
-      return
-    }
-
-    setPreviousScreen(screen)
-    setStatusMessage(appointmentsEnabled
-      ? null
-      : 'Checking appointment booking status...')
-    setScreen(ShowcaseScreens.CustomerBookings)
-    void refreshCustomerAppointmentsFromCloud()
-  }
-
   function openAppointments(): void {
     setPreviousScreen(screen)
     setScreen('Appointments')
-  }
-
-  function openAnnouncementsFromBottomBar(): void {
-    if (screen === ShowcaseScreens.Announcements) {
-      setFocusedAnnouncementId(null)
-      void syncPublicAnnouncementsFromCloud(true)
-      return
-    }
-
-    const backTarget = screen || ShowcaseScreens.Home
-
-    announcementsBackTargetRef.current = backTarget
-    setPreviousScreen(backTarget)
-    setFocusedAnnouncementId(null)
-    setScreen(ShowcaseScreens.Announcements)
-
-    void syncPublicAnnouncementsFromCloud(true)
   }
 
   async function openCustomerChatFromScreen(
@@ -4048,6 +3825,7 @@ function backFromAppointments(): void {
   ])
 
   const {
+    ensureLoaded,
     refreshCloudServiceStatus,
     refreshAdminHomeCloudState,
     tryLoadFromCloud,
@@ -4108,7 +3886,7 @@ function backFromAppointments(): void {
     ShowcaseRetryOps,
     storeId,
     SyncOverviewStates
-  })
+  }, { hasLoadedInitialCloudRef, currentScreenRef, refreshHomeMainData, refreshHomeBadgeData })
 
   const refreshCloud = useCallback(async (): Promise<void> => {
     await tryLoadFromCloud(ShowcaseRetryOps.LoadFromCloud)
@@ -4790,22 +4568,6 @@ function backFromAppointments(): void {
     }
   }
 
-  async function ensureLoaded(): Promise<void> {
-    if (hasLoadedInitialCloudRef.current) {
-      if (currentScreenRef.current === ShowcaseScreens.Home) {
-        await refreshHomeMainData()
-        void refreshHomeBadgeData()
-        return
-      }
-
-      await tryLoadFromCloud(ShowcaseRetryOps.LoadFromCloud)
-      return
-    }
-
-    hasLoadedInitialCloudRef.current = true
-    await loadFromSources()
-  }
-
   function formatHHmm(valueInput: string | number | Date | null | undefined): string {
     if (valueInput == null) return ''
 
@@ -5250,19 +5012,6 @@ function backFromAppointments(): void {
 
   function onDetailImageIndexChanged(index: number): void {
     setDetailImageIndex(clampIndex(index, selectedDishImages.length))
-  }
-
-  function openAppointmentFromDish(dishId: string): void {
-    void openAppointmentForDish(dishId)
-  }
-
-  function openAppointmentFromSelectedDish(): void {
-    if (!selectedDish) {
-      setStatusMessage('Please select an item first.')
-      return
-    }
-
-    openAppointmentFromDish(selectedDish.id)
   }
 
   function parseCoverList(valueInput: string | string[] | null | undefined): string[] {
@@ -6446,6 +6195,9 @@ function backFromAppointments(): void {
 
 
   const {
+    openAdminAppointmentManager,
+    openCustomerBookings,
+    openAppointmentFromSelectedDish,
     openAppointmentForDish,
     submitAppointmentRequest,
     saveAppointmentSettings,
@@ -6509,6 +6261,11 @@ function backFromAppointments(): void {
     loadMoreAdminAppointments,
     refreshBookingsEntryDotOnce
   } = createShowcaseBookingActions({
+    hasLoadedInitialCloudRef,
+    ensureLoaded,
+    prepareLoginScreen,
+    currentChatRole,
+    selectedDish,
     SHOWCASE_PAGE_SIZE,
     ShowcaseScreens,
     adminAppointmentsPagination,
@@ -6557,9 +6314,6 @@ function backFromAppointments(): void {
     customerAppointmentsPagination,
     defaultAppointmentSettings,
     detailBackTargetRef,
-    dispatchAppointmentStatusPushToCustomer,
-    dispatchCustomerCancelledAppointmentPushToMerchant,
-    dispatchNewAppointmentPushToMerchant,
     encodeAppointmentPriceSnapshotFromDish,
     ensureDishEntityLoaded,
     ensureValidMerchantSessionLoadedForCloud,
@@ -6659,6 +6413,10 @@ function backFromAppointments(): void {
   ])
 
   const {
+    requestAdminAnnouncementExit,
+    confirmAdminAnnouncementExit,
+    openAdminAnnouncementPublisher,
+    openAnnouncementsFromBottomBar,
     computeAnnouncementsEntryDot,
     shouldShowAnnouncementsEntryDot,
     shouldShowBookingsEntryDot,
@@ -6797,6 +6555,10 @@ function backFromAppointments(): void {
     ensureAnnouncementPostResetAllLocalState,
     ensureAnnouncementNoop
   } = createShowcaseAnnouncementActions({
+    adminAnnouncementIsBlocking,
+    adminAnnouncementPendingExitTarget,
+    setAdminAnnouncementPendingExitTarget,
+    closeToHome,
     SHOWCASE_PAGE_SIZE,
     SHOWCASE_PUBLISHED_ANNOUNCEMENTS_KEY,
     ShowcaseScreens,
@@ -9153,136 +8915,6 @@ function backFromAppointments(): void {
     }
   }, [storeId])
 
-  async function dispatchNewAppointmentPushToMerchant(appointment: CloudAppointmentRequest): Promise<void> {
-    const body = formatNewAppointmentMerchantPushBody(appointment)
-
-    const pushOk = await repository.dispatchAppointmentPush({
-      storeId,
-      appointmentId: appointment.id,
-      targetAudience: 'appointment_merchant',
-      openAs: 'merchant',
-      actor: 'public',
-      scopeClientId: appointment.clientId,
-      targetClientId: appointment.clientId,
-      title: 'New booking request',
-      body,
-      bodyPreview: body
-    })
-
-    if (!pushOk) {
-      console.warn('[NDJC_PUSH] New appointment push to merchant failed.', {
-        storeId,
-        appointmentId: appointment.id,
-        clientId: appointment.clientId,
-        code: repository.lastAnnouncementPushCode,
-        body: repository.lastAnnouncementPushBody
-      })
-    }
-  }
-
-  async function dispatchCustomerCancelledAppointmentPushToMerchant(appointment: CloudAppointmentRequest): Promise<void> {
-  const body = formatCancelledAppointmentMerchantPushBody(appointment)
-
-  console.log('[NDJC_PUSH] Customer cancelled appointment push to merchant started.', {
-    storeId,
-    appointmentId: appointment.id,
-    clientId: appointment.clientId,
-    targetAudience: 'appointment_merchant',
-    actor: 'public',
-    pushType: 'appointment_cancelled'
-  })
-
-  const pushOk = await repository.dispatchAppointmentPush({
-    storeId,
-    appointmentId: appointment.id,
-    targetAudience: 'appointment_merchant',
-    openAs: 'merchant',
-    actor: 'public',
-    pushType: 'appointment_cancelled',
-    scopeClientId: appointment.clientId,
-    targetClientId: appointment.clientId,
-    title: 'Booking cancelled by customer',
-    body,
-    bodyPreview: body
-  })
-
-  console.log('[NDJC_PUSH] Customer cancelled appointment push to merchant finished.', {
-    storeId,
-    appointmentId: appointment.id,
-    clientId: appointment.clientId,
-    pushOk,
-    code: repository.lastAnnouncementPushCode,
-    responseBody: repository.lastAnnouncementPushBody
-  })
-
-  if (!pushOk) {
-    const detail = [
-      repository.lastAnnouncementPushCode != null ? `code=${repository.lastAnnouncementPushCode}` : '',
-      repository.lastAnnouncementPushBody ? `body=${repository.lastAnnouncementPushBody.slice(0, 500)}` : ''
-    ].filter(Boolean).join(' ')
-
-    console.error('[NDJC_PUSH] Customer cancelled appointment push to merchant failed.', {
-      storeId,
-      appointmentId: appointment.id,
-      clientId: appointment.clientId,
-      code: repository.lastAnnouncementPushCode,
-      body: repository.lastAnnouncementPushBody
-    })
-
-    throw new Error(detail || 'Customer cancelled appointment push to merchant failed.')
-  }
-}
-  async function dispatchAppointmentStatusPushToCustomer(appointment: CloudAppointmentRequest, nextStatus: string): Promise<void> {
-    const targetClientId = appointment.clientId.trim()
-
-    if (!targetClientId) return
-
-    const body = formatAppointmentStatusCustomerPushBody(appointment)
-
-    let pushOk = await repository.dispatchAppointmentPush({
-      storeId,
-      appointmentId: appointment.id,
-      targetAudience: 'appointment_client',
-      openAs: 'client',
-      targetClientId,
-      actor: 'merchant',
-      pushType: 'appointment_status',
-      appointmentStatus: nextStatus,
-      title: appointmentStatusPushTitle(nextStatus),
-      body,
-      bodyPreview: body
-    })
-
-    if (!pushOk) {
-      const detail = [
-        repository.lastAnnouncementPushCode != null ? `code=${repository.lastAnnouncementPushCode}` : '',
-        repository.lastAnnouncementPushBody ? `body=${repository.lastAnnouncementPushBody.slice(0, 300)}` : ''
-      ].filter(Boolean).join(' ')
-
-      const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-        errorInput: new Error(detail || 'Appointment status push failed.'),
-        operation: () => repository.dispatchAppointmentPush({
-          storeId,
-          appointmentId: appointment.id,
-          targetAudience: 'appointment_client',
-          openAs: 'client',
-          targetClientId,
-          actor: 'merchant',
-          pushType: 'appointment_status',
-          appointmentStatus: nextStatus,
-          title: appointmentStatusPushTitle(nextStatus),
-          body,
-          bodyPreview: body
-        }),
-        isSuccess: value => value
-      })
-
-      if (retry.status === 'retried_success') {
-        pushOk = true
-      }
-    }
-  }
-
   async function sendChatMessage(): Promise<void> {
   if (chatIsSending || chatIsOpeningRef.current) return
 
@@ -9797,60 +9429,6 @@ function backFromAppointments(): void {
     }
 
     await refreshMerchantChatListSilently()
-  }
-
-  function quoteChatMessage(messageIdInput: string): void {
-    const messageId = messageIdInput.trim()
-    if (!messageId) return
-
-    const domainState = quoteMessageInDomain(buildCurrentChatDomainState(), messageId)
-    const quotePreview = domainState.quotePreviewText || buildChatQuotePreviewForSend(messageId) || ''
-
-    setChatQuotedMessageId(domainState.quoteMessageId || messageId)
-    setChatPendingProduct(domainState.pendingProduct)
-    setChatSelectedMessageIds(domainState.selectedIds)
-    updateChatDraftPersistence(chatDraft, chatDraftImageUrls, domainState.pendingProduct, domainState.quoteMessageId || messageId)
-
-    if (quotePreview && domainState.quoteMessageId) {
-      setChatStatusMessage(null)
-    }
-
-    void syncChat()
-  }
-
-  function toggleChatMessageSelection(messageIdInput: string): void {
-    const messageId = messageIdInput.trim()
-    if (!messageId) return
-
-    const domainState = toggleSelectionInDomain(buildCurrentChatDomainState(), messageId)
-    applyChatDomainInteractionState(domainState)
-    void syncChat()
-  }
-
-  async function deleteSelectedChatMessages(): Promise<void> {
-    if (!chatSelectedMessageIds.length) return
-
-    const ids = [...chatSelectedMessageIds]
-    await chatRepository.deleteLocalByIds(storeId, ids)
-
-    const domainState = deleteSelectedMessagesFromState(buildCurrentChatDomainState())
-    const remainingIds = new Set(domainState.messages.map(message => message.id))
-
-    setChatMessages(current => current.filter(message => remainingIds.has(message.id)))
-    setChatSelectedMessageIds(domainState.selectedIds)
-    showSnackbar('Selected messages removed locally.')
-    await syncChat()
-  }
-
-  async function deleteChatMessage(messageIdInput: string): Promise<void> {
-    const messageId = messageIdInput.trim()
-    if (!messageId) return
-
-    await chatRepository.deleteLocalById(storeId, messageId)
-
-    setChatMessages(current => current.filter(message => message.id !== messageId))
-    setChatSelectedMessageIds(current => current.filter(id => id !== messageId))
-    await syncChat()
   }
 
   function openChatSearchResults(): void {
@@ -10708,25 +10286,6 @@ function backFromAppointments(): void {
       setChatIsSending(false)
     }
   }
-  function chatCancelQuote(): void {
-    const domainState = cancelQuoteInDomain(buildCurrentChatDomainState())
-
-    setChatQuotedMessageId(domainState.quoteMessageId)
-    setChatPendingProduct(domainState.pendingProduct)
-    setChatPendingAppointment(domainState.pendingAppointment)
-    updateChatDraftPersistence(
-      domainState.draftText,
-      domainState.draftImageUris,
-      domainState.pendingProduct,
-      domainState.quoteMessageId,
-      domainState.pendingAppointment
-    )
-  }
-
-  function chatCloseFind(): void {
-    const domainState = closeFindInDomain(buildCurrentChatDomainState())
-    applyChatDomainInteractionState(domainState)
-  }
 
   function chatCloseMediaGallery(): void {
     chatMediaLoadSeqRef.current += 1
@@ -10740,64 +10299,6 @@ function backFromAppointments(): void {
     setPreviousScreen(chatBackTargetRef.current || ShowcaseScreens.Home)
     setScreen(chatMediaBackTargetRef.current)
     void syncChat()
-  }
-
-  function chatCloseSearchResults(): void {
-    const domainState = closeFindInDomain({
-      ...buildCurrentChatDomainState(),
-      findQuery: '',
-      findMatchIds: [],
-      findFocusedId: null,
-      scrollToMessageId: null,
-      flashMessageId: null
-    })
-
-    chatBackTargetRef.current = chatBackTargetBeforeSearchRef.current
-    chatSearchLoadSeqRef.current += 1
-
-    applyChatDomainInteractionState(domainState)
-    setChatSearchResults([])
-    setChatSearchPagination({
-      nextOffset: 0,
-      hasMore: false,
-      isLoadingMore: false
-    })
-    setPreviousScreen(chatBackTargetBeforeSearchRef.current)
-    setScreen(chatSearchBackTargetRef.current)
-    void syncChat()
-  }
-
-  function chatDeleteMessage(messageId: string): void {
-    void deleteChatMessage(messageId)
-  }
-
-  function chatDeleteSelected(): void {
-    void deleteSelectedChatMessages()
-  }
-
-  function chatEnterSelection(messageId: string): void {
-    const id = messageId.trim()
-    if (!id) return
-
-    const domainState = enterSelectionInDomain(buildCurrentChatDomainState(), id)
-    applyChatDomainInteractionState(domainState)
-    void syncChat()
-  }
-
-  function chatExitSelection(): void {
-    const domainState = exitSelectionInDomain(buildCurrentChatDomainState())
-    applyChatDomainInteractionState(domainState)
-    void syncChat()
-  }
-
-  function chatFindNext(): void {
-    const domainState = findNextInDomain(buildCurrentChatDomainState())
-    applyChatDomainInteractionState(domainState)
-  }
-
-  function chatFindPrev(): void {
-    const domainState = findPrevInDomain(buildCurrentChatDomainState())
-    applyChatDomainInteractionState(domainState)
   }
   function chatSearchThreadTitle(thread: ChatThreadSummary | null | undefined): string {
     const title = String(thread?.title || '').trim()
@@ -11496,10 +10997,6 @@ function backFromAppointments(): void {
     })()
   }
 
-  function chatQuoteMessage(messageId: string): void {
-    quoteChatMessage(messageId)
-  }
-
   function chatRemoveDraftImage(url: string): void {
     removeDraftChatImage(url)
   }
@@ -11524,10 +11021,6 @@ function backFromAppointments(): void {
 
       return nextPinned
     })
-  }
-
-  function chatToggleSelection(messageId: string): void {
-    toggleChatMessageSelection(messageId)
   }
 
   function chatUseProductCardAsPending(product: ShowcaseChatProductShare | null): void {
@@ -11839,6 +11332,14 @@ function onChatImageLimitReached(): void {
     : null
 
   const storeProfileActionHandlers = createShowcaseStoreProfileActions({
+    resetStoreProfileDraftDirty,
+    storeProfileBackTargetRef,
+    isSavingStoreProfile,
+    storeProfilePendingExitTarget,
+    setStoreProfilePendingExitTarget,
+    hasLoadedInitialCloudRef,
+    ensureLoaded,
+    closeToHome,
     setLastRetryOp,
     ShowcaseRetryOps,
     setIsRefreshingStoreProfile,
@@ -11920,6 +11421,10 @@ function onChatImageLimitReached(): void {
   })
 
   const {
+    requestStoreProfileExit,
+    confirmStoreProfileExit,
+    openStoreProfileView,
+    openStoreProfile,
     refreshStoreProfileFromCloud,
     refreshStoreProfile,
     saveStoreProfile,
@@ -13201,22 +12706,38 @@ const editDishState: ShowcaseEditDishUiState = {
   }
 
   const {
+    chatCloseSearchResults,
     chatActions,
     chatMediaActions,
     merchantChatListActions
   } = createShowcaseChatActionObjects({
+    buildCurrentChatDomainState,
+    applyChatDomainInteractionState,
+    buildChatQuotePreviewForSend,
+    updateChatDraftPersistence,
+    chatDraft,
+    chatDraftImageUrls,
+    chatSelectedMessageIds,
+    chatRepository,
+    syncChat,
+    showSnackbar,
+    chatBackTargetRef,
+    chatBackTargetBeforeSearchRef,
+    chatSearchBackTargetRef,
+    chatSearchLoadSeqRef,
+    setChatMessages,
+    setChatSelectedMessageIds,
+    setChatQuotedMessageId,
+    setChatPendingProduct,
+    setChatPendingAppointment,
+    setChatStatusMessage,
+    setChatSearchResults,
+    setChatSearchPagination,
+    setPreviousScreen,
+    setScreen,
     bottomNavigationActions,
     buildChatProductClipboardPayload,
     copyText,
-    chatCancelQuote,
-    chatCloseFind,
-    chatCloseSearchResults,
-    chatDeleteMessage,
-    chatDeleteSelected,
-    chatEnterSelection,
-    chatExitSelection,
-    chatFindNext,
-    chatFindPrev,
     chatFindQueryChange,
     chatJumpToFoundMessage,
     chatJumpToMessageFromQuote,
@@ -13225,10 +12746,8 @@ const editDishState: ShowcaseEditDishUiState = {
     chatOpenMediaGallery,
     chatOpenSearchResults,
     chatOpenThreadFromSearch,
-    chatQuoteMessage,
     chatRemoveDraftImage,
     chatTogglePinned,
-    chatToggleSelection,
     chatUseProductCardAsPending,
     closeMerchantChatListToHome,
     closeToHome,
@@ -13511,9 +13030,6 @@ const editDishState: ShowcaseEditDishUiState = {
   void ensurePushRegistration
   void handlePushRoute
   void onAnnouncementPushArrived
-  void dispatchNewAppointmentPushToMerchant
-  void dispatchCustomerCancelledAppointmentPushToMerchant
-  void dispatchAppointmentStatusPushToCustomer
   void resolveChatPushSenderName
   void pushToken
   void pendingPushRoute
@@ -13615,16 +13131,7 @@ const editDishState: ShowcaseEditDishUiState = {
   void sendChat
   void sendChatAsClient
   void sendPendingProductShare
-  void chatCancelQuote
-  void chatCloseFind
   void chatCloseMediaGallery
-  void chatCloseSearchResults
-  void chatDeleteMessage
-  void chatDeleteSelected
-  void chatEnterSelection
-  void chatExitSelection
-  void chatFindNext
-  void chatFindPrev
   void chatFindQueryChange
   void chatJumpToFoundMessage
   void chatJumpToMessageFromQuote
@@ -13632,11 +13139,9 @@ const editDishState: ShowcaseEditDishUiState = {
   void chatOpenMediaGallery
   void chatOpenSearchResults
   void chatOpenThreadFromSearch
-  void chatQuoteMessage
   void chatRemoveDraftImage
   void chatSetFindQuery
   void chatTogglePinned
-  void chatToggleSelection
   void chatUseProductCardAsPending
   void onChatDraftChange
   void onChatImagesSelected
@@ -13853,7 +13358,6 @@ const editDishState: ShowcaseEditDishUiState = {
   void dismissEditValidationError
   void ensureAnnouncementRegistrationOnHome
   void ensureChatRealtimeStarted
-  void ensureLoaded
   void formatHHmm
   void formatYmdAmpmHm
   void hasUnsavedEditDraft
@@ -13881,8 +13385,6 @@ const editDishState: ShowcaseEditDishUiState = {
   void onChangePasswordCurrentDraftChange
   void onChangePasswordNewDraftChange
   void onDetailImageIndexChanged
-  void openAppointmentFromDish
-  void openAppointmentFromSelectedDish
   void parseCoverList
   void refresh
   void refreshFavoritesList

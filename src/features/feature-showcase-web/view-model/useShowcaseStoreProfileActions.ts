@@ -1,5 +1,7 @@
 'use client'
 
+import type { ShowcaseScreenName } from '../showcaseUiContract'
+
 // Store profile operation flow only. UI rendering stays in the UI pack.
 
 type StateSetter = {
@@ -26,6 +28,14 @@ type CachedStoreProfileLike = {
 }
 
 type ShowcaseStoreProfileActionsContext = {
+  resetStoreProfileDraftDirty: () => void
+  storeProfileBackTargetRef: { current: ShowcaseScreenName }
+  isSavingStoreProfile: boolean
+  storeProfilePendingExitTarget: 'back' | 'home' | null
+  setStoreProfilePendingExitTarget: (target: 'back' | 'home' | null) => void
+  hasLoadedInitialCloudRef: { current: boolean }
+  ensureLoaded: () => Promise<void>
+  closeToHome: () => void
   setStoreProfile: StateSetter
   setStoreProfileServices: StateSetter
   setStoreProfileExtraContacts: StateSetter
@@ -66,6 +76,14 @@ type ShowcaseStoreProfileActionsContext = {
 
 export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileActionsContext) {
   const {
+    resetStoreProfileDraftDirty,
+    storeProfileBackTargetRef,
+    isSavingStoreProfile,
+    storeProfilePendingExitTarget,
+    setStoreProfilePendingExitTarget,
+    hasLoadedInitialCloudRef,
+    ensureLoaded,
+    closeToHome,
     setLastRetryOp,
     ShowcaseRetryOps,
     setIsRefreshingStoreProfile,
@@ -145,6 +163,93 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     setPreviousScreen,
     setScreen
   } = context
+
+  function backFromStoreProfile(): void {
+    clearStoreProfileDraftLocalImages(storeId)
+    resetStoreProfileDraftDirty()
+    setStoreProfileDraft(null)
+    setIsEditingStoreProfile(false)
+    setIsSavingStoreProfile(false)
+    setStoreProfileSaveError(null)
+    setStoreProfileSaveSuccess(false)
+    setStatusMessage(null)
+    writePersistedStoreProfileDraft(storeId, null)
+    setScreen(storeProfileBackTargetRef.current || ShowcaseScreens.Home)
+  }
+
+  function requestStoreProfileExit(target: 'back' | 'home'): void {
+    if (isSavingStoreProfile) return
+
+    if (hasUnsavedStoreProfileDraft()) {
+      setStoreProfilePendingExitTarget(target)
+      return
+    }
+
+    if (target === 'home') {
+      closeToHome()
+      return
+    }
+
+    backFromStoreProfile()
+  }
+
+  function confirmStoreProfileExit(): void {
+    const target = storeProfilePendingExitTarget
+    setStoreProfilePendingExitTarget(null)
+
+    if (target === 'home') {
+      discardStoreProfileDraftAndGoHome()
+      return
+    }
+
+    backFromStoreProfile()
+  }
+
+  function openStoreProfileView(): void {
+    if (!hasLoadedInitialCloudRef.current) {
+      void ensureLoaded()
+    }
+
+    if (screen === ShowcaseScreens.StoreProfileView) {
+      setStoreProfileDraft(null)
+      setIsEditingStoreProfile(false)
+      setIsSavingStoreProfile(false)
+      setStoreProfileSaveError(null)
+      setStoreProfileSaveSuccess(false)
+      setStatusMessage(null)
+      void refreshStoreProfile()
+      return
+    }
+
+    const backTarget = screen || ShowcaseScreens.Home
+
+    storeProfileBackTargetRef.current = backTarget
+    setPreviousScreen(backTarget)
+    setStoreProfileDraft(null)
+    setIsEditingStoreProfile(false)
+    setIsSavingStoreProfile(false)
+    setStoreProfileSaveError(null)
+    setStoreProfileSaveSuccess(false)
+    setStatusMessage(null)
+    setScreen(ShowcaseScreens.StoreProfileView)
+
+    void refreshStoreProfile()
+  }
+
+  async function openStoreProfile(): Promise<void> {
+    if (!hasLoadedInitialCloudRef.current) {
+      void ensureLoaded()
+    }
+
+    const backTarget = screen || ShowcaseScreens.Home
+
+    storeProfileBackTargetRef.current = backTarget
+    setPreviousScreen(backTarget)
+    startEditStoreProfile()
+    setStoreProfileSaveError(null)
+    setStoreProfileSaveSuccess(false)
+    setScreen(ShowcaseScreens.StoreProfile)
+  }
 
   async function refreshStoreProfileFromCloud(): Promise<void> {
     await refreshStoreProfile()
@@ -1117,6 +1222,10 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     setScreen('Home')
   }
   return {
+    requestStoreProfileExit,
+    confirmStoreProfileExit,
+    openStoreProfileView,
+    openStoreProfile,
     refreshStoreProfileFromCloud,
     refreshStoreProfile,
     saveStoreProfile,

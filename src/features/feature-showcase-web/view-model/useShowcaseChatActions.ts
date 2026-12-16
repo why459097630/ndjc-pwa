@@ -1,5 +1,13 @@
 'use client'
 
+import { cancelQuote as cancelQuoteInDomain, closeFind as closeFindInDomain, deleteSelectedMessagesFromState, enterSelection as enterSelectionInDomain, exitSelection as exitSelectionInDomain, findNext as findNextInDomain, findPrev as findPrevInDomain, quoteMessage as quoteMessageInDomain, toggleSelection as toggleSelectionInDomain } from '../chat/showcaseChatDomain'
+import type { Dispatch, SetStateAction } from 'react'
+import type { ChatMessage } from '../showcaseCloudRepository'
+import type { ShowcaseChatUiStateDomain, ChatSearchResult } from '../chat/showcaseChatModels'
+import type { ShowcaseChatRepository } from '../chat/showcaseChatRepository'
+import type { ShowcaseChatProductShare, ShowcaseChatAppointmentShare, ShowcaseScreenName } from '../showcaseUiContract'
+import type { ShowcasePaginationRuntimeState } from './showcaseViewModelUtils'
+
 import type {
   ShowcaseChatActions,
   ShowcaseChatMediaActions,
@@ -8,11 +16,208 @@ import type {
 
 type ShowcaseChatActionObjectsContext = Record<string, any>
 
-export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsContext): {
+type ShowcaseChatInteractionContext = {
+  buildCurrentChatDomainState: () => ShowcaseChatUiStateDomain
+  applyChatDomainInteractionState: (state: ShowcaseChatUiStateDomain) => void
+  buildChatQuotePreviewForSend: (id: string | null) => string | null
+  updateChatDraftPersistence: (draft: string, images?: string[], product?: ShowcaseChatProductShare | null, quoteId?: string | null, appointment?: ShowcaseChatAppointmentShare | null) => void
+  chatDraft: string
+  chatDraftImageUrls: string[]
+  chatSelectedMessageIds: string[]
+  storeId: string
+  chatRepository: ShowcaseChatRepository
+  syncChat: () => Promise<void>
+  showSnackbar: (message: string) => void
+  chatBackTargetRef: { current: ShowcaseScreenName }
+  chatBackTargetBeforeSearchRef: { current: ShowcaseScreenName }
+  chatSearchBackTargetRef: { current: ShowcaseScreenName }
+  chatSearchLoadSeqRef: { current: number }
+  setChatMessages: Dispatch<SetStateAction<ChatMessage[]>>
+  setChatSelectedMessageIds: Dispatch<SetStateAction<string[]>>
+  setChatQuotedMessageId: (value: string | null) => void
+  setChatPendingProduct: (value: ShowcaseChatProductShare | null) => void
+  setChatPendingAppointment: (value: ShowcaseChatAppointmentShare | null) => void
+  setChatStatusMessage: (value: string | null) => void
+  setChatSearchResults: (value: ChatSearchResult[]) => void
+  setChatSearchPagination: (value: ShowcasePaginationRuntimeState) => void
+  setPreviousScreen: (value: ShowcaseScreenName) => void
+  setScreen: (value: ShowcaseScreenName) => void
+}
+
+export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsContext & ShowcaseChatInteractionContext): {
   chatActions: ShowcaseChatActions
   chatMediaActions: ShowcaseChatMediaActions
   merchantChatListActions: ShowcaseMerchantChatListActions
+  chatCloseSearchResults: () => void
 } {
+  const {
+    buildCurrentChatDomainState,
+    applyChatDomainInteractionState,
+    buildChatQuotePreviewForSend,
+    updateChatDraftPersistence,
+    chatDraft,
+    chatDraftImageUrls,
+    chatSelectedMessageIds,
+    storeId,
+    chatRepository,
+    syncChat,
+    showSnackbar,
+    chatBackTargetRef,
+    chatBackTargetBeforeSearchRef,
+    chatSearchBackTargetRef,
+    chatSearchLoadSeqRef,
+    setChatMessages,
+    setChatSelectedMessageIds,
+    setChatQuotedMessageId,
+    setChatPendingProduct,
+    setChatPendingAppointment,
+    setChatStatusMessage,
+    setChatSearchResults,
+    setChatSearchPagination,
+    setPreviousScreen,
+    setScreen,
+  } = ctx
+
+  function quoteChatMessage(messageIdInput: string): void {
+    const messageId = messageIdInput.trim()
+    if (!messageId) return
+
+    const domainState = quoteMessageInDomain(buildCurrentChatDomainState(), messageId)
+    const quotePreview = domainState.quotePreviewText || buildChatQuotePreviewForSend(messageId) || ''
+
+    setChatQuotedMessageId(domainState.quoteMessageId || messageId)
+    setChatPendingProduct(domainState.pendingProduct)
+    setChatSelectedMessageIds(domainState.selectedIds)
+    updateChatDraftPersistence(chatDraft, chatDraftImageUrls, domainState.pendingProduct, domainState.quoteMessageId || messageId)
+
+    if (quotePreview && domainState.quoteMessageId) {
+      setChatStatusMessage(null)
+    }
+
+    void syncChat()
+  }
+
+  function toggleChatMessageSelection(messageIdInput: string): void {
+    const messageId = messageIdInput.trim()
+    if (!messageId) return
+
+    const domainState = toggleSelectionInDomain(buildCurrentChatDomainState(), messageId)
+    applyChatDomainInteractionState(domainState)
+    void syncChat()
+  }
+
+  async function deleteSelectedChatMessages(): Promise<void> {
+    if (!chatSelectedMessageIds.length) return
+
+    const ids = [...chatSelectedMessageIds]
+    await chatRepository.deleteLocalByIds(storeId, ids)
+
+    const domainState = deleteSelectedMessagesFromState(buildCurrentChatDomainState())
+    const remainingIds = new Set(domainState.messages.map(message => message.id))
+
+    setChatMessages(current => current.filter(message => remainingIds.has(message.id)))
+    setChatSelectedMessageIds(domainState.selectedIds)
+    showSnackbar('Selected messages removed locally.')
+    await syncChat()
+  }
+
+  async function deleteChatMessage(messageIdInput: string): Promise<void> {
+    const messageId = messageIdInput.trim()
+    if (!messageId) return
+
+    await chatRepository.deleteLocalById(storeId, messageId)
+
+    setChatMessages(current => current.filter(message => message.id !== messageId))
+    setChatSelectedMessageIds(current => current.filter(id => id !== messageId))
+    await syncChat()
+  }
+
+  function chatCancelQuote(): void {
+    const domainState = cancelQuoteInDomain(buildCurrentChatDomainState())
+
+    setChatQuotedMessageId(domainState.quoteMessageId)
+    setChatPendingProduct(domainState.pendingProduct)
+    setChatPendingAppointment(domainState.pendingAppointment)
+    updateChatDraftPersistence(
+      domainState.draftText,
+      domainState.draftImageUris,
+      domainState.pendingProduct,
+      domainState.quoteMessageId,
+      domainState.pendingAppointment
+    )
+  }
+
+  function chatCloseFind(): void {
+    const domainState = closeFindInDomain(buildCurrentChatDomainState())
+    applyChatDomainInteractionState(domainState)
+  }
+
+  function chatCloseSearchResults(): void {
+    const domainState = closeFindInDomain({
+      ...buildCurrentChatDomainState(),
+      findQuery: '',
+      findMatchIds: [],
+      findFocusedId: null,
+      scrollToMessageId: null,
+      flashMessageId: null
+    })
+
+    chatBackTargetRef.current = chatBackTargetBeforeSearchRef.current
+    chatSearchLoadSeqRef.current += 1
+
+    applyChatDomainInteractionState(domainState)
+    setChatSearchResults([])
+    setChatSearchPagination({
+      nextOffset: 0,
+      hasMore: false,
+      isLoadingMore: false
+    })
+    setPreviousScreen(chatBackTargetBeforeSearchRef.current)
+    setScreen(chatSearchBackTargetRef.current)
+    void syncChat()
+  }
+
+  function chatDeleteMessage(messageId: string): void {
+    void deleteChatMessage(messageId)
+  }
+
+  function chatDeleteSelected(): void {
+    void deleteSelectedChatMessages()
+  }
+
+  function chatEnterSelection(messageId: string): void {
+    const id = messageId.trim()
+    if (!id) return
+
+    const domainState = enterSelectionInDomain(buildCurrentChatDomainState(), id)
+    applyChatDomainInteractionState(domainState)
+    void syncChat()
+  }
+
+  function chatExitSelection(): void {
+    const domainState = exitSelectionInDomain(buildCurrentChatDomainState())
+    applyChatDomainInteractionState(domainState)
+    void syncChat()
+  }
+
+  function chatFindNext(): void {
+    const domainState = findNextInDomain(buildCurrentChatDomainState())
+    applyChatDomainInteractionState(domainState)
+  }
+
+  function chatFindPrev(): void {
+    const domainState = findPrevInDomain(buildCurrentChatDomainState())
+    applyChatDomainInteractionState(domainState)
+  }
+
+  function chatQuoteMessage(messageId: string): void {
+    quoteChatMessage(messageId)
+  }
+
+  function chatToggleSelection(messageId: string): void {
+    toggleChatMessageSelection(messageId)
+  }
+
   const chatActions: ShowcaseChatActions = {
     ...ctx.bottomNavigationActions,
 
@@ -50,23 +255,23 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       void ctx.loadNewerChatMessages()
     },
 
-    onQuoteMessage: ctx.chatQuoteMessage,
+    onQuoteMessage: chatQuoteMessage,
 
-    onCancelQuote: ctx.chatCancelQuote,
+    onCancelQuote: chatCancelQuote,
 
-    onEnterSelection: ctx.chatEnterSelection,
+    onEnterSelection: chatEnterSelection,
 
-    onToggleSelection: ctx.chatToggleSelection,
+    onToggleSelection: chatToggleSelection,
 
-    onExitSelection: ctx.chatExitSelection,
+    onExitSelection: chatExitSelection,
 
-    onDeleteMessage: ctx.chatDeleteMessage,
+    onDeleteMessage: chatDeleteMessage,
 
-    onDeleteSelected: ctx.chatDeleteSelected,
+    onDeleteSelected: chatDeleteSelected,
 
     onOpenSearchResults: ctx.chatOpenSearchResults,
 
-    onCloseSearchResults: ctx.chatCloseSearchResults,
+    onCloseSearchResults: chatCloseSearchResults,
 
     onOpenMediaGallery: ctx.chatOpenMediaGallery,
 
@@ -88,13 +293,13 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     onOpenFind: ctx.chatOpenFind,
 
-    onCloseFind: ctx.chatCloseFind,
+    onCloseFind: chatCloseFind,
 
     onFindQueryChange: ctx.chatFindQueryChange,
 
-    onFindNext: ctx.chatFindNext,
+    onFindNext: chatFindNext,
 
-    onFindPrev: ctx.chatFindPrev,
+    onFindPrev: chatFindPrev,
 
     onPickImages: values => {
       void ctx.onChatImagesSelected(values)
@@ -194,6 +399,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   return {
     chatActions,
     chatMediaActions,
-    merchantChatListActions
+    merchantChatListActions,
+    chatCloseSearchResults
   }
 }

@@ -1,6 +1,14 @@
 'use client'
 
-export function useShowcaseBootstrapModule(context: any) {
+import { ShowcaseScreens, ShowcaseRetryOps } from '../showcaseUiState'
+import type { ShowcaseScreenName } from '../showcaseUiContract'
+
+export function useShowcaseBootstrapModule(context: any, lifecycle: {
+  hasLoadedInitialCloudRef: { current: boolean }
+  currentScreenRef: { current: ShowcaseScreenName }
+  refreshHomeMainData: () => Promise<void>
+  refreshHomeBadgeData: () => Promise<void>
+}) {
   const {
     adminHomeRefreshInFlightRef,
     bindMerchantSessionToRepository,
@@ -56,6 +64,22 @@ export function useShowcaseBootstrapModule(context: any) {
     storeId,
     SyncOverviewStates
   } = context
+
+  async function ensureLoaded(): Promise<void> {
+    if (lifecycle.hasLoadedInitialCloudRef.current) {
+      if (lifecycle.currentScreenRef.current === ShowcaseScreens.Home) {
+        await lifecycle.refreshHomeMainData()
+        void lifecycle.refreshHomeBadgeData()
+        return
+      }
+
+      await tryLoadFromCloud(ShowcaseRetryOps.LoadFromCloud)
+      return
+    }
+
+    lifecycle.hasLoadedInitialCloudRef.current = true
+    await loadFromSources()
+  }
 
   async function refreshCloudServiceStatus(): Promise<any> {
     const status = await repository.fetchStoreServiceStatus(storeId)
@@ -282,6 +306,7 @@ export function useShowcaseBootstrapModule(context: any) {
 
 
   return {
+    ensureLoaded,
     refreshCloudServiceStatus,
     refreshAdminHomeCloudState,
     tryLoadFromCloud,

@@ -1,5 +1,7 @@
 'use client'
 
+import { loadAdminAnnouncementEditorDraftLocally } from './showcaseViewModelUtils'
+
 import type { ShowcaseImageVariants } from '../showcaseModels'
 import type {
   CloudAnnouncement,
@@ -18,6 +20,10 @@ type ShowcasePaginationRuntimeStateLike = {
 type StateSetter<T> = (value: T | ((current: T) => T)) => void
 
 type ShowcaseAnnouncementActionsContext = {
+  adminAnnouncementIsBlocking: boolean
+  adminAnnouncementPendingExitTarget: 'back' | 'home' | null
+  setAdminAnnouncementPendingExitTarget: (target: 'back' | 'home' | null) => void
+  closeToHome: () => void
   SHOWCASE_PAGE_SIZE: {
     publicAnnouncements: number
     adminAnnouncements: number
@@ -104,6 +110,10 @@ type ShowcaseAnnouncementActionsContext = {
 
 export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementActionsContext) {
   const {
+    adminAnnouncementIsBlocking,
+    adminAnnouncementPendingExitTarget,
+    setAdminAnnouncementPendingExitTarget,
+    closeToHome,
     SHOWCASE_PAGE_SIZE,
     SHOWCASE_PUBLISHED_ANNOUNCEMENTS_KEY,
     ShowcaseScreens,
@@ -184,6 +194,87 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     storeId,
     uploadAnnouncementCoverIfNeeded
   } = context
+
+  function requestAdminAnnouncementExit(target: 'back' | 'home'): void {
+    if (adminAnnouncementIsSubmitting || adminAnnouncementIsBlocking) return
+
+    if (hasUnsavedAdminAnnouncementDraft()) {
+      setAdminAnnouncementPendingExitTarget(target)
+      return
+    }
+
+    if (target === 'home') {
+      discardAdminAnnouncementDraftAndGoHome()
+      return
+    }
+
+    discardAdminAnnouncementDraftAndBack()
+  }
+
+  function confirmAdminAnnouncementExit(): void {
+    const target = adminAnnouncementPendingExitTarget
+    setAdminAnnouncementPendingExitTarget(null)
+
+    if (target === 'home') {
+      discardAdminAnnouncementDraftAndGoHome()
+      return
+    }
+
+    discardAdminAnnouncementDraftAndBack()
+  }
+
+  async function openAdminAnnouncementPublisher(): Promise<void> {
+    void syncMerchantAnnouncementsFromCloud()
+
+    const cached = loadAdminAnnouncementEditorDraftLocally(storeId)
+
+    setPreviousScreen(screen)
+
+    if (cached) {
+      setScreen('AdminAnnouncementEdit')
+      setAdminAnnouncementComposerExpanded(true)
+      setAdminAnnouncementCoverDraftUrl(null)
+      setAdminAnnouncementBodyDraft(cached.body)
+      setAdminAnnouncementEditingId(cached.id || null)
+      setAdminAnnouncementSelectedIds([])
+      setAdminAnnouncementPreviewId(null)
+      setAdminAnnouncementError(null)
+      setAdminAnnouncementSuccess(null)
+      setAdminAnnouncementIsSubmitting(false)
+      setAdminAnnouncementIsBlocking(false)
+      return
+    }
+
+    setScreen('AdminAnnouncementEdit')
+    setAdminAnnouncementComposerExpanded(false)
+    setAdminAnnouncementCoverDraftUrl(null)
+    setAdminAnnouncementBodyDraft('')
+    setAdminAnnouncementEditingId(null)
+    setAdminAnnouncementSelectedIds([])
+    setAdminAnnouncementPreviewId(null)
+    setAdminAnnouncementError(null)
+    setAdminAnnouncementSuccess(null)
+    setAdminAnnouncementIsSubmitting(false)
+    setAdminAnnouncementIsBlocking(false)
+    setAdminAnnouncementSubmittingAction(null)
+  }
+
+  function openAnnouncementsFromBottomBar(): void {
+    if (screen === ShowcaseScreens.Announcements) {
+      setFocusedAnnouncementId(null)
+      void syncPublicAnnouncementsFromCloud(true)
+      return
+    }
+
+    const backTarget = screen || ShowcaseScreens.Home
+
+    announcementsBackTargetRef.current = backTarget
+    setPreviousScreen(backTarget)
+    setFocusedAnnouncementId(null)
+    setScreen(ShowcaseScreens.Announcements)
+
+    void syncPublicAnnouncementsFromCloud(true)
+  }
 
   function startNewAnnouncement(): void {
     clearAdminAnnouncementEditorDraftLocally(storeId)
@@ -1755,6 +1846,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   return {
+    requestAdminAnnouncementExit,
+    confirmAdminAnnouncementExit,
+    openAdminAnnouncementPublisher,
+    openAnnouncementsFromBottomBar,
     computeAnnouncementsEntryDot,
     shouldShowAnnouncementsEntryDot,
     shouldShowBookingsEntryDot,
