@@ -441,7 +441,6 @@ import {
   resolveDishImages,
   resolveDishImage,
   clampIndex,
-  sortDishes,
   hasDiscount,
   parseHomePriceDraft,
   syncStateForCloudItem,
@@ -511,6 +510,25 @@ import { createShowcaseCatalogActions } from './view-model/useShowcaseCatalogAct
 import { createShowcaseBookingActions } from './view-model/useShowcaseBookingActions'
 import { createShowcaseAnnouncementActions } from './view-model/useShowcaseAnnouncementActions'
 import { createShowcaseChatActionObjects } from './view-model/useShowcaseChatActions'
+import {
+  buildCatalogFirstPagePaginationState,
+  buildCatalogNextPagePaginationState,
+  catalogItemsFromIds,
+  dishIdsFromItems as catalogDishIdsFromItems,
+  filterLocalAdminItems as filterCatalogLocalAdminItems,
+  filterLocalHomeDishes as filterCatalogLocalHomeDishes,
+  getAdminEditableCatalogItemById,
+  getCatalogEntityById,
+  isCatalogItemInAdminManagementContext,
+  mergeCatalogEntitiesById,
+  mergeCatalogItemsById,
+  mergeDishIds as mergeCatalogDishIds,
+  mergeRemoteAndLocal as mergeCatalogRemoteAndLocal,
+  removeCatalogEntityById,
+  removeDishIdFromList as removeCatalogDishIdFromList,
+  sortedDishesForStorage as sortCatalogDishesForStorage,
+  sortedHomeDishesForDisplay as sortCatalogHomeDishesForDisplay
+} from './catalog/showcaseCatalogDomain'
 import { useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
 
 export type { ShowcaseScreenName } from './showcaseUiContract'
@@ -2210,24 +2228,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return true
   }
 
-  function sortedDishesByDefaultDisplayOrder(items: DemoDish[]): DemoDish[] {
-    return items.slice().sort((left, right) => {
-      const leftCreatedAt = Number(left.createdAt ?? left.updatedAt ?? 0)
-      const rightCreatedAt = Number(right.createdAt ?? right.updatedAt ?? 0)
-      const createdDiff = leftCreatedAt - rightCreatedAt
-
-      if (createdDiff !== 0) return createdDiff
-
-      return String(left.id || '').localeCompare(String(right.id || ''))
-    })
-  }
-
   function sortedDishesForStorage(items: DemoDish[]): DemoDish[] {
-    return sortedDishesByDefaultDisplayOrder(items)
+    return sortCatalogDishesForStorage(items)
   }
 
   function sortedHomeDishesForDisplay(items: DemoDish[]): DemoDish[] {
-    return sortedDishesByDefaultDisplayOrder(items)
+    return sortCatalogHomeDishesForDisplay(items)
   }
 
   function sortedAppointmentsForStorage(items: CloudAppointmentRequest[]): CloudAppointmentRequest[] {
@@ -2247,33 +2253,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     if (!items.length) return
 
-    setDishEntitiesById(current => {
-      let changed = false
-      const next = {
-        ...current
-      }
-
-      items.forEach(item => {
-        const id = String(item.id || '').trim()
-
-        if (!id) return
-
-        if (next[id] !== item) {
-          next[id] = item
-          changed = true
-        }
-      })
-
-      return changed ? next : current
-    })
+    setDishEntitiesById(current => mergeCatalogEntitiesById(current, items))
   }
 
   function getDishEntityById(dishIdInput: string | null | undefined): DemoDish | null {
-    const dishId = String(dishIdInput || '').trim()
-
-    if (!dishId) return null
-
-    return dishEntitiesById[dishId] || null
+    return getCatalogEntityById(dishEntitiesById, dishIdInput)
   }
 
   async function ensureDishEntityLoaded(dishIdInput: string | null | undefined): Promise<DemoDish | null> {
@@ -2296,33 +2280,15 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function dishIdsFromItems(itemsInput: DemoDish[]): string[] {
-    return itemsInput
-      .map(item => String(item.id || '').trim())
-      .filter(Boolean)
+    return catalogDishIdsFromItems(itemsInput)
   }
 
   function mergeDishIds(currentIds: string[], itemsInput: DemoDish[]): string[] {
-    const next = [...currentIds]
-    const existing = new Set(next)
-
-    itemsInput.forEach(item => {
-      const id = String(item.id || '').trim()
-
-      if (!id || existing.has(id)) return
-
-      existing.add(id)
-      next.push(id)
-    })
-
-    return next
+    return mergeCatalogDishIds(currentIds, itemsInput)
   }
 
   function removeDishIdFromList(currentIds: string[], dishIdInput: string | null | undefined): string[] {
-    const dishId = String(dishIdInput || '').trim()
-
-    if (!dishId) return currentIds
-
-    return currentIds.filter(id => id !== dishId)
+    return removeCatalogDishIdFromList(currentIds, dishIdInput)
   }
 
   function removeDishEntityById(dishIdInput: string | null | undefined): void {
@@ -2330,17 +2296,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     if (!dishId) return
 
-    setDishEntitiesById(current => {
-      if (!current[dishId]) return current
-
-      const next = {
-        ...current
-      }
-
-      delete next[dishId]
-
-      return next
-    })
+    setDishEntitiesById(current => removeCatalogEntityById(current, dishId))
   }
 
   useEffect(() => {
@@ -2441,35 +2397,15 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   ])
 
   function isDishInAdminManagementContext(dishIdInput: string | null | undefined): boolean {
-    const dishId = String(dishIdInput || '').trim()
-
-    if (!dishId) return false
-
-    if (adminItemIds.includes(dishId)) return true
-
-    return dishes.some(item => item.id === dishId)
+    return isCatalogItemInAdminManagementContext(dishIdInput, adminItemIds, dishes)
   }
 
   function getAdminEditableDishById(dishIdInput: string | null | undefined): DemoDish | null {
-    const dishId = String(dishIdInput || '').trim()
-
-    if (!dishId) return null
-
-    if (!isDishInAdminManagementContext(dishId)) return null
-
-    return getDishEntityById(dishId) || null
+    return getAdminEditableCatalogItemById(dishIdInput, adminItemIds, dishes, dishEntitiesById)
   }
 
   function dishesFromIds(idsInput: string[]): DemoDish[] {
-    const ids = idsInput
-      .map(id => String(id || '').trim())
-      .filter(Boolean)
-
-    if (!ids.length) return []
-
-    return ids
-      .map(id => getDishEntityById(id))
-      .filter((item): item is DemoDish => Boolean(item))
+    return catalogItemsFromIds(idsInput, dishEntitiesById)
   }
 
   async function hydrateAppointmentLinkedDishesFromRequests(
@@ -2550,19 +2486,15 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function resetHomePaginationForFirstPage(itemsLength: number): void {
-    setHomePagination({
-      nextOffset: itemsLength,
-      hasMore: itemsLength >= SHOWCASE_PAGE_SIZE.homeDishes,
-      isLoadingMore: false
-    })
+    setHomePagination(
+      buildCatalogFirstPagePaginationState(itemsLength, SHOWCASE_PAGE_SIZE.homeDishes)
+    )
   }
 
   function resetAdminItemsPaginationForFirstPage(itemsLength: number): void {
-    setAdminItemsPagination({
-      nextOffset: itemsLength,
-      hasMore: itemsLength >= SHOWCASE_PAGE_SIZE.adminItems,
-      isLoadingMore: false
-    })
+    setAdminItemsPagination(
+      buildCatalogFirstPagePaginationState(itemsLength, SHOWCASE_PAGE_SIZE.adminItems)
+    )
   }
 
   async function fetchHomeDishesFilteredPage(
@@ -2615,101 +2547,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return items
   }
 
-  function normalizeLocalDishFilterText(value: unknown): string {
-    return String(value || '').trim().toLowerCase()
-  }
-
-  function applyLocalDishCloudFilters(
-    items: DemoDish[],
-    filters: DishCloudQueryFilters,
-    defaultSort: (items: DemoDish[]) => DemoDish[]
-  ): DemoDish[] {
-    const categoryName = normalizeLocalDishFilterText(filters.categoryName)
-    const searchQueryText = normalizeLocalDishFilterText(filters.searchQuery)
-    const selectedTagKeys = (filters.selectedTags || [])
-      .map(tag => normalizeLocalDishFilterText(tag))
-      .filter(Boolean)
-    const minPrice = filters.minPrice
-    const maxPrice = filters.maxPrice
-
-    const filteredItems = items.filter(item => {
-      if (filters.hiddenOnly) {
-        if (!item.isHidden) return false
-      } else if (!filters.includeHidden && item.isHidden) {
-        return false
-      }
-
-      if (categoryName && normalizeLocalDishFilterText(item.category) !== categoryName) {
-        return false
-      }
-
-      if (filters.recommendedOnly && !item.isRecommended) {
-        return false
-      }
-
-      if (filters.onSaleOnly && !hasDiscount(item)) {
-        return false
-      }
-
-      const price = getDishPrice(item)
-
-      if (minPrice != null && price < minPrice) {
-        return false
-      }
-
-      if (maxPrice != null && price > maxPrice) {
-        return false
-      }
-
-      if (selectedTagKeys.length) {
-        const itemTagKeys = (item.tags || []).map(tag => normalizeLocalDishFilterText(tag))
-
-        if (!selectedTagKeys.every(tag => itemTagKeys.includes(tag))) {
-          return false
-        }
-      }
-
-      if (searchQueryText) {
-        const searchableText = [
-          getDishTitle(item),
-          item.name,
-          item.title,
-          item.description,
-          item.category,
-          ...(item.tags || [])
-        ]
-          .map(part => normalizeLocalDishFilterText(part))
-          .filter(Boolean)
-          .join(' ')
-
-        if (!searchableText.includes(searchQueryText)) {
-          return false
-        }
-      }
-
-      return true
-    })
-
-    if (filters.sortMode && filters.sortMode !== 'Default') {
-      return sortDishes(filteredItems, filters.sortMode)
-    }
-
-    return defaultSort(filteredItems)
-  }
-
   function filterLocalHomeDishes(items: DemoDish[], filters: DishCloudQueryFilters): DemoDish[] {
-    return applyLocalDishCloudFilters(items, {
-      ...filters,
-      includeHidden: false,
-      hiddenOnly: false
-    }, sortedHomeDishesForDisplay)
+    return filterCatalogLocalHomeDishes(items, filters)
   }
 
   function filterLocalAdminItems(items: DemoDish[], filters: DishCloudQueryFilters): DemoDish[] {
-    return applyLocalDishCloudFilters(items, {
-      ...filters,
-      includeHidden: true
-    }, sortedDishesForStorage)
+    return filterCatalogLocalAdminItems(items, filters)
   }
 
   async function refreshHomeDishesFilteredFirstPage(
@@ -2749,27 +2592,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
       mergeDishEntities(merged)
       setHomeDishIds(dishIdsFromItems(orderedHomeItems))
-      setDishes(current => {
-        const nextById = new Map<string, DemoDish>()
-
-        current.forEach(item => {
-          const id = String(item.id || '').trim()
-
-          if (!id) return
-
-          nextById.set(id, item)
-        })
-
-        merged.forEach(item => {
-          const id = String(item.id || '').trim()
-
-          if (!id) return
-
-          nextById.set(id, item)
-        })
-
-        return sortedDishesForStorage(Array.from(nextById.values()))
-      })
+      setDishes(current => mergeCatalogItemsById(current, merged))
       refreshFavoritesList(merged)
       replaceDishPendingSyncOperations(merged)
       resetHomePaginationForFirstPage(sourceItems.length)
@@ -2794,27 +2617,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
         mergeDishEntities(merged)
         setHomeDishIds(dishIdsFromItems(orderedHomeItems))
-        setDishes(current => {
-          const nextById = new Map<string, DemoDish>()
-
-          current.forEach(item => {
-            const id = String(item.id || '').trim()
-
-            if (!id) return
-
-            nextById.set(id, item)
-          })
-
-          merged.forEach(item => {
-            const id = String(item.id || '').trim()
-
-            if (!id) return
-
-            nextById.set(id, item)
-          })
-
-          return sortedDishesForStorage(Array.from(nextById.values()))
-        })
+        setDishes(current => mergeCatalogItemsById(current, merged))
         refreshFavoritesList(merged)
         replaceDishPendingSyncOperations(merged)
         resetHomePaginationForFirstPage(localFallbackDishes.length)
@@ -2847,27 +2650,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
           const merged = sortedDishesForStorage(localFallbackDishes)
 
           setAdminItemIds(dishIdsFromItems(merged))
-          setDishes(current => {
-            const nextById = new Map<string, DemoDish>()
-
-            current.forEach(item => {
-              const id = String(item.id || '').trim()
-
-              if (!id) return
-
-              nextById.set(id, item)
-            })
-
-            merged.forEach(item => {
-              const id = String(item.id || '').trim()
-
-              if (!id) return
-
-              nextById.set(id, item)
-            })
-
-            return sortedDishesForStorage(Array.from(nextById.values()))
-          })
+          setDishes(current => mergeCatalogItemsById(current, merged))
           refreshFavoritesList(merged)
           replaceDishPendingSyncOperations(merged)
           resetAdminItemsPaginationForFirstPage(localFallbackDishes.length)
@@ -2894,27 +2677,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       const merged = sortedDishesForStorage(sourceItems)
 
       setAdminItemIds(dishIdsFromItems(merged))
-      setDishes(current => {
-        const nextById = new Map<string, DemoDish>()
-
-        current.forEach(item => {
-          const id = String(item.id || '').trim()
-
-          if (!id) return
-
-          nextById.set(id, item)
-        })
-
-        merged.forEach(item => {
-          const id = String(item.id || '').trim()
-
-          if (!id) return
-
-          nextById.set(id, item)
-        })
-
-        return sortedDishesForStorage(Array.from(nextById.values()))
-      })
+      setDishes(current => mergeCatalogItemsById(current, merged))
       refreshFavoritesList(merged)
       replaceDishPendingSyncOperations(merged)
       resetAdminItemsPaginationForFirstPage(sourceItems.length)
@@ -2935,27 +2698,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
         const merged = sortedDishesForStorage(localFallbackDishes)
 
         setAdminItemIds(dishIdsFromItems(merged))
-        setDishes(current => {
-          const nextById = new Map<string, DemoDish>()
-
-          current.forEach(item => {
-            const id = String(item.id || '').trim()
-
-            if (!id) return
-
-            nextById.set(id, item)
-          })
-
-          merged.forEach(item => {
-            const id = String(item.id || '').trim()
-
-            if (!id) return
-
-            nextById.set(id, item)
-          })
-
-          return sortedDishesForStorage(Array.from(nextById.values()))
-        })
+        setDishes(current => mergeCatalogItemsById(current, merged))
         refreshFavoritesList(merged)
         replaceDishPendingSyncOperations(merged)
         resetAdminItemsPaginationForFirstPage(localFallbackDishes.length)
@@ -7544,42 +7287,7 @@ function backFromAppointments(): void {
   }
 
   function mergeRemoteAndLocal(remoteItems: DemoDish[], localItems: DemoDish[]): DemoDish[] {
-    const map = new Map<string, DemoDish>()
-
-    remoteItems.forEach(item => {
-      map.set(item.id, {
-        ...item,
-        syncState: 'Synced',
-        dirty: false
-      })
-    })
-
-    localItems.forEach(item => {
-      const shouldKeepLocal =
-        item.dirty === true ||
-        item.syncState === 'Pending' ||
-        item.syncState === 'Failed'
-
-      if (shouldKeepLocal) {
-        map.set(item.id, item)
-        return
-      }
-
-      if (!map.has(item.id)) {
-        map.set(item.id, item)
-      }
-    })
-
-    return Array.from(map.values()).sort((left, right) => {
-      const leftPending = left.dirty === true || left.syncState === 'Pending' || left.syncState === 'Failed'
-      const rightPending = right.dirty === true || right.syncState === 'Pending' || right.syncState === 'Failed'
-
-      if (leftPending !== rightPending) {
-        return leftPending ? -1 : 1
-      }
-
-      return (right.updatedAt || 0) - (left.updatedAt || 0)
-    })
+    return mergeCatalogRemoteAndLocal(remoteItems, localItems)
   }
 
   function moneyTrim2(valueInput: number | string | null | undefined): string {
@@ -9466,35 +9174,17 @@ function backFromAppointments(): void {
       : mergeUniqueById(currentItems, nextItems)
 
     setHomeDishIds(dishIdsFromItems(merged))
-    setDishes(current => {
-      const nextById = new Map<string, DemoDish>()
-
-      current.forEach(item => {
-        const id = String(item.id || '').trim()
-
-        if (!id) return
-
-        nextById.set(id, item)
-      })
-
-      merged.forEach(item => {
-        const id = String(item.id || '').trim()
-
-        if (!id) return
-
-        nextById.set(id, item)
-      })
-
-      return sortedDishesForStorage(Array.from(nextById.values()))
-    })
+    setDishes(current => mergeCatalogItemsById(current, merged))
     refreshFavoritesList(merged)
     replaceDishPendingSyncOperations(merged)
 
-    setHomePagination({
-      nextOffset: homePagination.nextOffset + nextItems.length,
-      hasMore: nextItems.length >= SHOWCASE_PAGE_SIZE.homeDishes,
-      isLoadingMore: false
-    })
+    setHomePagination(
+      buildCatalogNextPagePaginationState(
+        homePagination,
+        nextItems.length,
+        SHOWCASE_PAGE_SIZE.homeDishes
+      )
+    )
   } catch (error) {
     setHomePagination(current => ({
       nextOffset: current.nextOffset,
@@ -9541,35 +9231,17 @@ function backFromAppointments(): void {
       : mergeUniqueById(currentItems, nextItems)
 
     setAdminItemIds(dishIdsFromItems(merged))
-    setDishes(current => {
-      const nextById = new Map<string, DemoDish>()
-
-      current.forEach(item => {
-        const id = String(item.id || '').trim()
-
-        if (!id) return
-
-        nextById.set(id, item)
-      })
-
-      merged.forEach(item => {
-        const id = String(item.id || '').trim()
-
-        if (!id) return
-
-        nextById.set(id, item)
-      })
-
-      return sortedDishesForStorage(Array.from(nextById.values()))
-    })
+    setDishes(current => mergeCatalogItemsById(current, merged))
     refreshFavoritesList(merged)
     replaceDishPendingSyncOperations(merged)
 
-    setAdminItemsPagination({
-      nextOffset: adminItemsPagination.nextOffset + nextItems.length,
-      hasMore: nextItems.length >= SHOWCASE_PAGE_SIZE.adminItems,
-      isLoadingMore: false
-    })
+    setAdminItemsPagination(
+      buildCatalogNextPagePaginationState(
+        adminItemsPagination,
+        nextItems.length,
+        SHOWCASE_PAGE_SIZE.adminItems
+      )
+    )
   } catch (error) {
     setAdminItemsPagination(current => ({
       nextOffset: current.nextOffset,

@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  buildCatalogFirstPagePaginationState,
+  buildCatalogNextPagePaginationState,
+  catalogItemsFromIds,
+  dishIdsFromItems,
+  filterLocalAdminItems,
+  filterLocalHomeDishes,
+  getAdminEditableCatalogItemById,
+  getCatalogEntityById,
+  hasDiscount,
+  isCatalogItemInAdminManagementContext,
+  mergeCatalogEntitiesById,
+  mergeCatalogItemsById,
+  mergeDishIds,
+  mergeRemoteAndLocal,
+  normalizeSortMode,
+  parseHomePriceDraft,
+  removeCatalogEntityById,
+  removeDishIdFromList,
+  sortDishes,
+  sortedDishesByDefaultDisplayOrder
+} from '../../../src/features/feature-showcase-web/catalog/showcaseCatalogDomain'
+import {
+  createDefaultDemoDish,
+  type DemoDish
+} from '../../../src/features/feature-showcase-web/showcaseModels'
+
+function makeDish(id: string, input: Partial<DemoDish> = {}): DemoDish {
+  return createDefaultDemoDish({
+    ...input,
+    id,
+    name: input.name ?? id
+  })
+}
+
+test('catalog sorting preserves the original array and keeps the existing default order', () => {
+  const items = [
+    makeDish('late', { createdAt: 20 }),
+    makeDish('tie-b', { createdAt: 10 }),
+    makeDish('tie-a', { createdAt: 10 }),
+    makeDish('early', { createdAt: 5 })
+  ]
+  const originalIds = items.map(item => item.id)
+  const sorted = sortedDishesByDefaultDisplayOrder(items)
+
+  assert.deepEqual(sorted.map(item => item.id), ['early', 'tie-a', 'tie-b', 'late'])
+  assert.deepEqual(items.map(item => item.id), originalIds)
+  assert.notEqual(sorted, items)
+})
+
+test('catalog price sorting and discount checks preserve existing price semantics', () => {
+  const items = [
+    makeDish('high', { originalPrice: 20 }),
+    makeDish('low', { originalPrice: 5 }),
+    makeDish('discount', { originalPrice: 30, discountPrice: 10 })
+  ]
+
+  assert.deepEqual(sortDishes(items, 'PriceAsc').map(item => item.id), ['low', 'discount', 'high'])
+  assert.deepEqual(sortDishes(items, 'PriceDesc').map(item => item.id), ['high', 'discount', 'low'])
+  assert.deepEqual(sortDishes(items, 'Default').map(item => item.id), ['high', 'low', 'discount'])
+  assert.equal(hasDiscount(items[2]), true)
+  assert.equal(hasDiscount(makeDish('no-discount', { originalPrice: 10, discountPrice: 10 })), false)
+})
+
+test('catalog filter normalization and price draft parsing retain current behavior', () => {
+  assert.equal(normalizeSortMode('PriceAsc'), 'PriceAsc')
+  assert.equal(normalizeSortMode('PriceDesc'), 'PriceDesc')
+  assert.equal(normalizeSortMode('unknown'), 'Default')
+  assert.equal(parseHomePriceDraft('12.8'), 12)
+  assert.equal(parseHomePriceDraft(''), null)
+  assert.equal(parseHomePriceDraft('not-a-price'), null)
+})
+
+test('home filters match category, search, tags, recommendation, sale and price while excluding hidden items', () => {
+  const matching = makeDish('matching', {
+    name: 'Apple Tea',
+    category: 'Tea',
+    tags: ['Hot', 'Fresh'],
+    isRecommended: true,
+    originalPrice: 10,
+    discountPrice: 8
+  })
+  const hidden = makeDish('hidden', { isHidden: true, name: 'Apple Tea' })
+  const unrelated = makeDish('unrelated', { name: 'Coffee', category: 'Coffee' })
+
+  const result = filterLocalHomeDishes([hidden, unrelated, matching], {
+    categoryName: ' tea ',
+    searchQuery: 'APPLE',
+    selectedTags: ['hot', 'fresh'],
+    recommendedOnly: true,
+    onSaleOnly: true,
+    minPrice: 8,
+    maxPrice: 8,
+    sortMode: 'PriceAsc',
+    includeHidden: true,
+    hiddenOnly: true
+  })
+
+  assert.deepEqual(result.map(item => item.id), ['matching'])
+})
+
+test('admin filters can return hidden-only items', () => {
+  const visible = makeDish('visible')
+  const hidden = makeDish('hidden', { isHidden: true })
+
+  assert.deepEqual(
+    filterLocalAdminItems([visible, hidden], { hiddenOnly: true }).map(item => item.id),
+    ['hidden']
+  )
+})
+
+test('catalog ID helpers preserve trimming, ordering, duplicates and no-op references', () => {
+  const items = [makeDish('  a  '), makeDish(' '), makeDish('a')]
+  const currentIds = ['a', 'a']
+
+  assert.deepEqual(dishIdsFromItems(items), ['a', 'a'])
+  assert.deepEqual(mergeDishIds(currentIds, [makeDish(' a '), makeDish('b'), makeDish('b')]), ['a', 'a', 'b'])
+  assert.deepEqual(currentIds, ['a', 'a'])
+  assert.equal(removeDishIdFromList(currentIds, ' '), currentIds)
+  assert.deepEqual(removeDishIdFromList(currentIds, ' a '), [])
+})
+
+test('catalog entity map helpers merge immutably and preserve unchanged references', () => {
+  const original = makeDish('one')
+  const replacement = makeDish('one', { name: 'replacement' })
+  const current: Record<string, DemoDish> = { one: original }
+
+  assert.equal(mergeCatalogEntitiesById(current, [original, makeDish(' ')]), current)
+
+  const merged = mergeCatalogEntitiesById(current, [replacement, makeDish(' ')])
+  assert.notEqual(merged, current)
+  assert.equal(merged.one, replacement)
+  assert.equal(current.one, original)
+  assert.equal(getCatalogEntityById(merged, ' one '), replacement)
+  assert.equal(removeCatalogEntityById(merged, 'missing'), merged)
+
+  const removed = removeCatalogEntityById(merged, ' one ')
+  assert.notEqual(removed, merged)
+  assert.equal(Object.prototype.hasOwnProperty.call(removed, 'one'), false)
+})
+
+test('catalog ID lookup respects admin context and preserves requested ID order', () => {
+  const one = makeDish('one')
+  const two = makeDish('two')
+  const entities: Record<string, DemoDish> = { one, two }
+
+  assert.equal(isCatalogItemInAdminManagementContext(' one ', [], [one]), true)
+  assert.equal(isCatalogItemInAdminManagementContext('two', ['two'], []), true)
+  assert.equal(isCatalogItemInAdminManagementContext('missing', [], []), false)
+  assert.equal(getAdminEditableCatalogItemById('one', [], [one], entities), one)
+  assert.equal(getAdminEditableCatalogItemById('missing', [], [], entities), null)
+  assert.deepEqual(catalogItemsFromIds([' two ', 'one', 'missing', 'two'], entities), [two, one, two])
+})
+
+test('catalog page merge keeps later items by ID and applies storage ordering', () => {
+  const original = makeDish('replace', { name: 'old', createdAt: 10 })
+  const keep = makeDish('keep', { createdAt: 5 })
+  const replacement = makeDish('replace', { name: 'new', createdAt: 1 })
+  const added = makeDish('added', { createdAt: 2 })
+  const current = [original, keep]
+  const merged = mergeCatalogItemsById(current, [replacement, added, makeDish(' ')])
+
+  assert.deepEqual(merged.map(item => item.id), ['replace', 'added', 'keep'])
+  assert.equal(merged[0].name, 'new')
+  assert.deepEqual(current, [original, keep])
+})
+
+test('remote and local catalog merge keeps dirty local records and normalizes remote records', () => {
+  const remote = makeDish('shared', { name: 'remote', updatedAt: 10 })
+  const staleLocal = makeDish('shared', { name: 'stale-local', updatedAt: 5 })
+  const pending = makeDish('pending', { dirty: true, updatedAt: 1 })
+  const failed = makeDish('failed', { syncState: 'Failed', updatedAt: 2 })
+  const merged = mergeRemoteAndLocal([remote], [staleLocal, pending, failed])
+
+  assert.deepEqual(merged.map(item => item.id), ['failed', 'pending', 'shared'])
+  assert.equal(merged[2].name, 'remote')
+  assert.equal(merged[2].syncState, 'Synced')
+  assert.equal(merged[2].dirty, false)
+})
+
+test('catalog pagination state calculations preserve offsets and page-size semantics', () => {
+  assert.deepEqual(buildCatalogFirstPagePaginationState(20, 20), {
+    nextOffset: 20,
+    hasMore: true,
+    isLoadingMore: false
+  })
+  assert.deepEqual(buildCatalogFirstPagePaginationState(19, 20), {
+    nextOffset: 19,
+    hasMore: false,
+    isLoadingMore: false
+  })
+  assert.deepEqual(buildCatalogNextPagePaginationState({
+    nextOffset: 20,
+    hasMore: true,
+    isLoadingMore: true
+  }, 5, 20), {
+    nextOffset: 25,
+    hasMore: false,
+    isLoadingMore: false
+  })
+})

@@ -7,6 +7,12 @@ import {
 } from '@/pwa/showcaseAppLifecycle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  hasDiscount as hasCatalogDiscount,
+  normalizeSortMode as normalizeCatalogSortMode,
+  parseHomePriceDraft as parseCatalogHomePriceDraft,
+  sortDishes as sortCatalogDishes
+} from '../catalog/showcaseCatalogDomain'
+import {
   clearAdminAnnouncementEditorDraftFromStorage,
   clearItemEditorDraftFromStorage,
   deriveAllTags,
@@ -373,18 +379,7 @@ export type AppointmentCloudQueryFilters = {
   serviceTitle?: string | null
 }
 
-export type DishCloudQueryFilters = {
-  categoryName?: string | null
-  searchQuery?: string | null
-  selectedTags?: string[]
-  recommendedOnly?: boolean
-  onSaleOnly?: boolean
-  minPrice?: number | null
-  maxPrice?: number | null
-  hiddenOnly?: boolean
-  includeHidden?: boolean
-  sortMode?: ShowcaseHomeSortMode
-}
+export type { DishCloudQueryFilters } from '../catalog/showcaseCatalogDomain'
 
 export type DraftExtraContact = {
   id: string
@@ -1683,9 +1678,7 @@ export function formatDateLabel(value: string | number | null | undefined): stri
 }
 
 export function normalizeSortMode(value: string | null | undefined): ShowcaseHomeSortMode {
-  if (value === 'PriceAsc') return 'PriceAsc'
-  if (value === 'PriceDesc') return 'PriceDesc'
-  return 'Default'
+  return normalizeCatalogSortMode(value)
 }
 
 export function resolveDishImages(dish: DemoDish | null | undefined): string[] {
@@ -1706,38 +1699,15 @@ export function clampIndex(index: number, total: number): number {
 }
 
 export function sortDishes(items: DemoDish[], sortMode: ShowcaseHomeSortMode): DemoDish[] {
-  const next = [...items]
-
-  if (sortMode === 'Default') {
-    return next
-  }
-
-  if (sortMode === 'PriceAsc') {
-    next.sort((a, b) => getDishPrice(a) - getDishPrice(b))
-  }
-
-  if (sortMode === 'PriceDesc') {
-    next.sort((a, b) => getDishPrice(b) - getDishPrice(a))
-  }
-
-  return next
+  return sortCatalogDishes(items, sortMode)
 }
 
 export function hasDiscount(dish: DemoDish): boolean {
-  const originalPrice = Number(dish.originalPrice)
-  const discountPrice = Number(dish.discountPrice)
-
-  return Number.isFinite(originalPrice) &&
-    Number.isFinite(discountPrice) &&
-    originalPrice > 0 &&
-    discountPrice > 0 &&
-    discountPrice < originalPrice
+  return hasCatalogDiscount(dish)
 }
 
 export function parseHomePriceDraft(valueInput: string): number | null {
-  const value = Number.parseInt(valueInput.trim(), 10)
-
-  return Number.isFinite(value) ? value : null
+  return parseCatalogHomePriceDraft(valueInput)
 }
 
 export function syncStateForCloudItem(): SyncState {
