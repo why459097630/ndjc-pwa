@@ -7,6 +7,8 @@ import {
 } from '@/pwa/showcaseAppLifecycle'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  buildDishPriceTextSnapshot,
+  type ShowcaseDishPriceTextSnapshot,
   formatUsd,
   hasDiscount as hasCatalogDiscount,
   normalizeSortMode as normalizeCatalogSortMode,
@@ -14,6 +16,8 @@ import {
   sortDishes as sortCatalogDishes
 } from '../catalog/showcaseCatalogDomain'
 import {
+  appointmentsStatusFromCloud,
+  canCustomerCancelAppointmentStatus,
   clearAdminAnnouncementEditorDraftFromStorage,
   clearItemEditorDraftFromStorage,
   deriveAllTags,
@@ -123,6 +127,10 @@ import {
   type ShowcaseAuthSessionSnapshot
 } from '../showcaseAuthSessionManager'
 import {
+  appointmentDateRange,
+  appointmentDatesForWindow,
+  appointmentLocalDateKey,
+  appointmentTimesForDate,
   formatShowcaseDateAndTimeParts,
   formatShowcaseDateTime,
   parseShowcaseDateInput
@@ -436,7 +444,7 @@ export { NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY } from '../showcasePushRegistrat
 
 export const DEFAULT_CUSTOMER_NAME = 'Customer'
 export const DEFAULT_CHAT_INPUT_PLACEHOLDER = 'Message'
-export const DEFAULT_APPOINTMENT_STATUS = 'Pending'
+export { DEFAULT_APPOINTMENT_STATUS } from '../showcaseModels'
 export const LOCAL_TEMP_IMAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000
 export const NDJC_CHAT_VISIBILITY_HEARTBEAT_MS = 1000
 
@@ -612,18 +620,10 @@ export function appointmentStatusAlertSeenStorageKey(storeId: string, clientId: 
   return `ndjc_showcase_booking_status_alerts_seen_${normalizeStoreId(storeId)}_${String(clientId || '').trim()}`
 }
 
-export function appointmentStatusAlertKey(appointmentIdInput: string, statusInput: string): string {
-  const appointmentId = String(appointmentIdInput || '').trim()
-  const status = String(statusInput || '').trim()
-
-  return `${appointmentId}:${status}`
-}
-
-export function isCustomerBookingAlertStatus(statusInput: string): boolean {
-  const status = String(statusInput || '').trim()
-
-  return status === 'Confirmed' || status === 'Cancelled'
-}
+export {
+  appointmentStatusAlertKey,
+  isCustomerBookingAlertStatus
+} from '../showcaseModels'
 
 export function loadSeenAppointmentStatusAlertKeys(storeId: string, clientId: string): string[] {
   return readJson<string[]>(appointmentStatusAlertSeenStorageKey(storeId, clientId), [])
@@ -1547,27 +1547,7 @@ export function writePersistedStoreProfileDraft(storeId: string, draft: Showcase
 }
 
 export { formatUsd }
-export type ShowcaseDishPriceTextSnapshot = {
-  priceText: string
-  originalPriceText: string | null
-  discountPriceText: string | null
-}
-
-export function buildDishPriceTextSnapshot(dish: DemoDish): ShowcaseDishPriceTextSnapshot {
-  const originalPrice = Number(dish.originalPrice)
-  const discountPrice = Number(dish.discountPrice)
-  const hasValidOriginal = Number.isFinite(originalPrice) && originalPrice > 0
-  const hasValidDiscount = Number.isFinite(discountPrice) && discountPrice > 0 && hasValidOriginal && discountPrice < originalPrice
-
-  const originalPriceText = hasValidOriginal ? formatUsd(originalPrice) : formatUsd(getDishPrice(dish))
-  const discountPriceText = hasValidDiscount ? formatUsd(discountPrice) : null
-
-  return {
-    priceText: discountPriceText || originalPriceText,
-    originalPriceText,
-    discountPriceText
-  }
-}
+export { buildDishPriceTextSnapshot, type ShowcaseDishPriceTextSnapshot }
 
 export function buildChatProductShareFromDish(dish: DemoDish): ShowcaseChatProductShare {
   const priceSnapshot = buildDishPriceTextSnapshot(dish)
@@ -2017,117 +1997,24 @@ export function cloudAnnouncementToCard(item: CloudAnnouncement): ShowcaseAnnoun
   }
 }
 
-export function appointmentsStatusFromCloud(valueInput: string | null | undefined): string {
-  const value = String(valueInput || '').trim().toLowerCase()
-
-  if (value === 'confirmed') return 'Confirmed'
-  if (value === 'completed') return 'Completed'
-  if (value === 'cancelled' || value === 'canceled') return 'Cancelled'
-  if (value === 'no_show' || value === 'no show' || value === 'no-show') return 'No-show'
-  if (value === 'pending') return 'Pending'
-
-  return valueInput ? String(valueInput) : DEFAULT_APPOINTMENT_STATUS
-}
-
-export function appointmentsStatusToCloud(valueInput: string): string {
-  const value = valueInput.trim().toLowerCase()
-
-  if (value === 'confirmed') return 'confirmed'
-  if (value === 'completed') return 'completed'
-  if (value === 'cancelled' || value === 'canceled') return 'cancelled'
-  if (value === 'no show' || value === 'no_show' || value === 'no-show') return 'no_show'
-
-  return 'pending'
-}
-
-export function canCustomerCancelAppointmentStatus(statusInput: string | null | undefined): boolean {
-  const status = appointmentsStatusFromCloud(statusInput)
-
-  return status === 'Pending' || status === 'Confirmed'
-}
-
-export function appointmentCloudStatusFilterFromUi(valueInput: string): string | null {
-  const value = String(valueInput || '').trim()
-
-  if (!value || value === 'All') return null
-  if (value === 'Cancelled by customer') return 'cancelled'
-
-  return appointmentsStatusToCloud(value)
-}
-
-export function appointmentCloudCancelledByFilterFromUi(valueInput: string): string | null {
-  const value = String(valueInput || '').trim()
-
-  if (value === 'Cancelled by customer') return 'customer'
-
-  return null
-}
-
-export function appointmentCloudCancelledByNotFilterFromUi(valueInput: string): string | null {
-  const value = String(valueInput || '').trim()
-
-  if (value === 'Cancelled') return 'customer'
-
-  return null
-}
-
-export function appointmentCloudServiceFilterFromUi(valueInput: string): string | null {
-  const value = String(valueInput || '').trim()
-
-  if (!value || value === 'All') return null
-
-  return value
-}
+export {
+  appointmentsStatusFromCloud,
+  appointmentsStatusToCloud,
+  canCustomerCancelAppointmentStatus,
+  appointmentCloudStatusFilterFromUi,
+  appointmentCloudCancelledByFilterFromUi,
+  appointmentCloudCancelledByNotFilterFromUi,
+  appointmentCloudServiceFilterFromUi
+} from '../showcaseModels'
 
 export function appointmentCloudDateFiltersFromUi(
   dateFilterInput: string,
   historyDateInput: string | null | undefined = null
 ): Pick<AppointmentCloudQueryFilters, 'preferredDate' | 'preferredDateGte' | 'preferredDateLt'> {
-  const historyDate = String(historyDateInput || '').trim()
-  const dateFilter = historyDate || String(dateFilterInput || '').trim() || 'All'
-  const today = appointmentLocalDateKey(new Date())
-
-  if (dateFilter === 'History') {
-    return {
-      preferredDate: null,
-      preferredDateGte: null,
-      preferredDateLt: today
-    }
-  }
-
-  if (dateFilter === 'All') {
-    return {
-      preferredDate: null,
-      preferredDateGte: today,
-      preferredDateLt: null
-    }
-  }
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateFilter)) {
-    return {
-      preferredDate: dateFilter,
-      preferredDateGte: null,
-      preferredDateLt: null
-    }
-  }
-
-  return {
-    preferredDate: null,
-    preferredDateGte: today,
-    preferredDateLt: null
-  }
+  return appointmentDateRange(dateFilterInput, historyDateInput, appointmentLocalDateKey(new Date()))
 }
 
-export function appointmentStatusPushTitle(valueInput: string): string {
-  const status = appointmentsStatusFromCloud(valueInput)
-
-  if (status === 'Confirmed') return 'Booking confirmed'
-  if (status === 'Completed') return 'Booking completed'
-  if (status === 'Cancelled') return 'Booking cancelled'
-  if (status === 'No-show') return 'Booking marked no-show'
-
-  return 'Booking updated'
-}
+export { appointmentStatusPushTitle } from '../showcaseModels'
 
 export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDish | null = null): ShowcaseAppointmentCard {
   const sourceDishId = String(item.sourceDishId || '').trim()
@@ -2455,146 +2342,20 @@ export function defaultAppointmentSettings(storeId: string): CloudAppointmentSet
   }
 }
 
-export function appointmentTimeToMinutes(valueInput: string): number | null {
-  const value = valueInput.trim()
-  if (!value) return null
-
-  const parts = value.split(':')
-  if (parts.length < 2) return null
-
-  const hour = Number(parts[0])
-  const minute = Number(parts[1])
-
-  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null
-
-  return hour * 60 + minute
-}
-
-export function appointmentMinutesToTime(valueInput: number): string {
-  const value = Math.max(0, Math.min(23 * 60 + 59, Math.round(valueInput)))
-  const hour = Math.floor(value / 60)
-  const minute = value % 60
-
-  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
-}
-
-export function appointmentMinimumNoticeToMillis(valueInput: string): number {
-  const value = valueInput.trim().toLowerCase()
-  if (!value) return 0
-
-  const amount = Number(value.match(/\d+/)?.[0] || 0)
-  if (!Number.isFinite(amount) || amount <= 0) return 0
-
-  if (value.includes('day')) return amount * 24 * 60 * 60 * 1000
-  if (value.includes('hour')) return amount * 60 * 60 * 1000
-  if (value.includes('min')) return amount * 60 * 1000
-
-  return amount * 60 * 60 * 1000
-}
-
-export function appointmentClosedDayKey(date: Date): string {
-  const day = date.getDay()
-
-  if (day === 1) return 'Mon'
-  if (day === 2) return 'Tue'
-  if (day === 3) return 'Wed'
-  if (day === 4) return 'Thu'
-  if (day === 5) return 'Fri'
-  if (day === 6) return 'Sat'
-  if (day === 0) return 'Sun'
-
-  return ''
-}
-
-export function appointmentLocalDateKey(date: Date): string {
-  const year = String(date.getFullYear()).padStart(4, '0')
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-
-  return `${year}-${month}-${day}`
-}
+export {
+  appointmentTimeToMinutes,
+  appointmentMinutesToTime,
+  appointmentMinimumNoticeToMillis,
+  appointmentClosedDayKey,
+  appointmentLocalDateKey
+} from '../showcaseDateTime'
 
 export function customerAppointmentDateOptions(settings: CloudAppointmentSettings): ShowcaseAppointmentDateOption[] {
-  const today = new Date()
-  const options: ShowcaseAppointmentDateOption[] = []
-  const bookingWindowDays = Math.max(1, Number(settings.bookingWindowDays || 7))
-
-  for (let index = 0; index < 7; index += 1) {
-    const date = new Date(today)
-    date.setDate(today.getDate() + index)
-
-    const value = appointmentLocalDateKey(date)
-    const dayKey = appointmentClosedDayKey(date)
-    const withinBookingWindow = index < bookingWindowDays
-    const closed = settings.closedDays.includes(dayKey)
-    const hasTimes = customerAppointmentTimeOptionsForDate(settings, value).length > 0
-
-    const title = index === 0
-      ? 'Today'
-      : index === 1
-        ? 'Tomorrow'
-        : date.toLocaleDateString('en-US', { weekday: 'short' })
-
-    const subtitle = date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric'
-    })
-
-    const reason = !withinBookingWindow
-      ? 'Unavailable'
-      : closed
-        ? 'Closed'
-        : !hasTimes
-          ? 'No times'
-          : ''
-
-    options.push({
-      value,
-      title,
-      subtitle,
-      available: withinBookingWindow && !closed && hasTimes,
-      reason
-    })
-  }
-
-  return options
+  return appointmentDatesForWindow(settings, new Date(), nowMillis)
 }
 
 export function customerAppointmentTimeOptionsForDate(settings: CloudAppointmentSettings, dateValueInput: string): string[] {
-  const start = appointmentTimeToMinutes(settings.availableStartTime)
-  const end = appointmentTimeToMinutes(settings.availableEndTime)
-
-  if (start == null || end == null) {
-    return []
-  }
-
-  if (start >= end) {
-    return []
-  }
-
-  const interval = settings.slotIntervalMinutes === 30 || settings.slotIntervalMinutes === 60
-    ? settings.slotIntervalMinutes
-    : 30
-
-  const noticeMillis = appointmentMinimumNoticeToMillis(settings.minimumNotice)
-  const selectedDate = dateValueInput.trim()
-  const result: string[] = []
-
-  for (let cursor = start; cursor < end; cursor += interval) {
-    const time = appointmentMinutesToTime(cursor)
-
-    if (selectedDate) {
-      const slotAt = new Date(`${selectedDate}T${time}:00`)
-      if (Number.isFinite(slotAt.getTime()) && slotAt.getTime() - nowMillis() < noticeMillis) {
-        continue
-      }
-    }
-
-    result.push(time)
-  }
-
-  return result
+  return appointmentTimesForDate(settings, dateValueInput, nowMillis)
 }
 
 export function buildAppointmentDateOptions(settings: CloudAppointmentSettings): ShowcaseAppointmentDateOption[] {

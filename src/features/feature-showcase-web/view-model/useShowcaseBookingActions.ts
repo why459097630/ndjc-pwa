@@ -12,8 +12,28 @@ import type {
 import type {
   ShowcaseAppointmentCard,
   ShowcaseAppointmentDateOption,
+  ShowcaseAppointmentProductCard,
+  ShowcaseChatAppointmentShare,
   ShowcaseAppointmentSettingsSaveInput
 } from '../showcaseUiContract'
+import {
+  appointmentStatusAlertKey,
+  appointmentsStatusFromCloud,
+  getDishTitle,
+  isCustomerBookingAlertStatus,
+  normalizeStringList,
+  type DemoDish
+} from '../showcaseModels'
+import {
+  nextClosedDaysAfterToggle,
+  normalizeAppointmentAvailableHoursText,
+  normalizeAppointmentBookingWindowDays,
+  normalizeAppointmentClosedDays,
+  normalizeAppointmentMinimumNotice,
+  normalizeAppointmentSlotIntervalMinutes
+} from '../showcaseDateTime'
+import { buildDishPriceTextSnapshot, getCatalogEntityById } from '../catalog/showcaseCatalogDomain'
+import { createRemoteOnlyShowcaseImageVariants, selectDishImageUrl } from '../showcaseImageVariants'
 
 type StateSetter = {
   (updater: (current: any) => any): void
@@ -25,6 +45,17 @@ type MutableRefLike<T = any> = { current: T }
 type ShowcaseBookingActionsContext = {
   [key: string]: any
   adminAppointmentsPagination: ShowcasePaginationRuntimeState
+  appointmentAdminDateFilter: string
+  appointmentAdminHistoryDateFilter: string | null
+  appointmentAdminServiceFilter: string
+  appointmentAdminStatusFilter: string
+  appointmentCustomerDateFilter: string
+  appointmentCustomerServiceFilter: string
+  appointmentCustomerStatusFilter: string
+  appointmentLocalDateKey: (date: Date) => string
+  appointmentsEnabled: boolean
+  appointmentsStatusFromCloud: typeof appointmentsStatusFromCloud
+  appointmentsStatusToCloud: (value: string) => string
   appointmentCards: ShowcaseAppointmentCard[]
   appointmentClosedDays: string[]
   appointmentRequests: CloudAppointmentRequest[]
@@ -74,6 +105,339 @@ type ShowcaseBookingActionsContext = {
   setPreviousScreen: StateSetter
   setScreen: StateSetter
   setStatusMessage: StateSetter
+}
+
+// Booking data and presentation. State updates and I/O stay in createShowcaseBookingActions.
+export function withAppointmentStatus(
+  items: CloudAppointmentRequest[],
+  appointmentId: string,
+  status: string,
+  actor: 'merchant' | 'customer',
+  cancelledAt: number | null
+): CloudAppointmentRequest[] {
+  return items.map(item => {
+    if (item.id !== appointmentId) return item
+
+    return {
+      ...item,
+      status,
+      cancelledBy: status === 'cancelled' ? actor : null,
+      cancelledAt: status === 'cancelled' ? cancelledAt : null
+    }
+  })
+}
+
+export function sortedAppointmentsForStorage(items: CloudAppointmentRequest[]): CloudAppointmentRequest[] {
+  return items.slice().sort((left, right) => {
+    return (right.createdAt || 0) - (left.createdAt || 0)
+  })
+}
+
+export function pendingAppointmentCount(
+  items: ReadonlyArray<CloudAppointmentRequest | ShowcaseAppointmentCard>,
+  today: string
+): number {
+  return items.filter(item => {
+    return item.preferredDate >= today &&
+      ('statusLabel' in item ? item.statusLabel : appointmentsStatusFromCloud(item.status)) === 'Pending'
+  }).length
+}
+
+export function customerAppointmentAlertKeys(cards: ShowcaseAppointmentCard[]): string[] {
+  return cards
+    .filter(item => isCustomerBookingAlertStatus(item.statusLabel))
+    .map(item => appointmentStatusAlertKey(item.id, item.statusLabel))
+    .filter(Boolean)
+}
+
+export function activeDishForAppointment(
+  sourceDishId: string | null,
+  entities: Record<string, DemoDish>,
+  selectedDish: DemoDish | null
+): DemoDish | null {
+  return sourceDishId ? getCatalogEntityById(entities, sourceDishId) : selectedDish || null
+}
+
+export function missingAppointmentDishIds(
+  requests: CloudAppointmentRequest[],
+  dishes: DemoDish[],
+  linked: Record<string, DemoDish>
+): string[] {
+  const ids = normalizeStringList(requests.map(item => item.sourceDishId))
+  if (!ids.length) return []
+
+  const loadedIds = new Set([...dishes.map(item => item.id), ...Object.keys(linked)])
+  return ids.filter(id => !loadedIds.has(id))
+}
+
+export function mergeAppointmentLinkedDishes(
+  current: Record<string, DemoDish>,
+  fetchedItems: DemoDish[]
+): Record<string, DemoDish> {
+  const next = { ...current }
+  fetchedItems.forEach(item => {
+    if (item.id) next[item.id] = item
+  })
+  return next
+}
+
+export function appointmentProductFromDish(dish: DemoDish | null): ShowcaseAppointmentProductCard | null {
+  if (!dish) return null
+
+  return {
+    dishId: dish.id,
+    title: getDishTitle(dish),
+    ...buildDishPriceTextSnapshot(dish),
+    imageUrl: selectDishImageUrl(dish, 'list'),
+    imageVariants: dish.imageVariants ?? null,
+    categoryText: dish.category || null,
+    isRecommended: Boolean(dish.isRecommended)
+  }
+}
+
+export function buildAppointmentCards(
+  requests: CloudAppointmentRequest[],
+  entities: Record<string, DemoDish>,
+  toCard: (item: CloudAppointmentRequest, dish: DemoDish | null) => ShowcaseAppointmentCard
+): ShowcaseAppointmentCard[] {
+  return requests.map(item => toCard(item, getCatalogEntityById(entities, item.sourceDishId)))
+}
+
+export function indexAppointmentCards(cards: ShowcaseAppointmentCard[]): Map<string, ShowcaseAppointmentCard> {
+  const result = new Map<string, ShowcaseAppointmentCard>()
+  cards.forEach(item => {
+    const id = item.id.trim()
+    if (id) result.set(id, item)
+  })
+  return result
+}
+
+export function appointmentCardsForClient(
+  cards: ShowcaseAppointmentCard[],
+  requests: CloudAppointmentRequest[],
+  clientId: string
+): ShowcaseAppointmentCard[] {
+  const currentClientId = clientId.trim()
+  if (!currentClientId) return []
+
+  const ids = new Set(
+    requests
+      .filter(item => item.clientId.trim() === currentClientId)
+      .map(item => item.id.trim())
+      .filter(Boolean)
+  )
+
+  return ids.size ? cards.filter(item => ids.has(item.id.trim())) : []
+}
+
+function appointmentShareStatusLabelFromCard(item: ShowcaseAppointmentCard): string {
+  const status = String(item.statusLabel || '').trim() || 'Pending'
+  const cancelledBy = String(item.cancelledBy || '').trim().toLowerCase()
+
+  if (status === 'Cancelled' && cancelledBy === 'customer') {
+    return 'Cancelled by customer'
+  }
+
+  return status
+}
+
+export function buildPendingAppointmentFromCard(item: ShowcaseAppointmentCard): ShowcaseChatAppointmentShare {
+  const linkedItemAvailable = Boolean(item.itemAvailable && item.sourceDishId)
+
+  return {
+    appointmentId: item.id,
+    title: item.serviceTitle || 'General appointment',
+    preferredDate: item.preferredDate,
+    preferredTime: item.preferredTime,
+    statusLabel: appointmentShareStatusLabelFromCard(item),
+    cancelledBy: item.cancelledBy,
+    cancelledAt: item.cancelledAt,
+    imageUrl: item.imageUrl,
+    imageVariants: item.imageVariants ?? createRemoteOnlyShowcaseImageVariants(item.imageUrl),
+    customerName: item.customerName || 'Customer',
+    customerContact: item.customerContact || '',
+    note: item.note || '',
+    sourceDishId: item.sourceDishId,
+    priceText: item.priceText,
+    originalPriceText: item.originalPriceText,
+    discountPriceText: item.discountPriceText,
+    categoryText: item.categoryText,
+    itemAvailable: linkedItemAvailable,
+    createdAtText: item.createdAtText
+  }
+}
+
+export function hydrateChatAppointmentShareFromCard(
+  appointment: ShowcaseChatAppointmentShare,
+  appointmentCardsById: ReadonlyMap<string, ShowcaseAppointmentCard>
+): ShowcaseChatAppointmentShare {
+  const appointmentId = appointment.appointmentId.trim()
+  const card = appointmentId ? appointmentCardsById.get(appointmentId) || null : null
+
+  if (!card) return appointment
+
+  const linkedItemAvailable = Boolean(card.itemAvailable && card.sourceDishId)
+
+  return {
+    ...appointment,
+    title: card.serviceTitle || appointment.title || 'General appointment',
+    preferredDate: card.preferredDate || appointment.preferredDate,
+    preferredTime: card.preferredTime || appointment.preferredTime,
+    statusLabel: appointmentShareStatusLabelFromCard(card),
+    cancelledBy: card.cancelledBy,
+    cancelledAt: card.cancelledAt,
+    imageUrl: card.imageUrl || appointment.imageUrl,
+    imageVariants: card.imageVariants ?? appointment.imageVariants ?? createRemoteOnlyShowcaseImageVariants(card.imageUrl || appointment.imageUrl),
+    customerName: card.customerName || appointment.customerName || 'Customer',
+    customerContact: card.customerContact || appointment.customerContact || '',
+    note: card.note || appointment.note || '',
+    sourceDishId: card.sourceDishId || appointment.sourceDishId,
+    priceText: card.priceText || appointment.priceText,
+    originalPriceText: card.originalPriceText || appointment.originalPriceText,
+    discountPriceText: card.discountPriceText || appointment.discountPriceText,
+    categoryText: card.categoryText || appointment.categoryText,
+    itemAvailable: linkedItemAvailable,
+    createdAtText: card.createdAtText || appointment.createdAtText
+  }
+}
+
+export function adminAppointmentStatusFilterForPushType(pushTypeInput?: string | null): string {
+  const pushType = String(pushTypeInput || '').trim().toLowerCase()
+
+  if (pushType === 'appointment_cancelled') {
+    return 'Cancelled by customer'
+  }
+
+  return 'Pending'
+}
+
+export function customerAppointmentStatusFilterForPush(input: {
+  pushType?: string | null
+  appointmentStatus?: string | null
+}): string {
+  const pushType = String(input.pushType || '').trim().toLowerCase()
+  const status = String(input.appointmentStatus || '').trim()
+
+  if (pushType === 'appointment_created') {
+    return 'Pending'
+  }
+
+  if (pushType === 'appointment_cancelled') {
+    return 'Cancelled by customer'
+  }
+
+  if (pushType === 'appointment_status' && status) {
+    return appointmentsStatusFromCloud(status)
+  }
+
+  return 'All'
+}
+
+export function filterAppointmentCards(
+  cards: ShowcaseAppointmentCard[],
+  filters: {
+    audience: 'merchant' | 'customer'
+    date: string
+    historyDate?: string | null
+    status: string
+    service: string
+    today: string
+  }
+): ShowcaseAppointmentCard[] {
+  const merchant = filters.audience === 'merchant'
+  const historyDate = merchant ? filters.historyDate?.trim() || '' : ''
+  const selectedDate = historyDate || filters.date.trim() || 'All'
+  const selectedStatus = filters.status.trim() || 'All'
+  const selectedService = filters.service.trim() || 'All'
+  const statusKey = selectedStatus.toLowerCase()
+  const customerHistory = !merchant && selectedDate === 'History'
+  const newestFirst = merchant
+    ? ['cancelled', 'cancelled by customer', 'completed', 'no-show'].includes(statusKey)
+    : customerHistory
+
+  return cards
+    .filter(item => {
+      if (historyDate) return item.preferredDate === historyDate
+      if (customerHistory) return item.preferredDate < filters.today
+      if (selectedDate === 'All') return item.preferredDate >= filters.today
+      return item.preferredDate === selectedDate
+    })
+    .filter(item => {
+      const serviceTitle = item.serviceTitle?.trim() || 'General appointment'
+      return selectedService === 'All' || serviceTitle === selectedService
+    })
+    .filter(item => {
+      if (statusKey === 'all') return true
+      if (statusKey === 'cancelled' || statusKey === 'cancelled by customer') {
+        const cancelled = String(item.statusLabel || '').trim().toLowerCase() === 'cancelled'
+        const byCustomer = String(item.cancelledBy || '').trim().toLowerCase() === 'customer'
+        return cancelled && byCustomer === (statusKey === 'cancelled by customer')
+      }
+      return item.statusLabel === selectedStatus
+    })
+    .sort((left, right) => {
+      if (newestFirst) {
+        return right.preferredDate.localeCompare(left.preferredDate) ||
+          right.preferredTime.localeCompare(left.preferredTime) ||
+          right.createdAtText.localeCompare(left.createdAtText)
+      }
+
+      const leftRank = left.statusLabel === 'Pending' ? 0 : 1
+      const rightRank = right.statusLabel === 'Pending' ? 0 : 1
+      return leftRank - rightRank ||
+        left.preferredDate.localeCompare(right.preferredDate) ||
+        left.preferredTime.localeCompare(right.preferredTime) ||
+        right.createdAtText.localeCompare(left.createdAtText)
+    })
+}
+
+export function appointmentRuleSummary(
+  appointmentsEnabled: boolean,
+  appointmentSettings: CloudAppointmentSettings
+): string {
+  if (!appointmentsEnabled) {
+    return 'Booking unavailable'
+  }
+
+  const availableStartTime = appointmentSettings.availableStartTime.trim() || '09:00'
+  const availableEndTime = appointmentSettings.availableEndTime.trim() || '18:00'
+  const minimumNotice = appointmentSettings.minimumNotice.trim()
+  const minimumNoticeText = !minimumNotice || minimumNotice.toLowerCase() === 'no notice'
+    ? 'Book anytime'
+    : `Book ${minimumNotice} ahead`
+
+  return `Open for booking · ${availableStartTime}-${availableEndTime} · ${minimumNoticeText}`
+}
+
+export function appointmentFilterRowMatchesStatus(
+  row: CloudAppointmentFilterRow,
+  statusFilterInput: string
+): boolean {
+  const statusFilter = String(statusFilterInput || '').trim() || 'All'
+  const rowStatus = appointmentsStatusFromCloud(row.status)
+  const rowCancelledBy = String(row.cancelledBy || '').trim().toLowerCase()
+
+  if (statusFilter === 'All') return true
+
+  if (statusFilter === 'Cancelled by customer') {
+    return rowStatus === 'Cancelled' && rowCancelledBy === 'customer'
+  }
+
+  if (statusFilter === 'Cancelled') {
+    return rowStatus === 'Cancelled' && rowCancelledBy !== 'customer'
+  }
+
+  return rowStatus === statusFilter
+}
+
+export function appointmentFilterRowMatchesService(
+  row: CloudAppointmentFilterRow,
+  serviceFilterInput: string
+): boolean {
+  const serviceFilter = String(serviceFilterInput || '').trim() || 'All'
+  const rowService = row.serviceTitle.trim() || 'General appointment'
+
+  return serviceFilter === 'All' || rowService === serviceFilter
 }
 
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
@@ -366,19 +730,13 @@ const {
 
     const previousStatus = previousTarget?.status || null
 
-    const statusCancelledAt = status === 'cancelled' ? Date.now() : null
-    const statusCancelledBy = status === 'cancelled' ? 'merchant' : null
-
-    const next = previous.map(item => {
-      if (item.id !== appointmentId) return item
-
-      return {
-        ...item,
-        status,
-        cancelledBy: statusCancelledBy,
-        cancelledAt: statusCancelledAt
-      }
-    })
+    const next = withAppointmentStatus(
+      previous,
+      appointmentId,
+      status,
+      'merchant',
+      status === 'cancelled' ? Date.now() : null
+    )
 
     const nextTarget = next.find(item => item.id === appointmentId) || null
 
@@ -473,17 +831,7 @@ const {
     setAppointmentStatusSubmittingId(appointmentId)
 
     const previous = appointmentRequests
-    const cancelledAt = Date.now()
-    const next = previous.map(item => {
-      if (item.id !== appointmentId) return item
-
-      return {
-        ...item,
-        status: 'cancelled',
-        cancelledBy: 'customer',
-        cancelledAt
-      }
-    })
+    const next = withAppointmentStatus(previous, appointmentId, 'cancelled', 'customer', Date.now())
 
     setAppointmentRequests(next)
     persistAppointmentsLocally(storeId, next)
@@ -556,81 +904,6 @@ const {
       setAppointmentStatusSubmittingId(null)
     }
   }
-
-    function normalizeAppointmentAvailableHoursText(valueInput: string): {
-      text: string
-      start: string
-      end: string
-    } {
-      const normalized = valueInput.trim().replace(/–/g, '-').replace(/\s*-\s*/g, '-')
-      const parts = normalized.split('-').map(item => item.trim())
-      const start = parts[0]?.match(/^\d{2}:\d{2}$/) ? parts[0] : '09:00'
-      const end = parts[1]?.match(/^\d{2}:\d{2}$/) ? parts[1] : '18:00'
-
-      if (start >= end) {
-        return {
-          text: '09:00 - 18:00',
-          start: '09:00',
-          end: '18:00'
-        }
-      }
-
-      return {
-        text: `${start} - ${end}`,
-        start,
-        end
-      }
-    }
-
-    function normalizeAppointmentBookingWindowDays(valueInput: number): number {
-      const rounded = Math.round(valueInput)
-
-      return [1, 2, 3, 4, 5, 6, 7].includes(rounded) ? rounded : 7
-    }
-
-    function normalizeAppointmentSlotIntervalMinutes(valueInput: number): number {
-      const rounded = Math.round(valueInput)
-
-      return rounded === 30 || rounded === 60 ? rounded : 30
-    }
-
-    function normalizeAppointmentMinimumNotice(valueInput: string): string {
-      const trimmed = valueInput.trim()
-
-      return [
-        'No notice',
-        '1 hour',
-        '2 hours',
-        '6 hours',
-        '12 hours',
-        '1 day',
-        '2 days',
-        '3 days'
-      ].includes(trimmed)
-        ? trimmed
-        : 'No notice'
-    }
-
-    function normalizeAppointmentClosedDays(valueInput: string[]): string[] {
-      const allowedDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
-      return allowedDays.filter(day => valueInput.includes(day))
-    }
-
-    function nextClosedDaysAfterToggle(current: string[], dayInput: string): string[] {
-      const day = dayInput.trim()
-      const allowedDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
-      if (!allowedDays.includes(day)) {
-        return normalizeAppointmentClosedDays(current)
-      }
-
-      if (current.includes(day)) {
-        return normalizeAppointmentClosedDays(current.filter(item => item !== day))
-      }
-
-      return normalizeAppointmentClosedDays([...current, day])
-    }
 
     function applyCloudAppointmentSettings(settingsInput: CloudAppointmentSettings | null): void {
       const settings = settingsInput || defaultAppointmentSettings(storeId)
@@ -788,18 +1061,7 @@ const {
     }
 
     function customerAppointmentRuleSummary(): string {
-      if (!appointmentsEnabled) {
-        return 'Booking unavailable'
-      }
-
-      const availableStartTime = appointmentSettings.availableStartTime.trim() || '09:00'
-      const availableEndTime = appointmentSettings.availableEndTime.trim() || '18:00'
-      const minimumNotice = appointmentSettings.minimumNotice.trim()
-      const minimumNoticeText = !minimumNotice || minimumNotice.toLowerCase() === 'no notice'
-        ? 'Book anytime'
-        : `Book ${minimumNotice} ahead`
-
-      return `Open for booking · ${availableStartTime}-${availableEndTime} · ${minimumNoticeText}`
+      return appointmentRuleSummary(appointmentsEnabled, appointmentSettings)
     }
 
     function customerAppointmentTimeOptions(dateValue?: string | null): string[] {
@@ -810,144 +1072,24 @@ const {
     }
 
     function filteredAdminAppointments(): ShowcaseAppointmentCard[] {
-      const today = appointmentLocalDateKey(new Date())
-      const historyDate = appointmentAdminHistoryDateFilter?.trim() || ''
-      const selectedDate = historyDate || appointmentAdminDateFilter.trim() || 'All'
-      const selectedStatus = appointmentAdminStatusFilter.trim() || 'All'
-      const selectedService = appointmentAdminServiceFilter.trim() || 'All'
-      const normalizedSelectedStatus = selectedStatus.trim().toLowerCase()
-      const isHistoryStatusFilter = normalizedSelectedStatus === 'cancelled' ||
-        normalizedSelectedStatus === 'cancelled by customer' ||
-        normalizedSelectedStatus === 'completed' ||
-        normalizedSelectedStatus === 'no-show'
-
-      return appointmentCards
-        .filter(item => {
-          if (historyDate) {
-            return item.preferredDate === historyDate
-          }
-
-          if (selectedDate === 'All') {
-            return item.preferredDate >= today
-          }
-
-          return item.preferredDate === selectedDate
-        })
-        .filter(item => {
-          const serviceTitle = item.serviceTitle?.trim() || 'General appointment'
-          return selectedService === 'All' || serviceTitle === selectedService
-        })
-        .filter(item => {
-          const normalizedItemStatus = String(item.statusLabel || '').trim().toLowerCase()
-          const normalizedCancelledBy = String(item.cancelledBy || '').trim().toLowerCase()
-
-          if (normalizedSelectedStatus === 'all') return true
-
-          if (normalizedSelectedStatus === 'cancelled by customer') {
-            return normalizedItemStatus === 'cancelled' && normalizedCancelledBy === 'customer'
-          }
-
-          if (normalizedSelectedStatus === 'cancelled') {
-            return normalizedItemStatus === 'cancelled' && normalizedCancelledBy !== 'customer'
-          }
-
-          return item.statusLabel === selectedStatus
-        })
-        .sort((left: ShowcaseAppointmentCard, right: ShowcaseAppointmentCard) => {
-          if (isHistoryStatusFilter) {
-            const dateCompare = right.preferredDate.localeCompare(left.preferredDate)
-            if (dateCompare !== 0) return dateCompare
-
-            const timeCompare = right.preferredTime.localeCompare(left.preferredTime)
-            if (timeCompare !== 0) return timeCompare
-
-            return right.createdAtText.localeCompare(left.createdAtText)
-          }
-
-          const leftPendingRank = left.statusLabel === 'Pending' ? 0 : 1
-          const rightPendingRank = right.statusLabel === 'Pending' ? 0 : 1
-
-          if (leftPendingRank !== rightPendingRank) {
-            return leftPendingRank - rightPendingRank
-          }
-
-          const dateCompare = left.preferredDate.localeCompare(right.preferredDate)
-          if (dateCompare !== 0) return dateCompare
-
-          const timeCompare = left.preferredTime.localeCompare(right.preferredTime)
-          if (timeCompare !== 0) return timeCompare
-
-          return right.createdAtText.localeCompare(left.createdAtText)
-        })
+      return filterAppointmentCards(appointmentCards, {
+        audience: 'merchant',
+        date: appointmentAdminDateFilter,
+        historyDate: appointmentAdminHistoryDateFilter,
+        status: appointmentAdminStatusFilter,
+        service: appointmentAdminServiceFilter,
+        today: appointmentLocalDateKey(new Date())
+      })
     }
 
     function filteredCustomerAppointments(): ShowcaseAppointmentCard[] {
-      const selectedDate = appointmentCustomerDateFilter.trim() || 'All'
-      const selectedStatus = appointmentCustomerStatusFilter.trim() || 'All'
-      const selectedService = appointmentCustomerServiceFilter.trim() || 'All'
-      const today = appointmentLocalDateKey(new Date())
-
-      if (!customerAppointmentCards.length) return []
-
-      return customerAppointmentCards
-        .filter(item => {
-          if (selectedDate === 'History') {
-            return item.preferredDate < today
-          }
-
-          if (selectedDate === 'All') {
-            return item.preferredDate >= today
-          }
-
-          return item.preferredDate === selectedDate
-        })
-        .filter(item => {
-          const serviceTitle = item.serviceTitle?.trim() || 'General appointment'
-          return selectedService === 'All' || serviceTitle === selectedService
-        })
-        .filter(item => {
-          const normalizedSelectedStatus = selectedStatus.trim().toLowerCase()
-          const normalizedItemStatus = String(item.statusLabel || '').trim().toLowerCase()
-          const normalizedCancelledBy = String(item.cancelledBy || '').trim().toLowerCase()
-
-          if (normalizedSelectedStatus === 'all') return true
-
-          if (normalizedSelectedStatus === 'cancelled by customer') {
-            return normalizedItemStatus === 'cancelled' && normalizedCancelledBy === 'customer'
-          }
-
-          if (normalizedSelectedStatus === 'cancelled') {
-            return normalizedItemStatus === 'cancelled' && normalizedCancelledBy !== 'customer'
-          }
-
-          return item.statusLabel === selectedStatus
-        })
-        .sort((left: ShowcaseAppointmentCard, right: ShowcaseAppointmentCard) => {
-          if (selectedDate === 'History') {
-            const dateCompare = right.preferredDate.localeCompare(left.preferredDate)
-            if (dateCompare !== 0) return dateCompare
-
-            const timeCompare = right.preferredTime.localeCompare(left.preferredTime)
-            if (timeCompare !== 0) return timeCompare
-
-            return right.createdAtText.localeCompare(left.createdAtText)
-          }
-
-          const leftPendingRank = left.statusLabel === 'Pending' ? 0 : 1
-          const rightPendingRank = right.statusLabel === 'Pending' ? 0 : 1
-
-          if (leftPendingRank !== rightPendingRank) {
-            return leftPendingRank - rightPendingRank
-          }
-
-          const dateCompare = left.preferredDate.localeCompare(right.preferredDate)
-          if (dateCompare !== 0) return dateCompare
-
-          const timeCompare = left.preferredTime.localeCompare(right.preferredTime)
-          if (timeCompare !== 0) return timeCompare
-
-          return right.createdAtText.localeCompare(left.createdAtText)
-        })
+      return filterAppointmentCards(customerAppointmentCards, {
+        audience: 'customer',
+        date: appointmentCustomerDateFilter,
+        status: appointmentCustomerStatusFilter,
+        service: appointmentCustomerServiceFilter,
+        today: appointmentLocalDateKey(new Date())
+      })
     }
 
     function currentAdminAppointmentCloudFilters(input: {
@@ -988,37 +1130,6 @@ const {
         cancelledByNot: appointmentCloudCancelledByNotFilterFromUi(statusFilter),
         serviceTitle: appointmentCloudServiceFilterFromUi(serviceFilter)
       }
-    }
-
-    function appointmentFilterRowMatchesStatus(
-      row: CloudAppointmentFilterRow,
-      statusFilterInput: string
-    ): boolean {
-      const statusFilter = String(statusFilterInput || '').trim() || 'All'
-      const rowStatus = appointmentsStatusFromCloud(row.status)
-      const rowCancelledBy = String(row.cancelledBy || '').trim().toLowerCase()
-
-      if (statusFilter === 'All') return true
-
-      if (statusFilter === 'Cancelled by customer') {
-        return rowStatus === 'Cancelled' && rowCancelledBy === 'customer'
-      }
-
-      if (statusFilter === 'Cancelled') {
-        return rowStatus === 'Cancelled' && rowCancelledBy !== 'customer'
-      }
-
-      return rowStatus === statusFilter
-    }
-
-    function appointmentFilterRowMatchesService(
-      row: CloudAppointmentFilterRow,
-      serviceFilterInput: string
-    ): boolean {
-      const serviceFilter = String(serviceFilterInput || '').trim() || 'All'
-      const rowService = row.serviceTitle.trim() || 'General appointment'
-
-      return serviceFilter === 'All' || rowService === serviceFilter
     }
 
     function appointmentFilterRowsToFutureDateOptions(
@@ -1375,9 +1486,7 @@ const {
         limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
         offset: 0
       })
-      const sortedItems = items.slice().sort((left: CloudAppointmentRequest, right: CloudAppointmentRequest) => {
-        return (right.createdAt || 0) - (left.createdAt || 0)
-      })
+      const sortedItems = sortedAppointmentsForStorage(items)
 
       setAppointmentRequests(sortedItems)
       persistAppointmentsLocally(storeId, sortedItems)
@@ -1439,9 +1548,7 @@ const {
         limit: SHOWCASE_PAGE_SIZE.clientAppointments,
         offset: 0
       })
-      const sortedItems = items.slice().sort((left: CloudAppointmentRequest, right: CloudAppointmentRequest) => {
-        return (right.createdAt || 0) - (left.createdAt || 0)
-      })
+      const sortedItems = sortedAppointmentsForStorage(items)
 
       setAppointmentRequests(sortedItems)
       persistAppointmentsLocally(storeId, sortedItems)
@@ -1656,9 +1763,7 @@ const {
           limit: SHOWCASE_PAGE_SIZE.clientAppointments,
           offset: 0
         })
-        const sortedItems = latest.slice().sort((left: CloudAppointmentRequest, right: CloudAppointmentRequest) => {
-          return (right.createdAt || 0) - (left.createdAt || 0)
-        })
+        const sortedItems = sortedAppointmentsForStorage(latest)
 
         pruneBookingSeenWhenCompletePageLoaded(
           storeId,

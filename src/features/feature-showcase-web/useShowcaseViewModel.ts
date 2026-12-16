@@ -54,8 +54,6 @@ import {
   type SyncState
 } from './showcaseModels'
 import {
-  createRemoteOnlyShowcaseImageVariants,
-  selectDishImageUrl,
   selectImageVariantUrl,
   selectStoreCoverUrl,
   selectStoreLogoUrl
@@ -423,7 +421,6 @@ import {
   readPersistedStoreProfileDraft,
   writePersistedStoreProfileDraft,
   formatUsd,
-  buildDishPriceTextSnapshot,
   buildChatProductShareFromDish,
   encodeAppointmentPriceSnapshotFromDish,
   decodeAppointmentPriceSnapshot,
@@ -501,7 +498,23 @@ import {
 } from './view-model/showcaseViewModelUtils'
 import { createShowcaseStoreProfileActions } from './view-model/useShowcaseStoreProfileActions'
 import { createShowcaseCatalogActions } from './view-model/useShowcaseCatalogActions'
-import { createShowcaseBookingActions } from './view-model/useShowcaseBookingActions'
+import {
+  activeDishForAppointment,
+  adminAppointmentStatusFilterForPushType,
+  appointmentCardsForClient,
+  appointmentProductFromDish,
+  buildAppointmentCards,
+  buildPendingAppointmentFromCard,
+  createShowcaseBookingActions,
+  customerAppointmentAlertKeys,
+  customerAppointmentStatusFilterForPush,
+  hydrateChatAppointmentShareFromCard,
+  indexAppointmentCards,
+  mergeAppointmentLinkedDishes,
+  missingAppointmentDishIds,
+  pendingAppointmentCount,
+  sortedAppointmentsForStorage
+} from './view-model/useShowcaseBookingActions'
 import { createShowcaseAnnouncementActions } from './view-model/useShowcaseAnnouncementActions'
 import { createShowcaseChatActionObjects } from './view-model/useShowcaseChatActions'
 import {
@@ -1479,11 +1492,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }, [adminItemIds, dishEntitiesById, dishes, editDishId])
 
   const activeAppointmentDish = useMemo(() => {
-    if (appointmentSourceDishId) {
-      return getDishEntityById(appointmentSourceDishId)
-    }
-
-    return selectedDish || null
+    return activeDishForAppointment(appointmentSourceDishId, dishEntitiesById, selectedDish)
   }, [appointmentSourceDishId, dishEntitiesById, selectedDish])
 
   const visibleDishesForUi = useMemo(() => decorateCloudHomeResults({
@@ -1622,47 +1631,16 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }, [appointmentDateDraft, appointmentSettings])
 
   const appointmentCards = useMemo<ShowcaseAppointmentCard[]>(() => {
-    return appointmentRequests.map(item => {
-      const dish = getDishEntityById(item.sourceDishId)
-
-      return appointmentToCard(item, dish)
-    })
+    return buildAppointmentCards(appointmentRequests, dishEntitiesById, appointmentToCard)
   }, [appointmentRequests, dishEntitiesById])
 
   const appointmentCardsById = useMemo(() => {
-    const result = new Map<string, ShowcaseAppointmentCard>()
-
-    appointmentCards.forEach(item => {
-      const id = item.id.trim()
-
-      if (id) {
-        result.set(id, item)
-      }
-    })
-
-    return result
+    return indexAppointmentCards(appointmentCards)
   }, [appointmentCards])
 
-  const currentClientAppointmentIdSet = useMemo(() => {
-    const currentClientId = clientId.trim()
-
-    if (!currentClientId) return new Set<string>()
-
-    return new Set(
-      appointmentRequests
-        .filter(item => item.clientId.trim() === currentClientId)
-        .map(item => item.id.trim())
-        .filter(Boolean)
-    )
-  }, [appointmentRequests, clientId])
-
   const customerAppointmentCards = useMemo<ShowcaseAppointmentCard[]>(() => {
-    if (!currentClientAppointmentIdSet.size) return []
-
-    return appointmentCards.filter(item => {
-      return currentClientAppointmentIdSet.has(item.id.trim())
-    })
-  }, [appointmentCards, currentClientAppointmentIdSet])
+    return appointmentCardsForClient(appointmentCards, appointmentRequests, clientId)
+  }, [appointmentCards, appointmentRequests, clientId])
 
   function setBookingsEntryDotVisibleAndPersist(
     value: boolean | ((current: boolean) => boolean)
@@ -1680,9 +1658,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function updateAdminPendingAppointmentCountSnapshotFromItems(items: CloudAppointmentRequest[]): void {
     const todayDateKey = appointmentLocalDateKey(new Date())
-    const nextCount = items.filter(item => {
-      return item.preferredDate >= todayDateKey && appointmentsStatusFromCloud(item.status) === 'Pending'
-    }).length
+    const nextCount = pendingAppointmentCount(items, todayDateKey)
 
     setAdminPendingAppointmentCountSnapshot(nextCount)
     saveAdminPendingAppointmentCountLocally(storeId, nextCount)
@@ -1704,10 +1680,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     if (screen !== ShowcaseScreens.CustomerBookings) return
     if (!customerAppointmentCards.length) return
 
-    const alertKeys = customerAppointmentCards
-      .filter(item => isCustomerBookingAlertStatus(item.statusLabel))
-      .map(item => appointmentStatusAlertKey(item.id, item.statusLabel))
-      .filter(Boolean)
+    const alertKeys = customerAppointmentAlertKeys(customerAppointmentCards)
 
     if (!alertKeys.length) return
 
@@ -1754,7 +1727,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       const product = message.productDishId ? activeChatProductMap.get(message.productDishId) || null : null
       const ui = chatMessageToUiMessage(message, currentRole, product)
       const hydratedAppointment = ui.appointment
-        ? hydrateChatAppointmentShareFromCard(ui.appointment)
+        ? hydrateChatAppointmentShareFromCard(ui.appointment, appointmentCardsById)
         : null
 
       return {
@@ -2099,12 +2072,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return sortCatalogHomeDishesForDisplay(items)
   }
 
-  function sortedAppointmentsForStorage(items: CloudAppointmentRequest[]): CloudAppointmentRequest[] {
-    return items.slice().sort((left, right) => {
-      return (right.createdAt || 0) - (left.createdAt || 0)
-    })
-  }
-
   function sortedAnnouncementsForStorage(items: CloudAnnouncement[]): CloudAnnouncement[] {
     return items.slice().sort((left, right) => {
       return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
@@ -2274,22 +2241,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   async function hydrateAppointmentLinkedDishesFromRequests(
     requestsInput: CloudAppointmentRequest[]
   ): Promise<void> {
-    const ids = Array.from(
-      new Set(
-        requestsInput
-          .map(item => String(item.sourceDishId || '').trim())
-          .filter(Boolean)
-      )
-    )
-
-    if (!ids.length) return
-
-    const loadedDishIds = new Set([
-      ...dishes.map(item => item.id),
-      ...Object.keys(appointmentLinkedDishesById)
-    ])
-
-    const missingIds = ids.filter(id => !loadedDishIds.has(id))
+    const missingIds = missingAppointmentDishIds(requestsInput, dishes, appointmentLinkedDishesById)
 
     if (!missingIds.length) return
 
@@ -2299,19 +2251,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     mergeDishEntities(fetchedItems)
 
-    setAppointmentLinkedDishesById(current => {
-      const next = {
-        ...current
-      }
-
-      fetchedItems.forEach(item => {
-        if (item.id) {
-          next[item.id] = item
-        }
-      })
-
-      return next
-    })
+    setAppointmentLinkedDishesById(current => mergeAppointmentLinkedDishes(current, fetchedItems))
   }
 
   function currentHomeDishCloudFilters(input: Partial<DishCloudQueryFilters> = {}): DishCloudQueryFilters {
@@ -3560,10 +3500,7 @@ function backFromAppointments(): void {
   }
 
   function openCustomerBookings(): void {
-    const alertKeys = customerAppointmentCards
-      .filter(item => isCustomerBookingAlertStatus(item.statusLabel))
-      .map(item => appointmentStatusAlertKey(item.id, item.statusLabel))
-      .filter(Boolean)
+    const alertKeys = customerAppointmentAlertKeys(customerAppointmentCards)
 
     if (alertKeys.length) {
       const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, clientId)
@@ -6748,82 +6685,10 @@ function backFromAppointments(): void {
     return handleMerchantAuthExpiredIfNeeded(errorInput)
   }
 
-  function appointmentStatusToCloud(valueInput: string): string {
-    return appointmentsStatusToCloud(valueInput)
-  }
-
   function buildPendingFromSelectedDish(): ShowcaseChatProductShare | null {
     if (!selectedDish) return null
 
     return buildChatProductShareFromDish(selectedDish)
-  }
-
-  function appointmentShareStatusLabelFromCard(item: ShowcaseAppointmentCard): string {
-    const status = String(item.statusLabel || '').trim() || 'Pending'
-    const cancelledBy = String(item.cancelledBy || '').trim().toLowerCase()
-
-    if (status === 'Cancelled' && cancelledBy === 'customer') {
-      return 'Cancelled by customer'
-    }
-
-    return status
-  }
-
-  function buildPendingAppointmentFromCard(item: ShowcaseAppointmentCard): ShowcaseChatAppointmentShare {
-    const linkedItemAvailable = Boolean(item.itemAvailable && item.sourceDishId)
-
-    return {
-      appointmentId: item.id,
-      title: item.serviceTitle || 'General appointment',
-      preferredDate: item.preferredDate,
-      preferredTime: item.preferredTime,
-      statusLabel: appointmentShareStatusLabelFromCard(item),
-      cancelledBy: item.cancelledBy,
-      cancelledAt: item.cancelledAt,
-      imageUrl: item.imageUrl,
-      imageVariants: item.imageVariants ?? createRemoteOnlyShowcaseImageVariants(item.imageUrl),
-      customerName: item.customerName || 'Customer',
-      customerContact: item.customerContact || '',
-      note: item.note || '',
-      sourceDishId: item.sourceDishId,
-      priceText: item.priceText,
-      originalPriceText: item.originalPriceText,
-      discountPriceText: item.discountPriceText,
-      categoryText: item.categoryText,
-      itemAvailable: linkedItemAvailable,
-      createdAtText: item.createdAtText
-    }
-  }
-
-  function hydrateChatAppointmentShareFromCard(appointment: ShowcaseChatAppointmentShare): ShowcaseChatAppointmentShare {
-    const appointmentId = appointment.appointmentId.trim()
-    const card = appointmentId ? appointmentCardsById.get(appointmentId) || null : null
-
-    if (!card) return appointment
-
-    const linkedItemAvailable = Boolean(card.itemAvailable && card.sourceDishId)
-
-    return {
-      ...appointment,
-      title: card.serviceTitle || appointment.title || 'General appointment',
-      preferredDate: card.preferredDate || appointment.preferredDate,
-      preferredTime: card.preferredTime || appointment.preferredTime,
-      statusLabel: appointmentShareStatusLabelFromCard(card),
-      cancelledBy: card.cancelledBy,
-      cancelledAt: card.cancelledAt,
-      imageUrl: card.imageUrl || appointment.imageUrl,
-      imageVariants: card.imageVariants ?? appointment.imageVariants ?? createRemoteOnlyShowcaseImageVariants(card.imageUrl || appointment.imageUrl),
-      customerName: card.customerName || appointment.customerName || 'Customer',
-      customerContact: card.customerContact || appointment.customerContact || '',
-      note: card.note || appointment.note || '',
-      sourceDishId: card.sourceDishId || appointment.sourceDishId,
-      priceText: card.priceText || appointment.priceText,
-      originalPriceText: card.originalPriceText || appointment.originalPriceText,
-      discountPriceText: card.discountPriceText || appointment.discountPriceText,
-      categoryText: card.categoryText || appointment.categoryText,
-      itemAvailable: linkedItemAvailable,
-      createdAtText: card.createdAtText || appointment.createdAtText
-    }
   }
 
   function clearAdminItemsSearchQuery(): void {
@@ -10918,16 +10783,6 @@ function backFromAppointments(): void {
     }
   }
 
-  function adminAppointmentStatusFilterForPushType(pushTypeInput?: string | null): string {
-    const pushType = String(pushTypeInput || '').trim().toLowerCase()
-
-    if (pushType === 'appointment_cancelled') {
-      return 'Cancelled by customer'
-    }
-
-    return 'Pending'
-  }
-
   async function ensureAdminAppointmentPushTargetVisible(
     appointmentIdInput: string,
     statusFilterInput = 'Pending'
@@ -11059,28 +10914,6 @@ function backFromAppointments(): void {
     } finally {
       setAppointmentsRefreshing(false)
     }
-  }
-
-  function customerAppointmentStatusFilterForPush(input: {
-    pushType?: string | null
-    appointmentStatus?: string | null
-  }): string {
-    const pushType = String(input.pushType || '').trim().toLowerCase()
-    const status = String(input.appointmentStatus || '').trim()
-
-    if (pushType === 'appointment_created') {
-      return 'Pending'
-    }
-
-    if (pushType === 'appointment_cancelled') {
-      return 'Cancelled by customer'
-    }
-
-    if (pushType === 'appointment_status' && status) {
-      return appointmentStatusFromCloud(status)
-    }
-
-    return 'All'
   }
 
   async function ensureCustomerAppointmentPushTargetVisible(
@@ -14455,19 +14288,7 @@ function onChatImageLimitReached(): void {
 
   const editDishCanSave = !isSavingEditDish && !isBlockingEditDish
 
-  const activeProductForAppointment = activeAppointmentDish
-    ? {
-        dishId: activeAppointmentDish.id,
-        title: getDishTitle(activeAppointmentDish),
-        priceText: buildDishPriceTextSnapshot(activeAppointmentDish).priceText,
-        originalPriceText: buildDishPriceTextSnapshot(activeAppointmentDish).originalPriceText,
-        discountPriceText: buildDishPriceTextSnapshot(activeAppointmentDish).discountPriceText,
-        imageUrl: selectDishImageUrl(activeAppointmentDish, 'list'),
-        imageVariants: activeAppointmentDish.imageVariants ?? null,
-        categoryText: activeAppointmentDish.category || null,
-        isRecommended: Boolean(activeAppointmentDish.isRecommended)
-      }
-    : null
+  const activeProductForAppointment = appointmentProductFromDish(activeAppointmentDish)
 
   const adminTodayDateKey = appointmentLocalDateKey(new Date())
 
@@ -15078,9 +14899,7 @@ function onChatImageLimitReached(): void {
     appointmentsEnabled,
     appointmentCount: appointmentRequests.length,
     pendingAppointmentCount: Math.max(
-      appointmentCards.filter(item => {
-        return item.preferredDate >= adminTodayDateKey && item.statusLabel === 'Pending'
-      }).length,
+      pendingAppointmentCount(appointmentCards, adminTodayDateKey),
       adminPendingAppointmentCountSnapshot
     ),
     unreadMessageCount: merchantChatThreads.length > 0
@@ -16529,7 +16348,6 @@ const editDishState: ShowcaseEditDishUiState = {
   void loadFromSources
   void retryLast
   void clearSyncError
-  void appointmentStatusToCloud
   void buildPendingFromSelectedDish
   void clearAdminItemsSearchQuery
   void clearAnnouncementDraftLocalImages

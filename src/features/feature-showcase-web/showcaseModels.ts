@@ -85,6 +85,94 @@ export type ShowcaseAppointment = {
   createdAt: number
 }
 
+export const DEFAULT_APPOINTMENT_STATUS = 'Pending'
+
+export function appointmentsStatusFromCloud(valueInput: string | null | undefined): string {
+  const value = String(valueInput || '').trim().toLowerCase()
+
+  if (value === 'confirmed') return 'Confirmed'
+  if (value === 'completed') return 'Completed'
+  if (value === 'cancelled' || value === 'canceled') return 'Cancelled'
+  if (value === 'no_show' || value === 'no show' || value === 'no-show') return 'No-show'
+  if (value === 'pending') return 'Pending'
+
+  return valueInput ? String(valueInput) : DEFAULT_APPOINTMENT_STATUS
+}
+
+export function appointmentsStatusToCloud(valueInput: string): string {
+  const value = valueInput.trim().toLowerCase()
+
+  if (value === 'confirmed') return 'confirmed'
+  if (value === 'completed') return 'completed'
+  if (value === 'cancelled' || value === 'canceled') return 'cancelled'
+  if (value === 'no show' || value === 'no_show' || value === 'no-show') return 'no_show'
+
+  return 'pending'
+}
+
+export function canCustomerCancelAppointmentStatus(statusInput: string | null | undefined): boolean {
+  const status = appointmentsStatusFromCloud(statusInput)
+
+  return status === 'Pending' || status === 'Confirmed'
+}
+
+export function appointmentCloudStatusFilterFromUi(valueInput: string): string | null {
+  const value = String(valueInput || '').trim()
+
+  if (!value || value === 'All') return null
+  if (value === 'Cancelled by customer') return 'cancelled'
+
+  return appointmentsStatusToCloud(value)
+}
+
+export function appointmentCloudCancelledByFilterFromUi(valueInput: string): string | null {
+  const value = String(valueInput || '').trim()
+
+  if (value === 'Cancelled by customer') return 'customer'
+
+  return null
+}
+
+export function appointmentCloudCancelledByNotFilterFromUi(valueInput: string): string | null {
+  const value = String(valueInput || '').trim()
+
+  if (value === 'Cancelled') return 'customer'
+
+  return null
+}
+
+export function appointmentCloudServiceFilterFromUi(valueInput: string): string | null {
+  const value = String(valueInput || '').trim()
+
+  if (!value || value === 'All') return null
+
+  return value
+}
+
+export function appointmentStatusAlertKey(appointmentIdInput: string, statusInput: string): string {
+  const appointmentId = String(appointmentIdInput || '').trim()
+  const status = String(statusInput || '').trim()
+
+  return `${appointmentId}:${status}`
+}
+
+export function isCustomerBookingAlertStatus(statusInput: string): boolean {
+  const status = String(statusInput || '').trim()
+
+  return status === 'Confirmed' || status === 'Cancelled'
+}
+
+export function appointmentStatusPushTitle(valueInput: string): string {
+  const status = appointmentsStatusFromCloud(valueInput)
+
+  if (status === 'Confirmed') return 'Booking confirmed'
+  if (status === 'Completed') return 'Booking completed'
+  if (status === 'Cancelled') return 'Booking cancelled'
+  if (status === 'No-show') return 'Booking marked no-show'
+
+  return 'Booking updated'
+}
+
 export type ShowcaseFavoriteSnapshot = {
   dishId: string
   title: string

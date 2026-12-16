@@ -53,6 +53,28 @@ export function formatUsd(value: number | null | undefined): string {
   return `$${Number.isInteger(price) ? String(price) : price.toFixed(2).replace(/\.?0+$/, '')}`
 }
 
+export type ShowcaseDishPriceTextSnapshot = {
+  priceText: string
+  originalPriceText: string | null
+  discountPriceText: string | null
+}
+
+export function buildDishPriceTextSnapshot(dish: DemoDish): ShowcaseDishPriceTextSnapshot {
+  const originalPrice = Number(dish.originalPrice)
+  const discountPrice = Number(dish.discountPrice)
+  const hasValidOriginal = Number.isFinite(originalPrice) && originalPrice > 0
+  const hasValidDiscount = Number.isFinite(discountPrice) && discountPrice > 0 && hasValidOriginal && discountPrice < originalPrice
+
+  const originalPriceText = hasValidOriginal ? formatUsd(originalPrice) : formatUsd(getDishPrice(dish))
+  const discountPriceText = hasValidDiscount ? formatUsd(discountPrice) : null
+
+  return {
+    priceText: discountPriceText || originalPriceText,
+    originalPriceText,
+    discountPriceText
+  }
+}
+
 export function hasDiscount(dish: DemoDish): boolean {
   const originalPrice = Number(dish.originalPrice)
   const discountPrice = Number(dish.discountPrice)

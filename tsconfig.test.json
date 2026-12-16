@@ -5,6 +5,9 @@
     "incremental": false,
     "module": "Node16",
     "moduleResolution": "Node16",
+    "paths": {
+      "@/*": ["./src/*", "./src/*.ts"]
+    },
     "rootDir": ".",
     "outDir": ".cache/ndjc-catalog-tests",
     "types": ["node"],
