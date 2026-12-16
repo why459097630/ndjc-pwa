@@ -253,7 +253,6 @@ import type {
   ShowcaseRetryOp,
   ShowcaseScreen,
   ShowcaseScreenName,
-  ShowcaseStoreProfileActions,
   ShowcaseStoreProfileDraft,
   ShowcaseStoreProfileUiState,
   ShowcaseStoreUnavailableUiState,
@@ -11121,7 +11120,21 @@ function onChatImageLimitReached(): void {
       }
     : null
 
-  const storeProfileActionHandlers = createShowcaseStoreProfileActions({
+  const {
+    storeProfileActions,
+    requestStoreProfileExit,
+    openStoreProfileView,
+    openStoreProfile,
+    refreshStoreProfile,
+    hasUnsavedStoreProfileDraft,
+  } = createShowcaseStoreProfileActions({
+    markStoreProfileDraftDirty,
+    bottomNavigationActions,
+    handleShowcaseBack,
+    openMap,
+    openWebsite,
+    copyText,
+    savePreviewImage,
     resetStoreProfileDraftDirty,
     storeProfileBackTargetRef,
     isSavingStoreProfile,
@@ -11209,46 +11222,6 @@ function onChatImageLimitReached(): void {
     setPreviousScreen,
     setScreen
   })
-
-  const {
-    requestStoreProfileExit,
-    confirmStoreProfileExit,
-    openStoreProfileView,
-    openStoreProfile,
-    refreshStoreProfileFromCloud,
-    refreshStoreProfile,
-    saveStoreProfile,
-    startEditStoreProfile,
-    cancelEditStoreProfile,
-    updateStoreProfileDraft,
-    onStoreProfileDraftTitleChange,
-    onStoreProfileDraftSubtitleChange,
-    onStoreProfileDraftDescriptionChange,
-    onStoreProfileDraftAddressChange,
-    onStoreProfileDraftHoursChange,
-    onStoreProfileDraftMapUrlChange,
-    onStoreProfileDraftBusinessStatusChange,
-    onStoreProfileDraftLogoUrlChange,
-    onStoreProfileDraftCoverUrlChange,
-    storeProfileDraftImageUrl,
-    uploadStoreImageIfNeeded,
-    onStoreProfileLogoPicked,
-    onStoreProfileLogoRemove,
-    onStoreProfileCoversPicked,
-    onStoreProfileCoverRemove,
-    onStoreProfileCoverMove,
-    onStoreProfileCoverLimitReached,
-    onStoreProfileServiceAdd,
-    onStoreProfileServiceChange,
-    onStoreProfileServiceRemove,
-    onStoreProfileExtraContactAdd,
-    onStoreProfileExtraContactNameChange,
-    onStoreProfileExtraContactValueChange,
-    onStoreProfileExtraContactRemove,
-    normalizeStoreProfileForCompare,
-    hasUnsavedStoreProfileDraft,
-    discardStoreProfileDraftAndGoHome
-  } = storeProfileActionHandlers
 
   const cloudStatusUi = cloudStatusToUi(cloudStatus, storeId)
 
@@ -12077,175 +12050,6 @@ const editDishState: ShowcaseEditDishUiState = {
     onSavePreviewImage: savePreviewImage
   }
 
-  const storeProfileActions: ShowcaseStoreProfileActions = {
-    ...bottomNavigationActions,
-
-    onBackToHome: () => requestStoreProfileExit('home'),
-
-    onBack: handleShowcaseBack,
-
-    onConfirmExit: confirmStoreProfileExit,
-
-    onDismissExitConfirm: () => setStoreProfilePendingExitTarget(null),
-
-    onRefresh: () => {
-      void refreshStoreProfile()
-    },
-
-    onEdit: () => {
-      resetStoreProfileDraftDirty()
-      startEditStoreProfile()
-    },
-
-    onCancelEdit: () => {
-      resetStoreProfileDraftDirty()
-      cancelEditStoreProfile()
-    },
-
-    onDiscardDraftAndGoHome: () => {
-      resetStoreProfileDraftDirty()
-      discardStoreProfileDraftAndGoHome()
-    },
-
-    onSave: () => {
-      void saveStoreProfile()
-    },
-
-    onTitleChange: value => {
-      markStoreProfileDraftDirty()
-      onStoreProfileDraftTitleChange(value)
-    },
-
-    onSubtitleChange: value => {
-      markStoreProfileDraftDirty()
-      onStoreProfileDraftSubtitleChange(value)
-    },
-
-    onDescriptionChange: value => {
-      markStoreProfileDraftDirty()
-      onStoreProfileDraftDescriptionChange(value)
-    },
-
-    onAddressChange: value => {
-      markStoreProfileDraftDirty()
-      onStoreProfileDraftAddressChange(value)
-    },
-
-    onHoursChange: value => {
-      markStoreProfileDraftDirty()
-      onStoreProfileDraftHoursChange(value)
-    },
-
-    onMapUrlChange: value => {
-      markStoreProfileDraftDirty()
-      onStoreProfileDraftMapUrlChange(value)
-    },
-
-    onBusinessStatusChange: value => {
-      markStoreProfileDraftDirty()
-      onStoreProfileDraftBusinessStatusChange(value)
-    },
-
-    onLogoUrlChange: value => {
-      markStoreProfileDraftDirty()
-      void onStoreProfileLogoPicked(value)
-    },
-
-    onCoverUrlChange: value => {
-      markStoreProfileDraftDirty()
-      void onStoreProfileCoversPicked([value])
-    },
-
-    onLogoImagePicked: value => {
-      markStoreProfileDraftDirty()
-      void onStoreProfileLogoPicked(value)
-    },
-
-    onCoverImagesPicked: values => {
-      markStoreProfileDraftDirty()
-      void onStoreProfileCoversPicked(values)
-    },
-
-    onPickLogo: () => {
-      showSnackbar('Choose a logo file in the connected UI.')
-    },
-
-    onPickCover: () => {
-      showSnackbar('Choose a cover file in the connected UI.')
-    },
-
-    onRemoveLogo: () => {
-      markStoreProfileDraftDirty()
-      onStoreProfileLogoRemove()
-    },
-
-    onRemoveCover: value => {
-      markStoreProfileDraftDirty()
-      onStoreProfileCoverRemove(value)
-    },
-
-    onMoveCover: (fromIndex, toIndex) => {
-      markStoreProfileDraftDirty()
-      onStoreProfileCoverMove(fromIndex, toIndex)
-    },
-
-    onCoverDraggingChange: () => {
-    },
-
-    onServiceChange: (index, value) => {
-      markStoreProfileDraftDirty()
-      onStoreProfileServiceChange(index, value)
-    },
-
-    onAddService: value => {
-      const added = onStoreProfileServiceAdd(value)
-
-      if (added) {
-        markStoreProfileDraftDirty()
-      }
-
-      return added
-    },
-
-    onRemoveService: index => {
-      markStoreProfileDraftDirty()
-      onStoreProfileServiceRemove(index)
-    },
-
-    onAddExtraContact: (name, value) => {
-      const added = onStoreProfileExtraContactAdd(name, value)
-
-      if (added) {
-        markStoreProfileDraftDirty()
-      }
-
-      return added
-    },
-
-    onRemoveExtraContact: id => {
-      markStoreProfileDraftDirty()
-      onStoreProfileExtraContactRemove(id)
-    },
-
-    onExtraContactNameChange: (id, value) => {
-      markStoreProfileDraftDirty()
-      onStoreProfileExtraContactNameChange(id, value)
-    },
-
-    onExtraContactValueChange: (id, value) => {
-      markStoreProfileDraftDirty()
-      onStoreProfileExtraContactValueChange(id, value)
-    },
-
-    onOpenMap: openMap,
-
-    onOpenWebsite: openWebsite,
-
-    onCopy: copyText,
-
-    onSavePreviewImage: savePreviewImage
-  }
-
   const favoritesActions: ShowcaseFavoritesActions = {
     ...bottomNavigationActions,
 
@@ -12891,32 +12695,7 @@ const editDishState: ShowcaseEditDishUiState = {
   void onEditMoveImage
   void onEditPickImageClick
   void onEditImageLimitReached
-  void onStoreProfileDraftTitleChange
-  void onStoreProfileDraftSubtitleChange
-  void onStoreProfileDraftDescriptionChange
-  void onStoreProfileDraftAddressChange
-  void onStoreProfileDraftHoursChange
-  void onStoreProfileDraftMapUrlChange
-  void onStoreProfileDraftBusinessStatusChange
-  void onStoreProfileDraftLogoUrlChange
-  void onStoreProfileDraftCoverUrlChange
-  void onStoreProfileLogoPicked
-  void onStoreProfileLogoRemove
-  void onStoreProfileCoversPicked
-  void onStoreProfileCoverRemove
-  void onStoreProfileCoverMove
-  void onStoreProfileCoverLimitReached
-  void onStoreProfileServiceAdd
-  void onStoreProfileServiceChange
-  void onStoreProfileServiceRemove
-  void onStoreProfileExtraContactAdd
-  void onStoreProfileExtraContactNameChange
-  void onStoreProfileExtraContactValueChange
-  void onStoreProfileExtraContactRemove
-  void uploadStoreImageIfNeeded
-  void normalizeStoreProfileForCompare
   void hasUnsavedStoreProfileDraft
-  void discardStoreProfileDraftAndGoHome
   void sendChat
   void sendChatAsClient
   void sendPendingProductShare
@@ -13179,7 +12958,6 @@ const editDishState: ShowcaseEditDishUiState = {
   void refreshMerchantChatListByUser
   void refreshMerchantChatListInternal
   void refreshMerchantChatListSilently
-  void refreshStoreProfileFromCloud
   void removeCategory
   void saveImageUrlToGallery
   void saveLocalImageUriToGallery

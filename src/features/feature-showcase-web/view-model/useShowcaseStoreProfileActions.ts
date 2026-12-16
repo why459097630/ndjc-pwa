@@ -1,6 +1,6 @@
 'use client'
 
-import type { ShowcaseScreenName } from '../showcaseUiContract'
+import type { ShowcaseBottomNavigationActions, ShowcaseScreenName, ShowcaseStoreProfileActions } from '../showcaseUiContract'
 
 // Store profile operation flow only. UI rendering stays in the UI pack.
 
@@ -28,6 +28,13 @@ type CachedStoreProfileLike = {
 }
 
 type ShowcaseStoreProfileActionsContext = {
+  markStoreProfileDraftDirty: () => void
+  bottomNavigationActions: ShowcaseBottomNavigationActions
+  handleShowcaseBack: ShowcaseStoreProfileActions['onBack']
+  openMap: ShowcaseStoreProfileActions['onOpenMap']
+  openWebsite: ShowcaseStoreProfileActions['onOpenWebsite']
+  copyText: ShowcaseStoreProfileActions['onCopy']
+  savePreviewImage: ShowcaseStoreProfileActions['onSavePreviewImage']
   resetStoreProfileDraftDirty: () => void
   storeProfileBackTargetRef: { current: ShowcaseScreenName }
   isSavingStoreProfile: boolean
@@ -76,6 +83,13 @@ type ShowcaseStoreProfileActionsContext = {
 
 export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileActionsContext) {
   const {
+    markStoreProfileDraftDirty,
+    bottomNavigationActions,
+    handleShowcaseBack,
+    openMap,
+    openWebsite,
+    copyText,
+    savePreviewImage,
     resetStoreProfileDraftDirty,
     storeProfileBackTargetRef,
     isSavingStoreProfile,
@@ -1221,7 +1235,177 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     setPreviousScreen(screen)
     setScreen('Home')
   }
+  const storeProfileActions: ShowcaseStoreProfileActions = {
+    ...bottomNavigationActions,
+
+    onBackToHome: () => requestStoreProfileExit('home'),
+
+    onBack: handleShowcaseBack,
+
+    onConfirmExit: confirmStoreProfileExit,
+
+    onDismissExitConfirm: () => setStoreProfilePendingExitTarget(null),
+
+    onRefresh: () => {
+      void refreshStoreProfile()
+    },
+
+    onEdit: () => {
+      resetStoreProfileDraftDirty()
+      startEditStoreProfile()
+    },
+
+    onCancelEdit: () => {
+      resetStoreProfileDraftDirty()
+      cancelEditStoreProfile()
+    },
+
+    onDiscardDraftAndGoHome: () => {
+      resetStoreProfileDraftDirty()
+      discardStoreProfileDraftAndGoHome()
+    },
+
+    onSave: () => {
+      void saveStoreProfile()
+    },
+
+    onTitleChange: value => {
+      markStoreProfileDraftDirty()
+      onStoreProfileDraftTitleChange(value)
+    },
+
+    onSubtitleChange: value => {
+      markStoreProfileDraftDirty()
+      onStoreProfileDraftSubtitleChange(value)
+    },
+
+    onDescriptionChange: value => {
+      markStoreProfileDraftDirty()
+      onStoreProfileDraftDescriptionChange(value)
+    },
+
+    onAddressChange: value => {
+      markStoreProfileDraftDirty()
+      onStoreProfileDraftAddressChange(value)
+    },
+
+    onHoursChange: value => {
+      markStoreProfileDraftDirty()
+      onStoreProfileDraftHoursChange(value)
+    },
+
+    onMapUrlChange: value => {
+      markStoreProfileDraftDirty()
+      onStoreProfileDraftMapUrlChange(value)
+    },
+
+    onBusinessStatusChange: value => {
+      markStoreProfileDraftDirty()
+      onStoreProfileDraftBusinessStatusChange(value)
+    },
+
+    onLogoUrlChange: value => {
+      markStoreProfileDraftDirty()
+      void onStoreProfileLogoPicked(value)
+    },
+
+    onCoverUrlChange: value => {
+      markStoreProfileDraftDirty()
+      void onStoreProfileCoversPicked([value])
+    },
+
+    onLogoImagePicked: value => {
+      markStoreProfileDraftDirty()
+      void onStoreProfileLogoPicked(value)
+    },
+
+    onCoverImagesPicked: values => {
+      markStoreProfileDraftDirty()
+      void onStoreProfileCoversPicked(values)
+    },
+
+    onPickLogo: () => {
+      showSnackbar('Choose a logo file in the connected UI.')
+    },
+
+    onPickCover: () => {
+      showSnackbar('Choose a cover file in the connected UI.')
+    },
+
+    onRemoveLogo: () => {
+      markStoreProfileDraftDirty()
+      onStoreProfileLogoRemove()
+    },
+
+    onRemoveCover: value => {
+      markStoreProfileDraftDirty()
+      onStoreProfileCoverRemove(value)
+    },
+
+    onMoveCover: (fromIndex, toIndex) => {
+      markStoreProfileDraftDirty()
+      onStoreProfileCoverMove(fromIndex, toIndex)
+    },
+
+    onCoverDraggingChange: () => {
+    },
+
+    onServiceChange: (index, value) => {
+      markStoreProfileDraftDirty()
+      onStoreProfileServiceChange(index, value)
+    },
+
+    onAddService: value => {
+      const added = onStoreProfileServiceAdd(value)
+
+      if (added) {
+        markStoreProfileDraftDirty()
+      }
+
+      return added
+    },
+
+    onRemoveService: index => {
+      markStoreProfileDraftDirty()
+      onStoreProfileServiceRemove(index)
+    },
+
+    onAddExtraContact: (name, value) => {
+      const added = onStoreProfileExtraContactAdd(name, value)
+
+      if (added) {
+        markStoreProfileDraftDirty()
+      }
+
+      return added
+    },
+
+    onRemoveExtraContact: id => {
+      markStoreProfileDraftDirty()
+      onStoreProfileExtraContactRemove(id)
+    },
+
+    onExtraContactNameChange: (id, value) => {
+      markStoreProfileDraftDirty()
+      onStoreProfileExtraContactNameChange(id, value)
+    },
+
+    onExtraContactValueChange: (id, value) => {
+      markStoreProfileDraftDirty()
+      onStoreProfileExtraContactValueChange(id, value)
+    },
+
+    onOpenMap: openMap,
+
+    onOpenWebsite: openWebsite,
+
+    onCopy: copyText,
+
+    onSavePreviewImage: savePreviewImage
+  }
+
   return {
+    storeProfileActions,
     requestStoreProfileExit,
     confirmStoreProfileExit,
     openStoreProfileView,
