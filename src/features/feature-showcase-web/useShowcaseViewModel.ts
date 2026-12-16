@@ -60,9 +60,7 @@ import {
   type ChatMessage,
   type ChatThreadSummary,
   type CloudAnnouncement,
-  type CloudAppointmentFilterRow,
   type CloudAppointmentRequest,
-  type CloudAppointmentSettings,
   type CloudStoreServiceStatus,
   type MerchantAuthSession,
   type ShowcaseCloudRepository
@@ -247,7 +245,6 @@ import type {
   ShowcaseAnnouncementsActions,
   ShowcaseAnnouncementsUiState,
   ShowcaseAppointment,
-  ShowcaseAppointmentCard,
   ShowcaseAppointmentDateOption,
   ShowcaseAppointmentsActions,
   ShowcaseAppointmentsUiState,
@@ -465,7 +462,6 @@ import {
   appointmentLocalDateKey,
   customerAppointmentDateOptions,
   customerAppointmentTimeOptionsForDate,
-  buildAppointmentDateOptions,
   buildAppointmentTimeOptions,
   decorateCloudHomeResults,
   toShowcaseHomeDish,
@@ -479,10 +475,8 @@ import { createShowcaseBookingActions } from './view-model/useShowcaseBookingAct
 import {
   activeDishForAppointment,
   adminAppointmentStatusFilterForPushType,
-  appointmentCardsForClient,
   appointmentProductFromDish,
   appointmentToCard,
-  buildAppointmentCards,
   buildPendingAppointmentFromCard,
   cloudAppointmentToUi,
   customerAppointmentAlertKeys,
@@ -491,9 +485,6 @@ import {
   defaultAppointmentSettings,
   encodeAppointmentPriceSnapshotFromDish,
   hydrateChatAppointmentShareFromCard,
-  indexAppointmentCards,
-  mergeAppointmentLinkedDishes,
-  missingAppointmentDishIds,
   pendingAppointmentCount,
   sortedAppointmentsForStorage
 } from './booking/showcaseBookingDomain'
@@ -526,36 +517,13 @@ import { useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapMod
 import { useShowcaseAuthState } from './view-model/useShowcaseAuthState'
 import { useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
 import { useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfileState'
+import { useShowcaseBookingState } from './view-model/useShowcaseBookingState'
 
 export type { ShowcaseScreenName } from './showcaseUiContract'
 export type { UseShowcaseViewModelInput } from './view-model/showcaseViewModelUtils'
 
-function bookingsEntryDotVisibleStorageKey(storeId: string, clientId: string): string {
-  return `ndjc_showcase_bookings_entry_dot_${normalizeStoreId(storeId)}_${clientId.trim()}`
-}
-
-function loadBookingsEntryDotVisibleLocally(storeId: string, clientId: string): boolean {
-  const normalizedClientId = clientId.trim()
-
-  if (!normalizedClientId) return false
-
-  return readJson<boolean>(bookingsEntryDotVisibleStorageKey(storeId, normalizedClientId), false) === true
-}
-
-function saveBookingsEntryDotVisibleLocally(storeId: string, clientId: string, visible: boolean): void {
-  const normalizedClientId = clientId.trim()
-
-  if (!normalizedClientId) return
-
-  writeJson(bookingsEntryDotVisibleStorageKey(storeId, normalizedClientId), visible)
-}
-
 function adminUnreadMessageCountStorageKey(storeId: string): string {
   return `ndjc_showcase_admin_unread_message_count_${normalizeStoreId(storeId)}`
-}
-
-function adminPendingAppointmentCountStorageKey(storeId: string): string {
-  return `ndjc_showcase_admin_pending_appointment_count_${normalizeStoreId(storeId)}`
 }
 
 function loadAdminUnreadMessageCountLocally(storeId: string): number {
@@ -568,18 +536,6 @@ function saveAdminUnreadMessageCountLocally(storeId: string, count: number): voi
   const safeCount = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
 
   writeJson(adminUnreadMessageCountStorageKey(storeId), safeCount)
-}
-
-function loadAdminPendingAppointmentCountLocally(storeId: string): number {
-  const value = readJson<number>(adminPendingAppointmentCountStorageKey(storeId), 0)
-
-  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
-}
-
-function saveAdminPendingAppointmentCountLocally(storeId: string, count: number): void {
-  const safeCount = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
-
-  writeJson(adminPendingAppointmentCountStorageKey(storeId), safeCount)
 }
 
 
@@ -977,41 +933,93 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     persistStoreProfileDraft
   } = useShowcaseStoreProfileState(storeId, defaultUiState, screen, currentScreenRef)
 
-  const [appointmentSettings, setAppointmentSettings] = useState<CloudAppointmentSettings>(() => defaultAppointmentSettings(storeId))
-  const [appointmentsEnabled, setAppointmentsEnabled] = useState(defaultUiState.appointmentsEnabled)
-  const [appointmentRequests, setAppointmentRequests] = useState<CloudAppointmentRequest[]>(() => loadAppointmentsFromStorage(storeId))
-  const [adminPendingAppointmentCountSnapshot, setAdminPendingAppointmentCountSnapshot] = useState(() => {
-    return loadAdminPendingAppointmentCountLocally(storeId)
-  })
-  const [adminAppointmentFilterRows, setAdminAppointmentFilterRows] = useState<CloudAppointmentFilterRow[]>([])
-  const [customerAppointmentFilterRows, setCustomerAppointmentFilterRows] = useState<CloudAppointmentFilterRow[]>([])
-  const [appointmentLinkedDishesById, setAppointmentLinkedDishesById] = useState<Record<string, DemoDish>>({})
-  const [appointmentSourceDishId, setAppointmentSourceDishId] = useState<string | null>(defaultUiState.appointmentSourceDishId)
-  const [appointmentServiceDraft, setAppointmentServiceDraft] = useState(defaultUiState.appointmentServiceDraft)
-  const [appointmentNameDraft, setAppointmentNameDraft] = useState(defaultUiState.appointmentNameDraft)
-  const [appointmentContactDraft, setAppointmentContactDraft] = useState(defaultUiState.appointmentContactDraft)
-  const [appointmentDateDraft, setAppointmentDateDraft] = useState(defaultUiState.appointmentDateDraft)
-  const [appointmentTimeDraft, setAppointmentTimeDraft] = useState(defaultUiState.appointmentTimeDraft)
-  const [appointmentNoteDraft, setAppointmentNoteDraft] = useState(defaultUiState.appointmentNoteDraft)
-  const [appointmentError, setAppointmentError] = useState<string | null>(defaultUiState.appointmentError)
-  const [appointmentSuccess, setAppointmentSuccess] = useState<string | null>(defaultUiState.appointmentSuccess)
-  const [appointmentsRefreshing, setAppointmentsRefreshing] = useState(defaultUiState.appointmentsRefreshing)
-  const [appointmentStatusSubmittingId, setAppointmentStatusSubmittingId] = useState<string | null>(null)
-  const [appointmentSettingsSubmitting, setAppointmentSettingsSubmitting] = useState(false)
-  const [appointmentBookingWindowDays, setAppointmentBookingWindowDays] = useState(defaultUiState.appointmentBookingWindowDays)
-  const [appointmentAvailableHoursText, setAppointmentAvailableHoursText] = useState(defaultUiState.appointmentAvailableHoursText)
-  const [appointmentSlotIntervalMinutes, setAppointmentSlotIntervalMinutes] = useState(defaultUiState.appointmentSlotIntervalMinutes)
-  const [appointmentClosedDays, setAppointmentClosedDays] = useState<string[]>(defaultUiState.appointmentClosedDays)
-  const [appointmentMinimumNotice, setAppointmentMinimumNotice] = useState(defaultUiState.appointmentMinimumNotice)
-  const [appointmentAdminDateFilter, setAppointmentAdminDateFilter] = useState(defaultUiState.appointmentAdminDateFilter)
-  const [appointmentAdminStatusFilter, setAppointmentAdminStatusFilter] = useState(defaultUiState.appointmentAdminStatusFilter)
-  const [appointmentAdminServiceFilter, setAppointmentAdminServiceFilter] = useState(defaultUiState.appointmentAdminServiceFilter)
-  const [appointmentAdminHistoryDateFilter, setAppointmentAdminHistoryDateFilter] = useState<string | null>(defaultUiState.appointmentAdminHistoryDateFilter)
-  const [focusedAdminAppointmentId, setFocusedAdminAppointmentId] = useState<string | null>(null)
-  const [focusedCustomerAppointmentId, setFocusedCustomerAppointmentId] = useState<string | null>(null)
-  const [appointmentCustomerDateFilter, setAppointmentCustomerDateFilter] = useState(defaultUiState.appointmentCustomerDateFilter)
-  const [appointmentCustomerStatusFilter, setAppointmentCustomerStatusFilter] = useState(defaultUiState.appointmentCustomerStatusFilter)
-  const [appointmentCustomerServiceFilter, setAppointmentCustomerServiceFilter] = useState(defaultUiState.appointmentCustomerServiceFilter)
+  const {
+    appointmentSettings,
+    setAppointmentSettings,
+    appointmentsEnabled,
+    setAppointmentsEnabled,
+    appointmentRequests,
+    setAppointmentRequests,
+    adminPendingAppointmentCountSnapshot,
+    adminAppointmentFilterRows,
+    setAdminAppointmentFilterRows,
+    customerAppointmentFilterRows,
+    setCustomerAppointmentFilterRows,
+    appointmentLinkedDishesById,
+    appointmentSourceDishId,
+    setAppointmentSourceDishId,
+    appointmentServiceDraft,
+    setAppointmentServiceDraft,
+    appointmentNameDraft,
+    setAppointmentNameDraft,
+    appointmentContactDraft,
+    setAppointmentContactDraft,
+    appointmentDateDraft,
+    setAppointmentDateDraft,
+    appointmentTimeDraft,
+    setAppointmentTimeDraft,
+    appointmentNoteDraft,
+    setAppointmentNoteDraft,
+    appointmentError,
+    setAppointmentError,
+    appointmentSuccess,
+    setAppointmentSuccess,
+    appointmentsRefreshing,
+    setAppointmentsRefreshing,
+    appointmentStatusSubmittingId,
+    setAppointmentStatusSubmittingId,
+    appointmentSettingsSubmitting,
+    setAppointmentSettingsSubmitting,
+    appointmentBookingWindowDays,
+    setAppointmentBookingWindowDays,
+    appointmentAvailableHoursText,
+    setAppointmentAvailableHoursText,
+    appointmentSlotIntervalMinutes,
+    setAppointmentSlotIntervalMinutes,
+    appointmentClosedDays,
+    setAppointmentClosedDays,
+    appointmentMinimumNotice,
+    setAppointmentMinimumNotice,
+    appointmentAdminDateFilter,
+    setAppointmentAdminDateFilter,
+    appointmentAdminStatusFilter,
+    setAppointmentAdminStatusFilter,
+    appointmentAdminServiceFilter,
+    setAppointmentAdminServiceFilter,
+    appointmentAdminHistoryDateFilter,
+    setAppointmentAdminHistoryDateFilter,
+    focusedAdminAppointmentId,
+    setFocusedAdminAppointmentId,
+    focusedCustomerAppointmentId,
+    setFocusedCustomerAppointmentId,
+    appointmentCustomerDateFilter,
+    setAppointmentCustomerDateFilter,
+    appointmentCustomerStatusFilter,
+    setAppointmentCustomerStatusFilter,
+    appointmentCustomerServiceFilter,
+    setAppointmentCustomerServiceFilter,
+    bookingsEntryDotVisible,
+    customerAppointmentsPagination,
+    setCustomerAppointmentsPagination,
+    adminAppointmentsPagination,
+    setAdminAppointmentsPagination,
+    appointmentDateOptions,
+    appointmentTimeOptions,
+    appointmentCards,
+    appointmentCardsById,
+    customerAppointmentCards,
+    setBookingsEntryDotVisibleAndPersist,
+    updateAdminPendingAppointmentCountSnapshotFromItems,
+    hydrateAppointmentLinkedDishesFromRequests
+  } = useShowcaseBookingState(
+    storeId,
+    clientId,
+    defaultUiState,
+    dishes,
+    dishEntitiesById,
+    repository,
+    mergeDishEntities
+  )
 
   const [announcements, setAnnouncements] = useState<CloudAnnouncement[]>(() => {
     return loadPublishedAnnouncementsLocally(storeId)
@@ -1021,9 +1029,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       })
   })
   const [announcementsEntryDotVisible, setAnnouncementsEntryDotVisible] = useState(false)
-  const [bookingsEntryDotVisible, setBookingsEntryDotVisible] = useState(() => {
-    return loadBookingsEntryDotVisibleLocally(storeId, clientId)
-  })
   const [adminAnnouncementDraftItems, setAdminAnnouncementDraftItems] = useState<DraftAnnouncement[]>([])
   const [adminAnnouncementComposerExpanded, setAdminAnnouncementComposerExpanded] = useState(defaultUiState.adminAnnouncementComposerExpanded)
   const [adminAnnouncementCoverDraftUrl, setAdminAnnouncementCoverDraftUrl] = useState<string | null>(defaultUiState.adminAnnouncementCoverDraftUrl)
@@ -1111,16 +1116,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
   const [adminAnnouncementsPagination, setAdminAnnouncementsPagination] = useState<ShowcasePaginationRuntimeState>({
     nextOffset: SHOWCASE_PAGE_SIZE.adminAnnouncements,
-    hasMore: true,
-    isLoadingMore: false
-  })
-  const [customerAppointmentsPagination, setCustomerAppointmentsPagination] = useState<ShowcasePaginationRuntimeState>({
-    nextOffset: SHOWCASE_PAGE_SIZE.clientAppointments,
-    hasMore: true,
-    isLoadingMore: false
-  })
-  const [adminAppointmentsPagination, setAdminAppointmentsPagination] = useState<ShowcasePaginationRuntimeState>({
-    nextOffset: SHOWCASE_PAGE_SIZE.merchantAppointments,
     hasMore: true,
     isLoadingMore: false
   })
@@ -1456,48 +1451,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     favoritesAppliedMaxPrice,
     favoritesSortMode
   ])
-
-  const appointmentDateOptions = useMemo(() => {
-    return buildAppointmentDateOptions(appointmentSettings)
-  }, [appointmentSettings])
-
-  const appointmentTimeOptions = useMemo(() => {
-    return customerAppointmentTimeOptionsForDate(appointmentSettings, appointmentDateDraft)
-  }, [appointmentDateDraft, appointmentSettings])
-
-  const appointmentCards = useMemo<ShowcaseAppointmentCard[]>(() => {
-    return buildAppointmentCards(appointmentRequests, dishEntitiesById, appointmentToCard)
-  }, [appointmentRequests, dishEntitiesById])
-
-  const appointmentCardsById = useMemo(() => {
-    return indexAppointmentCards(appointmentCards)
-  }, [appointmentCards])
-
-  const customerAppointmentCards = useMemo<ShowcaseAppointmentCard[]>(() => {
-    return appointmentCardsForClient(appointmentCards, appointmentRequests, clientId)
-  }, [appointmentCards, appointmentRequests, clientId])
-
-  function setBookingsEntryDotVisibleAndPersist(
-    value: boolean | ((current: boolean) => boolean)
-  ): void {
-    setBookingsEntryDotVisible(current => {
-      const next = typeof value === 'function'
-        ? Boolean(value(current))
-        : Boolean(value)
-
-      saveBookingsEntryDotVisibleLocally(storeId, clientId, next)
-
-      return next
-    })
-  }
-
-  function updateAdminPendingAppointmentCountSnapshotFromItems(items: CloudAppointmentRequest[]): void {
-    const todayDateKey = appointmentLocalDateKey(new Date())
-    const nextCount = pendingAppointmentCount(items, todayDateKey)
-
-    setAdminPendingAppointmentCountSnapshot(nextCount)
-    saveAdminPendingAppointmentCountLocally(storeId, nextCount)
-  }
 
   useEffect(() => {
     mergeDishEntities(dishes)
@@ -1960,22 +1913,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function dishesFromIds(idsInput: string[]): DemoDish[] {
     return catalogItemsFromIds(idsInput, dishEntitiesById)
-  }
-
-  async function hydrateAppointmentLinkedDishesFromRequests(
-    requestsInput: CloudAppointmentRequest[]
-  ): Promise<void> {
-    const missingIds = missingAppointmentDishIds(requestsInput, dishes, appointmentLinkedDishesById)
-
-    if (!missingIds.length) return
-
-    const fetchedItems = await repository.fetchDishesByIds(storeId, missingIds)
-
-    if (!fetchedItems.length) return
-
-    mergeDishEntities(fetchedItems)
-
-    setAppointmentLinkedDishesById(current => mergeAppointmentLinkedDishes(current, fetchedItems))
   }
 
   function currentHomeDishCloudFilters(input: Partial<DishCloudQueryFilters> = {}): DishCloudQueryFilters {
