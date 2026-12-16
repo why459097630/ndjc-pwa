@@ -21,7 +21,8 @@
     "tests/unit/sync/showcaseSyncDomain.test.ts",
     "tests/unit/repositories/showcaseRepositoryRequests.test.ts",
     "tests/unit/repositories/showcaseCatalogRepository.test.ts",
-    "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
+    "tests/unit/repositories/showcaseStoreProfileRepository.test.ts",
+    "tests/unit/repositories/showcaseBookingRepository.test.ts"
   ],
   "exclude": [
     "node_modules",

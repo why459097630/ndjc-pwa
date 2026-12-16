@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict'
+import { test, type TestContext } from 'node:test'
+import type { Session } from '@supabase/supabase-js'
+import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/showcaseAuthSessionManager'
+import {
+  createShowcaseCloudRepository,
+  showcaseCloudRepository,
+  type CloudAppointmentSettings
+} from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
+
+process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = 'https://example.invalid'
+process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY = 'test-anon-key'
+
+function createRepository() {
+  return createShowcaseCloudRepository({
+    supabaseUrl: 'https://example.invalid',
+    supabaseAnonKey: 'test-anon-key',
+    defaultStoreId: 'store-1'
+  })
+}
+
+function mockMerchantSession(t: TestContext) {
+  const session: Session = {
+    access_token: 'test-token',
+    refresh_token: 'test-refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: {
+      id: 'user-1',
+      aud: 'authenticated',
+      role: 'authenticated',
+      app_metadata: {},
+      user_metadata: {},
+      created_at: '2026-01-01T00:00:00Z'
+    }
+  }
+  t.mock.method(getShowcaseSupabaseClient().auth, 'getSession', async () => ({ data: { session }, error: null }))
+}
+
+const settings: CloudAppointmentSettings = {
+  storeId: 'store-1',
+  enabled: true,
+  bookingWindowDays: 14,
+  availableStartTime: '09:00',
+  availableEndTime: '18:00',
+  slotIntervalMinutes: 30,
+  closedDays: ['Sunday'],
+  minimumNotice: 'No notice',
+  updatedAt: null
+}
+
+test('booking settings and customer lists preserve scoped queries and mapping', async t => {
+  const requests: { url: URL; headers: Headers; method: string | undefined }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input))
+    requests.push({ url, headers: new Headers(init?.headers), method: init?.method })
+    if (url.pathname.endsWith('/appointment_settings')) {
+      return Response.json([{ store_id: 'store-1', booking_window_days: 14, closed_days: ['Sunday'] }])
+    }
+    if (url.pathname.endsWith('/appointment_requests')) {
+      return Response.json([{ id: 'booking-1', store_id: 'store-1', client_id: 'client-1', status: 'confirmed', source_dish_id: 'dish-1' }])
+    }
+    throw new Error('Unexpected request: ' + url.pathname)
+  })
+  const repository = createRepository()
+  assert.ok(showcaseCloudRepository)
+  const result = await repository.fetchAppointmentSettings('store-1')
+  assert.equal(result?.bookingWindowDays, 14)
+  assert.deepEqual(result?.closedDays, ['Sunday'])
+  const rows = await repository.fetchAppointmentRequestsForClient('store-1', ' client-1 ')
+  assert.equal(rows[0].id, 'booking-1')
+  assert.equal(rows[0].sourceDishId, 'dish-1')
+  assert.deepEqual(await repository.fetchAppointmentRequestsForClient('store-1', ' '), [])
+  assert.equal(requests.length, 2)
+  assert.equal(requests[1].url.searchParams.get('client_id'), 'eq.client-1')
+  assert.equal(requests[1].url.searchParams.get('limit'), '10')
+  assert.equal(requests[1].headers.get('x-ndjc-client-id'), 'client-1')
+  for (const r of requests) {
+    assert.equal(r.method, 'GET')
+    assert.equal(r.url.searchParams.get('store_id'), 'eq.store-1')
+    assert.equal(r.headers.get('x-ndjc-store-id'), 'store-1')
+  }
+})
+
+test('booking filters retain pagination and merchant authorization', async t => {
+  mockMerchantSession(t)
+  const requests: { url: URL; headers: Headers }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input))
+    requests.push({ url, headers: new Headers(init?.headers) })
+    return Response.json(url.searchParams.get('offset') === '0'
+      ? [{ preferred_date: '2026-12-20', service_title: 'Hair', status: 'confirmed' }]
+      : [])
+  })
+  const repository = createRepository()
+  const rows = await repository.fetchAppointmentFilterRows({ storeId: 'store-1', merchant: true, limit: 1 })
+  assert.deepEqual(rows, [{ preferredDate: '2026-12-20', serviceTitle: 'Hair', status: 'confirmed', cancelledBy: null }])
+  assert.deepEqual(requests.map(r => r.url.searchParams.get('offset')), ['0', '1'])
+  for (const r of requests) assert.equal(r.headers.get('authorization'), 'Bearer test-token')
+  assert.deepEqual(await repository.fetchAppointmentFilterRows({ storeId: 'store-1' }), [])
+  assert.equal(requests.length, 2)
+})
+
+test('booking writes retain payloads, validation and shared diagnostics', async t => {
+  mockMerchantSession(t)
+  const requests: { url: URL; method: string | undefined; headers: Headers; body: BodyInit | null | undefined }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input))
+    requests.push({ url, method: init?.method, headers: new Headers(init?.headers), body: init?.body })
+    if (init?.method === 'POST' && url.pathname.endsWith('/appointment_requests')) {
+      return Response.json([{ id: 'booking-1', store_id: 'store-1', client_id: 'client-1', status: 'pending' }])
+    }
+    if (init?.method === 'PATCH' && url.pathname.endsWith('/appointment_requests')) {
+      return Response.json([{ id: 'booking-1', status: 'cancelled', cancelled_by: 'customer' }])
+    }
+    return new Response('saved', { status: 200 })
+  })
+  const repository = createRepository()
+  assert.equal(await repository.upsertAppointmentSettings(settings), true)
+  assert.equal(repository.lastUpsertCode, 200)
+  assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
+  assert.match(String(requests[0].body), /"closed_days":\["Sunday"\]/)
+  const created = await repository.submitAppointmentRequest({
+    storeId: 'store-1', clientId: 'client-1', customerName: 'Customer',
+    customerContact: 'contact', serviceTitle: 'Hair', preferredDate: '2026-12-20',
+    preferredTime: '10:00', sourceDishId: 'dish-1'
+  })
+  assert.equal(created?.id, 'booking-1')
+  assert.equal(requests[1].headers.get('x-ndjc-client-id'), 'client-1')
+  assert.match(String(requests[1].body), /"source_dish_id":"dish-1"/)
+  assert.equal(await repository.updateAppointmentStatus({ storeId: 'store-1', appointmentId: 'booking-1', status: 'invalid' }), false)
+  assert.equal(requests.length, 2)
+  assert.equal(await repository.updateAppointmentStatus({ storeId: 'store-1', appointmentId: 'booking-1', status: 'confirmed' }), true)
+  assert.equal(requests[2].headers.get('authorization'), 'Bearer test-token')
+  assert.equal(await repository.cancelAppointmentByCustomer({ storeId: 'store-1', appointmentId: 'booking-1', clientId: 'client-1' }), true)
+  assert.equal(requests[3].url.searchParams.get('status'), 'in.(pending,confirmed)')
+  assert.equal(requests[3].url.searchParams.get('client_id'), 'eq.client-1')
+  assert.equal(repository.lastUpsertCode, 200)
+  assert.match(repository.lastUpsertBody || '', /customer/)
+})
+
+test('failed customer cancellation requires a matching returned row', async t => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json([{ id: 'other', status: 'cancelled', cancelled_by: 'customer' }]))
+  const repository = createRepository()
+  assert.equal(await repository.cancelAppointmentByCustomer({ storeId: 'store-1', appointmentId: 'booking-1', clientId: 'client-1' }), false)
+  assert.equal(repository.lastUpsertCode, 200)
+})

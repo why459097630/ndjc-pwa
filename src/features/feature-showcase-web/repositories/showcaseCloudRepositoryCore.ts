@@ -1,3 +1,4 @@
+import { BookingRepository } from './domains/bookingRepository'
 import { StoreProfileRepository } from './domains/storeProfileRepository'
 import { CatalogRepository } from './domains/catalogRepository'
 import { isMerchantAuthExpiredResponse, requestWithMerchantAuth } from './shared/authHelpers'
@@ -132,6 +133,7 @@ export class ShowcaseCloudRepository {
   private readonly edgeFunctions: RepositoryEdgeFunctionNames
   private readonly scopedCloud: StoreScopedCloudClient
   private readonly catalogRepository: CatalogRepository
+  private readonly bookingRepository: BookingRepository
   private readonly storeProfileRepository: StoreProfileRepository
 
   private merchantSession: MerchantAuthSession | null = null
@@ -220,6 +222,28 @@ export class ShowcaseCloudRepository {
       recordStoreImageUploadResult: (code, body) => {
         this.lastStoreImageUploadCode = code
         this.lastStoreImageUploadBody = body
+      }
+    })
+    this.bookingRepository = new BookingRepository({
+      appointmentRequestsTable: (...args) => this.appointmentRequestsTable(...args),
+      appointmentSettingsTable: (...args) => this.appointmentSettingsTable(...args),
+      buildSelectUrl: (...args) => this.buildSelectUrl(...args),
+      encodeEq: (...args) => this.encodeEq(...args),
+      executeOnce: (...args) => this.executeOnce(...args),
+      httpAuthGet: (...args) => this.httpAuthGet(...args),
+      httpAuthPatch: (...args) => this.httpAuthPatch(...args),
+      httpAuthPost: (...args) => this.httpAuthPost(...args),
+      httpGet: (...args) => this.httpGet(...args),
+      httpPatch: (...args) => this.httpPatch(...args),
+      httpPost: (...args) => this.httpPost(...args),
+      parseFirstObject: (...args) => this.parseFirstObject(...args),
+      parseObjectArray: (...args) => this.parseObjectArray(...args),
+      requireStoreId: (...args) => this.requireStoreId(...args),
+      restUrl: (...args) => this.restUrl(...args),
+      urlEncode: (...args) => this.urlEncode(...args),
+      recordUpsertResult: (code, body) => {
+        this.lastUpsertCode = code
+        this.lastUpsertBody = body
       }
     })
     this.catalogRepository = new CatalogRepository({
@@ -802,131 +826,12 @@ async renameCategoryById(input: {
   async upsertStoreProfile(profileInput: CloudStoreProfile): Promise<boolean> {
     return this.storeProfileRepository.upsertStoreProfile(profileInput)
   }
-  private parseAppointmentSettings(raw: Record<string, unknown>, storeIdFallback: string): CloudAppointmentSettings {
-    return {
-      storeId: jsonString(raw, 'store_id', storeIdFallback),
-      enabled: jsonBoolean(raw, 'enabled', true),
-      bookingWindowDays: jsonNumber(raw, 'booking_window_days', 7),
-      availableStartTime: jsonString(raw, 'available_start_time', '09:00'),
-      availableEndTime: jsonString(raw, 'available_end_time', '18:00'),
-      slotIntervalMinutes: jsonNumber(raw, 'slot_interval_minutes', 30),
-      closedDays: this.parseStringArray(raw.closed_days),
-      minimumNotice: jsonString(raw, 'minimum_notice', 'No notice'),
-      updatedAt: this.parseIsoMillis(raw.updated_at)
-    }
-  }
-
-  private appointmentSettingsPayload(settings: CloudAppointmentSettings): Record<string, ShowcaseRepositoryJson> {
-    return {
-      store_id: settings.storeId,
-      enabled: settings.enabled,
-      booking_window_days: settings.bookingWindowDays,
-      available_start_time: settings.availableStartTime,
-      available_end_time: settings.availableEndTime,
-      slot_interval_minutes: settings.slotIntervalMinutes,
-      closed_days: settings.closedDays,
-      minimum_notice: settings.minimumNotice,
-      updated_at: new Date().toISOString()
-    }
-  }
-
-  private parseAppointmentRequest(raw: Record<string, unknown>, storeIdFallback: string): CloudAppointmentRequest {
-    return {
-      id: jsonString(raw, 'id'),
-      storeId: jsonString(raw, 'store_id', storeIdFallback),
-      clientId: jsonString(raw, 'client_id'),
-      customerName: jsonString(raw, 'customer_name'),
-      customerContact: jsonString(raw, 'customer_contact'),
-      serviceTitle: jsonString(raw, 'service_title'),
-      preferredDate: jsonString(raw, 'preferred_date'),
-      preferredTime: jsonString(raw, 'preferred_time'),
-      note: jsonString(raw, 'note'),
-      sourceDishId: jsonNullableString(raw, 'source_dish_id'),
-      sourcePriceSnapshot: jsonNullableString(raw, 'source_price_snapshot'),
-      sourceImageUrlSnapshot: jsonNullableString(raw, 'source_image_url_snapshot'),
-      sourceCategorySnapshot: jsonNullableString(raw, 'source_category_snapshot'),
-      sourceRecommendedSnapshot: Boolean(raw.source_recommended_snapshot),
-      status: jsonString(raw, 'status', 'Pending'),
-      cancelledBy: jsonNullableString(raw, 'cancelled_by'),
-      cancelledAt: this.parseIsoMillis(raw.cancelled_at),
-      createdAt: this.parseIsoMillis(raw.created_at)
-    }
-  }
-
-  private appointmentRequestPayload(input: {
-    storeId: string
-    clientId: string
-    customerName: string
-    customerContact: string
-    serviceTitle: string
-    preferredDate: string
-    preferredTime: string
-    note?: string | null
-    sourceDishId?: string | null
-    sourcePriceSnapshot?: string | null
-    sourceImageUrlSnapshot?: string | null
-    sourceCategorySnapshot?: string | null
-    sourceRecommendedSnapshot?: boolean | null
-    status?: string | null
-  }): Record<string, ShowcaseRepositoryJson> {
-    return {
-      store_id: input.storeId,
-      client_id: String(input.clientId || '').trim(),
-      customer_name: String(input.customerName || ''),
-      customer_contact: String(input.customerContact || ''),
-      service_title: String(input.serviceTitle || ''),
-      preferred_date: String(input.preferredDate || ''),
-      preferred_time: String(input.preferredTime || ''),
-      note: String(input.note || ''),
-      source_dish_id: input.sourceDishId ? String(input.sourceDishId) : null,
-      source_price_snapshot: input.sourcePriceSnapshot ? String(input.sourcePriceSnapshot) : null,
-      source_image_url_snapshot: input.sourceImageUrlSnapshot ? String(input.sourceImageUrlSnapshot) : null,
-      source_category_snapshot: input.sourceCategorySnapshot ? String(input.sourceCategorySnapshot) : null,
-      source_recommended_snapshot: Boolean(input.sourceRecommendedSnapshot),
-      status: String(input.status || 'pending').trim().toLowerCase()
-    }
-  }
-
   async fetchAppointmentSettings(storeIdInput?: string | null): Promise<CloudAppointmentSettings | null> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const query = [
-      'select=*',
-      `store_id=${this.encodeEq(storeId)}`,
-      'limit=1'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.appointmentSettingsTable(), query)
-
-    return this.executeOnce('fetchAppointmentSettings', async () => {
-      const [code, body] = await this.httpGet(url, storeId)
-      if (code < 200 || code > 299) return null
-
-      const row = this.parseFirstObject(body)
-      if (!row) return null
-
-      return this.parseAppointmentSettings(row, storeId)
-    }, null)
+    return this.bookingRepository.fetchAppointmentSettings(storeIdInput)
   }
 
   async upsertAppointmentSettings(settingsInput: CloudAppointmentSettings): Promise<boolean> {
-    const storeId = this.requireStoreId(settingsInput.storeId)
-    const settings: CloudAppointmentSettings = {
-      ...settingsInput,
-      storeId
-    }
-
-    const url = this.restUrl(this.appointmentSettingsTable())
-    const [code, body] = await this.httpAuthPost(
-      url,
-      this.appointmentSettingsPayload(settings),
-      'resolution=merge-duplicates,return=representation',
-      storeId
-    )
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.bookingRepository.upsertAppointmentSettings(settingsInput)
   }
 
   async submitAppointmentRequest(input: {
@@ -944,46 +849,7 @@ async renameCategoryById(input: {
     sourceCategorySnapshot?: string | null
     sourceRecommendedSnapshot?: boolean | null
   }): Promise<CloudAppointmentRequest | null> {
-    const storeId = this.requireStoreId(input.storeId)
-    const clientId = String(input.clientId || '').trim()
-
-    if (!clientId) return null
-
-    const payload = this.appointmentRequestPayload({
-      storeId,
-      clientId,
-      customerName: input.customerName,
-      customerContact: input.customerContact,
-      serviceTitle: input.serviceTitle,
-      preferredDate: input.preferredDate,
-      preferredTime: input.preferredTime,
-      note: input.note || '',
-      sourceDishId: input.sourceDishId || null,
-      sourcePriceSnapshot: input.sourcePriceSnapshot || null,
-      sourceImageUrlSnapshot: input.sourceImageUrlSnapshot || null,
-      sourceCategorySnapshot: input.sourceCategorySnapshot || null,
-      sourceRecommendedSnapshot: Boolean(input.sourceRecommendedSnapshot),
-      status: 'pending'
-    })
-
-    const url = this.restUrl(this.appointmentRequestsTable())
-    const [code, body] = await this.httpPost(
-      url,
-      payload,
-      'return=representation',
-      storeId,
-      clientId
-    )
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    if (code < 200 || code > 299) return null
-
-    const row = this.parseFirstObject(body)
-    if (!row) return null
-
-    return this.parseAppointmentRequest(row, storeId)
+    return this.bookingRepository.submitAppointmentRequest(input)
   }
 
   async fetchAppointmentRequests(input: {
@@ -1000,49 +866,7 @@ async renameCategoryById(input: {
     limit?: number
     offset?: number
   } = {}): Promise<CloudAppointmentRequest[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const clientId = String(input.clientId || '').trim()
-    const status = String(input.status || '').trim()
-    const cancelledBy = String(input.cancelledBy || '').trim()
-    const cancelledByNot = String(input.cancelledByNot || '').trim()
-    const merchant = Boolean(input.merchant)
-    const preferredDate = String(input.preferredDate || '').trim()
-    const preferredDateGte = String(input.preferredDateGte || '').trim()
-    const preferredDateLt = String(input.preferredDateLt || '').trim()
-    const serviceTitle = String(input.serviceTitle || '').trim()
-    const defaultLimit = merchant
-      ? SHOWCASE_PAGE_SIZE.merchantAppointments
-      : SHOWCASE_PAGE_SIZE.clientAppointments
-    const limit = Math.max(1, Math.min(Number(input.limit || defaultLimit), 200))
-    const offset = Math.max(0, Number(input.offset || 0))
-
-    const query = [
-      'select=id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at',
-      `store_id=${this.encodeEq(storeId)}`,
-      clientId ? `client_id=${this.encodeEq(clientId)}` : '',
-      status ? `status=${this.encodeEq(status)}` : '',
-      cancelledBy ? `cancelled_by=${this.encodeEq(cancelledBy)}` : '',
-      cancelledByNot ? `or=${this.urlEncode(`(cancelled_by.is.null,cancelled_by.neq.${cancelledByNot})`)}` : '',
-      preferredDate ? `preferred_date=${this.encodeEq(preferredDate)}` : '',
-      preferredDateGte ? `preferred_date=gte.${this.urlEncode(preferredDateGte)}` : '',
-      preferredDateLt ? `preferred_date=lt.${this.urlEncode(preferredDateLt)}` : '',
-      serviceTitle ? `service_title=${this.encodeEq(serviceTitle)}` : '',
-      'order=created_at.desc',
-      `limit=${limit}`,
-      `offset=${offset}`
-    ].filter(Boolean).join('&')
-
-    const url = this.buildSelectUrl(this.appointmentRequestsTable(), query)
-
-    return this.executeOnce(merchant ? 'fetchAppointmentRequestsForMerchant' : 'fetchAppointmentRequestsForClient', async () => {
-      const [code, body] = merchant
-        ? await this.httpAuthGet(url, storeId)
-        : await this.httpGet(url, storeId, clientId || null)
-
-      if (code < 200 || code > 299) return []
-
-      return this.parseObjectArray(body).map(row => this.parseAppointmentRequest(row, storeId))
-    }, [])
+    return this.bookingRepository.fetchAppointmentRequests(input)
   }
 
   async fetchAppointmentFilterRows(input: {
@@ -1051,80 +875,18 @@ async renameCategoryById(input: {
     merchant?: boolean
     limit?: number
   } = {}): Promise<CloudAppointmentFilterRow[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const clientId = String(input.clientId || '').trim()
-    const merchant = Boolean(input.merchant)
-
-    if (!merchant && !clientId) return []
-
-    const pageSize = Math.max(1, Math.min(Number(input.limit || 500), 1000))
-    const maxRows = 5000
-
-    return this.executeOnce(merchant ? 'fetchAppointmentFilterRowsForMerchant' : 'fetchAppointmentFilterRowsForClient', async () => {
-      const result: CloudAppointmentFilterRow[] = []
-      let offset = 0
-
-      while (offset < maxRows) {
-        const query = [
-          'select=preferred_date,service_title,status,cancelled_by',
-          `store_id=${this.encodeEq(storeId)}`,
-          !merchant && clientId ? `client_id=${this.encodeEq(clientId)}` : '',
-          'order=created_at.desc',
-          `limit=${pageSize}`,
-          `offset=${offset}`
-        ].filter(Boolean).join('&')
-
-        const url = this.buildSelectUrl(this.appointmentRequestsTable(), query)
-
-        const [code, body] = merchant
-          ? await this.httpAuthGet(url, storeId)
-          : await this.httpGet(url, storeId, clientId)
-
-        if (code < 200 || code > 299) break
-
-        const rows = this.parseObjectArray(body)
-
-        rows.forEach(row => {
-          result.push({
-            preferredDate: jsonString(row, 'preferred_date'),
-            serviceTitle: jsonString(row, 'service_title'),
-            status: jsonString(row, 'status', 'pending'),
-            cancelledBy: jsonNullableString(row, 'cancelled_by')
-          })
-        })
-
-        if (rows.length < pageSize) break
-
-        offset += rows.length
-      }
-
-      return result
-    }, [])
+    return this.bookingRepository.fetchAppointmentFilterRows(input)
   }
 
   async fetchAppointmentRequestsForMerchant(storeIdInput?: string | null): Promise<CloudAppointmentRequest[]> {
-    return this.fetchAppointmentRequests({
-      storeId: storeIdInput,
-      merchant: true,
-      limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
-      offset: 0
-    })
+    return this.bookingRepository.fetchAppointmentRequestsForMerchant(storeIdInput)
   }
 
   async fetchAppointmentRequestsForClient(
     storeIdInput: string | null | undefined,
     clientIdInput: string
   ): Promise<CloudAppointmentRequest[]> {
-    const clientId = String(clientIdInput || '').trim()
-    if (!clientId) return []
-
-    return this.fetchAppointmentRequests({
-      storeId: storeIdInput,
-      clientId,
-      merchant: false,
-      limit: SHOWCASE_PAGE_SIZE.clientAppointments,
-      offset: 0
-    })
+    return this.bookingRepository.fetchAppointmentRequestsForClient(storeIdInput, clientIdInput)
   }
 
 async updateAppointmentStatus(input: {
@@ -1132,76 +894,16 @@ async updateAppointmentStatus(input: {
   appointmentId: string
   status: string
 }): Promise<boolean> {
-  const storeId = this.requireStoreId(input.storeId)
-  const appointmentId = String(input.appointmentId || '').trim()
-  const status = String(input.status || '').trim().toLowerCase()
-
-  if (!appointmentId || !status) return false
-
-  const allowedStatuses = ['pending', 'confirmed', 'cancelled', 'completed', 'no_show']
-
-  if (!allowedStatuses.includes(status)) return false
-
-  const query = [
-    `id=${this.encodeEq(appointmentId)}`,
-    `store_id=${this.encodeEq(storeId)}`
-  ].join('&')
-
-  const nowIso = new Date().toISOString()
-  const payload: Record<string, ShowcaseRepositoryJson> = {
-    status,
-    cancelled_by: status === 'cancelled' ? 'merchant' : null,
-    cancelled_at: status === 'cancelled' ? nowIso : null
+    return this.bookingRepository.updateAppointmentStatus(input)
   }
-
-  const url = this.restUrl(`${this.appointmentRequestsTable()}?${query}`)
-  const [code, body] = await this.httpAuthPatch(url, payload, 'return=representation', storeId)
-
-  this.lastUpsertCode = code
-  this.lastUpsertBody = body
-
-  return code >= 200 && code <= 299
-}
 
 async cancelAppointmentByCustomer(input: {
   storeId?: string | null
   appointmentId: string
   clientId: string
 }): Promise<boolean> {
-  const storeId = this.requireStoreId(input.storeId)
-  const appointmentId = String(input.appointmentId || '').trim()
-  const clientId = String(input.clientId || '').trim()
-
-  if (!appointmentId || !clientId) return false
-
-  const query = [
-    `id=${this.encodeEq(appointmentId)}`,
-    `store_id=${this.encodeEq(storeId)}`,
-    `client_id=${this.encodeEq(clientId)}`,
-    'status=in.(pending,confirmed)'
-  ].join('&')
-
-  const url = this.restUrl(`${this.appointmentRequestsTable()}?${query}`)
-  const [code, body] = await this.httpPatch(url, {
-    status: 'cancelled',
-    cancelled_by: 'customer',
-    cancelled_at: new Date().toISOString()
-  }, 'return=representation', storeId, clientId)
-
-  this.lastUpsertCode = code
-  this.lastUpsertBody = body
-
-  if (code < 200 || code > 299) return false
-
-  const updatedRow = this.parseFirstObject(body)
-  const updatedId = String(updatedRow?.id || '').trim()
-  const updatedStatus = String(updatedRow?.status || '').trim().toLowerCase()
-  const updatedCancelledBy = String(updatedRow?.cancelled_by || '').trim().toLowerCase()
-
-  return updatedId === appointmentId &&
-    updatedStatus === 'cancelled' &&
-    updatedCancelledBy === 'customer'
-}
+    return this.bookingRepository.cancelAppointmentByCustomer(input)
+  }
 
 private parseAnnouncement(raw: Record<string, unknown>, storeIdFallback: string): CloudAnnouncement {
   const bodyFallback = jsonString(raw, 'body')
