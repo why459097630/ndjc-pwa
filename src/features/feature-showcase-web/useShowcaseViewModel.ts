@@ -88,27 +88,11 @@ import {
   saveShowcaseBusinessCache
 } from './showcaseBusinessIndexedDb'
 import {
-  loadLegacyPendingSyncOperationsFromStorage,
-  loadShowcasePendingSyncQueue,
-  savePendingSyncOperationsToIndexedDb
-} from './showcasePendingSyncIndexedDb'
-import {
   buildPendingDishSyncOperations,
   dishSyncOverviewState,
-  enqueuePendingSyncOperation,
   formatSyncNoticeLabel,
-  markPendingSyncOperationFailed,
-  markPendingSyncOperationSyncing,
-  mergePendingSyncOperations,
-  normalizePendingSyncOperationsForRestore,
-  parsePendingSyncOperationsFromUnknownList,
-  pendingSyncOverviewState,
-  removePendingSyncOperation,
-  replaceDishPendingSyncOperationsInQueue,
-  restorePendingSyncQueue,
   selectRetryablePendingSyncOperations,
-  shouldAttemptPendingSyncOperation,
-  type PendingSyncOperation
+  shouldAttemptPendingSyncOperation
 } from './sync/showcaseSyncDomain'
 import {
   bindMerchantSessionToRepository,
@@ -280,7 +264,6 @@ import type {
   ShowcaseStoreProfileDraft,
   ShowcaseStoreProfileUiState,
   ShowcaseStoreUnavailableUiState,
-  ShowcaseSyncOverviewState,
   ShowcaseUiModel,
   ShowcaseUiState,
   SyncOverviewState
@@ -514,6 +497,7 @@ import { useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfi
 import { useShowcaseBookingState } from './view-model/useShowcaseBookingState'
 import { useShowcaseAnnouncementState } from './view-model/useShowcaseAnnouncementState'
 import { useShowcaseChatState } from './view-model/useShowcaseChatState'
+import { useShowcaseSyncState } from './view-model/useShowcaseSyncState'
 
 export type { ShowcaseScreenName } from './showcaseUiContract'
 export type { UseShowcaseViewModelInput } from './view-model/showcaseViewModelUtils'
@@ -853,24 +837,32 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const [isOffline, setIsOffline] = useState(() => {
     return isBrowser() ? window.navigator.onLine === false : false
   })
-  const [syncOverviewState, setSyncOverviewState] = useState<ShowcaseSyncOverviewState>(defaultUiState.syncOverviewState)
-  const [lastSyncAt, setLastSyncAt] = useState<number | null>(defaultUiState.lastSyncAt)
-  const [pendingSyncOperations, setPendingSyncOperations] = useState<PendingSyncOperation[]>(() => {
-    const legacyOperations = loadLegacyPendingSyncOperationsFromStorage(storeId)
-    const dishOperations = buildPendingDishSyncOperations(loadDishesFromStorage(storeId), nowMillis)
 
-    return mergePendingSyncOperations(legacyOperations, dishOperations, nowMillis)
-  })
-  const pendingSyncIndexedDbHydratedRef = useRef(false)
-  const pendingSyncRetryInFlightRef = useRef(false)
-  const pendingSyncOperationsRef = useRef<PendingSyncOperation[]>(pendingSyncOperations)
+  const {
+    syncOverviewState,
+    setSyncOverviewState,
+    lastSyncAt,
+    setLastSyncAt,
+    pendingSyncOperations,
+    setPendingSyncOperations,
+    pendingSyncRetryInFlightRef,
+    pendingSyncOperationsRef,
+    syncErrorMessage,
+    setSyncErrorMessage,
+    lastRetryOp,
+    setLastRetryOp,
+    applySyncOverviewFromPendingOperations,
+    pushPendingSync,
+    markPendingSyncing,
+    markPendingSyncFailed,
+    removePendingSync,
+    replaceDishPendingSyncOperations
+  } = useShowcaseSyncState(storeId, defaultUiState)
   const lifecycleRecoveryInFlightRef = useRef(false)
   const lastLifecycleRecoveryAtRef = useRef(0)
   const lastAppStartLifecycleRecoveryKeyRef = useRef<string | null>(null)
   const customerAppointmentsRefreshRef = useRef<(() => Promise<void>) | null>(null)
   const adminAppointmentsRefreshRef = useRef<(() => Promise<void>) | null>(null)
-  const [syncErrorMessage, setSyncErrorMessage] = useState<string | null>(defaultUiState.syncErrorMessage)
-  const [lastRetryOp, setLastRetryOp] = useState<ShowcaseRetryOp | null>(defaultUiState.lastRetryOp)
 
   const [storeUnavailable, setStoreUnavailable] = useState(false)
 
@@ -2184,117 +2176,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       setStatusMessage(error instanceof Error ? error.message : 'Failed to refresh items.')
     }
   }
-
-  function applySyncOverviewFromPendingOperations(operations: PendingSyncOperation[]): void {
-    setSyncOverviewState(pendingSyncOverviewState(operations))
-
-    if (!operations.length) {
-      setSyncErrorMessage(null)
-    }
-  }
-
-  function pushPendingSync(op: PendingSyncOperation): void {
-    setPendingSyncOperations(current => {
-      const next = enqueuePendingSyncOperation(current, op, nowMillis)
-
-      savePendingSyncOperationsToIndexedDb(storeId, next)
-      applySyncOverviewFromPendingOperations(next)
-
-      return next
-    })
-
-    setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
-  }
-
-  function markPendingSyncing(id: string): void {
-    setPendingSyncOperations(current => {
-      const next = markPendingSyncOperationSyncing(current, id, nowMillis)
-
-      savePendingSyncOperationsToIndexedDb(storeId, next)
-      applySyncOverviewFromPendingOperations(next)
-
-      return next
-    })
-  }
-
-  function markPendingSyncFailed(id: string, errorMessage: string): void {
-    setPendingSyncOperations(current => {
-      const next = markPendingSyncOperationFailed(current, id, errorMessage, nowMillis)
-
-      savePendingSyncOperationsToIndexedDb(storeId, next)
-      applySyncOverviewFromPendingOperations(next)
-
-      return next
-    })
-  }
-
-  function removePendingSync(id: string): void {
-    setPendingSyncOperations(current => {
-      const next = removePendingSyncOperation(current, id)
-
-      savePendingSyncOperationsToIndexedDb(storeId, next)
-      applySyncOverviewFromPendingOperations(next)
-
-      return next
-    })
-  }
-
-  function replaceDishPendingSyncOperations(dishesInput: DemoDish[]): void {
-    setPendingSyncOperations(current => {
-      const next = replaceDishPendingSyncOperationsInQueue(current, dishesInput, nowMillis)
-
-      savePendingSyncOperationsToIndexedDb(storeId, next)
-      applySyncOverviewFromPendingOperations(next)
-
-      return next
-    })
-  }
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function hydratePendingSyncQueueFromIndexedDb(): Promise<void> {
-      const [
-        indexedDbOperationsRaw,
-        legacyOperations
-      ] = await Promise.all([
-        loadShowcasePendingSyncQueue(storeId),
-        Promise.resolve(loadLegacyPendingSyncOperationsFromStorage(storeId))
-      ])
-
-      if (cancelled) return
-
-      const indexedDbOperations = parsePendingSyncOperationsFromUnknownList(indexedDbOperationsRaw, nowMillis)
-      const mergedOperations = restorePendingSyncQueue(
-        indexedDbOperations,
-        legacyOperations,
-        loadDishesFromStorage(storeId),
-        nowMillis
-      )
-
-      pendingSyncIndexedDbHydratedRef.current = true
-      pendingSyncOperationsRef.current = mergedOperations
-      savePendingSyncOperationsToIndexedDb(storeId, mergedOperations)
-      applySyncOverviewFromPendingOperations(mergedOperations)
-      setPendingSyncOperations(mergedOperations)
-    }
-
-    void hydratePendingSyncQueueFromIndexedDb()
-
-    return () => {
-      cancelled = true
-    }
-  }, [storeId])
-
-  useEffect(() => {
-    const normalized = normalizePendingSyncOperationsForRestore(pendingSyncOperations, nowMillis)
-
-    pendingSyncOperationsRef.current = normalized
-
-    if (pendingSyncIndexedDbHydratedRef.current) {
-      savePendingSyncOperationsToIndexedDb(storeId, normalized)
-    }
-  }, [pendingSyncOperations, storeId])
 
   function setPendingShowcasePushRoute(route: PendingShowcasePushRoute | null): void {
     pendingPushRouteRef.current = route
@@ -4822,10 +4703,6 @@ function backFromAppointments(): void {
     repository,
     storeId
   ])
-
-  useEffect(() => {
-    applySyncOverviewFromPendingOperations(pendingSyncOperations)
-  }, [pendingSyncOperations])
 
   useEffect(() => {
     if (!isBrowser()) return
