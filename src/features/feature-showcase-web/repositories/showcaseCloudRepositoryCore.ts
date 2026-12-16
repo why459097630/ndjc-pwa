@@ -1,3 +1,4 @@
+import { CatalogRepository } from './domains/catalogRepository'
 import { isMerchantAuthExpiredResponse, requestWithMerchantAuth } from './shared/authHelpers'
 import type {
   DemoDish,
@@ -72,9 +73,7 @@ import {
   jsonString,
   jsonNullableString,
   createUuidLikeId,
-  firstNonBlankJsonString,
   jsonNumber,
-  jsonNullableNumber,
   jsonBoolean,
   parseStringArray,
   parseCloudImageVariants,
@@ -89,7 +88,6 @@ import {
   buildRawArrayBody,
   isRawArrayPayload,
   stringifyRequestBody,
-  buildCategoryWriteErrorMessage,
   decodeJwtPayload,
   tokenExpiresAt
 } from './showcaseRepositoryCommon'
@@ -133,6 +131,7 @@ export class ShowcaseCloudRepository {
   private readonly buckets: RepositoryBucketNames
   private readonly edgeFunctions: RepositoryEdgeFunctionNames
   private readonly scopedCloud: StoreScopedCloudClient
+  private readonly catalogRepository: CatalogRepository
 
   private merchantSession: MerchantAuthSession | null = null
 
@@ -191,6 +190,42 @@ export class ShowcaseCloudRepository {
       supabaseAnonKey: this.supabaseAnonKey,
       edgeFunctionBaseUrl: this.edgeFunctionBaseUrl,
       defaultStoreId: this.defaultStoreId
+    })
+    this.catalogRepository = new CatalogRepository({
+      buildSelectUrl: (...args) => this.buildSelectUrl(...args),
+      buildStoragePublicObjectUrl: (...args) => this.buildStoragePublicObjectUrl(...args),
+      buildStorageUploadPath: (...args) => this.buildStorageUploadPath(...args),
+      categoriesTable: (...args) => this.categoriesTable(...args),
+      dishImagesBucket: (...args) => this.dishImagesBucket(...args),
+      dishImagesTable: (...args) => this.dishImagesTable(...args),
+      dishesTable: (...args) => this.dishesTable(...args),
+      encodeEq: (...args) => this.encodeEq(...args),
+      executeOnce: (...args) => this.executeOnce(...args),
+      httpAuthDelete: (...args) => this.httpAuthDelete(...args),
+      httpAuthGet: (...args) => this.httpAuthGet(...args),
+      httpAuthPatch: (...args) => this.httpAuthPatch(...args),
+      httpAuthPost: (...args) => this.httpAuthPost(...args),
+      httpAuthPutBytes: (...args) => this.httpAuthPutBytes(...args),
+      httpGet: (...args) => this.httpGet(...args),
+      httpPost: (...args) => this.httpPost(...args),
+      parseFirstObject: (...args) => this.parseFirstObject(...args),
+      parseObjectArray: (...args) => this.parseObjectArray(...args),
+      requireStoreId: (...args) => this.requireStoreId(...args),
+      restUrl: (...args) => this.restUrl(...args),
+      storageObjectUrl: (...args) => this.storageObjectUrl(...args),
+      urlEncode: (...args) => this.urlEncode(...args),
+      recordUpsertResult: (code, body) => {
+        this.lastUpsertCode = code
+        this.lastUpsertBody = body
+      },
+      recordDeleteResult: (code, body) => {
+        this.lastDeleteCode = code
+        this.lastDeleteBody = body
+      },
+      recordDishImageUploadResult: (code, body) => {
+        this.lastDishImageUploadCode = code
+        this.lastDishImageUploadBody = body
+      }
     })
   }
 
@@ -572,129 +607,6 @@ export class ShowcaseCloudRepository {
     return parseStringArray(value)
   }
 
-  private buildCategoryWriteErrorMessage(actionLabel: string, code: number, body: string | null): string {
-    return buildCategoryWriteErrorMessage(actionLabel, code, body)
-  }
-
-private parseCategory(raw: Record<string, unknown>): CloudCategory {
-  const fallbackName = jsonString(raw, 'name')
-  const nameI18n = jsonRecord(raw, 'name_i18n')
-  const name = pickI18nText(nameI18n, fallbackName)
-
-  return {
-    id: jsonString(raw, 'id'),
-    name: name || '',
-    sortOrder: jsonNullableNumber(raw, 'sort_order')
-  }
-}
-
-private parseDish(raw: Record<string, unknown>, images: string[] = []): CloudDish {
-  const id = jsonNullableString(raw, 'id')
-  const nameFallback = jsonString(raw, 'name', jsonString(raw, 'title', ''))
-  const nameI18n = jsonRecord(raw, 'name_i18n')
-  const displayName = pickI18nText(nameI18n, nameFallback || 'Untitled item')
-  const descriptionFallback = jsonNullableString(raw, 'description') || ''
-  const descriptionI18n = jsonRecord(raw, 'description_i18n')
-  const displayDescription = pickI18nText(descriptionI18n, descriptionFallback)
-  const originalPrice = jsonNumber(raw, 'original_price', jsonNumber(raw, 'price', 0))
-  const imageUrl = jsonNullableString(raw, 'image_url')
-  const imageVariants = parseCloudImageVariants(raw.image_variants)
-  const imageUrlsFromJson = parseStringArray(raw.image_urls)
-  const mergedImages = [
-    ...images,
-    ...imageUrlsFromJson,
-    ...(imageUrl ? [imageUrl] : [])
-  ]
-    .map(item => String(item || '').trim())
-    .filter(Boolean)
-
-  return {
-    id,
-    name: displayName,
-    description: displayDescription,
-    categoryId: jsonNullableString(raw, 'category_id'),
-    categoryName: firstNonBlankJsonString(raw, [
-      'category_name',
-      'category',
-      'category_text',
-      'category_label'
-    ]),
-    price: originalPrice,
-    discountPrice: jsonNullableNumber(raw, 'discount_price'),
-    recommended: jsonBoolean(raw, 'recommended', jsonBoolean(raw, 'is_recommended', false)),
-    soldOut: jsonBoolean(raw, 'sold_out', jsonBoolean(raw, 'is_sold_out', false)),
-    hidden: jsonBoolean(raw, 'hidden', jsonBoolean(raw, 'is_hidden', false)),
-    imageUrl: mergedImages[0] || null,
-    imageUrls: Array.from(new Set(mergedImages)),
-    imageVariants,
-    tags: parseStringArray(raw.tags),
-    externalLink: jsonNullableString(raw, 'external_link'),
-    createdAt: this.parseIsoMillis(raw.created_at),
-    updatedAt: this.parseIsoMillis(raw.updated_at),
-    clickCount: jsonNumber(raw, 'click_count', 0)
-  }
-}
-
-  private cloudDishToDemoDish(dish: CloudDish, categoriesById: Map<string, CloudCategory> = new Map()): DemoDish {
-    const categoryFromId = dish.categoryId ? categoriesById.get(dish.categoryId)?.name || null : null
-    const category = firstNonBlankJsonString(
-      {
-        categoryFromId,
-        categoryName: dish.categoryName
-      },
-      ['categoryFromId', 'categoryName']
-    )
-
-    return {
-      id: dish.id || `dish_${Date.now()}`,
-      title: dish.name || 'Untitled item',
-      name: dish.name || 'Untitled item',
-      description: dish.description || '',
-      category,
-      originalPrice: dish.price,
-      discountPrice: dish.discountPrice,
-      isRecommended: dish.recommended,
-      isSoldOut: dish.soldOut,
-      isHidden: dish.hidden,
-      imageUrls: dish.imageUrls,
-      imageVariants: dish.imageVariants ?? null,
-      tags: dish.tags,
-      clickCount: dish.clickCount,
-      createdAt: dish.createdAt,
-      updatedAt: dish.updatedAt || Date.now(),
-      syncState: 'Synced',
-      isFavorite: false
-    }
-  }
-
-private demoDishToCloudPayload(storeId: string, dish: DemoDish, categoryId: string | null): Record<string, ShowcaseRepositoryJson> {
-  const name = String(dish.name || dish.title || 'Untitled item').trim()
-  const description = String(dish.description || '').trim()
-
-  return {
-    id: dish.id,
-    store_id: storeId,
-    name,
-    name_i18n: buildI18nValue({
-      default: name
-    }),
-    description,
-    description_i18n: buildI18nValue({
-      default: description
-    }),
-    category_id: categoryId,
-    price: Number(dish.originalPrice || 0),
-    discount_price: dish.discountPrice == null ? null : Number(dish.discountPrice || 0),
-    recommended: Boolean(dish.isRecommended),
-    sold_out: Boolean(dish.isSoldOut),
-    hidden: Boolean(dish.isHidden),
-    image_variants: dish.imageVariants || null,
-    tags: dish.tags || [],
-    click_count: Number(dish.clickCount || 0),
-    updated_at: Number(dish.updatedAt || Date.now())
-  }
-}
-
 private parseStoreProfile(raw: Record<string, unknown>, storeIdFallback: string): CloudStoreProfile {
   const titleFallback = jsonString(raw, 'title', jsonString(raw, 'display_name', 'Showcase Store'))
   const subtitleFallback = jsonString(raw, 'subtitle', jsonString(raw, 'tagline', ''))
@@ -786,193 +698,40 @@ private storeProfilePayload(profile: CloudStoreProfile): Record<string, Showcase
   }
 }
 async fetchCategories(storeIdInput?: string | null): Promise<CloudCategory[]> {
-  const storeId = this.requireStoreId(storeIdInput)
-  const query = [
-    'select=id,store_id,name,name_i18n,sort_order,created_at',
-    `store_id=${this.encodeEq(storeId)}`,
-    'order=sort_order.asc.nullslast,created_at.asc.nullslast,id.asc'
-  ].join('&')
-
-  const url = this.buildSelectUrl(this.categoriesTable(), query)
-
-  return this.executeOnce('fetchCategories', async () => {
-    const [code, body] = await this.httpGet(url, storeId)
-    if (code < 200 || code > 299) return []
-    return this.parseObjectArray(body)
-      .map(item => this.parseCategory(item))
-      .filter(item => item.id && item.name.trim())
-  }, [])
-}
+    return this.catalogRepository.fetchCategories(storeIdInput)
+  }
 
   async fetchCategoryMap(storeIdInput?: string | null): Promise<Map<string, CloudCategory>> {
-    const categories = await this.fetchCategories(storeIdInput)
-    return new Map(categories.map(item => [item.id, item]))
+    return this.catalogRepository.fetchCategoryMap(storeIdInput)
   }
   async fetchDishImagesByDishIds(
     storeIdInput: string | null | undefined,
     dishIds: string[]
   ): Promise<Map<string, string[]>> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const ids = dishIds
-      .map(id => String(id || '').trim())
-      .filter(Boolean)
-
-    if (!ids.length) return new Map()
-
-    const inValue = `in.(${ids.map(id => `"${id.replace(/"/g, '\\"')}"`).join(',')})`
-    const query = [
-      'select=dish_id,image_url,sort_order',
-      `store_id=${this.encodeEq(storeId)}`,
-      `dish_id=${encodeURIComponent(inValue)}`,
-      'order=sort_order.asc'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.dishImagesTable(), query)
-
-    return this.executeOnce('fetchDishImagesByDishIds', async () => {
-      const [code, body] = await this.httpGet(url, storeId)
-      const result = new Map<string, string[]>()
-
-      if (code < 200 || code > 299) return result
-
-      this.parseObjectArray(body).forEach(row => {
-        const dishId = jsonString(row, 'dish_id')
-        const imageUrl = jsonString(row, 'image_url')
-        if (!dishId || !imageUrl) return
-
-        const current = result.get(dishId) || []
-        current.push(imageUrl)
-        result.set(dishId, current)
-      })
-
-      return result
-    }, new Map())
+    return this.catalogRepository.fetchDishImagesByDishIds(storeIdInput, dishIds)
   }
 
   async enrichDishesWithImages(storeIdInput: string | null | undefined, dishes: CloudDish[]): Promise<CloudDish[]> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const ids = dishes
-      .map(item => String(item.id || '').trim())
-      .filter(Boolean)
-
-    if (!ids.length) return dishes
-
-    const imagesByDishId = await this.fetchDishImagesByDishIds(storeId, ids)
-
-    return dishes.map(item => {
-      const dishId = String(item.id || '').trim()
-      const images = dishId ? imagesByDishId.get(dishId) || [] : []
-      const mergedImages = Array.from(new Set([
-        ...images,
-        ...item.imageUrls,
-        ...(item.imageUrl ? [item.imageUrl] : [])
-      ].map(url => String(url || '').trim()).filter(Boolean)))
-
-      return {
-        ...item,
-        imageUrl: mergedImages[0] || null,
-        imageUrls: mergedImages,
-        imageVariants: item.imageVariants ?? null
-      }
-    })
-  }
-
-  private async parseDishesArray(
-    storeIdInput: string | null | undefined,
-    body: string | null,
-    categoriesById: Map<string, CloudCategory>
-  ): Promise<DemoDish[]> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const rows = this.parseObjectArray(body)
-    const dishIds = rows
-      .map(row => jsonNullableString(row, 'id'))
-      .filter((id): id is string => Boolean(id))
-
-    const imagesByDishId = await this.fetchDishImagesByDishIds(storeId, dishIds)
-
-    return rows.map(row => {
-      const dishId = jsonNullableString(row, 'id')
-      const images = dishId ? imagesByDishId.get(dishId) || [] : []
-      return this.cloudDishToDemoDish(this.parseDish(row, images), categoriesById)
-    })
+    return this.catalogRepository.enrichDishesWithImages(storeIdInput, dishes)
   }
 
 async fetchDishes(storeIdInput?: string | null): Promise<DemoDish[]> {
-  const storeId = this.requireStoreId(storeIdInput)
-  const categoriesById = await this.fetchCategoryMap(storeId)
-  const query = [
-    'select=*',
-    `store_id=${this.encodeEq(storeId)}`,
-    'order=created_at.asc.nullslast,id.asc'
-  ].join('&')
-
-  const url = this.buildSelectUrl(this.dishesTable(), query)
-
-  return this.executeOnce('fetchDishes', async () => {
-    const [code, body] = await this.httpGet(url, storeId)
-    if (code < 200 || code > 299) return []
-    return this.parseDishesArray(storeId, body, categoriesById)
-  }, [])
-}
+    return this.catalogRepository.fetchDishes(storeIdInput)
+  }
 
   async fetchDishesPaged(input: {
     storeId?: string | null
     limit?: number
     offset?: number
   } = {}): Promise<DemoDish[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const limit = Math.max(1, Math.min(Number(input.limit || SHOWCASE_PAGE_SIZE.homeDishes), 200))
-    const offset = Math.max(0, Number(input.offset || 0))
-    const categoriesById = await this.fetchCategoryMap(storeId)
-
-const query = [
-  'select=*',
-  `store_id=${this.encodeEq(storeId)}`,
-  'order=created_at.asc.nullslast,id.asc',
-  `limit=${limit}`,
-  `offset=${offset}`
-].join('&')
-
-    const url = this.buildSelectUrl(this.dishesTable(), query)
-
-    return this.executeOnce('fetchDishesPaged', async () => {
-      const [code, body] = await this.httpGet(url, storeId)
-      if (code < 200 || code > 299) return []
-      return this.parseDishesArray(storeId, body, categoriesById)
-    }, [])
+    return this.catalogRepository.fetchDishesPaged(input)
   }
 
   async fetchDishesByIds(
     storeIdInput: string | null | undefined,
     dishIdsInput: string[]
   ): Promise<DemoDish[]> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const ids = Array.from(
-      new Set(
-        dishIdsInput
-          .map(id => String(id || '').trim())
-          .filter(Boolean)
-      )
-    )
-
-    if (!ids.length) return []
-
-    const categoriesById = await this.fetchCategoryMap(storeId)
-    const inValue = `in.(${ids.map(id => `"${id.replace(/"/g, '\\"')}"`).join(',')})`
-    const query = [
-      'select=*',
-      `store_id=${this.encodeEq(storeId)}`,
-      `id=${encodeURIComponent(inValue)}`,
-      'order=created_at.asc.nullslast,id.asc'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.dishesTable(), query)
-
-    return this.executeOnce('fetchDishesByIds', async () => {
-      const [code, body] = await this.httpGet(url, storeId)
-      if (code < 200 || code > 299) return []
-      return this.parseDishesArray(storeId, body, categoriesById)
-    }, [])
+    return this.catalogRepository.fetchDishesByIds(storeIdInput, dishIdsInput)
   }
 
   async searchDishes(input: {
@@ -980,33 +739,7 @@ const query = [
     query: string
     limit?: number
   }): Promise<DemoDish[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const search = String(input.query || '').trim()
-    if (!search) return this.fetchDishesPaged({ storeId, limit: input.limit || SHOWCASE_PAGE_SIZE.homeDishes })
-
-    const categoriesById = await this.fetchCategoryMap(storeId)
-    const limit = Math.max(1, Math.min(Number(input.limit || SHOWCASE_PAGE_SIZE.homeDishes), 200))
-
-const orQuery = [
-  `name.ilike.*${search}*`,
-  `description.ilike.*${search}*`
-].join(',')
-
-    const query = [
-      'select=*',
-      `store_id=${this.encodeEq(storeId)}`,
-      `or=(${encodeURIComponent(orQuery)})`,
-      'order=created_at.asc.nullslast,id.asc',
-      `limit=${limit}`
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.dishesTable(), query)
-
-    return this.executeOnce('searchDishes', async () => {
-      const [code, body] = await this.httpGet(url, storeId)
-      if (code < 200 || code > 299) return []
-      return this.parseDishesArray(storeId, body, categoriesById)
-    }, [])
+    return this.catalogRepository.searchDishes(input)
   }
 
   async fetchDishesFilteredPage(input: {
@@ -1024,161 +757,7 @@ const orQuery = [
     limit?: number
     offset?: number
   } = {}): Promise<DemoDish[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const categoriesById = await this.fetchCategoryMap(storeId)
-    const categoryName = String(input.categoryName || '').trim()
-    const searchQuery = String(input.searchQuery || '').trim()
-    const selectedTags = Array.from(
-      new Set(
-        (input.selectedTags || [])
-          .map(tag => String(tag || '').trim())
-          .filter(Boolean)
-      )
-    )
-    const minPrice = input.minPrice == null ? null : Number(input.minPrice)
-    const maxPrice = input.maxPrice == null ? null : Number(input.maxPrice)
-    const limit = Math.max(1, Math.min(Number(input.limit || SHOWCASE_PAGE_SIZE.homeDishes), 200))
-    const offset = Math.max(0, Number(input.offset || 0))
-    const categoryId = categoryName
-      ? Array.from(categoriesById.values()).find(item => item.name.trim().toLowerCase() === categoryName.toLowerCase())?.id || null
-      : null
-
-    const sortMode = String(input.sortMode || '').trim()
-    const shouldUseMerchantAuth = Boolean(input.includeHidden || input.hiddenOnly)
-    const defaultOrder = 'order=created_at.asc.nullslast,id.asc'
-    const needsEffectivePricePass = Boolean(
-      input.onSaleOnly ||
-      minPrice != null ||
-      maxPrice != null ||
-      sortMode === 'PriceAsc' ||
-      sortMode === 'PriceDesc'
-    )
-
-    const searchOrQuery = searchQuery
-      ? [
-          `name.ilike.*${searchQuery}*`
-        ].join(',')
-      : ''
-
-    const baseQueryParts = [
-      'select=*',
-      `store_id=${this.encodeEq(storeId)}`,
-      input.includeHidden ? '' : `hidden=${this.encodeEq('false')}`,
-      input.hiddenOnly ? `hidden=${this.encodeEq('true')}` : '',
-      categoryId ? `category_id=${this.encodeEq(categoryId)}` : '',
-      input.recommendedOnly ? `recommended=${this.encodeEq('true')}` : '',
-      selectedTags.length ? `tags=cs.${this.urlEncode(JSON.stringify(selectedTags))}` : '',
-      searchOrQuery ? `or=(${encodeURIComponent(searchOrQuery)})` : ''
-    ].filter(Boolean)
-
-    return this.executeOnce('fetchDishesFilteredPage', async () => {
-      if (!needsEffectivePricePass) {
-        const query = [
-          ...baseQueryParts,
-          defaultOrder,
-          `limit=${limit}`,
-          `offset=${offset}`
-        ].join('&')
-
-        const url = this.buildSelectUrl(this.dishesTable(), query)
-        const [code, body] = shouldUseMerchantAuth
-          ? await this.httpAuthGet(url, storeId)
-          : await this.httpGet(url, storeId)
-
-        if (code < 200 || code > 299) return []
-
-        return this.parseDishesArray(storeId, body, categoriesById)
-      }
-
-      const pageSize = 200
-      const maxRows = 5000
-      const rawRows: Record<string, unknown>[] = []
-      let rawOffset = 0
-
-      while (rawOffset < maxRows) {
-        const query = [
-          ...baseQueryParts,
-          defaultOrder,
-          `limit=${pageSize}`,
-          `offset=${rawOffset}`
-        ].join('&')
-
-        const url = this.buildSelectUrl(this.dishesTable(), query)
-        const [code, body] = shouldUseMerchantAuth
-          ? await this.httpAuthGet(url, storeId)
-          : await this.httpGet(url, storeId)
-
-        if (code < 200 || code > 299) break
-
-        const rows = this.parseObjectArray(body)
-        rawRows.push(...rows)
-
-        if (rows.length < pageSize) break
-
-        rawOffset += rows.length
-      }
-
-      const effectivePriceOf = (row: Record<string, unknown>): number => {
-        const originalPrice = jsonNumber(row, 'original_price', jsonNumber(row, 'price', 0))
-        const discountPrice = jsonNullableNumber(row, 'discount_price')
-        const hasValidDiscount = discountPrice != null &&
-          Number.isFinite(discountPrice) &&
-          discountPrice > 0 &&
-          originalPrice > 0 &&
-          discountPrice < originalPrice
-
-        return hasValidDiscount ? discountPrice : originalPrice
-      }
-
-      const hasRealDiscount = (row: Record<string, unknown>): boolean => {
-        const originalPrice = jsonNumber(row, 'original_price', jsonNumber(row, 'price', 0))
-        const discountPrice = jsonNullableNumber(row, 'discount_price')
-
-        return discountPrice != null &&
-          Number.isFinite(discountPrice) &&
-          discountPrice > 0 &&
-          originalPrice > 0 &&
-          discountPrice < originalPrice
-      }
-
-      const filteredRows = rawRows.filter(row => {
-        const effectivePrice = effectivePriceOf(row)
-
-        if (input.onSaleOnly && !hasRealDiscount(row)) return false
-        if (minPrice != null && Number.isFinite(minPrice) && effectivePrice < minPrice) return false
-        if (maxPrice != null && Number.isFinite(maxPrice) && effectivePrice > maxPrice) return false
-
-        return true
-      })
-
-      const sortedRows = filteredRows.slice().sort((left, right) => {
-        const leftRow: Record<string, unknown> = (left && typeof left === 'object') ? left : {}
-        const rightRow: Record<string, unknown> = (right && typeof right === 'object') ? right : {}
-
-        if (sortMode === 'PriceAsc') {
-          const priceDiff = effectivePriceOf(leftRow) - effectivePriceOf(rightRow)
-          if (priceDiff !== 0) return priceDiff
-        }
-
-        if (sortMode === 'PriceDesc') {
-          const priceDiff = effectivePriceOf(rightRow) - effectivePriceOf(leftRow)
-          if (priceDiff !== 0) return priceDiff
-        }
-
-        const leftCreatedAtMillis = this.parseIsoMillis(String(leftRow['created_at'] || '')) ?? 0
-        const rightCreatedAtMillis = this.parseIsoMillis(String(rightRow['created_at'] || '')) ?? 0
-        const createdDiff = leftCreatedAtMillis - rightCreatedAtMillis
-
-        if (createdDiff !== 0) return createdDiff
-
-        return jsonString(leftRow, 'id').localeCompare(jsonString(rightRow, 'id'))
-      })
-
-      const pageRows = sortedRows.slice(offset, offset + limit)
-      const pageBody = JSON.stringify(pageRows)
-
-      return this.parseDishesArray(storeId, pageBody, categoriesById)
-    }, [])
+    return this.catalogRepository.fetchDishesFilteredPage(input)
   }
 
   async fetchDishFilterRows(input: {
@@ -1187,284 +766,38 @@ const orQuery = [
     hiddenOnly?: boolean
     limit?: number
   } = {}): Promise<CloudDishFilterRow[]> {
-    const storeId = this.requireStoreId(input.storeId)
-    const pageSize = Math.max(1, Math.min(Number(input.limit || 500), 1000))
-    const maxRows = 5000
-    const shouldUseMerchantAuth = Boolean(input.includeHidden || input.hiddenOnly)
-    const categoriesById = await this.fetchCategoryMap(storeId)
-
-    return this.executeOnce('fetchDishFilterRows', async () => {
-      const result: CloudDishFilterRow[] = []
-      let offset = 0
-
-      while (offset < maxRows) {
-        const query = [
-          'select=category_id,tags',
-          `store_id=${this.encodeEq(storeId)}`,
-          input.includeHidden ? '' : `hidden=${this.encodeEq('false')}`,
-          input.hiddenOnly ? `hidden=${this.encodeEq('true')}` : '',
-          'order=created_at.asc.nullslast,id.asc',
-          `limit=${pageSize}`,
-          `offset=${offset}`
-        ].filter(Boolean).join('&')
-
-        const url = this.buildSelectUrl(this.dishesTable(), query)
-        const [code, body] = shouldUseMerchantAuth
-          ? await this.httpAuthGet(url, storeId)
-          : await this.httpGet(url, storeId)
-
-        if (code < 200 || code > 299) break
-
-        const rows = this.parseObjectArray(body)
-
-        rows.forEach(row => {
-          const categoryId = jsonNullableString(row, 'category_id')
-
-          result.push({
-            categoryName: categoryId ? categoriesById.get(categoryId)?.name || null : null,
-            tags: parseStringArray(row.tags)
-          })
-        })
-
-        if (rows.length < pageSize) break
-
-        offset += rows.length
-      }
-
-      return result
-    }, [])
+    return this.catalogRepository.fetchDishFilterRows(input)
   }
 
   async getCategoryIdByName(storeIdInput: string | null | undefined, nameInput: string): Promise<string | null> {
-    const name = String(nameInput || '').trim()
-    if (!name) return null
-
-    const lowerName = name.toLowerCase()
-    const categories = await this.fetchCategories(storeIdInput)
-    return categories.find(item => item.name.trim().toLowerCase() === lowerName)?.id || null
+    return this.catalogRepository.getCategoryIdByName(storeIdInput, nameInput)
   }
 
   async hasAnyDishReferencingCategoryId(storeIdInput: string | null | undefined, categoryIdInput: string): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const categoryId = String(categoryIdInput || '').trim()
-    if (!categoryId) return false
-
-    const query = [
-      'select=id',
-      `store_id=${this.encodeEq(storeId)}`,
-      `category_id=${this.encodeEq(categoryId)}`,
-      'limit=1'
-    ].join('&')
-
-    const url = this.buildSelectUrl(this.dishesTable(), query)
-
-    return this.executeOnce('hasAnyDishReferencingCategoryId', async () => {
-      const [code, body] = await this.httpGet(url, storeId)
-      if (code < 200 || code > 299) return false
-      return this.parseObjectArray(body).length > 0
-    }, false)
+    return this.catalogRepository.hasAnyDishReferencingCategoryId(storeIdInput, categoryIdInput)
   }
 
 async ensureCategoryExists(storeIdInput: string | null | undefined, nameInput: string): Promise<CategoryWriteResult> {
-  const storeId = this.requireStoreId(storeIdInput)
-  const name = String(nameInput || '').trim()
-
-  if (!name) {
-    return {
-      ok: false,
-      errorMessage: 'Add category failed. Category name is blank.',
-      errorCode: 0,
-      errorBody: null
-    }
+    return this.catalogRepository.ensureCategoryExists(storeIdInput, nameInput)
   }
-
-  const existingId = await this.getCategoryIdByName(storeId, name)
-  if (existingId) {
-    return {
-      ok: true,
-      errorMessage: null,
-      errorCode: 200,
-      errorBody: null
-    }
-  }
-
-  const categories = await this.fetchCategories(storeId)
-  const nextSortOrder = categories.reduce((max, item) => {
-    const sortOrder = Number(item.sortOrder)
-
-    return Number.isFinite(sortOrder) ? Math.max(max, sortOrder) : max
-  }, 0) + 1
-
-  const payload: Record<string, ShowcaseRepositoryJson> = {
-    id: createUuidLikeId(),
-    store_id: storeId,
-    name,
-    name_i18n: buildI18nValue({
-      default: name
-    }),
-    sort_order: nextSortOrder
-  }
-
-  const url = this.restUrl(this.categoriesTable())
-  const [code, body] = await this.httpAuthPost(url, payload, 'return=representation', storeId)
-  const ok = code >= 200 && code <= 299
-
-  return {
-    ok,
-    errorMessage: ok ? null : this.buildCategoryWriteErrorMessage('Add category', code, body),
-    errorCode: code,
-    errorBody: body
-  }
-}
 async resolveOrCreateCategoryId(storeIdInput: string | null | undefined, categoryNameInput: string | null | undefined): Promise<string | null> {
-  const storeId = this.requireStoreId(storeIdInput)
-  const categoryName = String(categoryNameInput || '').trim()
-  if (!categoryName) return null
-
-  const lowerCategoryName = categoryName.toLowerCase()
-  const existing = await this.fetchCategories(storeId)
-  const matched = existing.find(item => item.name.trim().toLowerCase() === lowerCategoryName)
-  if (matched) return matched.id
-
-  const nextSortOrder = existing.reduce((max, item) => {
-    const sortOrder = Number(item.sortOrder)
-
-    return Number.isFinite(sortOrder) ? Math.max(max, sortOrder) : max
-  }, 0) + 1
-
-  const payload: Record<string, ShowcaseRepositoryJson> = {
-    id: createUuidLikeId(),
-    store_id: storeId,
-    name: categoryName,
-    name_i18n: buildI18nValue({
-      default: categoryName
-    }),
-    sort_order: nextSortOrder
+    return this.catalogRepository.resolveOrCreateCategoryId(storeIdInput, categoryNameInput)
   }
-
-  const url = this.restUrl(`${this.categoriesTable()}?select=id,store_id,name,name_i18n,sort_order`)
-  const [code, body] = await this.httpAuthPost(url, payload, 'return=representation', storeId)
-
-  if (code < 200 || code > 299) {
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-    return null
-  }
-
-  const row = this.parseFirstObject(body)
-  if (!row) return null
-
-  return jsonString(row, 'id') || null
-}
 
   async replaceDishImages(input: {
     storeId: string
     dishId: string
     imageUrls: string[]
   }): Promise<boolean> {
-    const storeId = this.requireStoreId(input.storeId)
-    const dishId = String(input.dishId || '').trim()
-    if (!dishId) return false
-
-    const deleteUrl = this.restUrl(
-      `${this.dishImagesTable()}?store_id=${this.encodeEq(storeId)}&dish_id=${this.encodeEq(dishId)}`
-    )
-    const [deleteCode, deleteBody] = await this.httpAuthDelete(deleteUrl, storeId)
-
-    if (deleteCode < 200 || deleteCode > 299) {
-      this.lastDeleteCode = deleteCode
-      this.lastDeleteBody = deleteBody
-      return false
-    }
-
-    const rows = input.imageUrls
-      .map(url => String(url || '').trim())
-      .filter(Boolean)
-      .map((url, index) => ({
-        dish_id: dishId,
-        store_id: storeId,
-        image_url: url,
-        sort_order: index + 1
-      }))
-
-    if (!rows.length) return true
-
-    const insertUrl = this.restUrl(this.dishImagesTable())
-    const [insertCode, insertBody] = await this.httpAuthPost(insertUrl, rows as unknown as ShowcaseRepositoryJson, 'return=minimal', storeId)
-
-    this.lastDishImageUploadCode = insertCode
-    this.lastDishImageUploadBody = insertBody
-
-    return insertCode >= 200 && insertCode <= 299
+    return this.catalogRepository.replaceDishImages(input)
   }
 
   async deleteDishImageByUrl(storeIdInput: string | null | undefined, imageUrlInput: string): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const safeStorePathPrefix = `${normalizePathPart(storeId)}/`
-    const imageUrl = String(imageUrlInput || '').trim()
-    if (!imageUrl) return false
-
-    const marker = '/storage/v1/object/'
-    const publicMarker = '/storage/v1/object/public/'
-    let objectPart = ''
-
-    if (imageUrl.includes(publicMarker)) {
-      objectPart = imageUrl.slice(imageUrl.indexOf(publicMarker) + publicMarker.length)
-    } else if (imageUrl.includes(marker)) {
-      objectPart = imageUrl.slice(imageUrl.indexOf(marker) + marker.length)
-    }
-
-    if (!objectPart) return false
-
-    const parts = objectPart.split('/').filter(Boolean)
-    const bucket = parts.shift()
-    const objectPath = decodeURIComponent(parts.join('/'))
-
-    if (!bucket || !objectPath) return false
-
-    if (!objectPath.startsWith(safeStorePathPrefix)) {
-      this.lastDeleteCode = 403
-      this.lastDeleteBody = 'Storage object does not belong to current store.'
-      return false
-    }
-
-    const url = this.storageObjectUrl(decodeURIComponent(bucket), objectPath)
-    const [code, body] = await this.httpAuthDelete(url, storeId)
-
-    this.lastDeleteCode = code
-    this.lastDeleteBody = body
-
-    return code >= 200 && code <= 299
+    return this.catalogRepository.deleteDishImageByUrl(storeIdInput, imageUrlInput)
   }
 
   async upsertDishFromDemo(storeIdInput: string | null | undefined, dish: DemoDish): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const categoryId = await this.resolveOrCreateCategoryId(storeId, dish.category || null)
-    const payload = this.demoDishToCloudPayload(storeId, dish, categoryId)
-    const url = this.restUrl(this.dishesTable())
-
-    let [code, body] = await this.httpAuthPost(url, payload, 'resolution=merge-duplicates,return=representation', storeId)
-
-    if ((code < 200 || code > 299) && isCloudImageVariantSchemaError(body)) {
-      const legacyPayload = stripCloudImageVariantColumns(payload)
-      const legacyResult = await this.httpAuthPost(url, legacyPayload, 'resolution=merge-duplicates,return=representation', storeId)
-
-      code = legacyResult[0]
-      body = legacyResult[1]
-    }
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    if (code < 200 || code > 299) return false
-
-    const okImages = await this.replaceDishImages({
-      storeId,
-      dishId: dish.id,
-      imageUrls: dish.imageUrls || []
-    })
-
-    return okImages
+    return this.catalogRepository.upsertDishFromDemo(storeIdInput, dish)
   }
 
   async upsertDishSchemeA(input: {
@@ -1482,111 +815,15 @@ async resolveOrCreateCategoryId(storeIdInput: string | null | undefined, categor
     tags?: string[]
     externalLink?: string | null
   }): Promise<string | null> {
-    const storeId = this.requireStoreId(input.storeId)
-    const dishId = String(input.dishId || '').trim() || createUuidLikeId()
-    const categoryId = await this.resolveOrCreateCategoryId(storeId, input.categoryName || null)
-
-    const name = String(input.name || 'Untitled item').trim()
-    const description = String(input.description || '').trim()
-
-    const payload: Record<string, ShowcaseRepositoryJson> = {
-      id: dishId,
-      store_id: storeId,
-      name,
-      name_i18n: buildI18nValue({
-        default: name
-      }),
-      description,
-      description_i18n: buildI18nValue({
-        default: description
-      }),
-      category_id: categoryId,
-      price: Number(input.originalPrice || 0),
-      discount_price: input.discountPrice == null ? null : Number(input.discountPrice || 0),
-      recommended: Boolean(input.isRecommended),
-      sold_out: Boolean(input.isSoldOut),
-      hidden: Boolean(input.isHidden),
-      tags: input.tags || [],
-      external_link: input.externalLink || null,
-      updated_at: Date.now()
-    }
-
-    const url = this.restUrl(this.dishesTable())
-    const [code, body] = await this.httpAuthPost(url, payload, 'resolution=merge-duplicates,return=representation', storeId)
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    if (code < 200 || code > 299) return null
-
-    await this.replaceDishImages({
-      storeId,
-      dishId,
-      imageUrls: input.imageUrls || []
-    })
-
-    return dishId
+    return this.catalogRepository.upsertDishSchemeA(input)
   }
 
   async deleteDishById(storeIdInput: string | null | undefined, dishIdInput: string): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const dishId = String(dishIdInput || '').trim()
-    if (!dishId) return false
-
-    const imageDeleteUrl = this.restUrl(
-      `${this.dishImagesTable()}?store_id=${this.encodeEq(storeId)}&dish_id=${this.encodeEq(dishId)}`
-    )
-    await this.httpAuthDelete(imageDeleteUrl, storeId)
-
-    const dishDeleteUrl = this.restUrl(
-      `${this.dishesTable()}?store_id=${this.encodeEq(storeId)}&id=${this.encodeEq(dishId)}`
-    )
-    const [code, body] = await this.httpAuthDelete(dishDeleteUrl, storeId)
-
-    this.lastDeleteCode = code
-    this.lastDeleteBody = body
-
-    return code >= 200 && code <= 299
+    return this.catalogRepository.deleteDishById(storeIdInput, dishIdInput)
   }
 
   async deleteCategoryByName(storeIdInput: string | null | undefined, categoryNameInput: string): Promise<CategoryWriteResult> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const categoryName = String(categoryNameInput || '').trim()
-
-    if (!categoryName) {
-      return {
-        ok: false,
-        errorMessage: 'Category name is required.',
-        errorCode: 0,
-        errorBody: null
-      }
-    }
-
-    const categoryId = await this.getCategoryIdByName(storeId, categoryName)
-
-    if (!categoryId) {
-      return {
-        ok: true,
-        errorMessage: null,
-        errorCode: 200,
-        errorBody: null
-      }
-    }
-
-    const url = this.restUrl(
-      `${this.categoriesTable()}?store_id=${this.encodeEq(storeId)}&id=${this.encodeEq(categoryId)}`
-    )
-
-    const [code, body] = await this.httpAuthDelete(url, storeId)
-
-    const ok = code >= 200 && code <= 299
-
-    return {
-      ok,
-      errorMessage: ok ? null : this.buildCategoryWriteErrorMessage('Delete category', code, body),
-      errorCode: code,
-      errorBody: body
-    }
+    return this.catalogRepository.deleteCategoryByName(storeIdInput, categoryNameInput)
   }
 
 async renameCategoryById(input: {
@@ -1594,94 +831,19 @@ async renameCategoryById(input: {
   categoryId: string
   newName: string
 }): Promise<CategoryWriteResult> {
-  const storeId = this.requireStoreId(input.storeId)
-  const categoryId = String(input.categoryId || '').trim()
-  const newName = String(input.newName || '').trim()
-
-  if (!storeId || !categoryId || !newName) {
-    return {
-      ok: false,
-      errorMessage: 'Category store id, id, and name are required.',
-      errorCode: 0,
-      errorBody: null
-    }
+    return this.catalogRepository.renameCategoryById(input)
   }
-
-  const url = this.restUrl(
-    `${this.categoriesTable()}?id=${this.encodeEq(categoryId)}&store_id=${this.encodeEq(storeId)}`
-  )
-
-  const [code, body] = await this.httpAuthPatch(url, {
-    name: newName,
-    name_i18n: buildI18nValue({
-      default: newName
-    })
-  }, 'return=representation', storeId)
-
-  const ok = code >= 200 && code <= 299
-
-  return {
-    ok,
-    errorMessage: ok ? null : this.buildCategoryWriteErrorMessage('Rename category', code, body),
-    errorCode: code,
-    errorBody: body
-  }
-}
 
   async setCategorySortOrder(input: {
     storeId: string
     categoryId: string
     sortOrder: number
   }): Promise<CategoryWriteResult> {
-    const storeId = this.requireStoreId(input.storeId)
-    const categoryId = String(input.categoryId || '').trim()
-    const sortOrder = Number(input.sortOrder || 0)
-
-    if (!storeId || !categoryId || !Number.isFinite(sortOrder)) {
-      return {
-        ok: false,
-        errorMessage: 'Category store id, id, and sort order are required.',
-        errorCode: 0,
-        errorBody: null
-      }
-    }
-
-    const url = this.restUrl(
-      `${this.categoriesTable()}?id=${this.encodeEq(categoryId)}&store_id=${this.encodeEq(storeId)}`
-    )
-
-    const [code, body] = await this.httpAuthPatch(url, {
-      sort_order: sortOrder
-    }, 'return=representation', storeId)
-
-    const ok = code >= 200 && code <= 299
-
-    return {
-      ok,
-      errorMessage: ok ? null : this.buildCategoryWriteErrorMessage('Update category order', code, body),
-      errorCode: code,
-      errorBody: body
-    }
+    return this.catalogRepository.setCategorySortOrder(input)
   }
 
   async uploadDishImageBytes(input: UploadBytesInput): Promise<string | null> {
-    const path = this.buildStorageUploadPath(input)
-    const bucket = this.dishImagesBucket()
-    const url = this.storageObjectUrl(bucket, path)
-
-    const [code, body] = await this.httpAuthPutBytes(
-      url,
-      input.bytes,
-      input.contentType,
-      input.storeId
-    )
-
-    this.lastDishImageUploadCode = code
-    this.lastDishImageUploadBody = body
-
-    if (code < 200 || code > 299) return null
-
-    return this.buildStoragePublicObjectUrl(bucket, path)
+    return this.catalogRepository.uploadDishImageBytes(input)
   }
 
   async uploadStoreImageBytes(input: UploadBytesInput): Promise<string | null> {
@@ -3405,21 +2567,7 @@ async dispatchAppointmentPush(input: {
     storeIdInput: string | null | undefined,
     dishIdInput: string
   ): Promise<boolean> {
-    const storeId = this.requireStoreId(storeIdInput)
-    const dishId = String(dishIdInput || '').trim()
-
-    if (!dishId) return false
-
-    const url = this.restUrl('rpc/ndjc_inc_dish_click_count')
-    const [code, body] = await this.httpPost(url, {
-      p_store_id: storeId,
-      p_dish_id: dishId
-    }, null, storeId)
-
-    this.lastUpsertCode = code
-    this.lastUpsertBody = body
-
-    return code >= 200 && code <= 299
+    return this.catalogRepository.incrementDishClickCount(storeIdInput, dishIdInput)
   }
 
   async dispatchAnnouncementPush(input: {

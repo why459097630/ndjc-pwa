@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createShowcaseCloudRepository } from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
+
+function createRepository() {
+  return createShowcaseCloudRepository({
+    supabaseUrl: 'https://example.invalid',
+    supabaseAnonKey: 'test-anon-key',
+    defaultStoreId: 'store-1'
+  })
+}
+
+test('catalog facade loads categories, dishes and images with the existing store scope', async t => {
+  const requests: { url: URL; headers: Headers; method: string | undefined }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input))
+    requests.push({ url, headers: new Headers(init?.headers), method: init?.method })
+
+    if (url.pathname.endsWith('/categories')) {
+      return Response.json([{ id: 'cat-1', name: 'Tea', sort_order: 1 }])
+    }
+    if (url.pathname.endsWith('/dishes')) {
+      return Response.json([{ id: 'dish-1', name: 'Tea cup', price: 12, category_id: 'cat-1' }])
+    }
+    if (url.pathname.endsWith('/dish_images')) {
+      return Response.json([{ dish_id: 'dish-1', image_url: 'https://images.invalid/tea.png' }])
+    }
+    throw new Error('Unexpected request: ' + url.pathname)
+  })
+
+  const repository = createRepository()
+  const dishes = await repository.fetchDishesPaged({ storeId: 'store-1', limit: 8, offset: 2 })
+
+  assert.equal(dishes.length, 1)
+  assert.equal(dishes[0].id, 'dish-1')
+  assert.equal(dishes[0].category, 'Tea')
+  assert.equal(dishes[0].originalPrice, 12)
+  assert.deepEqual(dishes[0].imageUrls, ['https://images.invalid/tea.png'])
+  assert.deepEqual(requests.map(item => item.url.pathname), [
+    '/rest/v1/categories',
+    '/rest/v1/dishes',
+    '/rest/v1/dish_images'
+  ])
+  for (const request of requests) {
+    assert.equal(request.method, 'GET')
+    assert.equal(request.headers.get('x-ndjc-store-id'), 'store-1')
+    assert.equal(request.headers.get('apikey'), 'test-anon-key')
+    assert.equal(request.url.searchParams.get('store_id'), 'eq.store-1')
+  }
+  assert.equal(requests[1].url.searchParams.get('limit'), '8')
+  assert.equal(requests[1].url.searchParams.get('offset'), '2')
+})
+
+test('catalog write results remain on the facade and rejected storage paths stay local', async t => {
+  const requests: { url: string; method: string | undefined; body: BodyInit | null | undefined }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: String(input), method: init?.method, body: init?.body })
+    return new Response('recorded', { status: 200 })
+  })
+
+  const repository = createRepository()
+  assert.equal(await repository.incrementDishClickCount('store-1', 'dish-1'), true)
+  assert.equal(repository.lastUpsertCode, 200)
+  assert.equal(repository.lastUpsertBody, 'recorded')
+  assert.equal(requests.length, 1)
+  assert.match(requests[0].url, /\/rest\/v1\/rpc\/ndjc_inc_dish_click_count$/)
+  assert.equal(requests[0].method, 'POST')
+  assert.equal(requests[0].body, JSON.stringify({ p_store_id: 'store-1', p_dish_id: 'dish-1' }))
+
+  assert.equal(await repository.deleteDishImageByUrl(
+    'store-1',
+    'https://example.invalid/storage/v1/object/public/dish-images/other-store/photo.png'
+  ), false)
+  assert.equal(repository.lastDeleteCode, 403)
+  assert.equal(repository.lastDeleteBody, 'Storage object does not belong to current store.')
+  assert.equal(requests.length, 1)
+})
+
+test('category validation and failed catalog reads preserve their fallbacks', async t => {
+  let requests = 0
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++
+    throw new Error('offline')
+  })
+  const repository = createRepository()
+  assert.deepEqual(await repository.ensureCategoryExists('store-1', ' '), {
+    ok: false,
+    errorMessage: 'Add category failed. Category name is blank.',
+    errorCode: 0,
+    errorBody: null
+  })
+  assert.equal(requests, 0)
+  assert.deepEqual(await repository.fetchCategories('store-1'), [])
+  assert.equal(requests, 1)
+  assert.equal(repository.lastReadFailureLabel, 'request')
+  assert.equal(repository.lastReadFailureMessage, 'offline')
+})
