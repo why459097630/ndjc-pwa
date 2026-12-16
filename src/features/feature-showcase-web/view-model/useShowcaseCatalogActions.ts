@@ -6,7 +6,7 @@ import {
   isFavorite,
   removeFavorites,
   toggleFavoriteSelectionId
-} from '../catalog/showcaseCatalogDomain'
+} from '../favorites/showcaseFavoritesDomain'
 
 type StateSetter = {
   (updater: (current: any) => any): void

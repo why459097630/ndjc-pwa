@@ -520,12 +520,8 @@ import { createShowcaseChatActionObjects } from './view-model/useShowcaseChatAct
 import {
   buildCatalogFirstPagePaginationState,
   buildCatalogNextPagePaginationState,
-  buildFavoriteCards,
-  buildFavoriteRows,
-  categoriesFromFavoriteRows,
   catalogItemsFromIds,
   dishIdsFromItems as catalogDishIdsFromItems,
-  favoriteSnapshotsBeforeDishDelete,
   filterLocalAdminItems as filterCatalogLocalAdminItems,
   filterLocalHomeDishes as filterCatalogLocalHomeDishes,
   getAdminEditableCatalogItemById,
@@ -535,14 +531,20 @@ import {
   mergeCatalogItemsById,
   mergeDishIds as mergeCatalogDishIds,
   mergeRemoteAndLocal as mergeCatalogRemoteAndLocal,
-  missingFavoriteIds,
-  normalizeFavoritesData,
-  refreshFavoriteSnapshots,
   removeCatalogEntityById,
   removeDishIdFromList as removeCatalogDishIdFromList,
   sortedDishesForStorage as sortCatalogDishesForStorage,
   sortedHomeDishesForDisplay as sortCatalogHomeDishesForDisplay
 } from './catalog/showcaseCatalogDomain'
+import {
+  buildFavoriteCards,
+  buildFavoriteRows,
+  categoriesFromFavoriteRows,
+  favoriteSnapshotsBeforeDishDelete,
+  missingFavoriteIds,
+  normalizeFavoritesData,
+  refreshFavoriteSnapshots
+} from './favorites/showcaseFavoritesDomain'
 import { useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
 
 export type { ShowcaseScreenName } from './showcaseUiContract'

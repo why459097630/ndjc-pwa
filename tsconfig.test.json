@@ -14,7 +14,8 @@
     "plugins": []
   },
   "include": [
-    "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    "tests/unit/catalog/showcaseCatalogDomain.test.ts",
+    "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
   ],
   "exclude": [
     "node_modules",
