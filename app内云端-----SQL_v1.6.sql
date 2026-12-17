@@ -4352,3 +4352,67 @@ revoke all on function public.ndjc_booking_slots(text, uuid) from public;
 grant execute on function public.ndjc_booking_slots(text, uuid) to anon, authenticated;
 
 commit;
+
+-- Booking status changes use the database timestamp as a concurrency token.
+begin;
+
+create or replace function public.ndjc_fill_appointment_requests_updated_at()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' then
+    new.updated_at := greatest(clock_timestamp(), old.updated_at + interval '1 microsecond');
+    new.created_at := old.created_at;
+  else
+    new.updated_at := clock_timestamp();
+    if new.created_at is null then
+      new.created_at := new.updated_at;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.ndjc_guard_booking_cancellation()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if row(new.status, new.cancelled_by, new.cancelled_at)
+       is not distinct from row(old.status, old.cancelled_by, old.cancelled_at) then
+    return new;
+  end if;
+  if new.status = old.status then
+    raise exception 'Cancellation metadata cannot change independently of status'
+      using errcode = '22023';
+  end if;
+  if new.status = 'cancelled' then
+    if not (
+      (new.cancelled_by = 'customer' and coalesce(public.can_chat_public_store(old.store_id, old.client_id), false)
+        and old.status in ('pending', 'confirmed'))
+      or (new.cancelled_by = 'merchant' and coalesce(public.can_manage_store(old.store_id), false))
+      or (new.cancelled_by = 'system' and current_user in ('service_role', 'postgres'))
+    ) or new.cancelled_by is null then
+      raise exception 'Invalid booking cancellation actor' using errcode = '42501';
+    end if;
+    new.cancelled_at := clock_timestamp();
+  else
+    new.cancelled_by := null;
+    new.cancelled_at := null;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.ndjc_guard_booking_cancellation() from public;
+drop trigger if exists trg_ndjc_guard_booking_cancellation on public.appointment_requests;
+create trigger trg_ndjc_guard_booking_cancellation
+before update on public.appointment_requests
+for each row execute function public.ndjc_guard_booking_cancellation();
+
+commit;

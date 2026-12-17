@@ -896,6 +896,8 @@ async updateAppointmentStatus(input: {
   storeId?: string | null
   appointmentId: string
   status: string
+  expectedStatus?: string
+  expectedUpdatedAt?: string | null
 }): Promise<boolean> {
     return this.bookingRepository.updateAppointmentStatus(input)
   }
@@ -904,6 +906,7 @@ async cancelAppointmentByCustomer(input: {
   storeId?: string | null
   appointmentId: string
   clientId: string
+  expectedUpdatedAt?: string | null
 }): Promise<boolean> {
     return this.bookingRepository.cancelAppointmentByCustomer(input)
   }

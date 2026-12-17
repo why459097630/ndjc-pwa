@@ -890,6 +890,15 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const changePasswordBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Admin)
   const storeProfileBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const announcementsBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
+  const bookingMutationRef = useRef<symbol | null>(null)
+  const bookingMutationStoreRef = useRef(storeId)
+  if (bookingMutationStoreRef.current !== storeId) {
+    bookingMutationStoreRef.current = storeId
+    bookingMutationRef.current = null
+  }
+  useEffect(() => {
+    setAppointmentStatusSubmittingId(null)
+  }, [storeId, setAppointmentStatusSubmittingId])
   const bookingSubmissionRef = useRef<{ fingerprint: string; requestId: string; inFlight: boolean } | null>(null)
   const hasLoadedInitialCloudRef = useRef(false)
   const isMountedRef = useRef(false)
@@ -2818,6 +2827,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
+    bookingMutationRef,
+    bookingMutationStoreRef,
+    isMountedRef,
     bookingSubmissionRef,
     hasLoadedInitialCloudRef,
     ensureLoaded,

@@ -193,6 +193,7 @@ export type CloudAppointmentRequest = {
   bookingEndLocal?: string | null
   bookingDurationMinutes?: number
   bookingTimeZone?: string | null
+  updatedAt?: string | null
   note: string
   sourceDishId: string | null
   sourcePriceSnapshot: string | null

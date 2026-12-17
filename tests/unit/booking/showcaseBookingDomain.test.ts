@@ -37,6 +37,7 @@ import {
   appointmentProductFromDish,
   appointmentRuleSummary,
   appointmentToCard,
+  bookingTimeRangeText,
   buildAppointmentCards,
   buildPendingAppointmentFromCard,
   cloudAppointmentToUi,
@@ -305,6 +306,7 @@ describe('booking', () => {
     const result = cloudAppointmentToUi(stored)
     assert.deepEqual(result, {
       ...card,
+      timeRangeText: 'Feb 28, 10:00',
       statusLabel: 'Cancelled',
       cancelledBy: 'customer',
       cancelledAt: 42,
@@ -333,6 +335,7 @@ describe('booking', () => {
     const result = cloudAppointmentToUi(snapshot, dish)
     assert.deepEqual(result, {
       ...card,
+      timeRangeText: 'Feb 28, 10:00',
       statusLabel: 'Confirmed',
       imageUrl: 'current',
       imageVariants,
@@ -377,4 +380,16 @@ test('availability dates are formatted independently of the customer time zone',
     { value: '2027-01-05', title: 'Tomorrow', subtitle: 'Jan 5', available: false, reason: 'Closed' }
   ])
   assert.deepEqual(bookingAvailabilityDateOptions(null), [])
+})
+
+test('booking time ranges preserve store local dates and legacy fallback', () => {
+  const base = {
+    preferredDate: '2026-12-17', preferredTime: '10:00',
+    bookingStartLocal: '2026-12-17T10:00:00',
+    bookingEndLocal: '2026-12-17T11:00:00', bookingTimeZone: 'Asia/Shanghai'
+  }
+  assert.equal(bookingTimeRangeText(base), 'Dec 17, 10:00 – 11:00 (Asia/Shanghai)')
+  assert.equal(bookingTimeRangeText({ ...base, bookingEndLocal: '2026-12-18T00:30:00' }),
+    'Dec 17, 10:00 – Dec 18, 00:30 (Asia/Shanghai)')
+  assert.equal(bookingTimeRangeText({ ...base, bookingEndLocal: null }), 'Dec 17, 10:00')
 })

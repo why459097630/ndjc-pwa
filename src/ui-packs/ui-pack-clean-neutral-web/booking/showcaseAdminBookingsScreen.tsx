@@ -176,7 +176,7 @@ function AppointmentDetailsBottomSheet({
 
               <CustomerBookingDetailInfoLine
                 label="Time"
-                value={appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
+                value={item.timeRangeText || appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
               />
 
               {item.createdAtText ? (
@@ -284,7 +284,7 @@ function AppointmentDetailsBottomSheet({
                 onClick={() => {
                   if (statusActionDisabled) return
 
-                  let actionResult: void | Promise<void> | null = null
+                  let actionResult: void | Promise<void | boolean> | null = null
 
                   if (draftStatus === 'Pending') actionResult = adminActions.onPending(item.id)
                   if (draftStatus === 'Confirmed') actionResult = adminActions.onConfirm(item.id)
@@ -292,8 +292,8 @@ function AppointmentDetailsBottomSheet({
                   if (draftStatus === 'Completed') actionResult = adminActions.onComplete(item.id)
                   if (draftStatus === 'No-show') actionResult = adminActions.onNoShow(item.id)
 
-                  void Promise.resolve(actionResult).finally(() => {
-                    onClose()
+                  void Promise.resolve(actionResult).then(result => {
+                    if (result !== false) onClose()
                   })
                 }}
               >

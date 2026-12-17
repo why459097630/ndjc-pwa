@@ -72,6 +72,7 @@ export class BookingRepository {
       ...(raw.booking_end_local === undefined ? {} : { bookingEndLocal: jsonNullableString(raw, 'booking_end_local') }),
       ...(raw.booking_duration_minutes === undefined ? {} : { bookingDurationMinutes: jsonNumber(raw, 'booking_duration_minutes', 30) }),
       ...(raw.booking_time_zone === undefined ? {} : { bookingTimeZone: jsonNullableString(raw, 'booking_time_zone') }),
+      updatedAt: jsonNullableString(raw, 'updated_at'),
       note: jsonString(raw, 'note'),
       sourceDishId: jsonNullableString(raw, 'source_dish_id'),
       sourcePriceSnapshot: jsonNullableString(raw, 'source_price_snapshot'),
@@ -392,6 +393,8 @@ export class BookingRepository {
     storeId?: string | null
     appointmentId: string
     status: string
+    expectedStatus?: string
+    expectedUpdatedAt?: string | null
   }): Promise<boolean> {
     const storeId = this.context.requireStoreId(input.storeId)
     const appointmentId = String(input.appointmentId || '').trim()
@@ -405,7 +408,9 @@ export class BookingRepository {
 
     const query = [
       `id=${this.context.encodeEq(appointmentId)}`,
-      `store_id=${this.context.encodeEq(storeId)}`
+      `store_id=${this.context.encodeEq(storeId)}`,
+      ...(input.expectedStatus ? [`status=${this.context.encodeEq(input.expectedStatus)}`] : []),
+      ...(input.expectedUpdatedAt ? [`updated_at=${this.context.encodeEq(input.expectedUpdatedAt)}`] : [])
     ].join('&')
 
     const nowIso = new Date().toISOString()
@@ -420,13 +425,20 @@ export class BookingRepository {
 
     this.context.recordUpsertResult(code, body)
 
-    return code >= 200 && code <= 299
+    if (code < 200 || code > 299) return false
+    const row = this.context.parseFirstObject(body)
+    if (String(row?.id || '') !== appointmentId || String(row?.status || '').toLowerCase() !== status) {
+      this.context.recordUpsertResult(409, 'Booking changed or is no longer available.')
+      return false
+    }
+    return true
   }
 
   async cancelAppointmentByCustomer(input: {
     storeId?: string | null
     appointmentId: string
     clientId: string
+    expectedUpdatedAt?: string | null
   }): Promise<boolean> {
     const storeId = this.context.requireStoreId(input.storeId)
     const appointmentId = String(input.appointmentId || '').trim()
@@ -438,7 +450,8 @@ export class BookingRepository {
       `id=${this.context.encodeEq(appointmentId)}`,
       `store_id=${this.context.encodeEq(storeId)}`,
       `client_id=${this.context.encodeEq(clientId)}`,
-      'status=in.(pending,confirmed)'
+      'status=in.(pending,confirmed)',
+      ...(input.expectedUpdatedAt ? [`updated_at=${this.context.encodeEq(input.expectedUpdatedAt)}`] : [])
     ].join('&')
 
     const url = this.context.restUrl(`${this.context.appointmentRequestsTable()}?${query}`)
@@ -457,8 +470,10 @@ export class BookingRepository {
     const updatedStatus = String(updatedRow?.status || '').trim().toLowerCase()
     const updatedCancelledBy = String(updatedRow?.cancelled_by || '').trim().toLowerCase()
 
-    return updatedId === appointmentId &&
+    const changed = updatedId === appointmentId &&
       updatedStatus === 'cancelled' &&
       updatedCancelledBy === 'customer'
+    if (!changed) this.context.recordUpsertResult(409, 'Booking changed or is no longer cancellable.')
+    return changed
   }
 }

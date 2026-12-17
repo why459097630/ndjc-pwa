@@ -22,7 +22,7 @@ import {
   getCatalogEntityById,
   type ShowcaseDishPriceTextSnapshot
 } from '../catalog/showcaseCatalogDomain'
-import { formatShowcaseDateTime } from '../showcaseDateTime'
+import { appointmentDetailTimeText, formatShowcaseDateTime } from '../showcaseDateTime'
 import { createRemoteOnlyShowcaseImageVariants, selectDishImageUrl } from '../showcaseImageVariants'
 
 export function withAppointmentStatus(
@@ -406,6 +406,15 @@ export function decodeAppointmentPriceSnapshot(value: string | null | undefined)
   }
 }
 
+export function bookingTimeRangeText(item: Pick<CloudAppointmentRequest, 'bookingStartLocal' | 'bookingEndLocal' | 'bookingTimeZone' | 'preferredDate' | 'preferredTime'>): string {
+  const start = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(item.bookingStartLocal || '')
+  const end = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(item.bookingEndLocal || '')
+  if (!start || !end) return appointmentDetailTimeText(item.preferredDate, item.preferredTime)
+  const endText = start[1] === end[1] ? end[2] : appointmentDetailTimeText(end[1], end[2])
+  const zone = item.bookingTimeZone?.trim()
+  return `${appointmentDetailTimeText(start[1], start[2])} – ${endText}${zone ? ` (${zone})` : ''}`
+}
+
 export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDish | null = null): ShowcaseAppointmentCard {
   const sourceDishId = String(item.sourceDishId || '').trim()
   const hasLinkedDish = Boolean(sourceDishId)
@@ -425,6 +434,7 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
     serviceTitle: item.serviceTitle,
     preferredDate: item.preferredDate,
     preferredTime: item.preferredTime,
+    timeRangeText: bookingTimeRangeText(item),
     note: item.note,
     statusLabel: appointmentsStatusFromCloud(item.status),
     cancelledBy: item.cancelledBy,

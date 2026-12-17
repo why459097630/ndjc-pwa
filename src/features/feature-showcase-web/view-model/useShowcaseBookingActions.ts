@@ -45,6 +45,9 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  bookingMutationRef: { current: symbol | null }
+  bookingMutationStoreRef: { current: string }
+  isMountedRef: { current: boolean }
   bookingSubmissionRef: { current: { fingerprint: string; requestId: string; inFlight: boolean } | null }
   repository: import('../showcaseCloudRepository').ShowcaseCloudRepository
   storeId: string
@@ -140,6 +143,9 @@ type ShowcaseBookingUiActionsInput = {
 
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
+    bookingMutationRef,
+    bookingMutationStoreRef,
+    isMountedRef,
     bookingSubmissionRef,
     bookingDateChoices,
     bookingTimeChoices,
@@ -361,6 +367,7 @@ const {
         pushOk = true
       }
     }
+    if (!pushOk) throw new Error('Booking status changed, but the push notification failed.')
   }
 
   async function openAppointmentForDish(dishIdInput: string): Promise<void> {
@@ -635,206 +642,165 @@ const {
       showSnackbar('Bookings refreshed.')
     }
 
-    async function updateAppointmentStatus(appointmentIdInput: string, statusInput: string): Promise<void> {
-    if (appointmentStatusSubmittingId) return
+    async function updateAppointmentStatus(appointmentIdInput: string, statusInput: string): Promise<boolean> {
+      if (bookingMutationRef.current || guardOfflineWriteOperation()) return false
 
-    const appointmentId = appointmentIdInput.trim()
-    const statusLabel = appointmentsStatusFromCloud(statusInput)
-    const status = appointmentsStatusToCloud(statusLabel)
-
-    if (!appointmentId || !status) return
-
-    const previous = appointmentRequests
-    const previousTarget = previous.find(item => item.id === appointmentId) || null
-
-    if (previousTarget?.status === 'cancelled' && previousTarget.cancelledBy === 'customer') {
-      setStatusMessage('This booking was cancelled by the customer and can no longer be changed.')
-      showSnackbar('This booking was cancelled by the customer.')
-      return
-    }
-
-    if (guardOfflineWriteOperation()) {
-      return
-    }
-
-    setAppointmentStatusSubmittingId(appointmentId)
-
-    const previousStatus = previousTarget?.status || null
-
-    const next = withAppointmentStatus(
-      previous,
-      appointmentId,
-      status,
-      'merchant',
-      status === 'cancelled' ? Date.now() : null
-    )
-
-    const nextTarget = next.find(item => item.id === appointmentId) || null
-
-    setAppointmentRequests(next)
-    persistAppointmentsLocally(storeId, next)
-    setStatusMessage(null)
-
-    try {
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        setAppointmentRequests(previous)
-        persistAppointmentsLocally(storeId, previous)
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      let ok = await repository.updateAppointmentStatus({
-        storeId,
-        appointmentId,
-        status
-      })
-
-      if (!ok) {
-        const detail = [
-          repository.lastUpsertCode != null ? `code=${repository.lastUpsertCode}` : '',
-          repository.lastUpsertBody ? `body=${repository.lastUpsertBody.slice(0, 300)}` : ''
-        ].filter(Boolean).join(' ')
-
-        const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-          errorInput: new Error(detail || 'Appointment status update failed.'),
-          operation: () => repository.updateAppointmentStatus({
-            storeId,
-            appointmentId,
-            status
-          }),
-          isSuccess: (value: boolean) => value
-        })
-
-        if (retry.status === 'handled_without_retry') return
-
-        if (retry.status === 'retried_success') {
-          ok = true
-        } else {
-          throw new Error('Appointment status update failed.')
+      const appointmentId = appointmentIdInput.trim()
+      const statusLabel = appointmentsStatusFromCloud(statusInput)
+      const status = appointmentsStatusToCloud(statusLabel)
+      const target = appointmentRequests.find(item => item.id === appointmentId)
+      if (!appointmentId || !status || !target) return false
+      if (target.status === status) return true
+      if (!target.updatedAt || (target.status === 'cancelled' && target.cancelledBy === 'customer')) {
+        await refreshAdminAppointmentsFromCloud()
+        if (bookingMutationStoreRef.current === storeId && isMountedRef.current) {
+          showSnackbar('Booking changed. Please review the latest status.')
         }
+        return false
       }
 
-      if (previousStatus !== status && nextTarget && isCustomerBookingAlertStatus(statusLabel)) {
-        await dispatchAppointmentStatusPushToCustomer(nextTarget, statusLabel)
-      }
+      const token = Symbol('booking-status')
+      bookingMutationRef.current = token
+      const isCurrent = () => bookingMutationRef.current === token &&
+        bookingMutationStoreRef.current === storeId && isMountedRef.current
+      setAppointmentStatusSubmittingId(appointmentId)
 
-      await refreshAdminAppointmentsFromCloud('Appointment status updated.')
-    } catch {
-      setAppointmentRequests(previous)
-      persistAppointmentsLocally(storeId, previous)
-      setStatusMessage('Appointment status update failed.')
-      showSnackbar('Booking status update failed.')
-    } finally {
-      setAppointmentStatusSubmittingId(null)
-    }
-  }
+      try {
+        const validSession = await ensureValidMerchantSessionLoadedForCloud()
+        if (!validSession) {
+          if (isCurrent()) {
+            setStatusMessage(merchantSessionEnsureFailureMessage())
+            showSnackbar(merchantSessionEnsureSnackbarMessage())
+          }
+          return false
+        }
+        if (!isCurrent()) return false
+        setStoreMerchantSessionFromAuthSession(validSession)
+        bindMerchantSessionToRepository(repository)
 
-    async function cancelCustomerBooking(appointmentIdInput: string): Promise<void> {
-    if (appointmentStatusSubmittingId) return
-
-    const appointmentId = appointmentIdInput.trim()
-    const currentClientId = clientId.trim()
-
-    if (!appointmentId || !currentClientId) return
-
-    const target = appointmentRequests.find(item => {
-      return item.id === appointmentId && item.clientId.trim() === currentClientId
-    }) || null
-
-    if (!target || !canCustomerCancelAppointmentStatus(target.status)) {
-      setStatusMessage('This booking can no longer be cancelled.')
-      showSnackbar('This booking can no longer be cancelled.')
-      return
-    }
-
-    if (guardOfflineWriteOperation()) {
-      setStatusMessage('You are offline. Please reconnect and try again.')
-      showSnackbar('You are offline. Please reconnect and try again.')
-      return
-    }
-
-    setAppointmentStatusSubmittingId(appointmentId)
-
-    const previous = appointmentRequests
-    const next = withAppointmentStatus(previous, appointmentId, 'cancelled', 'customer', Date.now())
-
-    setAppointmentRequests(next)
-    persistAppointmentsLocally(storeId, next)
-    setStatusMessage(null)
-
-    try {
-      const ok = await repository.cancelAppointmentByCustomer({
-        storeId,
-        appointmentId,
-        clientId: currentClientId
-      })
-
-      if (!ok) {
-        const detail = [
-          repository.lastUpsertCode != null ? `code=${repository.lastUpsertCode}` : '',
-          repository.lastUpsertBody ? `body=${repository.lastUpsertBody.slice(0, 300)}` : ''
-        ].filter(Boolean).join(' ')
-
-        throw new Error(detail || 'Booking cancellation failed.')
-      }
-
-      const cancelledTarget = next.find(item => item.id === appointmentId) || null
-      let pushFailureDetail = ''
-
-      if (cancelledTarget) {
-        try {
-          await dispatchCustomerCancelledAppointmentPushToMerchant(cancelledTarget)
-        } catch (pushError) {
-          pushFailureDetail = pushError instanceof Error
-            ? pushError.message
-            : String(pushError || 'Customer cancelled appointment push failed.')
-
-          console.error('[NDJC_PUSH] Customer cancelled appointment push failed after cloud cancellation succeeded.', {
-            storeId,
-            appointmentId,
-            clientId: currentClientId,
-            detail: pushFailureDetail,
-            code: repository.lastAnnouncementPushCode,
-            body: repository.lastAnnouncementPushBody
+        const change = {
+          storeId, appointmentId, status,
+          expectedStatus: target.status, expectedUpdatedAt: target.updatedAt
+        }
+        let ok = await repository.updateAppointmentStatus(change)
+        if (!ok && repository.lastUpsertCode !== 409) {
+          const detail = `code=${repository.lastUpsertCode ?? 'unknown'}`
+          const retry = await retryMerchantCloudOperationAfterAuthRefresh({
+            errorInput: new Error(detail),
+            operation: () => repository.updateAppointmentStatus(change),
+            isSuccess: (value: boolean) => value
           })
+          ok = retry.status === 'retried_success'
+        }
+        if (!ok) {
+          if (isCurrent()) {
+            await refreshAdminAppointmentsFromCloud()
+            setStatusMessage('Booking changed or could not be updated. Review the latest status.')
+            showSnackbar('Booking changed or could not be updated.')
+          }
+          return false
+        }
+
+        // The database has committed. Notification failure must never roll it back in the UI.
+        const changed = withAppointmentStatus([target], appointmentId, status, 'merchant',
+          status === 'cancelled' ? Date.now() : null)[0]
+        let pushFailed = false
+        if (changed && isCustomerBookingAlertStatus(statusLabel)) {
+          try {
+            await dispatchAppointmentStatusPushToCustomer(changed, statusLabel)
+          } catch (error) {
+            pushFailed = true
+            console.warn('Booking updated but notification failed.', error)
+          }
+        }
+        if (isCurrent()) {
+          await refreshAdminAppointmentsFromCloud()
+          const message = pushFailed ? 'Booking updated, but notification failed.' : 'Appointment status updated.'
+          setStatusMessage(message)
+          showSnackbar(message)
+        }
+        return true
+      } catch (error) {
+        console.error('Booking status update failed.', error)
+        if (isCurrent()) {
+          await refreshAdminAppointmentsFromCloud()
+          setStatusMessage('Booking status update failed.')
+          showSnackbar('Booking status update failed.')
+        }
+        return false
+      } finally {
+        if (bookingMutationRef.current === token) {
+          bookingMutationRef.current = null
+          if (bookingMutationStoreRef.current === storeId && isMountedRef.current) setAppointmentStatusSubmittingId(null)
         }
       }
+    }
 
-      await refreshCustomerAppointmentsFromCloud('Booking cancelled.')
-
-      if (pushFailureDetail) {
-        const detail = pushFailureDetail.slice(0, 240)
-        setStatusMessage(`Booking cancelled, but push notification failed. ${detail}`)
-        showSnackbar('Booking cancelled, but push notification failed.')
-        return
+    async function cancelCustomerBooking(appointmentIdInput: string): Promise<boolean> {
+      if (bookingMutationRef.current) return false
+      const appointmentId = appointmentIdInput.trim()
+      const currentClientId = clientId.trim()
+      const target = appointmentRequests.find(item => item.id === appointmentId && item.clientId.trim() === currentClientId)
+      if (!target || !canCustomerCancelAppointmentStatus(target.status) || !target.updatedAt) {
+        await refreshCustomerAppointmentsFromCloud()
+        showSnackbar('This booking changed. Please review the latest status.')
+        return false
+      }
+      if (guardOfflineWriteOperation()) {
+        showSnackbar('You are offline. Please reconnect and try again.')
+        return false
       }
 
-      showSnackbar('Booking cancelled.')
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error || '')
-      console.error('[NDJC_APPOINTMENT_CANCEL] Customer booking cancellation failed.', {
-        storeId,
-        appointmentId,
-        clientId: currentClientId,
-        detail,
-        code: repository.lastUpsertCode,
-        body: repository.lastUpsertBody
-      })
+      const token = Symbol('booking-cancel')
+      bookingMutationRef.current = token
+      const isCurrent = () => bookingMutationRef.current === token &&
+        bookingMutationStoreRef.current === storeId && isMountedRef.current
+      setAppointmentStatusSubmittingId(appointmentId)
+      try {
+        const ok = await repository.cancelAppointmentByCustomer({
+          storeId, appointmentId, clientId: currentClientId, expectedUpdatedAt: target.updatedAt
+        })
+        if (!ok) {
+          if (isCurrent()) {
+            await refreshCustomerAppointmentsFromCloud()
+            setStatusMessage('Booking changed or could not be cancelled. Review the latest status.')
+            showSnackbar('Booking changed or could not be cancelled.')
+          }
+          return false
+        }
 
-      setAppointmentRequests(previous)
-      persistAppointmentsLocally(storeId, previous)
-      setStatusMessage('Booking cancellation failed.')
-      showSnackbar('Booking cancellation failed.')
-    } finally {
-      setAppointmentStatusSubmittingId(null)
+        const cancelled = withAppointmentStatus([target], appointmentId, 'cancelled', 'customer', Date.now())[0]
+        let pushFailed = false
+        if (cancelled) {
+          try {
+            await dispatchCustomerCancelledAppointmentPushToMerchant(cancelled)
+          } catch (error) {
+            pushFailed = true
+            console.warn('Booking cancelled but notification failed.', error)
+          }
+        }
+        if (isCurrent()) {
+          await refreshCustomerAppointmentsFromCloud()
+          const message = pushFailed ? 'Booking cancelled, but notification failed.' : 'Booking cancelled.'
+          setStatusMessage(message)
+          showSnackbar(message)
+        }
+        return true
+      } catch (error) {
+        console.error('Booking cancellation failed.', error)
+        if (isCurrent()) {
+          await refreshCustomerAppointmentsFromCloud()
+          setStatusMessage('Booking cancellation failed.')
+          showSnackbar('Booking cancellation failed.')
+        }
+        return false
+      } finally {
+        if (bookingMutationRef.current === token) {
+          bookingMutationRef.current = null
+          if (bookingMutationStoreRef.current === storeId && isMountedRef.current) setAppointmentStatusSubmittingId(null)
+        }
+      }
     }
-  }
 
     function applyCloudAppointmentSettings(settingsInput: CloudAppointmentSettings | null): void {
       const settings = settingsInput || defaultAppointmentSettings(storeId)

@@ -112,7 +112,8 @@ test('booking writes retain payloads, validation and shared diagnostics', async 
       return Response.json([{ id: 'booking-1', store_id: 'store-1', client_id: 'client-1', status: 'pending' }])
     }
     if (init?.method === 'PATCH' && url.pathname.endsWith('/appointment_requests')) {
-      return Response.json([{ id: 'booking-1', status: 'cancelled', cancelled_by: 'customer' }])
+      const payload = JSON.parse(String(init.body))
+      return Response.json([{ id: 'booking-1', status: payload.status, cancelled_by: payload.cancelled_by }])
     }
     return new Response('saved', { status: 200 })
   })
@@ -134,8 +135,10 @@ test('booking writes retain payloads, validation and shared diagnostics', async 
   assert.match(String(requests[1].body), /"source_dish_id":"dish-1"/)
   assert.equal(await repository.updateAppointmentStatus({ storeId: 'store-1', appointmentId: 'booking-1', status: 'invalid' }), false)
   assert.equal(requests.length, 2)
-  assert.equal(await repository.updateAppointmentStatus({ storeId: 'store-1', appointmentId: 'booking-1', status: 'confirmed' }), true)
+  assert.equal(await repository.updateAppointmentStatus({ storeId: 'store-1', appointmentId: 'booking-1', status: 'confirmed', expectedStatus: 'pending', expectedUpdatedAt: '2026-12-17T10:00:00.123456+00:00' }), true)
   assert.equal(requests[2].headers.get('authorization'), 'Bearer test-token')
+  assert.equal(requests[2].url.searchParams.get('status'), 'eq.pending')
+  assert.equal(requests[2].url.searchParams.get('updated_at'), 'eq.2026-12-17T10:00:00.123456+00:00')
   assert.equal(await repository.cancelAppointmentByCustomer({ storeId: 'store-1', appointmentId: 'booking-1', clientId: 'client-1' }), true)
   assert.equal(requests[3].url.searchParams.get('status'), 'in.(pending,confirmed)')
   assert.equal(requests[3].url.searchParams.get('client_id'), 'eq.client-1')
@@ -147,7 +150,7 @@ test('failed customer cancellation requires a matching returned row', async t =>
   t.mock.method(globalThis, 'fetch', async () => Response.json([{ id: 'other', status: 'cancelled', cancelled_by: 'customer' }]))
   const repository = createRepository()
   assert.equal(await repository.cancelAppointmentByCustomer({ storeId: 'store-1', appointmentId: 'booking-1', clientId: 'client-1' }), false)
-  assert.equal(repository.lastUpsertCode, 200)
+  assert.equal(repository.lastUpsertCode, 409)
 })
 test('booking conflict returns failure without falling back to a direct insert', async t => {
   const paths: string[] = []
@@ -191,4 +194,25 @@ test('booking availability uses a scoped RPC and rejects malformed responses', a
   assert.deepEqual(JSON.parse(String(calls[0].body)), { p_store_id: 'store-1', p_dish_id: 'dish-1' })
   malformed = true
   assert.equal(await repository.fetchBookingAvailability('store-1', 'dish-1'), null)
+})
+
+test('stale booking updates and cancellations report a conflict', async t => {
+  mockMerchantSession(t)
+  const urls: URL[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    urls.push(new URL(String(input)))
+    return Response.json([])
+  })
+  const repository = createRepository()
+  const version = '2026-12-17T10:00:00.123456+00:00'
+  assert.equal(await repository.updateAppointmentStatus({
+    storeId: 'store-1', appointmentId: 'booking-1', status: 'confirmed',
+    expectedStatus: 'pending', expectedUpdatedAt: version
+  }), false)
+  assert.equal(repository.lastUpsertCode, 409)
+  assert.equal(await repository.cancelAppointmentByCustomer({
+    storeId: 'store-1', appointmentId: 'booking-1', clientId: 'client-1', expectedUpdatedAt: version
+  }), false)
+  assert.equal(repository.lastUpsertCode, 409)
+  assert.equal(urls[1].searchParams.get('updated_at'), 'eq.' + version)
 })

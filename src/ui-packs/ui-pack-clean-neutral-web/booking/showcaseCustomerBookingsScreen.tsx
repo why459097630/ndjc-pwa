@@ -52,7 +52,7 @@ export function CustomerBookingDetailsBottomSheet({
   item: ShowcaseAppointmentCard | null
   onClose: () => void
   onOpenProduct?: (dishId: string) => void
-  onCancelBooking?: (id: string) => void | Promise<void>
+  onCancelBooking?: (id: string) => void | Promise<void | boolean>
   onCopy?: (label: string, value: string) => void
   cancellationSubmittingId?: string | null
 }) {
@@ -171,7 +171,7 @@ const canCancelBooking = Boolean(item.canCancelByCustomer && onCancelBooking)
 
 <CustomerBookingDetailInfoLine
   label="Time"
-  value={appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
+  value={item.timeRangeText || appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
 />
 
 {item.createdAtText ? (
@@ -344,9 +344,9 @@ const canCancelBooking = Boolean(item.canCancelByCustomer && onCancelBooking)
           onConfirm={() => {
             if (isCancelling) return
 
-            void Promise.resolve(onCancelBooking?.(item.id)).finally(() => {
+            void Promise.resolve(onCancelBooking?.(item.id)).then(result => {
               setCancelConfirmOpen(false)
-              onClose()
+              if (result !== false) onClose()
             })
           }}
           onCancel={() => {

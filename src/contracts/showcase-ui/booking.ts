@@ -24,6 +24,7 @@ export type ShowcaseAppointmentCard = {
   serviceTitle: string
   preferredDate: string
   preferredTime: string
+  timeRangeText?: string
   note: string
   statusLabel: string
   cancelledBy: string | null
@@ -172,11 +173,11 @@ export type ShowcaseAdminAppointmentsActions = {
   onOpenAppointmentProductDetail: (dishId: string) => void
   onLoadMore: () => Promise<void> | void
 
-  onPending: (id: string) => void | Promise<void>
-  onConfirm: (id: string) => void | Promise<void>
-  onCancel: (id: string) => void | Promise<void>
-  onComplete: (id: string) => void | Promise<void>
-  onNoShow: (id: string) => void | Promise<void>
+  onPending: (id: string) => void | Promise<void | boolean>
+  onConfirm: (id: string) => void | Promise<void | boolean>
+  onCancel: (id: string) => void | Promise<void | boolean>
+  onComplete: (id: string) => void | Promise<void | boolean>
+  onNoShow: (id: string) => void | Promise<void | boolean>
 }
 
 export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & {
@@ -189,7 +190,7 @@ export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & 
   onServiceFilterChange: (value: string) => void
   onConsumeFocusedAppointment: () => void
   onContactMerchant: (id: string) => void
-  onCancelBooking: (id: string) => void | Promise<void>
+  onCancelBooking: (id: string) => void | Promise<void | boolean>
   onOpenAppointmentProductDetail: (dishId: string) => void
   onLoadMore: () => Promise<void> | void
 }
