@@ -126,7 +126,6 @@ import {
   SHOWCASE_PUBLISHED_ANNOUNCEMENTS_KEY,
   NDJC_CHAT_VISIBILITY_HEARTBEAT_MS,
   isBrowser,
-  canUseLocalStorage,
   postChatVisibilityToServiceWorker,
   nowMillis,
   createUuidLikeId,
@@ -264,7 +263,7 @@ import {
   missingFavoriteIds
 } from './favorites/showcaseFavoritesDomain'
 import { type ShowcaseCloudLifecycleContext, runShowcaseLoadFromCloud, runShowcaseRefreshHomeMainData, runShowcaseRetryPendingSync } from './view-model/useShowcaseBootstrapModule'
-import { handleShowcaseBackInBootstrap, consumePendingPushRouteAfterAuthRestoreInBootstrap, handleShowcasePushRouteInBootstrap, installShowcaseBootstrapStartup, installShowcaseBootstrapRecovery, installShowcaseBootstrapPushRoutes, type PendingShowcasePushRoute, recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
+import { useShowcasePushRegistration, handleShowcaseBackInBootstrap, consumePendingPushRouteAfterAuthRestoreInBootstrap, handleShowcasePushRouteInBootstrap, installShowcaseBootstrapStartup, installShowcaseBootstrapRecovery, installShowcaseBootstrapPushRoutes, type PendingShowcasePushRoute, recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
 import { buildShowcaseLoginUiState, buildShowcaseChangePasswordUiState, useShowcaseAuthState } from './view-model/useShowcaseAuthState'
 import { buildShowcaseHomeUiState, buildShowcaseDetailUiState, buildShowcaseFavoritesUiState, buildShowcaseEditDishUiState, useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
 import { buildShowcaseStoreProfileUiState, useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfileState'
@@ -409,8 +408,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setSyncOverviewState: state => setSyncOverviewState(state),
     showSnackbar,
     guardOfflineWriteOperation,
-    registerMerchantPushDevice,
-    unregisterMerchantPushDevice,
+    registerMerchantPushDevice: (reason, force) => registerMerchantPushDevice(reason, force),
+    unregisterMerchantPushDevice: reason => unregisterMerchantPushDevice(reason),
     getPendingPushRoute: () => pendingPushRouteRef.current,
     setPendingShowcasePushRoute,
     handlePushRoute,
@@ -820,7 +819,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     announcementClickCountInFlightRef,
     announcementCards
   } = useShowcaseAnnouncementState(storeId, defaultUiState)
-  const [pushToken, setPushToken] = useState<string | null>(null)
 
   const [pendingPushRoute, setPendingPushRoute] = useState<PendingShowcasePushRoute | null>(null)
   const pendingPushRouteRef = useRef<PendingShowcasePushRoute | null>(null)
@@ -963,10 +961,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const adminHomePollingIntervalMsRef = useRef(0)
   const pushLocationSearchConsumedRef = useRef(false)
   const pushRouteSeqRef = useRef(0)
-  const merchantPushRegistrationKeyRef = useRef('')
-  const chatClientPushRegistrationKeyRef = useRef('')
-  const appointmentClientPushRegistrationKeyRef = useRef('')
-  const pushRegistrationThrottleAtRef = useRef<Record<string, number>>({})
   function beginChatRestoreTask(): number {
     chatRestoreSeqRef.current += 1
     return chatRestoreSeqRef.current
@@ -1439,7 +1433,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     mergeLatestLocalChatMessages,
     mergeLatestMerchantThreadsIntoState,
     refreshChatEntryDotOnce,
-    registerChatClientPushDevice,
+    registerChatClientPushDevice: (id, reason, force) => registerChatClientPushDevice(id, reason, force),
     repository,
     resetChatTransientStateForConversation,
     resolveChatPushSenderName,
@@ -4219,7 +4213,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshAdminAppointmentsFromCloud,
     refreshCustomerAppointmentsFromCloud,
     saveAppointmentSettingsToCloud,
-    refreshBookingsEntryDotOnce
+    refreshBookingsEntryDotOnce,
+    ensureAdminAppointmentPushTargetVisible,
+    ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
     hasLoadedInitialCloudRef,
     ensureLoaded,
@@ -4298,7 +4294,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     updateAdminPendingAppointmentCountSnapshotFromItems,
     pruneBookingSeenWhenCompletePageLoaded,
     pushPendingSync,
-    registerAppointmentClientPushDevice,
+    registerAppointmentClientPushDevice: (reason: string, force?: boolean) => registerAppointmentClientPushDevice(reason, force),
     removePendingSync,
     repository,
     resolveDishImage,
@@ -4336,6 +4332,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setBookingsEntryDotVisible: setBookingsEntryDotVisibleAndPersist,
     setCustomerAppointmentFilterRows,
     setCustomerAppointmentsPagination,
+    setFocusedAdminAppointmentId,
+    setFocusedCustomerAppointmentId,
     setPreviousScreen,
     setScreen,
     setStatusMessage,
@@ -5109,496 +5107,22 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-  async function awaitWebPushRegistrationToken(): Promise<NdjcPushRegistrationTokenResult | null> {
-    if (!isBrowser()) return null
-
-    try {
-      const registrationToken = await getNdjcPushRegistrationTokenForCurrentBrowser()
-
-      if (!registrationToken) {
-        setPushToken(null)
-        return null
-      }
-
-      window.localStorage.setItem('ndjc_showcase_push_token', registrationToken.token)
-      setPushToken(registrationToken.token)
-      return registrationToken
-    } catch (error) {
-      console.warn('[NDJC_PUSH] Failed to get Web Push registration token.', error)
-      setPushToken(null)
-      return null
-    }
-  }
-
-  async function ensurePushRegistration(options?: {
-    audience?:
-      | 'chat_merchant'
-      | 'chat_client'
-      | 'announcement_subscriber'
-      | 'appointment_client'
-      | 'appointment_merchant'
-    conversationId?: string | null
-  }): Promise<boolean> {
-    const registrationToken = await awaitWebPushRegistrationToken()
-    if (!registrationToken) return false
-
-    const audience = options?.audience || (
-      isAdminLoggedIn
-        ? 'chat_merchant'
-        : activeConversationId
-          ? 'chat_client'
-          : 'announcement_subscriber'
-    )
-
-    const explicitConversationId = String(options?.conversationId || '').trim()
-
-    const registrationConversationId =
-      audience === 'chat_client'
-        ? explicitConversationId || activeConversationId
-        : audience === 'chat_merchant'
-          ? '__merchant__'
-          : audience === 'appointment_merchant'
-            ? '__appointment_merchant__'
-            : audience === 'appointment_client'
-              ? '__appointment_client__'
-              : '__announcement__'
-
-    const registrationClientId =
-      audience === 'chat_merchant' || audience === 'appointment_merchant'
-        ? null
-        : clientId
-
-    const registrationMerchantId =
-      audience === 'chat_merchant' || audience === 'appointment_merchant'
-        ? merchantSession?.authUserId || null
-        : null
-
-    const deviceInstallId = getOrCreatePwaDeviceInstallId()
-
-    const registered = await upsertShowcasePushDevice(repository, registrationToken, {
-      storeId,
-      audience,
-      conversationId: registrationConversationId,
-      clientId: registrationClientId,
-      merchantId: registrationMerchantId,
-      deviceInstallId
-    })
-
-    if (!registered) {
-      console.warn('[NDJC_PUSH] Push device registration failed.', {
-        storeId,
-        audience,
-        conversationId: registrationConversationId,
-        clientId: registrationClientId,
-        merchantId: registrationMerchantId,
-        deviceInstallId,
-        code: repository.lastUpsertCode,
-        body: repository.lastUpsertBody
-      })
-    }
-
-    return registered
-  }
-
-  function shouldThrottlePushRegistration(
-    registrationKey: string,
-    reason: string
-  ): boolean {
-    const throttleMs = 5 * 60 * 1000
-    const now = Date.now()
-    const lastRegisteredAt = pushRegistrationThrottleAtRef.current[registrationKey] || 0
-    const elapsedMs = lastRegisteredAt > 0 ? now - lastRegisteredAt : Number.POSITIVE_INFINITY
-
-    if (elapsedMs < throttleMs) {
-      console.log('[NDJC_PUSH] Skip recent push registration.', {
-        reason,
-        registrationKey,
-        elapsedMs,
-        throttleMs
-      })
-      return true
-    }
-
-    pushRegistrationThrottleAtRef.current[registrationKey] = now
-    return false
-  }
-
-  function clearPushRegistrationThrottle(registrationKey: string): void {
-    delete pushRegistrationThrottleAtRef.current[registrationKey]
-  }
-
-  async function registerChatClientPushDevice(
-    conversationIdInput: string | null | undefined,
-    reason: string,
-    force = false
-  ): Promise<void> {
-    if (!isBrowser()) return
-    if (isAdminLoggedIn) return
-    if (currentChatRole() === 'merchant') return
-
-    const conversationId = String(conversationIdInput || '').trim()
-    if (!conversationId) return
-
-    const key = [
-      storeId,
-      'chat_client',
-      clientId,
-      conversationId
-    ].join(':')
-
-    if (!force && chatClientPushRegistrationKeyRef.current === key) {
-      console.log('[NDJC_PUSH] Skip duplicate chat client push registration.', {
-        reason,
-        storeId,
-        clientId,
-        conversationId
-      })
-      return
-    }
-
-    if (!force && shouldThrottlePushRegistration(key, reason)) {
-      return
-    }
-
-    chatClientPushRegistrationKeyRef.current = key
-
-    console.log('[NDJC_PUSH] Register chat client push device start.', {
-      reason,
-      storeId,
-      clientId,
-      conversationId,
-      screen
-    })
-
-    const registered = await ensurePushRegistration({
-      audience: 'chat_client',
-      conversationId
-    })
-
-    console.log('[NDJC_PUSH] Register chat client push device result.', {
-      reason,
-      registered,
-      storeId,
-      clientId,
-      conversationId,
-      deviceInstallId: canUseLocalStorage()
-        ? window.localStorage.getItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY)
-        : null,
-      code: repository.lastUpsertCode,
-      body: repository.lastUpsertBody
-    })
-
-    if (!registered) {
-      chatClientPushRegistrationKeyRef.current = ''
-      clearPushRegistrationThrottle(key)
-    }
-  }
-
-  async function registerAppointmentClientPushDevice(
-    reason: string,
-    force = false
-  ): Promise<void> {
-    if (!isBrowser()) return
-    if (isAdminLoggedIn) return
-    if (currentChatRole() === 'merchant') return
-
-    const key = [
-      storeId,
-      'appointment_client',
-      clientId
-    ].join(':')
-
-    if (!force && appointmentClientPushRegistrationKeyRef.current === key) {
-      console.log('[NDJC_PUSH] Skip duplicate appointment client push registration.', {
-        reason,
-        storeId,
-        clientId
-      })
-      return
-    }
-
-    if (!force && shouldThrottlePushRegistration(key, reason)) {
-      return
-    }
-
-    appointmentClientPushRegistrationKeyRef.current = key
-
-    console.log('[NDJC_PUSH] Register appointment client push device start.', {
-      reason,
-      storeId,
-      clientId,
-      conversationId: '__appointment_client__',
-      screen
-    })
-
-    const registered = await ensurePushRegistration({
-      audience: 'appointment_client',
-      conversationId: '__appointment_client__'
-    })
-
-    console.log('[NDJC_PUSH] Register appointment client push device result.', {
-      reason,
-      registered,
-      storeId,
-      clientId,
-      conversationId: '__appointment_client__',
-      deviceInstallId: canUseLocalStorage()
-        ? window.localStorage.getItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY)
-        : null,
-      code: repository.lastUpsertCode,
-      body: repository.lastUpsertBody
-    })
-
-    if (!registered) {
-      appointmentClientPushRegistrationKeyRef.current = ''
-      clearPushRegistrationThrottle(key)
-    }
-  }
-
-  async function registerMerchantPushDevice(reason: string, force = false): Promise<void> {
-    if (!isBrowser()) return
-
-    const hasMerchantSession = Boolean(merchantSession?.accessToken)
-    const hasMerchantRuntimeSession = isMerchantLoggedInInStoreSession()
-
-    if (!hasMerchantSession && !hasMerchantRuntimeSession && !isAdminLoggedIn) {
-      console.warn('[NDJC_PUSH] Skip merchant push registration because merchant is not logged in.', {
-        reason,
-        storeId,
-        screen,
-        isAdminLoggedIn,
-        hasMerchantSession,
-        hasMerchantRuntimeSession
-      })
-      return
-    }
-
-    const merchantKey = [
-      storeId,
-      'chat_merchant',
-      merchantSession?.authUserId || merchantSession?.loginName || 'merchant'
-    ].join(':')
-
-    if (!force && merchantPushRegistrationKeyRef.current === merchantKey) {
-      console.log('[NDJC_PUSH] Skip duplicate merchant push registration.', {
-        reason,
-        storeId,
-        merchantKey
-      })
-      return
-    }
-
-    if (!force && shouldThrottlePushRegistration(merchantKey, reason)) {
-      return
-    }
-
-    merchantPushRegistrationKeyRef.current = merchantKey
-
-    console.log('[NDJC_PUSH] Register merchant push device start.', {
-      reason,
-      storeId,
-      screen,
-      isAdminLoggedIn,
-      hasMerchantSession,
-      hasMerchantRuntimeSession,
-      authUserId: merchantSession?.authUserId || null,
-      loginName: merchantSession?.loginName || null
-    })
-
-    const chatRegistered = await ensurePushRegistration({ audience: 'chat_merchant' })
-    const appointmentRegistered = await ensurePushRegistration({ audience: 'appointment_merchant' })
-    const registered = chatRegistered || appointmentRegistered
-
-    console.log('[NDJC_PUSH] Register merchant push device result.', {
-      reason,
-      registered,
-      chatRegistered,
-      appointmentRegistered,
-      storeId,
-      deviceInstallId: canUseLocalStorage()
-        ? window.localStorage.getItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY)
-        : null,
-      code: repository.lastUpsertCode,
-      body: repository.lastUpsertBody
-    })
-
-    if (!registered) {
-      merchantPushRegistrationKeyRef.current = ''
-      clearPushRegistrationThrottle(merchantKey)
-    }
-  }
-
-  async function unregisterMerchantPushDevice(reason: string): Promise<void> {
-    if (!isBrowser()) return
-
-    const deviceInstallId = getOrCreatePwaDeviceInstallId()
-
-    console.log('[NDJC_PUSH] Unregister merchant push device start.', {
-      reason,
-      storeId,
-      deviceInstallId,
-      audience: 'chat_merchant',
-      conversationId: '__merchant__'
-    })
-
-    const unregistered = await unregisterShowcaseMerchantPushDevices(repository, {
-      storeId,
-      deviceInstallId
-    })
-
-    const merchantKeyPrefix = [
-      storeId,
-      'chat_merchant'
-    ].join(':')
-
-    merchantPushRegistrationKeyRef.current = ''
-
-    Object.keys(pushRegistrationThrottleAtRef.current).forEach(key => {
-      if (key.startsWith(merchantKeyPrefix)) {
-        clearPushRegistrationThrottle(key)
-      }
-    })
-
-    console.log('[NDJC_PUSH] Unregister merchant push device result.', {
-      reason,
-      unregistered,
-      storeId,
-      deviceInstallId,
-      code: repository.lastUpsertCode,
-      body: repository.lastUpsertBody
-    })
-  }
-
-  useEffect(() => {
-    if (!isAdminLoggedIn || !merchantSession?.accessToken) return
-
-    void registerMerchantPushDevice('merchant-login-effect')
-  }, [
-    isAdminLoggedIn,
-    merchantSession?.accessToken,
-    merchantSession?.authUserId,
-    merchantSession?.loginName,
-    storeId
-  ])
-
-  useEffect(() => {
-    if (!isBrowser()) return
-    if (!isAdminLoggedIn || !merchantSession?.accessToken) return
-
-    const adminScreens: ShowcaseScreenName[] = [
-      ShowcaseScreens.Admin,
-      ShowcaseScreens.AdminAppointmentManager,
-      ShowcaseScreens.AdminAnnouncementEdit,
-      ShowcaseScreens.AdminItems,
-      ShowcaseScreens.AdminCategories,
-      ShowcaseScreens.MerchantChatList,
-      ShowcaseScreens.StoreProfile,
-      ShowcaseScreens.ChangePassword
-    ]
-
-    if (!adminScreens.includes(screen)) return
-
-    void registerMerchantPushDevice('merchant-admin-screen', true)
-
-    const handleWindowFocus = (): void => {
-      void registerMerchantPushDevice('merchant-window-focus', true)
-    }
-
-    const handleVisibilityChange = (): void => {
-      if (document.visibilityState === 'visible') {
-        void registerMerchantPushDevice('merchant-document-visible', true)
-      }
-    }
-
-    window.addEventListener('focus', handleWindowFocus)
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      window.removeEventListener('focus', handleWindowFocus)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [
+  const {
+    registerChatClientPushDevice,
+    registerAppointmentClientPushDevice,
+    registerMerchantPushDevice,
+    unregisterMerchantPushDevice
+  } = useShowcasePushRegistration({
+    storeId,
+    clientId,
     screen,
-    isAdminLoggedIn,
-    merchantSession?.accessToken,
-    merchantSession?.authUserId,
-    merchantSession?.loginName,
-    storeId
-  ])
-
-  useEffect(() => {
-    if (!isBrowser()) return
-    if (isAdminLoggedIn) return
-    if (currentChatRole() === 'merchant') return
-
-    const conversationId = String(activeConversationId || activeConversationIdRef.current || '').trim()
-    if (!conversationId) return
-
-    const isClientChatScreen =
-      screen === ShowcaseScreens.Chat ||
-      screen === ShowcaseScreens.ChatMedia ||
-      screen === ShowcaseScreens.ChatSearchResults
-
-    if (!isClientChatScreen) return
-
-    void registerChatClientPushDevice(conversationId, 'client-chat-screen')
-
-    const handleWindowFocus = (): void => {
-      void registerChatClientPushDevice(conversationId, 'client-chat-window-focus', true)
-    }
-
-    const handleVisibilityChange = (): void => {
-      if (document.visibilityState === 'visible') {
-        void registerChatClientPushDevice(conversationId, 'client-chat-document-visible', true)
-      }
-    }
-
-    window.addEventListener('focus', handleWindowFocus)
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      window.removeEventListener('focus', handleWindowFocus)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [
-    screen,
+    repository,
+    merchantSession,
     isAdminLoggedIn,
     activeConversationId,
-    clientId,
-    storeId
-  ])
-
-  useEffect(() => {
-    if (!isBrowser()) return
-    if (isAdminLoggedIn) return
-    if (currentChatRole() === 'merchant') return
-    if (screen !== ShowcaseScreens.CustomerBookings) return
-
-    void registerAppointmentClientPushDevice('customer-bookings-screen')
-
-    const handleWindowFocus = (): void => {
-      void registerAppointmentClientPushDevice('customer-bookings-window-focus', true)
-    }
-
-    const handleVisibilityChange = (): void => {
-      if (document.visibilityState === 'visible') {
-        void registerAppointmentClientPushDevice('customer-bookings-document-visible', true)
-      }
-    }
-
-    window.addEventListener('focus', handleWindowFocus)
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      window.removeEventListener('focus', handleWindowFocus)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [
-    screen,
-    isAdminLoggedIn,
-    clientId,
-    storeId
-  ])
+    activeConversationIdRef,
+    currentChatRole
+  })
 
   function normalizeChatPushTitleText(valueInput: string | null | undefined): string {
     const value = String(valueInput || '').replace(/\s+/g, ' ').trim()
@@ -5663,245 +5187,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return resolveCustomerChatPushSenderName(conversationId)
   }
 
-  async function ensureAdminAppointmentPushTargetVisible(
-    appointmentIdInput: string,
-    statusFilterInput = 'Pending'
-  ): Promise<boolean> {
-    const appointmentId = appointmentIdInput.trim()
-    if (!appointmentId) return false
 
-    const targetStatusFilter = String(statusFilterInput || 'Pending').trim() || 'Pending'
-
-    const pushFilters = currentAdminAppointmentCloudFilters({
-      dateFilter: 'All',
-      statusFilter: targetStatusFilter,
-      serviceFilter: 'All',
-      historyDateFilter: null
-    })
-
-    setAppointmentAdminDateFilter('All')
-    setAppointmentAdminHistoryDateFilter(null)
-    setAppointmentAdminStatusFilter(targetStatusFilter)
-    setAppointmentAdminServiceFilter('All')
-    setFocusedAdminAppointmentId(null)
-    setAppointmentsRefreshing(true)
-
-    try {
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        setAdminAppointmentFilterRows([])
-        return false
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      const cloudSettings = await repository.fetchAppointmentSettings(storeId)
-
-      if (cloudSettings) {
-        applyCloudAppointmentSettings(cloudSettings)
-      }
-
-      const filterRows = await repository.fetchAppointmentFilterRows({
-        storeId,
-        merchant: true
-      })
-
-      setAdminAppointmentFilterRows(filterRows)
-
-      const pageSize = SHOWCASE_PAGE_SIZE.merchantAppointments
-      let offset = 0
-      let hasMore = true
-      let found = false
-      let collectedItems: CloudAppointmentRequest[] = []
-
-      while (hasMore && !found) {
-        const latest = await repository.fetchAppointmentRequests({
-          storeId,
-          merchant: true,
-          preferredDate: pushFilters.preferredDate,
-          preferredDateGte: pushFilters.preferredDateGte,
-          preferredDateLt: pushFilters.preferredDateLt,
-          status: pushFilters.status,
-          cancelledBy: pushFilters.cancelledBy,
-          cancelledByNot: pushFilters.cancelledByNot,
-          serviceTitle: pushFilters.serviceTitle,
-          limit: pageSize,
-          offset
-        })
-
-        collectedItems = sortedAppointmentsForStorage(
-          mergeUniqueById(collectedItems, latest)
-        )
-
-        found = latest.some(item => item.id === appointmentId)
-        offset += latest.length
-        hasMore = latest.length >= pageSize
-
-        if (!latest.length) {
-          break
-        }
-      }
-
-      if (!collectedItems.length) {
-        const cachedItems = loadAppointmentsFromStorage(storeId)
-
-        if (cachedItems.length) {
-          setAppointmentRequests(cachedItems)
-          resetAdminAppointmentsPaginationForFirstPage(cachedItems.length)
-        }
-
-        setStatusMessage('Appointment unavailable.')
-        return false
-      }
-
-      const sortedItems = sortedAppointmentsForStorage(collectedItems)
-      const targetVisible = collectedItems.some(item => item.id === appointmentId)
-
-      setAppointmentRequests(sortedItems)
-      persistAppointmentsLocally(storeId, sortedItems)
-      updateAdminPendingAppointmentCountSnapshotFromItems(sortedItems)
-      void hydrateAppointmentLinkedDishesFromRequests(sortedItems)
-      setAdminAppointmentsPagination({
-        nextOffset: offset,
-        hasMore,
-        isLoadingMore: false
-      })
-
-      if (!targetVisible) {
-        setStatusMessage('Appointment unavailable.')
-      } else {
-        setStatusMessage(null)
-      }
-
-      return targetVisible
-    } catch (error) {
-      const cachedItems = loadAppointmentsFromStorage(storeId)
-
-      if (cachedItems.length) {
-        setAppointmentRequests(cachedItems)
-        resetAdminAppointmentsPaginationForFirstPage(cachedItems.length)
-      }
-
-      const message = error instanceof Error
-        ? error.message
-        : 'Appointments refresh failed.'
-
-      setStatusMessage(message || 'Appointment unavailable.')
-      return false
-    } finally {
-      setAppointmentsRefreshing(false)
-    }
-  }
-
-  async function ensureCustomerAppointmentPushTargetVisible(
-    appointmentIdInput: string,
-    statusFilterInput = 'All'
-  ): Promise<boolean> {
-    const appointmentId = appointmentIdInput.trim()
-    if (!appointmentId) return false
-
-    const targetStatusFilter = String(statusFilterInput || 'All').trim() || 'All'
-
-    const pushFilters = currentCustomerAppointmentCloudFilters({
-      dateFilter: 'All',
-      statusFilter: targetStatusFilter,
-      serviceFilter: 'All'
-    })
-
-    setAppointmentCustomerDateFilter('All')
-    setAppointmentCustomerStatusFilter(targetStatusFilter)
-    setAppointmentCustomerServiceFilter('All')
-    setFocusedCustomerAppointmentId(null)
-    setAppointmentsRefreshing(true)
-
-    try {
-      const cloudSettings = await repository.fetchAppointmentSettings(storeId)
-
-      if (cloudSettings) {
-        applyCloudAppointmentSettings(cloudSettings)
-      }
-
-      const filterRows = await repository.fetchAppointmentFilterRows({
-        storeId,
-        clientId,
-        merchant: false
-      })
-
-      setCustomerAppointmentFilterRows(filterRows)
-
-      const pageSize = SHOWCASE_PAGE_SIZE.clientAppointments
-      let offset = 0
-      let hasMore = true
-      let found = false
-      let collectedItems: CloudAppointmentRequest[] = []
-
-      while (hasMore && !found) {
-        const latest = await repository.fetchAppointmentRequests({
-          storeId,
-          clientId,
-          merchant: false,
-          preferredDate: pushFilters.preferredDate,
-          preferredDateGte: pushFilters.preferredDateGte,
-          preferredDateLt: pushFilters.preferredDateLt,
-          status: pushFilters.status,
-          cancelledBy: pushFilters.cancelledBy,
-          cancelledByNot: pushFilters.cancelledByNot,
-          serviceTitle: pushFilters.serviceTitle,
-          limit: pageSize,
-          offset
-        })
-
-        collectedItems = sortedAppointmentsForStorage(
-          mergeUniqueById(collectedItems, latest)
-        )
-
-        found = latest.some(item => item.id === appointmentId)
-        offset += latest.length
-        hasMore = latest.length >= pageSize
-
-        if (!latest.length) {
-          break
-        }
-      }
-
-      if (!collectedItems.length) {
-        setStatusMessage('Booking unavailable.')
-        return false
-      }
-
-      const sortedItems = sortedAppointmentsForStorage(collectedItems)
-      const targetVisible = collectedItems.some(item => item.id === appointmentId)
-
-      setAppointmentRequests(sortedItems)
-      persistAppointmentsLocally(storeId, sortedItems)
-      void hydrateAppointmentLinkedDishesFromRequests(sortedItems)
-      setCustomerAppointmentsPagination({
-        nextOffset: offset,
-        hasMore,
-        isLoadingMore: false
-      })
-
-      if (!targetVisible) {
-        setStatusMessage('Booking unavailable.')
-      } else {
-        setStatusMessage(null)
-      }
-
-      return targetVisible
-    } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : 'Bookings refresh failed.'
-
-      setStatusMessage(message || 'Booking unavailable.')
-      return false
-    } finally {
-      setAppointmentsRefreshing(false)
-    }
-  }
 
   async function handlePushRoute(routeInput: PendingShowcasePushRoute): Promise<void> {
     await handleShowcasePushRouteInBootstrap(routeInput, {
@@ -7443,11 +6729,8 @@ const editDishState = buildShowcaseEditDishUiState({
   void appointmentsStatusFromCloud
   void appointmentsStatusToCloud
   void appointmentStatusPushTitle
-  void awaitWebPushRegistrationToken
-  void ensurePushRegistration
   void handlePushRoute
   void resolveChatPushSenderName
-  void pushToken
   void pendingPushRoute
   void onLoginUsernameDraftChange
   void onLoginPasswordDraftChange

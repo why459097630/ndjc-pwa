@@ -16,6 +16,7 @@ import {
   type AppointmentCloudQueryFilters,
   ndjcTrace,
   isBrowser,
+  canUseLocalStorage,
   nowMillis,
   type DishCloudQueryFilters,
   type UploadedShowcaseImage,
@@ -46,7 +47,14 @@ import { type ShowcaseAppLifecycleDetail, NDJC_SHOWCASE_APP_LIFECYCLE_EVENT, rea
 import { installShowcasePushRouter, subscribeShowcasePushRoute, consumeShowcasePushRoute, dispatchShowcasePushRouteFromLocationSearch, type ShowcasePushRoute } from '../showcasePushRouter'
 import { ShowcaseScreens, ShowcaseRetryOps, SyncOverviewStates } from '../showcaseUiState'
 import { cleanupShowcaseBusinessCache } from '../showcaseBusinessIndexedDb'
-import type { Dispatch, SetStateAction, RefObject } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from 'react'
+import { getNdjcPushRegistrationTokenForCurrentBrowser, type NdjcPushRegistrationTokenResult } from '@/pwa/webPushRegistration'
+import {
+  getOrCreatePwaDeviceInstallId,
+  NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY,
+  unregisterShowcaseMerchantPushDevices,
+  upsertShowcasePushDevice
+} from '../showcasePushRegistrationService'
 import type {
   ChatThreadSummary,
   CloudAnnouncement,
@@ -2761,4 +2769,534 @@ function showcasePushRouteToViewModelRoute(route: ShowcasePushRoute): {
   }
 
   return null
+}
+
+type ShowcasePushRegistrationInput = {
+  storeId: string
+  clientId: string
+  screen: ShowcaseScreenName
+  repository: ShowcaseCloudRepository
+  merchantSession: MerchantAuthSession | null
+  isAdminLoggedIn: boolean
+  activeConversationId: string
+  activeConversationIdRef: { current: string }
+  currentChatRole: () => 'merchant' | 'user'
+}
+
+export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput) {
+  const {
+    storeId,
+    clientId,
+    screen,
+    repository,
+    merchantSession,
+    isAdminLoggedIn,
+    activeConversationId,
+    activeConversationIdRef,
+    currentChatRole
+  } = input
+
+  const [, setPushToken] = useState<string | null>(null)
+  const merchantPushRegistrationKeyRef = useRef('')
+  const chatClientPushRegistrationKeyRef = useRef('')
+  const appointmentClientPushRegistrationKeyRef = useRef('')
+  const pushRegistrationThrottleAtRef = useRef<Record<string, number>>({})
+
+  async function awaitWebPushRegistrationToken(): Promise<NdjcPushRegistrationTokenResult | null> {
+    if (!isBrowser()) return null
+
+    try {
+      const registrationToken = await getNdjcPushRegistrationTokenForCurrentBrowser()
+
+      if (!registrationToken) {
+        setPushToken(null)
+        return null
+      }
+
+      window.localStorage.setItem('ndjc_showcase_push_token', registrationToken.token)
+      setPushToken(registrationToken.token)
+      return registrationToken
+    } catch (error) {
+      console.warn('[NDJC_PUSH] Failed to get Web Push registration token.', error)
+      setPushToken(null)
+      return null
+    }
+  }
+
+  async function ensurePushRegistration(options?: {
+    audience?:
+      | 'chat_merchant'
+      | 'chat_client'
+      | 'announcement_subscriber'
+      | 'appointment_client'
+      | 'appointment_merchant'
+    conversationId?: string | null
+  }): Promise<boolean> {
+    const registrationToken = await awaitWebPushRegistrationToken()
+    if (!registrationToken) return false
+
+    const audience = options?.audience || (
+      isAdminLoggedIn
+        ? 'chat_merchant'
+        : activeConversationId
+          ? 'chat_client'
+          : 'announcement_subscriber'
+    )
+
+    const explicitConversationId = String(options?.conversationId || '').trim()
+
+    const registrationConversationId =
+      audience === 'chat_client'
+        ? explicitConversationId || activeConversationId
+        : audience === 'chat_merchant'
+          ? '__merchant__'
+          : audience === 'appointment_merchant'
+            ? '__appointment_merchant__'
+            : audience === 'appointment_client'
+              ? '__appointment_client__'
+              : '__announcement__'
+
+    const registrationClientId =
+      audience === 'chat_merchant' || audience === 'appointment_merchant'
+        ? null
+        : clientId
+
+    const registrationMerchantId =
+      audience === 'chat_merchant' || audience === 'appointment_merchant'
+        ? merchantSession?.authUserId || null
+        : null
+
+    const deviceInstallId = getOrCreatePwaDeviceInstallId()
+
+    const registered = await upsertShowcasePushDevice(repository, registrationToken, {
+      storeId,
+      audience,
+      conversationId: registrationConversationId,
+      clientId: registrationClientId,
+      merchantId: registrationMerchantId,
+      deviceInstallId
+    })
+
+    if (!registered) {
+      console.warn('[NDJC_PUSH] Push device registration failed.', {
+        storeId,
+        audience,
+        conversationId: registrationConversationId,
+        clientId: registrationClientId,
+        merchantId: registrationMerchantId,
+        deviceInstallId,
+        code: repository.lastUpsertCode,
+        body: repository.lastUpsertBody
+      })
+    }
+
+    return registered
+  }
+
+  function shouldThrottlePushRegistration(
+    registrationKey: string,
+    reason: string
+  ): boolean {
+    const throttleMs = 5 * 60 * 1000
+    const now = Date.now()
+    const lastRegisteredAt = pushRegistrationThrottleAtRef.current[registrationKey] || 0
+    const elapsedMs = lastRegisteredAt > 0 ? now - lastRegisteredAt : Number.POSITIVE_INFINITY
+
+    if (elapsedMs < throttleMs) {
+      console.log('[NDJC_PUSH] Skip recent push registration.', {
+        reason,
+        registrationKey,
+        elapsedMs,
+        throttleMs
+      })
+      return true
+    }
+
+    pushRegistrationThrottleAtRef.current[registrationKey] = now
+    return false
+  }
+
+  function clearPushRegistrationThrottle(registrationKey: string): void {
+    delete pushRegistrationThrottleAtRef.current[registrationKey]
+  }
+
+  async function registerChatClientPushDevice(
+    conversationIdInput: string | null | undefined,
+    reason: string,
+    force = false
+  ): Promise<void> {
+    if (!isBrowser()) return
+    if (isAdminLoggedIn) return
+    if (currentChatRole() === 'merchant') return
+
+    const conversationId = String(conversationIdInput || '').trim()
+    if (!conversationId) return
+
+    const key = [
+      storeId,
+      'chat_client',
+      clientId,
+      conversationId
+    ].join(':')
+
+    if (!force && chatClientPushRegistrationKeyRef.current === key) {
+      console.log('[NDJC_PUSH] Skip duplicate chat client push registration.', {
+        reason,
+        storeId,
+        clientId,
+        conversationId
+      })
+      return
+    }
+
+    if (!force && shouldThrottlePushRegistration(key, reason)) {
+      return
+    }
+
+    chatClientPushRegistrationKeyRef.current = key
+
+    console.log('[NDJC_PUSH] Register chat client push device start.', {
+      reason,
+      storeId,
+      clientId,
+      conversationId,
+      screen
+    })
+
+    const registered = await ensurePushRegistration({
+      audience: 'chat_client',
+      conversationId
+    })
+
+    console.log('[NDJC_PUSH] Register chat client push device result.', {
+      reason,
+      registered,
+      storeId,
+      clientId,
+      conversationId,
+      deviceInstallId: canUseLocalStorage()
+        ? window.localStorage.getItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY)
+        : null,
+      code: repository.lastUpsertCode,
+      body: repository.lastUpsertBody
+    })
+
+    if (!registered) {
+      chatClientPushRegistrationKeyRef.current = ''
+      clearPushRegistrationThrottle(key)
+    }
+  }
+
+  async function registerAppointmentClientPushDevice(
+    reason: string,
+    force = false
+  ): Promise<void> {
+    if (!isBrowser()) return
+    if (isAdminLoggedIn) return
+    if (currentChatRole() === 'merchant') return
+
+    const key = [
+      storeId,
+      'appointment_client',
+      clientId
+    ].join(':')
+
+    if (!force && appointmentClientPushRegistrationKeyRef.current === key) {
+      console.log('[NDJC_PUSH] Skip duplicate appointment client push registration.', {
+        reason,
+        storeId,
+        clientId
+      })
+      return
+    }
+
+    if (!force && shouldThrottlePushRegistration(key, reason)) {
+      return
+    }
+
+    appointmentClientPushRegistrationKeyRef.current = key
+
+    console.log('[NDJC_PUSH] Register appointment client push device start.', {
+      reason,
+      storeId,
+      clientId,
+      conversationId: '__appointment_client__',
+      screen
+    })
+
+    const registered = await ensurePushRegistration({
+      audience: 'appointment_client',
+      conversationId: '__appointment_client__'
+    })
+
+    console.log('[NDJC_PUSH] Register appointment client push device result.', {
+      reason,
+      registered,
+      storeId,
+      clientId,
+      conversationId: '__appointment_client__',
+      deviceInstallId: canUseLocalStorage()
+        ? window.localStorage.getItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY)
+        : null,
+      code: repository.lastUpsertCode,
+      body: repository.lastUpsertBody
+    })
+
+    if (!registered) {
+      appointmentClientPushRegistrationKeyRef.current = ''
+      clearPushRegistrationThrottle(key)
+    }
+  }
+
+  async function registerMerchantPushDevice(reason: string, force = false): Promise<void> {
+    if (!isBrowser()) return
+
+    const hasMerchantSession = Boolean(merchantSession?.accessToken)
+    const hasMerchantRuntimeSession = isMerchantLoggedInInStoreSession()
+
+    if (!hasMerchantSession && !hasMerchantRuntimeSession && !isAdminLoggedIn) {
+      console.warn('[NDJC_PUSH] Skip merchant push registration because merchant is not logged in.', {
+        reason,
+        storeId,
+        screen,
+        isAdminLoggedIn,
+        hasMerchantSession,
+        hasMerchantRuntimeSession
+      })
+      return
+    }
+
+    const merchantKey = [
+      storeId,
+      'chat_merchant',
+      merchantSession?.authUserId || merchantSession?.loginName || 'merchant'
+    ].join(':')
+
+    if (!force && merchantPushRegistrationKeyRef.current === merchantKey) {
+      console.log('[NDJC_PUSH] Skip duplicate merchant push registration.', {
+        reason,
+        storeId,
+        merchantKey
+      })
+      return
+    }
+
+    if (!force && shouldThrottlePushRegistration(merchantKey, reason)) {
+      return
+    }
+
+    merchantPushRegistrationKeyRef.current = merchantKey
+
+    console.log('[NDJC_PUSH] Register merchant push device start.', {
+      reason,
+      storeId,
+      screen,
+      isAdminLoggedIn,
+      hasMerchantSession,
+      hasMerchantRuntimeSession,
+      authUserId: merchantSession?.authUserId || null,
+      loginName: merchantSession?.loginName || null
+    })
+
+    const chatRegistered = await ensurePushRegistration({ audience: 'chat_merchant' })
+    const appointmentRegistered = await ensurePushRegistration({ audience: 'appointment_merchant' })
+    const registered = chatRegistered || appointmentRegistered
+
+    console.log('[NDJC_PUSH] Register merchant push device result.', {
+      reason,
+      registered,
+      chatRegistered,
+      appointmentRegistered,
+      storeId,
+      deviceInstallId: canUseLocalStorage()
+        ? window.localStorage.getItem(NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY)
+        : null,
+      code: repository.lastUpsertCode,
+      body: repository.lastUpsertBody
+    })
+
+    if (!registered) {
+      merchantPushRegistrationKeyRef.current = ''
+      clearPushRegistrationThrottle(merchantKey)
+    }
+  }
+
+  async function unregisterMerchantPushDevice(reason: string): Promise<void> {
+    if (!isBrowser()) return
+
+    const deviceInstallId = getOrCreatePwaDeviceInstallId()
+
+    console.log('[NDJC_PUSH] Unregister merchant push device start.', {
+      reason,
+      storeId,
+      deviceInstallId,
+      audience: 'chat_merchant',
+      conversationId: '__merchant__'
+    })
+
+    const unregistered = await unregisterShowcaseMerchantPushDevices(repository, {
+      storeId,
+      deviceInstallId
+    })
+
+    const merchantKeyPrefix = [
+      storeId,
+      'chat_merchant'
+    ].join(':')
+
+    merchantPushRegistrationKeyRef.current = ''
+
+    Object.keys(pushRegistrationThrottleAtRef.current).forEach(key => {
+      if (key.startsWith(merchantKeyPrefix)) {
+        clearPushRegistrationThrottle(key)
+      }
+    })
+
+    console.log('[NDJC_PUSH] Unregister merchant push device result.', {
+      reason,
+      unregistered,
+      storeId,
+      deviceInstallId,
+      code: repository.lastUpsertCode,
+      body: repository.lastUpsertBody
+    })
+  }
+
+  useEffect(() => {
+    if (!isAdminLoggedIn || !merchantSession?.accessToken) return
+
+    void registerMerchantPushDevice('merchant-login-effect')
+  }, [
+    isAdminLoggedIn,
+    merchantSession?.accessToken,
+    merchantSession?.authUserId,
+    merchantSession?.loginName,
+    storeId
+  ])
+
+  useEffect(() => {
+    if (!isBrowser()) return
+    if (!isAdminLoggedIn || !merchantSession?.accessToken) return
+
+    const adminScreens: ShowcaseScreenName[] = [
+      ShowcaseScreens.Admin,
+      ShowcaseScreens.AdminAppointmentManager,
+      ShowcaseScreens.AdminAnnouncementEdit,
+      ShowcaseScreens.AdminItems,
+      ShowcaseScreens.AdminCategories,
+      ShowcaseScreens.MerchantChatList,
+      ShowcaseScreens.StoreProfile,
+      ShowcaseScreens.ChangePassword
+    ]
+
+    if (!adminScreens.includes(screen)) return
+
+    void registerMerchantPushDevice('merchant-admin-screen', true)
+
+    const handleWindowFocus = (): void => {
+      void registerMerchantPushDevice('merchant-window-focus', true)
+    }
+
+    const handleVisibilityChange = (): void => {
+      if (document.visibilityState === 'visible') {
+        void registerMerchantPushDevice('merchant-document-visible', true)
+      }
+    }
+
+    window.addEventListener('focus', handleWindowFocus)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('focus', handleWindowFocus)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [
+    screen,
+    isAdminLoggedIn,
+    merchantSession?.accessToken,
+    merchantSession?.authUserId,
+    merchantSession?.loginName,
+    storeId
+  ])
+
+  useEffect(() => {
+    if (!isBrowser()) return
+    if (isAdminLoggedIn) return
+    if (currentChatRole() === 'merchant') return
+
+    const conversationId = String(activeConversationId || activeConversationIdRef.current || '').trim()
+    if (!conversationId) return
+
+    const isClientChatScreen =
+      screen === ShowcaseScreens.Chat ||
+      screen === ShowcaseScreens.ChatMedia ||
+      screen === ShowcaseScreens.ChatSearchResults
+
+    if (!isClientChatScreen) return
+
+    void registerChatClientPushDevice(conversationId, 'client-chat-screen')
+
+    const handleWindowFocus = (): void => {
+      void registerChatClientPushDevice(conversationId, 'client-chat-window-focus', true)
+    }
+
+    const handleVisibilityChange = (): void => {
+      if (document.visibilityState === 'visible') {
+        void registerChatClientPushDevice(conversationId, 'client-chat-document-visible', true)
+      }
+    }
+
+    window.addEventListener('focus', handleWindowFocus)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('focus', handleWindowFocus)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [
+    screen,
+    isAdminLoggedIn,
+    activeConversationId,
+    clientId,
+    storeId
+  ])
+
+  useEffect(() => {
+    if (!isBrowser()) return
+    if (isAdminLoggedIn) return
+    if (currentChatRole() === 'merchant') return
+    if (screen !== ShowcaseScreens.CustomerBookings) return
+
+    void registerAppointmentClientPushDevice('customer-bookings-screen')
+
+    const handleWindowFocus = (): void => {
+      void registerAppointmentClientPushDevice('customer-bookings-window-focus', true)
+    }
+
+    const handleVisibilityChange = (): void => {
+      if (document.visibilityState === 'visible') {
+        void registerAppointmentClientPushDevice('customer-bookings-document-visible', true)
+      }
+    }
+
+    window.addEventListener('focus', handleWindowFocus)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('focus', handleWindowFocus)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [
+    screen,
+    isAdminLoggedIn,
+    clientId,
+    storeId
+  ])
+
+  return {
+    registerChatClientPushDevice,
+    registerAppointmentClientPushDevice,
+    registerMerchantPushDevice,
+    unregisterMerchantPushDevice
+  }
 }
