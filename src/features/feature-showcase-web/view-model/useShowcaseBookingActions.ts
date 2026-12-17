@@ -30,6 +30,7 @@ import {
   normalizeAppointmentSlotIntervalMinutes
 } from '../showcaseDateTime'
 import {
+  buildCloudAppointmentSettings,
   appointmentFilterRowMatchesService,
   appointmentFilterRowMatchesStatus,
   appointmentRuleSummary,
@@ -908,40 +909,15 @@ const {
     function currentAppointmentSettingsForCloud(
       overrides: Partial<CloudAppointmentSettings> = {}
     ): CloudAppointmentSettings {
-      const normalizedHours = normalizeAppointmentAvailableHoursText(
-        overrides.availableStartTime && overrides.availableEndTime
-          ? `${overrides.availableStartTime} - ${overrides.availableEndTime}`
-          : appointmentAvailableHoursText
-      )
-
-      const bookingWindowDays = normalizeAppointmentBookingWindowDays(
-        Number(overrides.bookingWindowDays ?? appointmentBookingWindowDays)
-      )
-
-      const slotIntervalMinutes = normalizeAppointmentSlotIntervalMinutes(
-        Number(overrides.slotIntervalMinutes ?? appointmentSlotIntervalMinutes)
-      )
-
-      const minimumNotice = normalizeAppointmentMinimumNotice(
-        String(overrides.minimumNotice ?? appointmentMinimumNotice)
-      )
-
-      const closedDays = normalizeAppointmentClosedDays(
-        Array.isArray(overrides.closedDays) ? overrides.closedDays : appointmentClosedDays
-      )
-
-      return {
+      return buildCloudAppointmentSettings({
         ...appointmentSettings,
         storeId,
-        enabled: Boolean(overrides.enabled ?? appointmentsEnabled),
-        bookingWindowDays,
-        availableStartTime: String(overrides.availableStartTime || normalizedHours.start),
-        availableEndTime: String(overrides.availableEndTime || normalizedHours.end),
-        slotIntervalMinutes,
-        closedDays,
-        minimumNotice,
-        updatedAt: nowMillis()
-      }
+        enabled: appointmentsEnabled,
+        bookingWindowDays: appointmentBookingWindowDays,
+        slotIntervalMinutes: appointmentSlotIntervalMinutes,
+        closedDays: appointmentClosedDays,
+        minimumNotice: appointmentMinimumNotice
+      }, appointmentAvailableHoursText, overrides, nowMillis())
     }
 
     function applyAppointmentSettingsLocally(settings: CloudAppointmentSettings): void {

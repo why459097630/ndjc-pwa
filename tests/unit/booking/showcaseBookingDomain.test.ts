@@ -38,6 +38,7 @@ import {
   appointmentRuleSummary,
   appointmentToCard,
   bookingTimeRangeText,
+  buildCloudAppointmentSettings,
   buildAppointmentCards,
   buildPendingAppointmentFromCard,
   cloudAppointmentToUi,
@@ -392,4 +393,21 @@ test('booking time ranges preserve store local dates and legacy fallback', () =>
   assert.equal(bookingTimeRangeText({ ...base, bookingEndLocal: '2026-12-18T00:30:00' }),
     'Dec 17, 10:00 – Dec 18, 00:30 (Asia/Shanghai)')
   assert.equal(bookingTimeRangeText({ ...base, bookingEndLocal: null }), 'Dec 17, 10:00')
+})
+
+
+test('booking settings persist edited duration and time zone without losing other settings', () => {
+  const current = { ...defaultAppointmentSettings('shop'), defaultDurationMinutes: 30, storeTimeZone: 'UTC' }
+  const saved = buildCloudAppointmentSettings(current, '09:00 - 17:00', {
+    defaultDurationMinutes: 60, storeTimeZone: 'Asia/Shanghai', bookingWindowDays: 5
+  }, 123)
+  assert.equal(saved.defaultDurationMinutes, 60)
+  assert.equal(saved.storeTimeZone, 'Asia/Shanghai')
+  assert.equal(saved.bookingWindowDays, 5)
+  assert.equal(saved.storeId, 'shop')
+  assert.equal(saved.updatedAt, 123)
+  assert.equal(current.defaultDurationMinutes, 30)
+  const unchanged = buildCloudAppointmentSettings(saved, '09:00 - 17:00', {}, 124)
+  assert.equal(unchanged.defaultDurationMinutes, 60)
+  assert.equal(unchanged.storeTimeZone, 'Asia/Shanghai')
 })

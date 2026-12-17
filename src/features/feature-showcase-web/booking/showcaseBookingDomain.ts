@@ -22,7 +22,15 @@ import {
   getCatalogEntityById,
   type ShowcaseDishPriceTextSnapshot
 } from '../catalog/showcaseCatalogDomain'
-import { appointmentDetailTimeText, formatShowcaseDateTime } from '../showcaseDateTime'
+import {
+  appointmentDetailTimeText,
+  formatShowcaseDateTime,
+  normalizeAppointmentAvailableHoursText,
+  normalizeAppointmentBookingWindowDays,
+  normalizeAppointmentClosedDays,
+  normalizeAppointmentMinimumNotice,
+  normalizeAppointmentSlotIntervalMinutes
+} from '../showcaseDateTime'
 import { createRemoteOnlyShowcaseImageVariants, selectDishImageUrl } from '../showcaseImageVariants'
 
 export function withAppointmentStatus(
@@ -455,6 +463,40 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
 
 export function appointmentToCard(item: CloudAppointmentRequest, dish: DemoDish | null = null): ShowcaseAppointmentCard {
   return cloudAppointmentToUi(item, dish)
+}
+
+export function buildCloudAppointmentSettings(
+  current: CloudAppointmentSettings,
+  availableHoursText: string,
+  overrides: Partial<CloudAppointmentSettings>,
+  updatedAt: number
+): CloudAppointmentSettings {
+  const normalizedHours = normalizeAppointmentAvailableHoursText(
+    overrides.availableStartTime && overrides.availableEndTime
+      ? `${overrides.availableStartTime} - ${overrides.availableEndTime}`
+      : availableHoursText
+  )
+
+  return {
+    ...current,
+    storeId: current.storeId,
+    enabled: Boolean(overrides.enabled ?? current.enabled),
+    bookingWindowDays: normalizeAppointmentBookingWindowDays(
+      Number(overrides.bookingWindowDays ?? current.bookingWindowDays)
+    ),
+    availableStartTime: String(overrides.availableStartTime || normalizedHours.start),
+    availableEndTime: String(overrides.availableEndTime || normalizedHours.end),
+    slotIntervalMinutes: normalizeAppointmentSlotIntervalMinutes(
+      Number(overrides.slotIntervalMinutes ?? current.slotIntervalMinutes)
+    ),
+    closedDays: normalizeAppointmentClosedDays(
+      Array.isArray(overrides.closedDays) ? overrides.closedDays : current.closedDays
+    ),
+    minimumNotice: normalizeAppointmentMinimumNotice(String(overrides.minimumNotice ?? current.minimumNotice)),
+    ...(overrides.defaultDurationMinutes === undefined ? {} : { defaultDurationMinutes: overrides.defaultDurationMinutes }),
+    ...(overrides.storeTimeZone === undefined ? {} : { storeTimeZone: overrides.storeTimeZone }),
+    updatedAt
+  }
 }
 
 export function defaultAppointmentSettings(storeId: string): CloudAppointmentSettings {
