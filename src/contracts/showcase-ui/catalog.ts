@@ -8,7 +8,17 @@ import type {
 
 export type ShowcaseCatalogSyncState = 'Synced' | 'Pending' | 'Failed'
 
+export type ShowcaseCatalogCardDisplay = {
+  title: string
+  category: string
+  imageUrl: string | null
+  imageBlurDataUrl: string | null
+  price: number
+  originalPrice: number | null
+}
+
 export type ShowcaseCatalogItem = {
+  cardDisplay?: ShowcaseCatalogCardDisplay
   clickCount: number
   id: string
   name: string
@@ -42,6 +52,7 @@ export type SortMode =
   | 'Name'
 
 export type ShowcaseHomeDish = {
+  cardDisplay?: ShowcaseCatalogCardDisplay
   clickCount: number
   id: string
   title: string

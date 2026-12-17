@@ -7,10 +7,13 @@ export {
   NdjcNotificationOptInFloatingButton
 } from './common/showcasePwaBanners'
 
+import {
+  NdjcCatalogItemCard as CatalogItemCardView,
+  DishListCard as DishListCardView
+} from './common/showcaseCatalog'
+
 export {
-  NdjcCatalogItemCard,
   NdjcLinkedCatalogItemCard,
-  DishListCard,
   FavSortChip,
   FavoritesSortChip
 } from './common/showcaseCatalog'
@@ -424,10 +427,7 @@ import {
   apkPickBadgeIconStyle,
   apkPickBadgeStyle,
   apkPickBadgeTextStyle,
-  categoryForDish,
-  dishImage,
-  priceText,
-  titleForDish
+  priceText
 } from './common/showcaseCatalog'
 export {
   APK_SHOWCASE_ITEM_UI,
@@ -468,10 +468,7 @@ export {
   apkPickBadgeIconStyle,
   apkPickBadgeStyle,
   apkPickBadgeTextStyle,
-  categoryForDish,
-  dishImage,
-  priceText,
-  titleForDish
+  priceText
 }
 
 import {
@@ -962,14 +959,11 @@ import type {
   ShowcaseStoreProfileActions,
   ShowcaseStoreProfileUiState
 } from '@/contracts/showcase-ui'
-import { getDishTitle } from '@/features/feature-showcase-web/showcaseModels'
 import {
-  selectAnnouncementCoverUrl,
-  selectChatImageUrls,
-  selectShowcaseImageVariantList,
-  selectStoreCoverUrl,
-  selectStoreLogoUrl
-} from '@/features/feature-showcase-web/showcaseImageVariants'
+  buildCatalogCardDisplay,
+  buildHomeCardDisplay
+} from '@/features/feature-showcase-web/catalog/showcaseCatalogDomain'
+export { categoryForDish, dishImage, titleForDish } from '@/features/feature-showcase-web/catalog/showcaseCatalogDomain'
 
 
 export function apkPrimaryButtonStyle(
@@ -2447,4 +2441,21 @@ export function StoreProfileCoverPicker({
       ) : null}
     </section>
   )
+}
+
+// Preserve the original card props for callers that do not supply display data.
+export function NdjcCatalogItemCard(props: React.ComponentProps<typeof CatalogItemCardView>) {
+  const dish = props.dish
+  return React.createElement(CatalogItemCardView, {
+    ...props,
+    dish: dish.cardDisplay ? dish : { ...dish, cardDisplay: buildCatalogCardDisplay(dish) }
+  })
+}
+
+export function DishListCard(props: React.ComponentProps<typeof DishListCardView>) {
+  const dish = props.dish
+  return React.createElement(DishListCardView, {
+    ...props,
+    dish: dish.cardDisplay ? dish : { ...dish, cardDisplay: buildHomeCardDisplay(dish) }
+  })
 }

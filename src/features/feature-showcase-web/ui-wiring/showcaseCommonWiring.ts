@@ -1,3 +1,4 @@
+import { buildHomeCardDisplay } from '../catalog/showcaseCatalogDomain'
 import type {
   ExtraContact,
   ExtraContactDraft,
@@ -500,7 +501,7 @@ export function isDishOnSale(dish: ShowcaseUiState['dishes'][number]): boolean {
 }
 
 export function buildHomeDish(dish: ShowcaseUiState['dishes'][number]): ShowcaseHomeDish {
-  return {
+  const homeDish: ShowcaseHomeDish = {
     clickCount: Number.isFinite(Number(dish.clickCount)) ? Number(dish.clickCount) : 0,
     id: dish.id,
     title: getDishTitle(dish),
@@ -515,6 +516,8 @@ export function buildHomeDish(dish: ShowcaseUiState['dishes'][number]): Showcase
     isHidden: Boolean(dish.isHidden),
     imagePreviewUrl: getDishPrimaryImageUrl(dish)
   }
+
+  return { ...homeDish, cardDisplay: buildHomeCardDisplay(homeDish) }
 }
 
 export function matchesSearchQuery(dish: ShowcaseUiState['dishes'][number], queryInput: string): boolean {

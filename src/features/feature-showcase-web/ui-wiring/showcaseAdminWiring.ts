@@ -1,3 +1,4 @@
+import { buildCatalogCardDisplay } from '../catalog/showcaseCatalogDomain'
 import type {
   ExtraContact,
   ExtraContactDraft,
@@ -167,7 +168,7 @@ export function buildAdminWiringState(uiState: ShowcaseUiState): ShowcaseAdminUi
     selectedCategory: uiState.selectedCategory,
     manualCategories: buildHomeCategories(uiState),
     adminCategories: uiState.adminCategories,
-    dishes: buildAdminVisibleDishes(uiState),
+    dishes: buildAdminVisibleDishes(uiState).map(dish => ({ ...dish, cardDisplay: buildCatalogCardDisplay(dish) })),
     pendingDeleteDishId: uiState.pendingDeleteDishId,
     selectedDishIds: uiState.adminSelectedDishIds,
 

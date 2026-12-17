@@ -43,14 +43,7 @@ import type {
   ShowcaseStoreUnavailableUiState,
   ShowcaseStoreProfileUiState
 } from '@/contracts/showcase-ui'
-import type { DemoDish } from '@/features/feature-showcase-web/showcaseModels'
-import { getDishPrice, getDishTitle } from '@/features/feature-showcase-web/showcaseModels'
 import {
-  selectAnnouncementCoverUrl,
-  selectChatImageUrls,
-  selectDishImageUrl,
-  selectShowcaseImageBlurDataUrl,
-  selectShowcaseImageVariantList,
   selectStoreCoverUrl,
   selectStoreLogoPreviewUrl,
   selectStoreLogoUrl
@@ -64,7 +57,6 @@ import {
   NDJC_BOTTOM_BAR_RESERVE_CSS_VAR,
   NdjcBottomBarHostContext,
   cx,
-  dishImage,
   priceText,
   APK_SHOWCASE_COLOR_TOKENS,
   NDJC_GLOBAL_UI_TOKENS,
@@ -369,8 +361,6 @@ import {
   apkAnnouncementBodyTextStyle,
   NdjcAnnouncementExpandIcon,
   apkMutedTextStyle,
-  titleForDish,
-  categoryForDish,
   ScreenScaffold,
   ShowcaseBottomBar,
   ShowcaseBottomBarHost,
@@ -605,44 +595,6 @@ export function PlaceholderScreen({
   )
 }
 
-function DishCard({
-  dish,
-  onOpen
-}: {
-  dish: DemoDish
-  onOpen: (id: string) => void
-}) {
-  const originalPrice = Number(dish.originalPrice)
-  const discountPrice = dish.discountPrice
-  const safeOriginalPrice = Number.isFinite(originalPrice) && originalPrice > 0 ? originalPrice : 0
-  const hasDiscount =
-    typeof discountPrice === 'number' &&
-    discountPrice > 0 &&
-    discountPrice < safeOriginalPrice
-  const primaryText = hasDiscount ? priceText(discountPrice) : priceText(safeOriginalPrice)
-  const secondaryText = hasDiscount ? priceText(safeOriginalPrice) : null
-
-  return (
-    <NdjcHomeStyleMediaCard
-      title={titleForDish(dish)}
-      imageUrl={dishImage(dish)}
-      primaryText={primaryText}
-      secondaryText={secondaryText}
-      badgeText={dish.isRecommended ? APK_SHOWCASE_ITEM_UI.homeBadgeText : null}
-      onClick={() => onOpen(dish.id)}
-      trailingOverlay={
-        dish.isFavorite ? (
-          <span
-            className="ndjc-apk-dish-fav is-active"
-            style={apkHomeFavoriteIconStyle}
-            aria-hidden="true"
-          >
-            ♥
-          </span>
-        ) : null}
-    />
-  )
-}
 export function ShowcaseHome({
   state,
   actions

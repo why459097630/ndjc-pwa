@@ -42,17 +42,6 @@ import type {
   ShowcaseStoreUnavailableUiState,
   ShowcaseStoreProfileUiState
 } from '@/contracts/showcase-ui'
-import type { DemoDish } from '@/features/feature-showcase-web/showcaseModels'
-import { getDishPrice, getDishTitle } from '@/features/feature-showcase-web/showcaseModels'
-import {
-  selectAnnouncementCoverUrl,
-  selectChatImageUrls,
-  selectDishImageUrl,
-  selectShowcaseImageBlurDataUrl,
-  selectShowcaseImageVariantList,
-  selectStoreCoverUrl,
-  selectStoreLogoUrl
-} from '@/features/feature-showcase-web/showcaseImageVariants'
 import {
   mapMarkerSvgUrl,
   BackHomeActions,

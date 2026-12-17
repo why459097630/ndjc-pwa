@@ -5,7 +5,7 @@ import type {
   ShowcaseAdminActions,
   ShowcaseAdminUiState
 } from '@/contracts/showcase-ui'
-import type { DemoDish } from '@/features/feature-showcase-web/showcaseModels'
+import type { ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import {
   NDJC_GLOBAL_UI_TOKENS,
   APK_EDIT_ITEM_UI,
@@ -37,7 +37,7 @@ function AdminDishRow({
   selected,
   actions
 }: {
-  dish: DemoDish
+  dish: ShowcaseCatalogItem
   selected: boolean
   actions: ShowcaseAdminActions
 }) {

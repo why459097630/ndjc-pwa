@@ -6,19 +6,13 @@ import {
   NDJC_GLOBAL_UI_TOKENS,
   cx
 } from './showcaseTokens'
-import type { ShowcaseHomeDish } from '@/contracts/showcase-ui'
-import type { DemoDish } from '@/features/feature-showcase-web/showcaseModels'
-import { getDishPrice, getDishTitle } from '@/features/feature-showcase-web/showcaseModels'
-import { selectDishImageUrl, selectShowcaseImageBlurDataUrl } from '@/features/feature-showcase-web/showcaseImageVariants'
+import type { ShowcaseCatalogItem, ShowcaseHomeDish } from '@/contracts/showcase-ui'
+export { categoryForDish, dishImage, titleForDish } from '@/features/feature-showcase-web/catalog/showcaseCatalogDomain'
 import { apkFilterChipStyle, NdjcSelectionCheckbox } from './showcaseControls'
 import {
   APK_MEDIA_UI,
   NdjcShimmerImage
 } from './showcaseMedia'
-
-export function dishImage(dish: DemoDish | null | undefined): string | null {
-  return selectDishImageUrl(dish, 'detail')
-}
 
 export function priceText(value: number): string {
   if (!Number.isFinite(value)) return '$0'
@@ -647,15 +641,6 @@ export const apkAdminCatalogViewsStyle: React.CSSProperties = {
 }
 
 
-export function titleForDish(dish: DemoDish): string {
-  return getDishTitle(dish) || 'Untitled item'
-}
-
-export function categoryForDish(dish: DemoDish): string {
-  return String(dish.category || '').trim()
-}
-
-
 export function NdjcHomeStyleMediaCard({
   title,
   imageUrl,
@@ -805,7 +790,7 @@ export function NdjcCatalogItemCard({
   metaText,
   showCategory = true
 }: {
-  dish: DemoDish
+  dish: ShowcaseCatalogItem
   selected?: boolean
   onOpen?: (id: string) => void
   onToggleSelect?: (id: string) => void
@@ -815,15 +800,13 @@ export function NdjcCatalogItemCard({
   metaText?: string | null
   showCategory?: boolean
 }) {
-  const title = titleForDish(dish)
-  const salePrice = getDishPrice(dish)
-  const categoryLabel = categoryForDish(dish)
+  const title = dish.cardDisplay?.title ?? dish.title ?? dish.name
+  const salePrice = dish.cardDisplay?.price ?? dish.originalPrice
+  const categoryLabel = dish.cardDisplay?.category ?? dish.category ?? ''
+  const imageUrl = dish.cardDisplay ? dish.cardDisplay.imageUrl : dish.imageUri ?? dish.imageUrls[0] ?? null
+  const originalPrice = dish.cardDisplay?.originalPrice ?? null
   const resolvedBottomContent = bottomContent ?? bottom ?? null
   const resolvedMetaText = String(metaText || '').trim()
-  const hasDiscount =
-    typeof dish.discountPrice === 'number' &&
-    dish.discountPrice > 0 &&
-    dish.discountPrice < dish.originalPrice
   const [pressed, setPressed] = React.useState(false)
 
   function handleOpenClick(): void {
@@ -868,7 +851,7 @@ export function NdjcCatalogItemCard({
     >
       <span className="ndjc-catalog-item-media" style={apkCatalogMediaStyle}>
         <NdjcShimmerImage
-          src={dishImage(dish)}
+          src={imageUrl}
           alt={title}
           placeholderCornerRadius={APK_SHOWCASE_ITEM_UI.catalogImageRadius}
           contentScale="cover"
@@ -983,9 +966,9 @@ export function NdjcCatalogItemCard({
                 style={apkCatalogPriceRowStyle}
               >
                 <b style={apkCatalogPriceStyle}>{priceText(salePrice)}</b>
-                {hasDiscount ? (
+                {originalPrice != null ? (
                   <em style={apkCatalogOriginalPriceStyle}>
-                    {priceText(dish.originalPrice)}
+                    {priceText(originalPrice)}
                   </em>
                 ) : null}
               </span>
@@ -1287,21 +1270,16 @@ export function DishListCard({
   onOpen: (id: string) => void
   priorityImage?: boolean
 }) {
-  const originalPrice = Number(dish.originalPrice)
-  const discountPrice = dish.discountPrice
-  const safeOriginalPrice = Number.isFinite(originalPrice) ? originalPrice : 0
-  const hasDiscount =
-    typeof discountPrice === 'number' &&
-    discountPrice > 0 &&
-    discountPrice < originalPrice
-  const primaryText = hasDiscount ? priceText(discountPrice) : priceText(safeOriginalPrice)
-  const secondaryText = hasDiscount ? priceText(safeOriginalPrice) : null
+  const primaryText = priceText(dish.cardDisplay?.price ?? dish.price)
+  const secondaryText = dish.cardDisplay?.originalPrice != null
+    ? priceText(dish.cardDisplay.originalPrice)
+    : null
 
   return (
     <NdjcHomeStyleMediaCard
       title={dish.title}
-      imageUrl={selectDishImageUrl(dish, 'home')}
-      imageBlurDataUrl={selectShowcaseImageBlurDataUrl(dish.imageVariants)}
+      imageUrl={dish.cardDisplay ? dish.cardDisplay.imageUrl : dish.imagePreviewUrl}
+      imageBlurDataUrl={dish.cardDisplay?.imageBlurDataUrl ?? null}
       primaryText={primaryText}
       secondaryText={secondaryText}
       badgeText={dish.isRecommended ? APK_SHOWCASE_ITEM_UI.homeBadgeText : null}

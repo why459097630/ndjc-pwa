@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  buildCatalogCardDisplay,
+  buildHomeCardDisplay,
   buildCatalogFirstPagePaginationState,
   buildCatalogNextPagePaginationState,
   catalogItemsFromIds,
@@ -200,4 +202,66 @@ test('catalog pagination state calculations preserve offsets and page-size seman
     hasMore: false,
     isLoadingMore: false
   })
+})
+
+test('catalog card display selects the detail image and preserves discount presentation', () => {
+  const dish = makeDish('tea', {
+    title: ' Tea ',
+    category: ' Drinks ',
+    originalPrice: 20,
+    discountPrice: 12,
+    imageUrls: ['fallback'],
+    imageVariants: {
+      originalUrl: 'original',
+      largeUrl: 'large',
+      mediumUrl: 'medium',
+      thumbUrl: 'thumb',
+      blurDataUrl: 'blur'
+    }
+  })
+
+  assert.deepEqual(buildCatalogCardDisplay(dish), {
+    title: 'Tea',
+    category: 'Drinks',
+    imageUrl: 'large',
+    imageBlurDataUrl: 'blur',
+    price: 12,
+    originalPrice: 20
+  })
+  assert.equal(buildCatalogCardDisplay(makeDish('plain', { originalPrice: 10, discountPrice: 10 })).originalPrice, null)
+})
+
+test('home card display uses home image priority and preserves price fallback', () => {
+  const dish = {
+    clickCount: 0,
+    id: 'tea',
+    title: 'Tea',
+    subtitle: null,
+    category: null,
+    price: 12,
+    originalPrice: 20,
+    discountPrice: 12,
+    isRecommended: false,
+    isSoldOut: false,
+    isFavorite: false,
+    isHidden: false,
+    imagePreviewUrl: 'fallback',
+    imageVariants: {
+      originalUrl: 'original',
+      largeUrl: 'large',
+      mediumUrl: 'medium',
+      thumbUrl: 'thumb',
+      blurDataUrl: 'blur'
+    }
+  }
+
+  assert.deepEqual(buildHomeCardDisplay(dish), {
+    title: 'Tea',
+    category: '',
+    imageUrl: 'medium',
+    imageBlurDataUrl: 'blur',
+    price: 12,
+    originalPrice: 20
+  })
+  assert.equal(buildHomeCardDisplay({ ...dish, discountPrice: null }).price, 20)
 })

@@ -1,3 +1,5 @@
+import type { ShowcaseCatalogCardDisplay, ShowcaseHomeDish } from '@/contracts/showcase-ui/catalog'
+import { selectDishImageUrl, selectShowcaseImageBlurDataUrl } from '../showcaseImageVariants'
 import {
   getDishPrice,
   getDishTitle,
@@ -416,5 +418,43 @@ export function buildCatalogNextPagePaginationState(
     nextOffset: current.nextOffset + loadedItemsLength,
     hasMore: loadedItemsLength >= pageSize,
     isLoadingMore: false
+  }
+}
+export function dishImage(dish: DemoDish | null | undefined): string | null {
+  return selectDishImageUrl(dish, 'detail')
+}
+
+export function titleForDish(dish: DemoDish): string {
+  return getDishTitle(dish) || 'Untitled item'
+}
+
+export function categoryForDish(dish: DemoDish): string {
+  return String(dish.category || '').trim()
+}
+
+export function buildCatalogCardDisplay(dish: DemoDish): ShowcaseCatalogCardDisplay {
+  return {
+    title: titleForDish(dish),
+    category: categoryForDish(dish),
+    imageUrl: dishImage(dish),
+    imageBlurDataUrl: selectShowcaseImageBlurDataUrl(dish.imageVariants),
+    price: getDishPrice(dish),
+    originalPrice: hasDiscount(dish) ? dish.originalPrice : null
+  }
+}
+
+export function buildHomeCardDisplay(dish: ShowcaseHomeDish): ShowcaseCatalogCardDisplay {
+  const originalPrice = Number(dish.originalPrice)
+  const safeOriginalPrice = Number.isFinite(originalPrice) ? originalPrice : 0
+  const discountPrice = dish.discountPrice
+  const hasSale = typeof discountPrice === 'number' && discountPrice > 0 && discountPrice < safeOriginalPrice
+
+  return {
+    title: dish.title,
+    category: String(dish.category || '').trim(),
+    imageUrl: selectDishImageUrl(dish, 'home'),
+    imageBlurDataUrl: selectShowcaseImageBlurDataUrl(dish.imageVariants),
+    price: hasSale ? discountPrice : safeOriginalPrice,
+    originalPrice: hasSale ? safeOriginalPrice : null
   }
 }

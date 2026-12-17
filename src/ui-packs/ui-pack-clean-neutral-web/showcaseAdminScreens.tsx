@@ -44,16 +44,6 @@ import type {
   ShowcasePaginationUiState,
   ShowcaseStoreUnavailableUiState
 } from '@/contracts/showcase-ui'
-import { getDishPrice, getDishTitle } from '@/features/feature-showcase-web/showcaseModels'
-import {
-  selectAnnouncementCoverUrl,
-  selectChatImageUrls,
-  selectDishImageUrl,
-  selectShowcaseImageBlurDataUrl,
-  selectShowcaseImageVariantList,
-  selectStoreCoverUrl,
-  selectStoreLogoUrl
-} from '@/features/feature-showcase-web/showcaseImageVariants'
 import {
   mapMarkerSvgUrl,
   BackHomeActions,
