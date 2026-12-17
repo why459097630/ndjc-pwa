@@ -36,6 +36,8 @@ export class BookingRepository {
       slotIntervalMinutes: jsonNumber(raw, 'slot_interval_minutes', 30),
       closedDays: parseStringArray(raw.closed_days),
       minimumNotice: jsonString(raw, 'minimum_notice', 'No notice'),
+      defaultDurationMinutes: jsonNumber(raw, 'default_duration_minutes', 30),
+      storeTimeZone: jsonNullableString(raw, 'store_time_zone'),
       updatedAt: parseIsoMillis(raw.updated_at)
     }
   }
@@ -50,6 +52,8 @@ export class BookingRepository {
       slot_interval_minutes: settings.slotIntervalMinutes,
       closed_days: settings.closedDays,
       minimum_notice: settings.minimumNotice,
+      ...(settings.defaultDurationMinutes === undefined ? {} : { default_duration_minutes: settings.defaultDurationMinutes }),
+      ...(settings.storeTimeZone === undefined ? {} : { store_time_zone: settings.storeTimeZone }),
       updated_at: new Date().toISOString()
     }
   }
@@ -64,6 +68,10 @@ export class BookingRepository {
       serviceTitle: jsonString(raw, 'service_title'),
       preferredDate: jsonString(raw, 'preferred_date'),
       preferredTime: jsonString(raw, 'preferred_time'),
+      ...(raw.booking_start_local === undefined ? {} : { bookingStartLocal: jsonNullableString(raw, 'booking_start_local') }),
+      ...(raw.booking_end_local === undefined ? {} : { bookingEndLocal: jsonNullableString(raw, 'booking_end_local') }),
+      ...(raw.booking_duration_minutes === undefined ? {} : { bookingDurationMinutes: jsonNumber(raw, 'booking_duration_minutes', 30) }),
+      ...(raw.booking_time_zone === undefined ? {} : { bookingTimeZone: jsonNullableString(raw, 'booking_time_zone') }),
       note: jsonString(raw, 'note'),
       sourceDishId: jsonNullableString(raw, 'source_dish_id'),
       sourcePriceSnapshot: jsonNullableString(raw, 'source_price_snapshot'),
@@ -153,6 +161,7 @@ export class BookingRepository {
   }
 
   async submitAppointmentRequest(input: {
+    requestId: string
     storeId?: string | null
     clientId: string
     customerName: string
@@ -170,7 +179,7 @@ export class BookingRepository {
     const storeId = this.context.requireStoreId(input.storeId)
     const clientId = String(input.clientId || '').trim()
 
-    if (!clientId) return null
+    if (!clientId || !input.requestId) return null
 
     const payload = this.appointmentRequestPayload({
       storeId,
@@ -189,10 +198,10 @@ export class BookingRepository {
       status: 'pending'
     })
 
-    const url = this.context.restUrl(this.context.appointmentRequestsTable())
+    const url = this.context.restUrl('rpc/ndjc_submit_booking')
     const [code, body] = await this.context.httpPost(
       url,
-      payload,
+      { p_request_id: input.requestId, p_payload: payload },
       'return=representation',
       storeId,
       clientId
@@ -239,7 +248,7 @@ export class BookingRepository {
     const offset = Math.max(0, Number(input.offset || 0))
 
     const query = [
-      'select=id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at',
+      'select=id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at,booking_start_local,booking_end_local,booking_duration_minutes,booking_time_zone',
       `store_id=${this.context.encodeEq(storeId)}`,
       clientId ? `client_id=${this.context.encodeEq(clientId)}` : '',
       status ? `status=${this.context.encodeEq(status)}` : '',

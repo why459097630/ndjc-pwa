@@ -884,6 +884,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const changePasswordBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Admin)
   const storeProfileBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const announcementsBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
+  const bookingSubmissionRef = useRef<{ fingerprint: string; requestId: string; inFlight: boolean } | null>(null)
   const hasLoadedInitialCloudRef = useRef(false)
   const isMountedRef = useRef(false)
   const announcementsEntryPollingTimerRef = useRef<number | null>(null)
@@ -2811,6 +2812,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
+    bookingSubmissionRef,
     hasLoadedInitialCloudRef,
     ensureLoaded,
     prepareLoginScreen,

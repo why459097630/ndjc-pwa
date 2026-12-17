@@ -3782,3 +3782,226 @@ exception
   when insufficient_privilege then
     raise notice 'pg_cron permission denied; run select public.cleanup_push_devices(30); from an external scheduler every day.';
 end $$;
+
+begin;
+
+-- Booking conflict protection. Existing bookings have no duration; preserve them
+-- using a 30-minute snapshot. Local times are stored in the merchant's wall clock.
+lock table public.appointment_requests in access exclusive mode;
+
+create schema if not exists extensions;
+create extension if not exists btree_gist with schema extensions;
+
+alter table public.appointment_settings
+  add column if not exists default_duration_minutes integer not null default 30,
+  add column if not exists store_time_zone text;
+alter table public.appointment_settings
+  add constraint appointment_settings_duration_check
+  check (default_duration_minutes between 1 and 1440);
+
+alter table public.dishes
+  add column if not exists booking_duration_minutes integer;
+alter table public.dishes
+  add constraint dishes_booking_duration_check
+  check (booking_duration_minutes is null or booking_duration_minutes between 1 and 1440);
+
+alter table public.appointment_requests
+  add column if not exists booking_start_local timestamp without time zone,
+  add column if not exists booking_end_local timestamp without time zone,
+  add column if not exists booking_duration_minutes integer,
+  add column if not exists booking_time_zone text;
+
+do $$
+begin
+  if exists (
+    select 1 from public.appointment_requests
+    where preferred_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+       or preferred_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+  ) then
+    raise exception 'Invalid legacy appointment dates; review before migration';
+  end if;
+end
+$$;
+
+update public.appointment_requests
+set booking_start_local = (preferred_date || ' ' || preferred_time)::timestamp,
+    booking_end_local = (preferred_date || ' ' || preferred_time)::timestamp + interval '30 minutes',
+    booking_duration_minutes = 30
+where booking_start_local is null;
+
+alter table public.appointment_requests
+  alter column booking_start_local set not null,
+  alter column booking_end_local set not null,
+  alter column booking_duration_minutes set not null,
+  add constraint appointment_requests_duration_check
+    check (booking_duration_minutes between 1 and 1440
+      and booking_end_local = booking_start_local + make_interval(mins => booking_duration_minutes));
+
+-- The exclusion constraint checks all rows regardless of the caller's RLS visibility.
+-- Creating it fails atomically if existing active appointments already overlap.
+alter table public.appointment_requests
+  add constraint appointment_requests_no_overlap
+  exclude using gist (
+    store_id extensions.gist_text_ops with =,
+    tsrange(booking_start_local, booking_end_local, '[)') with &&
+  ) where (status in ('pending', 'confirmed'));
+
+create or replace function public.ndjc_prepare_booking_interval()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_duration integer;
+  v_store_duration integer;
+  v_zone text;
+  v_enabled boolean;
+begin
+  if tg_op = 'UPDATE' then
+    if row(new.id, new.store_id, new.client_id, new.customer_name,
+           new.customer_contact, new.service_title, new.preferred_date,
+           new.preferred_time, new.note, new.source_dish_id,
+           new.source_price_snapshot, new.source_image_url_snapshot,
+           new.source_category_snapshot, new.source_recommended_snapshot,
+           new.booking_start_local, new.booking_end_local,
+           new.booking_duration_minutes, new.booking_time_zone)
+       is distinct from
+       row(old.id, old.store_id, old.client_id, old.customer_name,
+           old.customer_contact, old.service_title, old.preferred_date,
+           old.preferred_time, old.note, old.source_dish_id,
+           old.source_price_snapshot, old.source_image_url_snapshot,
+           old.source_category_snapshot, old.source_recommended_snapshot,
+           old.booking_start_local, old.booking_end_local,
+           old.booking_duration_minutes, old.booking_time_zone) then
+      -- The existing foreign key may set source_dish_id to null on dish deletion.
+      if not (new.source_dish_id is null and old.source_dish_id is not null
+        and row(new.id, new.store_id, new.client_id, new.customer_name,
+                new.customer_contact, new.service_title, new.preferred_date,
+                new.preferred_time, new.note, new.source_price_snapshot,
+                new.source_image_url_snapshot, new.source_category_snapshot,
+                new.source_recommended_snapshot, new.booking_start_local,
+                new.booking_end_local, new.booking_duration_minutes, new.booking_time_zone)
+          is not distinct from
+            row(old.id, old.store_id, old.client_id, old.customer_name,
+                old.customer_contact, old.service_title, old.preferred_date,
+                old.preferred_time, old.note, old.source_price_snapshot,
+                old.source_image_url_snapshot, old.source_category_snapshot,
+                old.source_recommended_snapshot, old.booking_start_local,
+                old.booking_end_local, old.booking_duration_minutes, old.booking_time_zone))
+      then
+        raise exception 'Booking details cannot be changed through status updates'
+          using errcode = '22023';
+      end if;
+    end if;
+    if row(new.status, new.cancelled_by, new.cancelled_at)
+         is distinct from row(old.status, old.cancelled_by, old.cancelled_at)
+       and not coalesce(public.can_manage_store(old.store_id), false)
+       and (new.status <> 'cancelled' or new.cancelled_by is distinct from 'customer'
+            or old.status not in ('pending', 'confirmed')) then
+      raise exception 'Customer may only cancel an active booking' using errcode = '42501';
+    end if;
+    if old.status = 'cancelled' and old.cancelled_by = 'customer'
+       and new.status <> old.status then
+      raise exception 'Customer cancelled booking cannot be reopened' using errcode = '22023';
+    end if;
+    return new;
+  end if;
+
+  if new.preferred_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+     or new.preferred_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
+    raise exception 'Invalid booking date or time' using errcode = '22007';
+  end if;
+
+  select s.default_duration_minutes, s.store_time_zone, s.enabled
+    into v_store_duration, v_zone, v_enabled
+    from public.appointment_settings s where s.store_id = new.store_id;
+  if v_enabled is false then
+    raise exception 'Booking is disabled' using errcode = '22023';
+  end if;
+  if v_zone is not null and not exists (
+    select 1 from pg_catalog.pg_timezone_names where name = v_zone
+  ) then
+    raise exception 'Invalid store time zone' using errcode = '22023';
+  end if;
+  if new.source_dish_id is not null then
+    select d.booking_duration_minutes into v_duration
+      from public.dishes d
+      where d.id = new.source_dish_id and d.store_id = new.store_id;
+    if not found then
+      raise exception 'Booking item is unavailable' using errcode = '22023';
+    end if;
+  end if;
+  new.booking_duration_minutes := coalesce(v_duration, v_store_duration, 30);
+  new.booking_time_zone := v_zone;
+  new.booking_start_local := (new.preferred_date || ' ' || new.preferred_time)::timestamp;
+  new.booking_end_local := new.booking_start_local + make_interval(mins => new.booking_duration_minutes);
+  return new;
+end
+$$;
+
+revoke all on function public.ndjc_prepare_booking_interval() from public;
+
+create trigger trg_ndjc_prepare_booking_interval
+before insert or update on public.appointment_requests
+for each row execute function public.ndjc_prepare_booking_interval();
+
+create or replace function public.ndjc_submit_booking(p_request_id uuid, p_payload jsonb)
+returns setof public.appointment_requests
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_store text := p_payload ->> 'store_id';
+  v_client text := p_payload ->> 'client_id';
+  v_row public.appointment_requests;
+begin
+  if p_request_id is null or not coalesce(public.can_chat_public_store(v_store, v_client), false)
+     or not coalesce(public.can_write_store(v_store), false) then
+    raise exception 'Booking access denied' using errcode = '42501';
+  end if;
+  if nullif(btrim(p_payload ->> 'customer_name'), '') is null
+     or nullif(btrim(p_payload ->> 'customer_contact'), '') is null
+     or nullif(btrim(p_payload ->> 'service_title'), '') is null then
+    raise exception 'Missing booking details' using errcode = '22023';
+  end if;
+
+  insert into public.appointment_requests (
+    id, store_id, client_id, customer_name, customer_contact, service_title,
+    preferred_date, preferred_time, note, source_dish_id, source_price_snapshot,
+    source_image_url_snapshot, source_category_snapshot, source_recommended_snapshot, status
+  ) values (
+    p_request_id, v_store, v_client, p_payload ->> 'customer_name',
+    p_payload ->> 'customer_contact', p_payload ->> 'service_title',
+    p_payload ->> 'preferred_date', p_payload ->> 'preferred_time',
+    coalesce(p_payload ->> 'note', ''), nullif(p_payload ->> 'source_dish_id', '')::uuid,
+    p_payload ->> 'source_price_snapshot', p_payload ->> 'source_image_url_snapshot',
+    p_payload ->> 'source_category_snapshot',
+    coalesce((p_payload ->> 'source_recommended_snapshot')::boolean, false), 'pending'
+  ) on conflict (id) do nothing
+  returning * into v_row;
+
+  if not found then
+    select * into v_row from public.appointment_requests
+      where id = p_request_id and store_id = v_store and client_id = v_client;
+    if not found or
+      row(v_row.customer_name, v_row.customer_contact, v_row.service_title,
+          v_row.preferred_date, v_row.preferred_time, v_row.note, v_row.source_dish_id)
+      is distinct from
+      row(p_payload ->> 'customer_name', p_payload ->> 'customer_contact',
+          p_payload ->> 'service_title', p_payload ->> 'preferred_date',
+          p_payload ->> 'preferred_time', coalesce(p_payload ->> 'note', ''),
+          nullif(p_payload ->> 'source_dish_id', '')::uuid)
+    then
+      raise exception 'Booking request ID cannot be reused' using errcode = '22023';
+    end if;
+  end if;
+  return next v_row;
+end
+$$;
+
+revoke all on function public.ndjc_submit_booking(uuid, jsonb) from public;
+grant execute on function public.ndjc_submit_booking(uuid, jsonb) to anon, authenticated;
+
+commit;

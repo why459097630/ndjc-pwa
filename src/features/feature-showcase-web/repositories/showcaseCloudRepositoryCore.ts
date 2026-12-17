@@ -832,6 +832,7 @@ async renameCategoryById(input: {
   }
 
   async submitAppointmentRequest(input: {
+    requestId: string
     storeId?: string | null
     clientId: string
     customerName: string

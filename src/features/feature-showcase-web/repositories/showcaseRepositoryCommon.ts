@@ -169,6 +169,8 @@ export type CloudAppointmentSettings = {
   slotIntervalMinutes: number
   closedDays: string[]
   minimumNotice: string
+  defaultDurationMinutes?: number
+  storeTimeZone?: string | null
   updatedAt: number | null
 }
 
@@ -181,6 +183,10 @@ export type CloudAppointmentRequest = {
   serviceTitle: string
   preferredDate: string
   preferredTime: string
+  bookingStartLocal?: string | null
+  bookingEndLocal?: string | null
+  bookingDurationMinutes?: number
+  bookingTimeZone?: string | null
   note: string
   sourceDishId: string | null
   sourcePriceSnapshot: string | null

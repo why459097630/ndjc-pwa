@@ -45,6 +45,7 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  bookingSubmissionRef: { current: { fingerprint: string; requestId: string; inFlight: boolean } | null }
   repository: import('../showcaseCloudRepository').ShowcaseCloudRepository
   storeId: string
   clientId: string
@@ -139,6 +140,7 @@ type ShowcaseBookingUiActionsInput = {
 
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
+    bookingSubmissionRef,
     hasLoadedInitialCloudRef,
     ensureLoaded,
     prepareLoginScreen,
@@ -390,7 +392,7 @@ const {
     }
 
     async function submitAppointmentRequest(): Promise<void> {
-      if (appointmentsRefreshing) {
+      if (appointmentsRefreshing || bookingSubmissionRef.current?.inFlight) {
         return
       }
 
@@ -471,14 +473,26 @@ const {
         return
       }
 
+      if (bookingSubmissionRef.current?.inFlight) return
       setAppointmentsRefreshing(true)
 
       let bookingSubmitStage = 'before submitAppointmentRequest'
 
       try {
+        const fingerprint = JSON.stringify([
+          storeId, clientId, sourceDish.id, serviceTitle, customerName,
+          customerContact, preferredDate, preferredTime, note
+        ])
+        const previousAttempt = bookingSubmissionRef.current
+        const requestId = previousAttempt?.fingerprint === fingerprint
+          ? previousAttempt.requestId
+          : crypto.randomUUID()
+        bookingSubmissionRef.current = { fingerprint, requestId, inFlight: true }
+
         bookingSubmitStage = 'submitAppointmentRequest'
 
         const created = await repository.submitAppointmentRequest({
+          requestId,
           storeId,
           clientId,
           customerName,
@@ -504,6 +518,8 @@ const {
 
           throw new Error(detail || 'Booking request failed. Please check your connection.')
         }
+
+        bookingSubmissionRef.current = null
 
         bookingSubmitStage = 'build next appointment list'
 
@@ -555,9 +571,12 @@ const {
           body: repository.lastUpsertBody
         })
 
-        setAppointmentError('Booking request failed. Please check your connection.')
+        setAppointmentError(repository.lastUpsertCode === 409
+          ? 'This time is no longer available. Please select another time.'
+          : 'Booking request failed. Please check your connection.')
         setAppointmentSuccess(null)
       } finally {
+        if (bookingSubmissionRef.current) bookingSubmissionRef.current.inFlight = false
         setAppointmentsRefreshing(false)
       }
     }
@@ -928,6 +947,7 @@ const {
       )
 
       return {
+        ...appointmentSettings,
         storeId,
         enabled: Boolean(overrides.enabled ?? appointmentsEnabled),
         bookingWindowDays,

@@ -108,7 +108,7 @@ test('booking writes retain payloads, validation and shared diagnostics', async 
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input))
     requests.push({ url, method: init?.method, headers: new Headers(init?.headers), body: init?.body })
-    if (init?.method === 'POST' && url.pathname.endsWith('/appointment_requests')) {
+    if (init?.method === 'POST' && url.pathname.endsWith('/rpc/ndjc_submit_booking')) {
       return Response.json([{ id: 'booking-1', store_id: 'store-1', client_id: 'client-1', status: 'pending' }])
     }
     if (init?.method === 'PATCH' && url.pathname.endsWith('/appointment_requests')) {
@@ -122,11 +122,14 @@ test('booking writes retain payloads, validation and shared diagnostics', async 
   assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
   assert.match(String(requests[0].body), /"closed_days":\["Sunday"\]/)
   const created = await repository.submitAppointmentRequest({
+    requestId: '00000000-0000-4000-8000-000000000001',
     storeId: 'store-1', clientId: 'client-1', customerName: 'Customer',
     customerContact: 'contact', serviceTitle: 'Hair', preferredDate: '2026-12-20',
     preferredTime: '10:00', sourceDishId: 'dish-1'
   })
   assert.equal(created?.id, 'booking-1')
+  assert.equal(requests[1].url.pathname, '/rest/v1/rpc/ndjc_submit_booking')
+  assert.match(String(requests[1].body), /"p_request_id":"00000000-0000-4000-8000-000000000001"/)
   assert.equal(requests[1].headers.get('x-ndjc-client-id'), 'client-1')
   assert.match(String(requests[1].body), /"source_dish_id":"dish-1"/)
   assert.equal(await repository.updateAppointmentStatus({ storeId: 'store-1', appointmentId: 'booking-1', status: 'invalid' }), false)
@@ -145,4 +148,21 @@ test('failed customer cancellation requires a matching returned row', async t =>
   const repository = createRepository()
   assert.equal(await repository.cancelAppointmentByCustomer({ storeId: 'store-1', appointmentId: 'booking-1', clientId: 'client-1' }), false)
   assert.equal(repository.lastUpsertCode, 200)
+})
+test('booking conflict returns failure without falling back to a direct insert', async t => {
+  const paths: string[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    paths.push(new URL(String(input)).pathname)
+    return Response.json({ code: '23P01', message: 'conflicting booking' }, { status: 409 })
+  })
+  const repository = createRepository()
+  const result = await repository.submitAppointmentRequest({
+    requestId: '00000000-0000-4000-8000-000000000002',
+    storeId: 'store-1', clientId: 'client-1', customerName: 'Customer',
+    customerContact: 'contact', serviceTitle: 'Hair', preferredDate: '2026-12-20',
+    preferredTime: '10:00'
+  })
+  assert.equal(result, null)
+  assert.equal(repository.lastUpsertCode, 409)
+  assert.deepEqual(paths, ['/rest/v1/rpc/ndjc_submit_booking'])
 })
