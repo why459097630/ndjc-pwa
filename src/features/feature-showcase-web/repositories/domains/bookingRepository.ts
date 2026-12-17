@@ -131,24 +131,64 @@ export class BookingRepository {
         { p_store_id: storeId, p_dish_id: dishId }, null, storeId
       )
       if (code < 200 || code > 299) return null
-      const raw = safeParseJsonObject(body)
-      if (!raw || typeof raw.time_zone !== 'string' || !raw.time_zone.trim() ||
-          normalizeDishBookingDurationMinutes(raw.duration_minutes) === null || !Array.isArray(raw.days)) return null
-      const days: CloudBookingAvailability['days'] = []
-      for (const day of raw.days) {
-        if (!day || typeof day !== 'object' || typeof day.date !== 'string' ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(day.date) || typeof day.available !== 'boolean' ||
-            typeof day.reason !== 'string' || !Array.isArray(day.times)) return null
-        const times: CloudBookingAvailability['days'][number]['times'] = []
-        for (const slot of day.times) {
-          if (!slot || typeof slot !== 'object' || typeof slot.time !== 'string' ||
-              !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) || typeof slot.available !== 'boolean') return null
-          times.push({ time: slot.time, available: slot.available })
-        }
-        days.push({ date: day.date, available: day.available, reason: day.reason, times })
-      }
-      return { timeZone: raw.time_zone, durationMinutes: Number(raw.duration_minutes), days }
+      return this.parseBookingAvailability(body)
     }, null)
+  }
+
+  private parseBookingAvailability(body: string | null): CloudBookingAvailability | null {
+    const raw = safeParseJsonObject(body)
+    if (!raw || typeof raw.time_zone !== 'string' || !raw.time_zone.trim() ||
+        normalizeDishBookingDurationMinutes(raw.duration_minutes) === null || !Array.isArray(raw.days)) return null
+    const days: CloudBookingAvailability['days'] = []
+    for (const day of raw.days) {
+      if (!day || typeof day !== 'object' || typeof day.date !== 'string' ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(day.date) || typeof day.available !== 'boolean' ||
+          typeof day.reason !== 'string' || !Array.isArray(day.times)) return null
+      const times: CloudBookingAvailability['days'][number]['times'] = []
+      for (const slot of day.times) {
+        if (!slot || typeof slot !== 'object' || typeof slot.time !== 'string' ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) || typeof slot.available !== 'boolean') return null
+        times.push({ time: slot.time, available: slot.available })
+      }
+      days.push({ date: day.date, available: day.available, reason: day.reason, times })
+    }
+    return { timeZone: raw.time_zone, durationMinutes: Number(raw.duration_minutes), days }
+  }
+
+  async fetchRescheduleSlots(input: {
+    storeId: string; bookingId: string; merchant: boolean; clientId: string
+  }): Promise<CloudBookingAvailability | null> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    if (!input.bookingId || (!input.merchant && !input.clientId)) return null
+    const url = this.context.restUrl('rpc/ndjc_reschedule_slots')
+    const payload = { p_store_id: storeId, p_booking_id: input.bookingId }
+    const [code, body] = input.merchant
+      ? await this.context.httpAuthPost(url, payload, null, storeId)
+      : await this.context.httpPost(url, payload, null, storeId, input.clientId)
+    return code >= 200 && code < 300 ? this.parseBookingAvailability(body) : null
+  }
+
+  async rescheduleBooking(input: {
+    storeId: string; bookingId: string; merchant: boolean; clientId: string
+    date: string; time: string; expectedUpdatedAt: string
+  }): Promise<'success' | 'conflict' | 'stale' | 'failed'> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    if (!input.bookingId || !input.expectedUpdatedAt || (!input.merchant && !input.clientId) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return 'failed'
+    const url = this.context.restUrl('rpc/ndjc_reschedule_booking')
+    const payload = { p_store_id: storeId, p_booking_id: input.bookingId, p_date: input.date,
+      p_time: input.time, p_expected_updated_at: input.expectedUpdatedAt }
+    const [code, body] = input.merchant
+      ? await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
+      : await this.context.httpPost(url, payload, 'return=representation', storeId, input.clientId)
+    this.context.recordUpsertResult(code, body)
+    if (code >= 200 && code < 300) {
+      const row = this.context.parseFirstObject(body)
+      return row?.id === input.bookingId && row.preferred_date === input.date && row.preferred_time === input.time
+        ? 'success' : 'failed'
+    }
+    const error = safeParseJsonObject(body)
+    return error?.code === '23P01' ? 'conflict' : error?.code === '40001' ? 'stale' : 'failed'
   }
 
   async fetchAppointmentSettings(storeIdInput?: string | null): Promise<CloudAppointmentSettings | null> {
@@ -280,7 +320,7 @@ export class BookingRepository {
     const offset = Math.max(0, Number(input.offset || 0))
 
     const query = [
-      'select=id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at,booking_start_local,booking_end_local,booking_duration_minutes,booking_time_zone',
+      'select=id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at,booking_start_local,booking_end_local,booking_duration_minutes,booking_time_zone,updated_at',
       `store_id=${this.context.encodeEq(storeId)}`,
       clientId ? `client_id=${this.context.encodeEq(clientId)}` : '',
       status ? `status=${this.context.encodeEq(status)}` : '',

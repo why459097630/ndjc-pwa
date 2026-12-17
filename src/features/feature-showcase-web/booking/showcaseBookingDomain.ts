@@ -448,6 +448,7 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
     cancelledBy: item.cancelledBy,
     cancelledAt: item.cancelledAt,
     canCancelByCustomer: canCustomerCancelAppointmentStatus(item.status) && item.cancelledBy !== 'customer',
+    ...(['pending', 'confirmed'].includes(item.status.toLowerCase()) && item.updatedAt ? { canReschedule: true } : {}),
     createdAtText: formatShowcaseDateTime(item.createdAt) || 'Just now',
     imageUrl: dish ? selectDishImageUrl(dish, 'list') || snapshotImageUrl || null : snapshotImageUrl || null,
     imageVariants: dish?.imageVariants ?? createRemoteOnlyShowcaseImageVariants(snapshotImageUrl),

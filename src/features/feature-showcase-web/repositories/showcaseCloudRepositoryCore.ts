@@ -824,6 +824,14 @@ async renameCategoryById(input: {
   async upsertStoreProfile(profileInput: CloudStoreProfile): Promise<boolean> {
     return this.storeProfileRepository.upsertStoreProfile(profileInput)
   }
+  async fetchRescheduleSlots(input: Parameters<BookingRepository['fetchRescheduleSlots']>[0]): ReturnType<BookingRepository['fetchRescheduleSlots']> {
+    return this.bookingRepository.fetchRescheduleSlots(input)
+  }
+
+  async rescheduleBooking(input: Parameters<BookingRepository['rescheduleBooking']>[0]): ReturnType<BookingRepository['rescheduleBooking']> {
+    return this.bookingRepository.rescheduleBooking(input)
+  }
+
   async fetchBookingAvailability(storeId: string, dishId: string): Promise<CloudBookingAvailability | null> {
     return this.bookingRepository.fetchBookingAvailability(storeId, dishId)
   }

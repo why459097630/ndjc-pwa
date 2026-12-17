@@ -245,3 +245,37 @@ test('booking availability uses the selected service duration and rejects invali
     assert.equal(await repository.fetchBookingAvailability('store-1', 'color'), null)
   }
 })
+
+test('rescheduling scopes availability and preserves the exact version token', async t => {
+  const requests: { path: string; headers: Headers; body: unknown }[] = []
+  let errorCode = ''
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const path = new URL(String(input)).pathname
+    requests.push({ path, headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) })
+    if (path.endsWith('/ndjc_reschedule_slots')) {
+      return Response.json({ time_zone: 'UTC', duration_minutes: 90, days: [] })
+    }
+    if (errorCode) return Response.json({ code: errorCode }, { status: 409 })
+    return Response.json([{ id: 'booking-1', preferred_date: '2027-01-04', preferred_time: '11:00' }])
+  })
+  const repository = createRepository()
+  const scope = { storeId: 'store-1', bookingId: 'booking-1', merchant: false, clientId: 'client-1' }
+  assert.equal((await repository.fetchRescheduleSlots(scope))?.durationMinutes, 90)
+  const change = { ...scope, date: '2027-01-04', time: '11:00', expectedUpdatedAt: '2026-12-17T10:00:00.123456+00:00' }
+  assert.equal(await repository.rescheduleBooking(change), 'success')
+  assert.equal(requests[0].headers.get('x-ndjc-client-id'), 'client-1')
+  assert.deepEqual(requests[1].body, {
+    p_store_id: 'store-1', p_booking_id: 'booking-1', p_date: '2027-01-04',
+    p_time: '11:00', p_expected_updated_at: change.expectedUpdatedAt
+  })
+  errorCode = '23P01'
+  assert.equal(await repository.rescheduleBooking(change), 'conflict')
+  errorCode = '40001'
+  assert.equal(await repository.rescheduleBooking(change), 'stale')
+  errorCode = '42501'
+  assert.equal(await repository.rescheduleBooking(change), 'failed')
+  const count = requests.length
+  assert.equal(await repository.rescheduleBooking({ ...change, clientId: '' }), 'failed')
+  assert.equal(await repository.rescheduleBooking({ ...change, time: '25:00' }), 'failed')
+  assert.equal(requests.length, count)
+})

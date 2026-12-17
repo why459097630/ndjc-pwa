@@ -30,6 +30,7 @@ export type ShowcaseAppointmentCard = {
   cancelledBy: string | null
   cancelledAt: number | null
   canCancelByCustomer: boolean
+  canReschedule?: boolean
   createdAtText: string
   imageUrl: string | null
   imageVariants?: ShowcaseImageVariants | null
@@ -87,7 +88,28 @@ export type ShowcaseAppointmentsActions = {
   onSubmit: () => void | Promise<void>
 }
 
+export type ShowcaseRescheduleUiState = {
+  bookingId: string
+  date: string
+  time: string
+  dateOptions: ShowcaseAppointmentDateOption[]
+  timeOptions: string[]
+  message: string | null
+  failed: boolean
+  submitting: boolean
+}
+
+export type ShowcaseRescheduleActions = {
+  onStartReschedule: (id: string) => void
+  onRescheduleDateChange: (date: string) => void
+  onRescheduleTimeChange: (time: string) => void
+  onRefreshReschedule: () => void
+  onCloseReschedule: () => void
+  onSubmitReschedule: () => void | Promise<void>
+}
+
 export type ShowcaseAdminAppointmentsUiState = {
+  reschedule?: ShowcaseRescheduleUiState | null
   enabled: boolean
   items: ShowcaseAppointmentCard[]
   statusMessage: string | null
@@ -128,6 +150,7 @@ export type ShowcaseAppointmentSettingsSaveInput = {
 }
 
 export type ShowcaseCustomerBookingsUiState = {
+  reschedule?: ShowcaseRescheduleUiState | null
   bottomBar: ShowcaseBottomBarUiState
 
   enabled: boolean
@@ -148,7 +171,7 @@ export type ShowcaseCustomerBookingsUiState = {
   pagination: ShowcasePaginationUiState
 }
 
-export type ShowcaseAdminAppointmentsActions = {
+export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   onBackToHome: () => void
   onBack: () => void
   onRefresh: () => void
@@ -180,7 +203,7 @@ export type ShowcaseAdminAppointmentsActions = {
   onNoShow: (id: string) => void | Promise<void | boolean>
 }
 
-export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & {
+export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & ShowcaseRescheduleActions & {
   onBackToHome: () => void
   onBack: () => void
   onRefresh: () => void

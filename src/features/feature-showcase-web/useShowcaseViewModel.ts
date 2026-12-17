@@ -661,6 +661,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setAppointmentsRefreshing,
     appointmentStatusSubmittingId,
     setAppointmentStatusSubmittingId,
+    rescheduleDraft,
+    setRescheduleDraft,
+    setRescheduleError,
+    refreshReschedule,
+    rescheduleUi,
     appointmentSettingsSubmitting,
     setAppointmentSettingsSubmitting,
     appointmentBookingWindowDays,
@@ -2836,6 +2841,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bookingMutationStoreRef,
     isMountedRef,
     bookingSubmissionRef,
+    rescheduleDraft,
+    setRescheduleDraft,
+    setRescheduleError,
+    refreshReschedule,
+    rescheduleUi,
     hasLoadedInitialCloudRef,
     ensureLoaded,
     prepareLoginScreen,
@@ -3866,7 +3876,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     availabilityFailed,
   })
 
-  const customerBookingsState = buildShowcaseCustomerBookingsUiState({
+  const customerBookingsState = { ...buildShowcaseCustomerBookingsUiState({
     bottomBarState,
     appointmentsEnabled,
     filteredCustomerAppointmentCards,
@@ -3882,9 +3892,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentCustomerStatusFilter,
     appointmentCustomerServiceFilter,
     customerAppointmentsPagination,
-  })
+  }),
+    reschedule: rescheduleDraft?.role === 'customer' ? rescheduleUi : null
+  }
 
-  const adminAppointmentsState = buildShowcaseAdminAppointmentsUiState({
+  const adminAppointmentsState = { ...buildShowcaseAdminAppointmentsUiState({
     appointmentsEnabled,
     filteredAdminAppointmentCards,
     statusMessage,
@@ -3907,7 +3919,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentAdminServiceFilter,
     appointmentAdminHistoryDateFilter,
     adminAppointmentsPagination,
-  })
+  }),
+    reschedule: rescheduleDraft?.role === 'merchant' ? rescheduleUi : null
+  }
 
   const announcementsState = buildShowcaseAnnouncementsUiState({
     bottomBarState,

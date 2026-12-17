@@ -5,6 +5,8 @@ import { type Dispatch, type SetStateAction } from 'react'
 import { saveSeenAppointmentStatusAlertKeys, appointmentStatusPushTitle } from './showcaseViewModelUtils'
 import { customerAppointmentAlertKeys } from '../booking/showcaseBookingDomain'
 import type { DemoDish } from '../showcaseModels'
+import type { ShowcaseRescheduleDraft } from './useShowcaseBookingState'
+import type { ShowcaseRescheduleUiState } from '../showcaseUiContract'
 
 import type {
   CloudAppointmentFilterRow,
@@ -46,6 +48,11 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  rescheduleDraft: ShowcaseRescheduleDraft | null
+  setRescheduleDraft: Dispatch<SetStateAction<ShowcaseRescheduleDraft | null>>
+  setRescheduleError: Dispatch<SetStateAction<string | null>>
+  refreshReschedule: () => void
+  rescheduleUi: ShowcaseRescheduleUiState | null
   bookingMutationRef: { current: symbol | null }
   bookingMutationStoreRef: { current: string }
   isMountedRef: { current: boolean }
@@ -144,6 +151,11 @@ type ShowcaseBookingUiActionsInput = {
 
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
+    rescheduleDraft,
+    setRescheduleDraft,
+    setRescheduleError,
+    refreshReschedule,
+    rescheduleUi,
     bookingMutationRef,
     bookingMutationStoreRef,
     isMountedRef,
@@ -400,6 +412,74 @@ const {
       setAppointmentSuccess(null)
       setPreviousScreen(screen)
       setScreen('Appointments')
+    }
+
+    function startReschedule(id: string, role: 'customer' | 'merchant'): void {
+      if (bookingMutationRef.current || guardOfflineWriteOperation()) return
+      const target = appointmentRequests.find(item => item.id === id)
+      if (!target || !target.updatedAt || !['pending', 'confirmed'].includes(target.status.toLowerCase()) ||
+          (role === 'customer' && (!clientId || target.clientId !== clientId)) ||
+          (role === 'merchant' && !isAdminLoggedIn)) {
+        showSnackbar('Booking changed. Please refresh the list.')
+        return
+      }
+      setRescheduleError(null)
+      setRescheduleDraft({ bookingId: id, role, storeId, clientId, expectedUpdatedAt: target.updatedAt,
+        date: target.preferredDate, time: '' })
+    }
+
+    async function submitReschedule(): Promise<void> {
+      const draft = rescheduleDraft
+      if (!draft || draft.storeId !== storeId || draft.clientId !== clientId || bookingMutationRef.current ||
+          !rescheduleUi?.timeOptions.includes(draft.time) || !draft.date || guardOfflineWriteOperation()) return
+      const token = Symbol('booking-reschedule')
+      bookingMutationRef.current = token
+      const isCurrent = () => bookingMutationRef.current === token &&
+        bookingMutationStoreRef.current === storeId && isMountedRef.current
+      setAppointmentStatusSubmittingId(draft.bookingId)
+      setRescheduleError(null)
+      try {
+        if (draft.role === 'merchant') {
+          const session = await ensureValidMerchantSessionLoadedForCloud()
+          if (!session) {
+            if (isCurrent()) setRescheduleError(merchantSessionEnsureFailureMessage())
+            return
+          }
+          if (!isCurrent()) return
+          setStoreMerchantSessionFromAuthSession(session)
+          bindMerchantSessionToRepository(repository)
+        }
+        const result = await repository.rescheduleBooking({
+          storeId, bookingId: draft.bookingId, merchant: draft.role === 'merchant', clientId,
+          date: draft.date, time: draft.time, expectedUpdatedAt: draft.expectedUpdatedAt
+        })
+        if (!isCurrent()) return
+        if (result === 'success') {
+          setRescheduleDraft(null)
+          if (draft.role === 'merchant') await refreshAdminAppointmentsFromCloud()
+          else await refreshCustomerAppointmentsFromCloud()
+          if (isCurrent()) showSnackbar('Booking rescheduled.')
+        } else if (result === 'conflict') {
+          setRescheduleDraft(current => current ? { ...current, time: '' } : null)
+          setRescheduleError('This time is no longer available. Please choose another time.')
+          refreshReschedule()
+        } else if (result === 'stale') {
+          setRescheduleDraft(null)
+          if (draft.role === 'merchant') await refreshAdminAppointmentsFromCloud()
+          else await refreshCustomerAppointmentsFromCloud()
+          if (isCurrent()) showSnackbar('Booking changed. Please review the latest booking.')
+        } else {
+          setRescheduleError('Unable to reschedule. Please try again.')
+        }
+      } catch (error) {
+        console.error('Booking reschedule failed.', error)
+        if (isCurrent()) setRescheduleError('Unable to reschedule. Refresh the booking before retrying.')
+      } finally {
+        if (bookingMutationRef.current === token) {
+          bookingMutationRef.current = null
+          if (bookingMutationStoreRef.current === storeId && isMountedRef.current) setAppointmentStatusSubmittingId(null)
+        }
+      }
     }
 
     async function submitAppointmentRequest(): Promise<void> {
@@ -1699,7 +1779,27 @@ const {
       }
     }
 
+    const rescheduleActions = {
+      onRescheduleDateChange: (date: string) => {
+        setRescheduleDraft(current => current ? { ...current, date, time: '' } : null)
+        setRescheduleError(null)
+      },
+      onRescheduleTimeChange: (time: string) => {
+        setRescheduleDraft(current => current ? { ...current, time } : null)
+        setRescheduleError(null)
+      },
+      onRefreshReschedule: refreshReschedule,
+      onCloseReschedule: () => {
+        if (bookingMutationRef.current) return
+        setRescheduleDraft(null)
+        setRescheduleError(null)
+      },
+      onSubmitReschedule: submitReschedule
+    }
+
     const customerBookingsActions: ShowcaseCustomerBookingsActions = {
+      ...rescheduleActions,
+      onStartReschedule: id => startReschedule(id, 'customer'),
       ...bottomNavigationActions,
 
       onBackToHome: closeToHome,
@@ -1738,6 +1838,8 @@ const {
     }
 
     const adminAppointmentsActions: ShowcaseAdminAppointmentsActions = {
+      ...rescheduleActions,
+      onStartReschedule: id => startReschedule(id, 'merchant'),
       onBackToHome: closeToHome,
 
       onBack: handleShowcaseBack,

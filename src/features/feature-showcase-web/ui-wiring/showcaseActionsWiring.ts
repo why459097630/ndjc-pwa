@@ -425,6 +425,12 @@ export function createNoopAdminAppointmentsActions(
     onCancel: noopString,
     onComplete: noopString,
     onNoShow: noopString,
+    onStartReschedule: noopString,
+    onRescheduleDateChange: noopString,
+    onRescheduleTimeChange: noopString,
+    onRefreshReschedule: noop,
+    onCloseReschedule: noop,
+    onSubmitReschedule: noopAsync,
     ...overrides
   }
 }
@@ -446,6 +452,12 @@ export function createNoopCustomerBookingsActions(
     onConsumeFocusedAppointment: noop,
     onContactMerchant: noopString,
     onCancelBooking: noopString,
+    onStartReschedule: noopString,
+    onRescheduleDateChange: noopString,
+    onRescheduleTimeChange: noopString,
+    onRefreshReschedule: noop,
+    onCloseReschedule: noop,
+    onSubmitReschedule: noopAsync,
     onOpenAppointmentProductDetail: noopString,
     onLoadMore: noopAsync,
     ...overrides

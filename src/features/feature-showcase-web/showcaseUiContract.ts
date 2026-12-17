@@ -41,6 +41,8 @@ export type {
   ShowcaseAppointmentCard,
   ShowcaseAppointment,
   ShowcaseAppointmentDateOption,
+  ShowcaseRescheduleUiState,
+  ShowcaseRescheduleActions,
   ShowcaseAppointmentsUiState,
   ShowcaseAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
