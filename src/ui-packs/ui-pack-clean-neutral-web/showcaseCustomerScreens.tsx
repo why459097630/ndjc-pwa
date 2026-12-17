@@ -44,11 +44,6 @@ import type {
   ShowcaseStoreProfileUiState
 } from '@/contracts/showcase-ui'
 import {
-  selectStoreCoverUrl,
-  selectStoreLogoPreviewUrl,
-  selectStoreLogoUrl
-} from '@/features/feature-showcase-web/showcaseImageVariants'
-import {
   mapMarkerSvgUrl,
   BackHomeActions,
   BottomActions,
@@ -1383,13 +1378,11 @@ export function ShowcaseStoreProfileView({
   state: ShowcaseStoreProfileUiState
   actions: ShowcaseStoreProfileActions
 }) {
-  const selectedStoreCoverUrl = state.coverUrl?.trim()
-    ? state.coverUrl
-    : selectStoreCoverUrl(state) || ''
-  const selectedStoreLogoUrl = selectStoreLogoUrl(state) || state.logoUrl
-  const selectedStoreLogoPreviewUrl = selectStoreLogoPreviewUrl(state) || selectedStoreLogoUrl
+  const selectedStoreCoverUrl = state.imageDisplay?.coverUrl ?? state.coverUrl ?? ''
+  const selectedStoreLogoUrl = state.imageDisplay?.logoUrl ?? state.logoUrl
+  const selectedStoreLogoPreviewUrl = state.imageDisplay?.logoPreviewUrl ?? selectedStoreLogoUrl
 
-  const covers = selectedStoreCoverUrl
+  const covers = state.imageDisplay?.covers ?? selectedStoreCoverUrl
     .replace(/\\n/g, '\n')
     .split('\n')
     .map(item => item.trim())

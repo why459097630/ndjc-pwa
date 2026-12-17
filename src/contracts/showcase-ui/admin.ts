@@ -201,6 +201,12 @@ export type ShowcaseStoreProfileUiState = {
   coverUrl: string
   logoImageVariants?: ShowcaseImageVariants | null
   coverImageVariants?: ShowcaseImageVariants | null
+  imageDisplay?: {
+    coverUrl: string
+    logoUrl: string
+    logoPreviewUrl: string
+    covers: string[]
+  }
 
   openStatusText: string
   isOpenNow: boolean | null

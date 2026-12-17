@@ -6,7 +6,6 @@ import type {
   ShowcaseAnnouncementEditActions,
   ShowcaseAnnouncementEditUiState
 } from '@/contracts/showcase-ui'
-import { selectAnnouncementCoverUrl } from '@/features/feature-showcase-web/showcaseImageVariants'
 import {
   NDJC_GLOBAL_UI_TOKENS,
   APK_EDIT_ITEM_UI,
@@ -43,7 +42,7 @@ function AnnouncementDraftCard({
   onPreview: (id: string) => void
   onToggleSelect: (id: string) => void
 }) {
-  const coverUrl = selectAnnouncementCoverUrl(item, 'announcementCard')
+  const coverUrl = item.cardCoverUrl !== undefined ? item.cardCoverUrl : item.coverUrl
   const previewText = String(item.bodyPreview || item.bodyText || 'This is a short preview...').trim()
   const timeText = String(item.timeText || 'Draft').trim()
 
@@ -203,7 +202,7 @@ function ShowcaseAdminAnnouncementEditPreview({
       >
         <AnnouncementFeedCard
           card={item}
-          coverUrl={selectAnnouncementCoverUrl(item, 'announcementFeed')}
+          coverUrl={item.feedCoverUrl !== undefined ? item.feedCoverUrl : item.coverUrl}
           forceExpand
           onOpenAnnouncement={() => {}}
           onExpandAnnouncement={() => {}}

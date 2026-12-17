@@ -9,6 +9,8 @@ export type ShowcaseAnnouncementCard = {
   id: string
   coverUrl: string | null
   coverImageVariants?: ShowcaseImageVariants | null
+  cardCoverUrl?: string | null
+  feedCoverUrl?: string | null
   bodyPreview: string
   bodyText: string
   timeText: string

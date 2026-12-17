@@ -75,6 +75,11 @@ import {
   sortDishes
 } from './showcaseCommonWiring'
 import {
+  selectStoreCoverUrl,
+  selectStoreLogoPreviewUrl,
+  selectStoreLogoUrl
+} from '../showcaseImageVariants'
+import {
   SHOWCASE_APP_VERSION,
   SHOWCASE_OFFICIAL_WEBSITE_URL
 } from '../showcaseCloudConfig'
@@ -216,7 +221,7 @@ export function buildStoreProfileWiringState(uiState: ShowcaseUiState): Showcase
   const mapUrl = readProfileText(profile, ['mapUrl'])
   const businessStatus = uiState.draftBusinessStatus || readProfileText(profile, ['businessStatus'])
 
-  return {
+  const state: ShowcaseStoreProfileUiState = {
     bottomBar: buildBottomBarUiState(uiState),
 
     canEdit: uiState.isAdminLoggedIn,
@@ -262,5 +267,23 @@ export function buildStoreProfileWiringState(uiState: ShowcaseUiState): Showcase
     successMessage: uiState.storeProfileSaveSuccess ? 'Store profile saved.' : null,
     hasUnsavedChanges: false,
     pendingExitTarget: null
+  }
+
+  const coverUrl = state.coverUrl?.trim() ? state.coverUrl : selectStoreCoverUrl(state) || ''
+  const logoUrl = selectStoreLogoUrl(state) || state.logoUrl
+
+  return {
+    ...state,
+    imageDisplay: {
+      coverUrl,
+      logoUrl,
+      logoPreviewUrl: selectStoreLogoPreviewUrl(state) || logoUrl,
+      covers: coverUrl
+        .replace(/\\n/g, '\n')
+        .split('\n')
+        .map(item => item.trim())
+        .filter(Boolean)
+        .slice(0, 9)
+    }
   }
 }

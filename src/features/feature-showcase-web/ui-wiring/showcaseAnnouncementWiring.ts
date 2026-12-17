@@ -52,6 +52,8 @@ import type {
   ShowcaseUiState
 } from '../showcaseUiContract'
 
+import { selectAnnouncementCoverUrl } from '../showcaseImageVariants'
+
 import {
   DEFAULT_PAGINATION,
   buildBottomBarUiState,
@@ -60,13 +62,19 @@ import {
 } from './showcaseCommonWiring'
 
 function normalizeAnnouncementCard(item: ShowcaseAnnouncementCard): ShowcaseAnnouncementCard {
-  return {
+  const card = {
     id: normalizeText(item.id),
     coverUrl: normalizeNullableText(item.coverUrl),
     bodyPreview: normalizeText(item.bodyPreview),
     bodyText: normalizeText(item.bodyText),
     timeText: normalizeText(item.timeText),
     viewCount: Math.max(0, Math.trunc(Number(item.viewCount || 0)))
+  }
+
+  return {
+    ...card,
+    cardCoverUrl: selectAnnouncementCoverUrl(card, 'announcementCard'),
+    feedCoverUrl: selectAnnouncementCoverUrl(card, 'announcementFeed')
   }
 }
 

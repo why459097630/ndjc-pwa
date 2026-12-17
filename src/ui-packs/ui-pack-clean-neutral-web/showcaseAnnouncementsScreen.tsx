@@ -6,7 +6,6 @@ import type {
   ShowcaseAnnouncementsActions,
   ShowcaseAnnouncementsUiState
 } from '@/contracts/showcase-ui'
-import { selectAnnouncementCoverUrl } from '@/features/feature-showcase-web/showcaseImageVariants'
 import {
   apkSheetHeaderRootStyle,
   apkSheetHeaderRowStyle,
@@ -90,7 +89,7 @@ function ShowcaseAnnouncementsPreview({
 
         <AnnouncementFeedCard
           card={item}
-          coverUrl={selectAnnouncementCoverUrl(item, 'announcementFeed')}
+          coverUrl={item.feedCoverUrl !== undefined ? item.feedCoverUrl : item.coverUrl}
           forceExpand
           onOpenAnnouncement={() => {}}
           onExpandAnnouncement={() => {}}
@@ -198,7 +197,7 @@ export function ShowcaseAnnouncementsScreen({
 
                 <AnnouncementFeedCard
                   card={item}
-                  coverUrl={selectAnnouncementCoverUrl(item, 'announcementFeed')}
+                  coverUrl={item.feedCoverUrl !== undefined ? item.feedCoverUrl : item.coverUrl}
                   forceExpand={state.focusedAnnouncementId === item.id}
                   onOpenAnnouncement={() => actions.onOpenAnnouncement(item.id)}
                   onExpandAnnouncement={() => actions.onTrackAnnouncementView(item.id)}
