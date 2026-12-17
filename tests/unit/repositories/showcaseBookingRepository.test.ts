@@ -216,3 +216,32 @@ test('stale booking updates and cancellations report a conflict', async t => {
   assert.equal(repository.lastUpsertCode, 409)
   assert.equal(urls[1].searchParams.get('updated_at'), 'eq.' + version)
 })
+
+test('booking availability uses the selected service duration and rejects invalid responses', async t => {
+  const requests: unknown[] = []
+  let duration: number | null = null
+  t.mock.method(globalThis, 'fetch', async (_input: string | URL | Request, init?: RequestInit) => {
+    const request: unknown = JSON.parse(String(init?.body))
+    requests.push(request)
+    const minutes = duration ?? (typeof request === 'object' && request !== null &&
+      'p_dish_id' in request && request.p_dish_id === 'color' ? 90 : 30)
+    return Response.json({
+      time_zone: 'Asia/Shanghai', duration_minutes: minutes,
+      days: [{ date: '2027-01-04', available: true, reason: '', times: [
+        { time: '10:00', available: false },
+        { time: '11:00', available: true }
+      ] }]
+    })
+  })
+  const repository = createRepository()
+  assert.equal((await repository.fetchBookingAvailability('store-1', 'haircut'))?.durationMinutes, 30)
+  assert.equal((await repository.fetchBookingAvailability('store-1', 'color'))?.durationMinutes, 90)
+  assert.deepEqual(requests.slice(0, 2), [
+    { p_store_id: 'store-1', p_dish_id: 'haircut' },
+    { p_store_id: 'store-1', p_dish_id: 'color' }
+  ])
+  for (const invalid of [0, -1, 1.5, 1441]) {
+    duration = invalid
+    assert.equal(await repository.fetchBookingAvailability('store-1', 'color'), null)
+  }
+})

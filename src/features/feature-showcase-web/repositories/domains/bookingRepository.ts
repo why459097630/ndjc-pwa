@@ -2,6 +2,7 @@ import type { CloudBookingAvailability, CloudAppointmentFilterRow, CloudAppointm
 import { SHOWCASE_PAGE_SIZE } from '../showcaseRepositoryCommon'
 import { jsonBoolean, jsonNullableString, jsonNumber, jsonString, parseStringArray, safeParseJsonObject } from '../shared/responseParser'
 import { parseIsoMillis } from '../../showcaseDateTime'
+import { normalizeDishBookingDurationMinutes } from '../../showcaseModels'
 
 type BookingRepositoryContext = {
   requireStoreId: (storeId: string | null | undefined) => string
@@ -131,8 +132,8 @@ export class BookingRepository {
       )
       if (code < 200 || code > 299) return null
       const raw = safeParseJsonObject(body)
-      if (!raw || typeof raw.time_zone !== 'string' || !Number.isInteger(raw.duration_minutes) ||
-          !Array.isArray(raw.days)) return null
+      if (!raw || typeof raw.time_zone !== 'string' || !raw.time_zone.trim() ||
+          normalizeDishBookingDurationMinutes(raw.duration_minutes) === null || !Array.isArray(raw.days)) return null
       const days: CloudBookingAvailability['days'] = []
       for (const day of raw.days) {
         if (!day || typeof day !== 'object' || typeof day.date !== 'string' ||
