@@ -1,3 +1,4 @@
+import { extractPlainTextFromChatText } from './showcaseChatDomain'
 export type ShowcaseChatLocalStatus = 'sending' | 'sent' | 'failed'
 
 export type ShowcaseChatLocalDirection = 'in' | 'out'
@@ -40,7 +41,6 @@ const SHOWCASE_CHAT_THREAD_META_KEY = `${SHOWCASE_CHAT_DB_NAME}_chat_thread_meta
 const SHOWCASE_CHAT_MESSAGES_STORE = 'chat_messages'
 const SHOWCASE_CHAT_THREAD_META_STORE = 'chat_thread_meta'
 const CHAT_IMAGE_PAYLOAD_MARKER = '⟪I⟫'
-const CHAT_STRUCTURED_PAYLOAD_PATTERN = /⟪[A-Z]⟫[\s\S]*?⟪\/[A-Z]⟫/g
 const CHAT_LOCAL_MAX_MESSAGES_PER_CONVERSATION = 1000
 const CHAT_LOCAL_MAX_MESSAGES_PER_STORE = 10000
 
@@ -187,13 +187,6 @@ function sortMessagesDesc(items: ChatMessageEntity[]): ChatMessageEntity[] {
 
     return b.id.localeCompare(a.id)
   })
-}
-
-function extractPlainTextFromChatText(value: string): string {
-  return String(value || '')
-    .replace(CHAT_STRUCTURED_PAYLOAD_PATTERN, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 function includesPlainTextKeyword(value: string, keyword: string): boolean {

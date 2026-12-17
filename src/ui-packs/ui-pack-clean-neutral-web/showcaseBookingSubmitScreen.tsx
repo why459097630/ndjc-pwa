@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { utf8ByteLength, trimToUtf8Bytes } from '@/lib/text/utf8'
 import type {
   ShowcaseAppointmentsActions,
   ShowcaseAppointmentsUiState
@@ -353,51 +354,6 @@ function AppointmentSubmitConfirmInfo({
 
 const NDJC_APPOINTMENT_NOTE_MAX_BYTES = 100
 
-function ndjcUtf8ByteLength(value: string): number {
-  let bytes = 0
-
-  for (const char of value) {
-    const codePoint = char.codePointAt(0) ?? 0
-
-    if (codePoint <= 0x7f) {
-      bytes += 1
-    } else if (codePoint <= 0x7ff) {
-      bytes += 2
-    } else if (codePoint <= 0xffff) {
-      bytes += 3
-    } else {
-      bytes += 4
-    }
-  }
-
-  return bytes
-}
-
-function ndjcTrimToUtf8Bytes(value: string, maxBytes: number): string {
-  let bytes = 0
-  let endIndex = 0
-
-  for (const char of value) {
-    const codePoint = char.codePointAt(0) ?? 0
-    const charBytes = codePoint <= 0x7f
-      ? 1
-      : codePoint <= 0x7ff
-        ? 2
-        : codePoint <= 0xffff
-          ? 3
-          : 4
-
-    if (bytes + charBytes > maxBytes) {
-      break
-    }
-
-    bytes += charBytes
-    endIndex += char.length
-  }
-
-  return value.slice(0, endIndex)
-}
-
 export function ShowcaseAppointmentsScreen({
   state,
   actions
@@ -411,7 +367,7 @@ export function ShowcaseAppointmentsScreen({
   const confirmTime = appointmentDetailTimeText(state.dateDraft, state.timeDraft)
   const confirmCustomer = state.nameDraft.trim() || 'Customer'
   const confirmContact = state.contactDraft.trim() || 'No contact provided'
-  const confirmNote = ndjcTrimToUtf8Bytes(state.noteDraft, NDJC_APPOINTMENT_NOTE_MAX_BYTES).trim()
+  const confirmNote = trimToUtf8Bytes(state.noteDraft, NDJC_APPOINTMENT_NOTE_MAX_BYTES).trim()
 
   return (
     <NdjcUnifiedBackground
@@ -624,8 +580,8 @@ export function ShowcaseAppointmentsScreen({
                 }}
               >
                 <NdjcTextField
-                  value={ndjcTrimToUtf8Bytes(state.noteDraft, NDJC_APPOINTMENT_NOTE_MAX_BYTES)}
-                  onChange={value => actions.onNoteChange(ndjcTrimToUtf8Bytes(value, NDJC_APPOINTMENT_NOTE_MAX_BYTES))}
+                  value={trimToUtf8Bytes(state.noteDraft, NDJC_APPOINTMENT_NOTE_MAX_BYTES)}
+                  onChange={value => actions.onNoteChange(trimToUtf8Bytes(value, NDJC_APPOINTMENT_NOTE_MAX_BYTES))}
                   disabled={!state.enabled}
                   label="Optional note"
                   placeholder="Add details for the business"
@@ -661,7 +617,7 @@ export function ShowcaseAppointmentsScreen({
                       whiteSpace: 'nowrap'
                     }}
                   >
-                    {Math.min(ndjcUtf8ByteLength(state.noteDraft), NDJC_APPOINTMENT_NOTE_MAX_BYTES)}/{NDJC_APPOINTMENT_NOTE_MAX_BYTES}
+                    {Math.min(utf8ByteLength(state.noteDraft), NDJC_APPOINTMENT_NOTE_MAX_BYTES)}/{NDJC_APPOINTMENT_NOTE_MAX_BYTES}
                   </span>
                 </section>
               </section>

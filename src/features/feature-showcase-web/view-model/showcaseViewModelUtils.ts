@@ -1,13 +1,11 @@
 'use client'
 
+export { normalizeSortMode, sortDishes, hasDiscount, parseHomePriceDraft } from '../catalog/showcaseCatalogDomain'
 import {
   buildDishPriceTextSnapshot,
   type ShowcaseDishPriceTextSnapshot,
   formatUsd,
-  hasDiscount as hasCatalogDiscount,
-  normalizeSortMode as normalizeCatalogSortMode,
-  parseHomePriceDraft as parseCatalogHomePriceDraft,
-  sortDishes as sortCatalogDishes
+  sortDishes
 } from '../catalog/showcaseCatalogDomain'
 import {
   clearAdminAnnouncementEditorDraftFromStorage,
@@ -1331,10 +1329,6 @@ export function formatDateLabel(value: string | number | null | undefined): stri
   return ''
 }
 
-export function normalizeSortMode(value: string | null | undefined): ShowcaseHomeSortMode {
-  return normalizeCatalogSortMode(value)
-}
-
 export function resolveDishImages(dish: DemoDish | null | undefined): string[] {
   if (!dish) return []
   return (dish.imageUrls || [])
@@ -1350,18 +1344,6 @@ export function clampIndex(index: number, total: number): number {
   if (!total) return 0
   if (!Number.isFinite(index)) return 0
   return Math.min(Math.max(Math.round(index), 0), total - 1)
-}
-
-export function sortDishes(items: DemoDish[], sortMode: ShowcaseHomeSortMode): DemoDish[] {
-  return sortCatalogDishes(items, sortMode)
-}
-
-export function hasDiscount(dish: DemoDish): boolean {
-  return hasCatalogDiscount(dish)
-}
-
-export function parseHomePriceDraft(valueInput: string): number | null {
-  return parseCatalogHomePriceDraft(valueInput)
 }
 
 export function syncStateForCloudItem(): SyncState {

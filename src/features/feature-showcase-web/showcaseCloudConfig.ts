@@ -139,19 +139,19 @@ export function resolveShowcaseSupabaseAnonKey(explicit?: string | null): string
   )
 }
 
-function trimTrailingSlashes(value: string): string {
+export function trimTrailingSlashes(value: string): string {
   return String(value || '').replace(/\/+$/, '')
 }
 
-function trimLeadingSlashes(value: string): string {
+export function trimLeadingSlashes(value: string): string {
   return String(value || '').replace(/^\/+/, '')
 }
 
-function trimSlashes(value: string): string {
+export function trimSlashes(value: string): string {
   return String(value || '').replace(/^\/+/, '').replace(/\/+$/, '')
 }
 
-function normalizePathPart(value: string): string {
+export function normalizePathPart(value: string): string {
   return trimSlashes(value).split('/').map(part => encodeURIComponent(part)).join('/')
 }
 

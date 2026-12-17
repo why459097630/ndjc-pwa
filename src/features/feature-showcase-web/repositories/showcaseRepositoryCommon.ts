@@ -1,3 +1,4 @@
+export { trimSlashes, normalizePathPart } from '../showcaseCloudConfig'
 import type { ShowcaseImageVariants } from '../showcaseModels'
 import type { PushDeviceAudience } from './shared/responseParser'
 import { normalizePushNotificationImageUrl } from './shared/responseParser'
@@ -326,14 +327,6 @@ export function normalizeStoreId(storeId: string | null | undefined, fallback: s
   }
 
   throw new Error('storeId is required for cloud repository operation.')
-}
-
-export function trimSlashes(value: string): string {
-  return String(value || '').replace(/^\/+/, '').replace(/\/+$/, '')
-}
-
-export function normalizePathPart(value: string): string {
-  return trimSlashes(value).split('/').map(part => encodeURIComponent(part)).join('/')
 }
 
 export function createUuidLikeId(): string {

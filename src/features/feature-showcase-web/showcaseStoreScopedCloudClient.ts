@@ -3,6 +3,10 @@ import {
   authUrl as buildShowcaseAuthUrl,
   functionUrl as buildShowcaseFunctionUrl,
   requestScopeHeaders,
+  trimTrailingSlashes,
+  trimLeadingSlashes,
+  trimSlashes,
+  normalizePathPart,
   restUrl as buildShowcaseRestUrl,
   storageObjectUrl as buildShowcaseStorageObjectUrl,
   storagePublicObjectUrl as buildShowcaseStoragePublicObjectUrl
@@ -41,22 +45,6 @@ export type StoreScopedCloudClientConfig = {
   supabaseAnonKey: string
   edgeFunctionBaseUrl?: string | null
   defaultStoreId?: string | null
-}
-
-function trimTrailingSlashes(value: string): string {
-  return String(value || '').replace(/\/+$/, '')
-}
-
-function trimLeadingSlashes(value: string): string {
-  return String(value || '').replace(/^\/+/, '')
-}
-
-function trimSlashes(value: string): string {
-  return String(value || '').replace(/^\/+/, '').replace(/\/+$/, '')
-}
-
-function normalizePathPart(value: string): string {
-  return trimSlashes(value).split('/').map(part => encodeURIComponent(part)).join('/')
 }
 
 export function storeScopedCloudErrorResult(error: unknown, fallback: string): {

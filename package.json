@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "validate": "node scripts/validate-template.mjs",
     "test:repository": "tsc -p tsconfig.test.json && node --test .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseRepositoryRequests.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseCatalogRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseStoreProfileRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseBookingRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseAnnouncementRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseAccountRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcasePushDeviceRepository.test.js",
-    "test:catalog": "tsc -p tsconfig.test.json && node --test .cache/ndjc-catalog-tests/tests/unit/catalog/showcaseCatalogDomain.test.js .cache/ndjc-catalog-tests/tests/unit/favorites/showcaseFavoritesDomain.test.js .cache/ndjc-catalog-tests/tests/unit/booking/showcaseBookingDomain.test.js .cache/ndjc-catalog-tests/tests/unit/chat/showcaseChatDomains.test.js .cache/ndjc-catalog-tests/tests/unit/sync/showcaseSyncDomain.test.js"
+    "test:catalog": "tsc -p tsconfig.test.json && node --test .cache/ndjc-catalog-tests/tests/unit/text/utf8.test.js .cache/ndjc-catalog-tests/tests/unit/catalog/showcaseCatalogDomain.test.js .cache/ndjc-catalog-tests/tests/unit/favorites/showcaseFavoritesDomain.test.js .cache/ndjc-catalog-tests/tests/unit/booking/showcaseBookingDomain.test.js .cache/ndjc-catalog-tests/tests/unit/chat/showcaseChatDomains.test.js .cache/ndjc-catalog-tests/tests/unit/sync/showcaseSyncDomain.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

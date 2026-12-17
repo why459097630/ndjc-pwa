@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { utf8ByteLength, trimToUtf8Bytes } from '@/lib/text/utf8'
 import type {
   ShowcaseStoreProfileActions,
   ShowcaseStoreProfileUiState
@@ -147,51 +148,6 @@ function StoreEditDescriptionCounterRow({
 }
 
 const STORE_PROFILE_HOURS_MAX_BYTES = 100
-
-function storeProfileUtf8ByteLength(value: string): number {
-  let bytes = 0
-
-  for (const char of value) {
-    const codePoint = char.codePointAt(0) ?? 0
-
-    if (codePoint <= 0x7f) {
-      bytes += 1
-    } else if (codePoint <= 0x7ff) {
-      bytes += 2
-    } else if (codePoint <= 0xffff) {
-      bytes += 3
-    } else {
-      bytes += 4
-    }
-  }
-
-  return bytes
-}
-
-function trimStoreProfileTextToUtf8Bytes(value: string, maxBytes: number): string {
-  let bytes = 0
-  let endIndex = 0
-
-  for (const char of value) {
-    const codePoint = char.codePointAt(0) ?? 0
-    const charBytes = codePoint <= 0x7f
-      ? 1
-      : codePoint <= 0x7ff
-        ? 2
-        : codePoint <= 0xffff
-          ? 3
-          : 4
-
-    if (bytes + charBytes > maxBytes) {
-      break
-    }
-
-    bytes += charBytes
-    endIndex += char.length
-  }
-
-  return value.slice(0, endIndex)
-}
 
 export function ShowcaseStoreProfileEdit({
   state,
@@ -506,7 +462,7 @@ export function ShowcaseStoreProfileEdit({
             <ProfileField
               label="Hours"
               value={state.draftHours}
-              onChange={value => actions.onHoursChange(trimStoreProfileTextToUtf8Bytes(value, STORE_PROFILE_HOURS_MAX_BYTES))}
+              onChange={value => actions.onHoursChange(trimToUtf8Bytes(value, STORE_PROFILE_HOURS_MAX_BYTES))}
               placeholder={`Mon - Fri: 10:00 AM - 7:00 PM
 Sat: 10:00 AM - 6:00 PM
 Sun: Closed`}
@@ -514,7 +470,7 @@ Sun: Closed`}
             />
 
             <StoreEditDescriptionCounterRow
-              current={Math.min(storeProfileUtf8ByteLength(state.draftHours), STORE_PROFILE_HOURS_MAX_BYTES)}
+              current={Math.min(utf8ByteLength(state.draftHours), STORE_PROFILE_HOURS_MAX_BYTES)}
               max={STORE_PROFILE_HOURS_MAX_BYTES}
             />
 

@@ -33,6 +33,7 @@ import {
   searchMessagesAndNames
 } from '../../../src/features/feature-showcase-web/chat/showcaseChatListDomain'
 import {
+  extractPlainTextFromChatText,
   buildNdjcAppointmentSharePayload,
   buildNdjcChatPayload,
   buildNdjcProductSharePayload,
@@ -415,4 +416,37 @@ test('list search keeps its own exclusion rules and allowed conversations', () =
     ['a', null, 'Cut customer'], ['a', 'one', 'Shop']
   ])
   assert.equal(parseNdjcChatPayload(quote).quoteMessageId, 'q')
+})
+
+test('plain chat text retains legacy and incomplete tags while removing structured spans', () => {
+  const cases: Array<[string, string]> = [
+    ['', ''],
+    ['  plain   text  ', 'plain text'],
+    ['Hello ⟪P⟫item⟪/P⟫ world ⟪I⟫photo⟪/I⟫', 'Hello world'],
+    ['A ⟪B⟫line one\nline two⟪/B⟫ B', 'A B'],
+    ['[quote:old-id][quoteText]Old text[/quoteText]', '[quote:old-id][quoteText]Old text[/quoteText]'],
+    ['A ⟪P⟫unfinished', 'A ⟪P⟫unfinished'],
+    ['A ⟪P⟫value⟪/I⟫ B', 'A B']
+  ]
+
+  for (const [input, expected] of cases) {
+    assert.equal(extractPlainTextFromChatText(input), expected)
+  }
+})
+
+test('appointment quote keeps its own status normalization', () => {
+  // The card preserves some original labels, including 'Cancelled by customer' and 'CANCELLED'.
+  const cases: Array<[string, string | null, string]> = [
+    ['Cancelled', 'customer', 'Cancelled'],
+    ['Cancelled by customer', null, 'Cancelled'],
+    ['CANCELLED', 'customer', 'Cancelled'],
+    ['Confirmed by merchant', null, 'Confirmed'],
+    ['Pending confirmation', null, '']
+  ]
+
+  for (const [statusLabel, cancelledBy, quoteStatus] of cases) {
+    const share = { ...appointment, statusLabel, cancelledBy, preferredDate: '', preferredTime: '' }
+    const quote = quotePreviewTextFromMessage(displayMessage('booking', { appointment: share }))
+    assert.equal(quote, [quoteStatus, 'Cut', 'Time · Not selected'].filter(Boolean).join(' · '))
+  }
 })

@@ -1,3 +1,12 @@
+const CHAT_STRUCTURED_PAYLOAD_PATTERN = /⟪[A-Z]⟫[\s\S]*?⟪\/[A-Z]⟫/g
+
+export function extractPlainTextFromChatText(value: string): string {
+  return String(value || '')
+    .replace(CHAT_STRUCTURED_PAYLOAD_PATTERN, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 import type {
   ShowcaseChatAppointmentShare,
   ShowcaseChatMessage as ShowcaseUiContractChatMessage,

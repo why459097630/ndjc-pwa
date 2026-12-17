@@ -1,3 +1,5 @@
+import { trimTrailingSlashes, trimLeadingSlashes, trimSlashes, normalizePathPart } from '../../../src/features/feature-showcase-web/showcaseCloudConfig'
+import { trimSlashes as repositoryTrimSlashes, normalizePathPart as repositoryNormalizePathPart } from '../../../src/features/feature-showcase-web/repositories/showcaseRepositoryCommon'
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 import {
@@ -511,4 +513,25 @@ test('time and push compatibility exports preserve existing normalization', () =
   assert.equal(normalizePushNotificationImageUrl(' https://example.test/icon '), 'https://example.test/icon')
   assert.equal(normalizePushNotificationImageUrl('data:image/png;base64,abc'), '')
   assert.equal(pushBadgeUrlForPushType('booking'), '/icons/push/appointment-badge.svg')
+})
+
+test('cloud path helpers preserve slash handling and per-segment encoding', () => {
+  const cases: Array<[string, string, string, string, string]> = [
+    ['', '', '', '', ''],
+    ['///', '', '', '', ''],
+    ['///a b/中文/%2F///', 'a b/中文/%2F///', '///a b/中文/%2F', 'a b/中文/%2F', 'a%20b/%E4%B8%AD%E6%96%87/%252F'],
+    ['a//b', 'a//b', 'a//b', 'a//b', 'a//b'],
+    [' x / ', ' x / ', ' x / ', ' x / ', '%20x%20/%20']
+  ]
+
+  for (const [input, leading, trailing, both, encoded] of cases) {
+    assert.equal(trimLeadingSlashes(input), leading)
+    assert.equal(trimTrailingSlashes(input), trailing)
+    assert.equal(trimSlashes(input), both)
+    assert.equal(normalizePathPart(input), encoded)
+  }
+
+  assert.throws(() => normalizePathPart('\uD800'), URIError)
+  assert.equal(repositoryTrimSlashes('///a///'), 'a')
+  assert.equal(repositoryNormalizePathPart('a/%2F'), 'a/%252F')
 })

@@ -1,3 +1,4 @@
+import { extractPlainTextFromChatText } from './showcaseChatDomain'
 import { buildDefaultConversationId } from './showcaseChatModels'
 import type { ChatConversation, ChatMessage, ChatThreadSummary, ShowcaseRepositoryJson, UploadBytesInput } from '../repositories/showcaseRepositoryCommon'
 import { jsonBoolean, jsonNullableString, jsonNumber, jsonString } from '../repositories/shared/responseParser'
@@ -146,7 +147,6 @@ function encodeIlikeFilterValue(value: string): string {
 
 const CHAT_IMAGE_PAYLOAD_MARKER = '⟪I⟫'
 const CHAT_IMAGE_PAYLOAD_END_MARKER = '⟪/I⟫'
-const CHAT_STRUCTURED_PAYLOAD_PATTERN = /⟪[A-Z]⟫[\s\S]*?⟪\/[A-Z]⟫/g
 
 function extractImageUrlsFromChatText(value: string): string[] {
   const source = String(value || '')
@@ -161,13 +161,6 @@ function extractImageUrlsFromChatText(value: string): string[] {
     .map(item => item.trim())
     .filter(Boolean)
     .slice(0, 9)
-}
-
-function extractPlainTextFromChatText(value: string): string {
-  return String(value || '')
-    .replace(CHAT_STRUCTURED_PAYLOAD_PATTERN, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 function normalizeRelayPayload(value: unknown): Record<string, unknown> {
