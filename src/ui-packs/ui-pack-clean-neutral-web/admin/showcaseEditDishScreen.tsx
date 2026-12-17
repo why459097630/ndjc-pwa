@@ -23,7 +23,7 @@ import {
   EditItemErrorText,
   EditItemFieldBlock,
   EditItemSectionCard
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 export function ShowcaseEditDish({
   state,

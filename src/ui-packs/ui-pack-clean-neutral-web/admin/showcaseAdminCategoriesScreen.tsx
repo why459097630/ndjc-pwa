@@ -16,7 +16,7 @@ import {
   NdjcSnackbarHost,
   NdjcBaseDialog,
   NdjcAdminPullRefreshContainer
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 export function ShowcaseAdminCategories({
   state,

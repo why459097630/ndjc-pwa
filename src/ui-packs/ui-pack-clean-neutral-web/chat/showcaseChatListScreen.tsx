@@ -24,7 +24,7 @@ import {
   useNdjcCollapsibleAdminHeader,
   NdjcBaseDialog,
   NdjcAdminPullRefreshContainer
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 function apkMerchantThreadMenuItemStyle(disabled = false): React.CSSProperties {
   return {

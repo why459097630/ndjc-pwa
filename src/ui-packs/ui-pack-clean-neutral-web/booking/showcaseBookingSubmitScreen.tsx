@@ -31,8 +31,8 @@ import {
   EditItemSectionTitle,
   EditItemBodySmallText,
   EditItemSectionCard
-} from './showcaseCommonComponents'
-import { AppointmentCatalogItemCard, CustomerBookingDetailInfoLine } from './common/showcaseBooking'
+} from '../showcaseCommonComponents'
+import { AppointmentCatalogItemCard, CustomerBookingDetailInfoLine } from '../common/showcaseBooking'
 
 function AppointmentBookingProductSection({
   product,

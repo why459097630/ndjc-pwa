@@ -20,7 +20,7 @@ import {
   useNdjcCollapsibleAdminHeader,
   NdjcShimmerImage,
   NdjcFullscreenImageViewerScreen
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 export function ShowcaseChatMedia({
   state,

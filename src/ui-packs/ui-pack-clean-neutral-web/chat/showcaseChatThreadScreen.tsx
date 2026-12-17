@@ -35,8 +35,8 @@ import {
   NdjcFullscreenImageViewerScreen,
   NdjcLinkedCatalogItemCard,
   NdjcChatToolButton
-} from './showcaseCommonComponents'
-import { CustomerBookingDetailsBottomSheet } from './showcaseBookingScreens'
+} from '../showcaseCommonComponents'
+import { CustomerBookingDetailsBottomSheet } from '../showcaseBookingScreens'
 import { NdjcPendingAppointmentBar, ChatMessageBubble } from './showcaseChatBubbles'
 
 export function NdjcConversationPageScaffold({

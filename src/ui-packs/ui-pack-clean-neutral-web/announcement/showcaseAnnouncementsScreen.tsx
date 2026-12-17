@@ -12,12 +12,12 @@ import {
   NdjcPaginationFooter,
   ndjcHandleLoadMoreScroll,
   NdjcFullscreenImageViewerScreen
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 import {
   NdjcConversationPageScaffold,
   NdjcConversationTimePill
-} from './showcaseChatScreens'
-import { AnnouncementFeedCard } from './common/showcaseAnnouncement'
+} from '../showcaseChatScreens'
+import { AnnouncementFeedCard } from '../common/showcaseAnnouncement'
 
 
 

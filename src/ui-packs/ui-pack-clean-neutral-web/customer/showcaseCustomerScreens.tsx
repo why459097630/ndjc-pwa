@@ -100,7 +100,7 @@ import {
   UniversalStoreExtraContactsSection,
   useNdjcHorizontalDragScroll,
   CategoryChipsRow
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 export function ShowcaseDishDetail({
   state,

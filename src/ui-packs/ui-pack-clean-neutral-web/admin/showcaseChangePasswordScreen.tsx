@@ -12,7 +12,7 @@ import {
   NdjcPasswordVisibilityToggle,
   NdjcUnifiedBackground,
   NdjcControlPillButton
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 export function ShowcaseChangePassword({
   state,

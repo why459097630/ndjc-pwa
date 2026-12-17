@@ -1,6 +1,6 @@
 'use client'
 
-export * from './showcaseCustomerScreens'
+export * from './customer/showcaseCustomerScreens'
 export * from './showcaseBookingScreens'
 export * from './showcaseChatScreens'
 export * from './showcaseAdminScreens'

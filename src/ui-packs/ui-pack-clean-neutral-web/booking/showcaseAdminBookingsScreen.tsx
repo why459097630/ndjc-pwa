@@ -6,7 +6,7 @@ import {
   appointmentStatusDisplayLabel,
   AppointmentCatalogItemCard,
   CustomerBookingDetailInfoLine
-} from './common/showcaseBooking'
+} from '../common/showcaseBooking'
 import React from 'react'
 import type {
   ShowcaseAdminAppointmentsActions,
@@ -46,7 +46,7 @@ import {
   AppointmentContactCopyLine,
   EditItemSectionTitle,
   EditItemSectionCard
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 function AppointmentDetailsBottomSheet({
   item,

@@ -20,7 +20,7 @@ import {
   ndjcHandleLoadMoreScroll,
   useNdjcCollapsibleAdminHeader,
   highlightQueryText
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 export function ShowcaseChatSearchResults({
   state,

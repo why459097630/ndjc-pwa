@@ -1,10 +1,10 @@
 'use client'
 
-export { ShowcaseAdminAppointmentManager } from './showcaseAdminBookingsScreen'
+export { ShowcaseAdminAppointmentManager } from './booking/showcaseAdminBookingsScreen'
 
-export { CustomerBookingDetailsBottomSheet, ShowcaseCustomerBookingsScreen } from './showcaseCustomerBookingsScreen'
+export { CustomerBookingDetailsBottomSheet, ShowcaseCustomerBookingsScreen } from './booking/showcaseCustomerBookingsScreen'
 
-export { ShowcaseAppointmentsScreen, AppointmentCalendarMonthDayButton } from './showcaseBookingSubmitScreen'
+export { ShowcaseAppointmentsScreen, AppointmentCalendarMonthDayButton } from './booking/showcaseBookingSubmitScreen'
 export { AppointmentCatalogItemCard } from './common/showcaseBooking'
 
 

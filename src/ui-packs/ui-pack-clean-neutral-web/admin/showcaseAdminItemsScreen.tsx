@@ -30,7 +30,7 @@ import {
   NdjcCatalogItemCard,
   NdjcAdminPullRefreshContainer,
   CategoryChipsRow
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 function AdminDishRow({
   dish,

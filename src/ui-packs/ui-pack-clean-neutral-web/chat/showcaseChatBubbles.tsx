@@ -42,8 +42,8 @@ import {
   NdjcShimmerImage,
   NdjcLinkedCatalogItemCard,
   copyTextToClipboard
-} from './showcaseCommonComponents'
-import { AppointmentCatalogItemCard } from './showcaseBookingScreens'
+} from '../showcaseCommonComponents'
+import { AppointmentCatalogItemCard } from '../showcaseBookingScreens'
 
 function NdjcProductCardBubble({
   product,

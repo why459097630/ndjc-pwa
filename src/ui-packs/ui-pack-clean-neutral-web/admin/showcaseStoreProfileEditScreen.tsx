@@ -24,7 +24,7 @@ import {
   StoreServicesEditor,
   StoreProfileLogoPicker,
   StoreProfileCoverPicker
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 function ProfileField({
   label,

@@ -1,9 +1,9 @@
 'use client'
 
-export { ShowcaseChatMedia } from './showcaseChatMediaScreen'
+export { ShowcaseChatMedia } from './chat/showcaseChatMediaScreen'
 
-export { NdjcConversationPageScaffold, NdjcConversationTimePill, ShowcaseChatThread } from './showcaseChatThreadScreen'
-export { appointmentShareSummaryText } from './showcaseChatBubbles'
+export { NdjcConversationPageScaffold, NdjcConversationTimePill, ShowcaseChatThread } from './chat/showcaseChatThreadScreen'
+export { appointmentShareSummaryText } from './chat/showcaseChatBubbles'
 
-export { ShowcaseMerchantChatListScreen, ShowcaseMerchantChatList } from './showcaseChatListScreen'
-export { ShowcaseChatSearchResults } from './showcaseChatSearchScreen'
+export { ShowcaseMerchantChatListScreen, ShowcaseMerchantChatList } from './chat/showcaseChatListScreen'
+export { ShowcaseChatSearchResults } from './chat/showcaseChatSearchScreen'

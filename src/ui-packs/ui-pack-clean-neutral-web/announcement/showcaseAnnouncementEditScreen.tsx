@@ -26,8 +26,8 @@ import {
   NdjcFullscreenImageViewerScreen,
   NdjcSingleEditableImage,
   NdjcLinkedCatalogItemCard
-} from './showcaseCommonComponents'
-import { AnnouncementFeedCard } from './common/showcaseAnnouncement'
+} from '../showcaseCommonComponents'
+import { AnnouncementFeedCard } from '../common/showcaseAnnouncement'
 
 function AnnouncementDraftCard({
   item,

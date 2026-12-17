@@ -3,7 +3,7 @@
 import {
   AppointmentCatalogItemCard,
   CustomerBookingDetailInfoLine
-} from './common/showcaseBooking'
+} from '../common/showcaseBooking'
 import React from 'react'
 import type {
   ShowcaseAppointmentCard,
@@ -38,8 +38,8 @@ import {
   AppointmentContactCopyLine,
   EditItemSectionTitle,
   EditItemSectionCard
-} from './showcaseCommonComponents'
-import { appointmentStatusDisplayLabel, AppointmentFilterRow } from './common/showcaseBooking'
+} from '../showcaseCommonComponents'
+import { appointmentStatusDisplayLabel, AppointmentFilterRow } from '../common/showcaseBooking'
 
 export function CustomerBookingDetailsBottomSheet({
   item,

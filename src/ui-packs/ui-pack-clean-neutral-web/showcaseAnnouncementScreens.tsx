@@ -1,4 +1,4 @@
 'use client'
 
-export { ShowcaseAnnouncementsScreen } from './showcaseAnnouncementsScreen'
-export { ShowcaseAdminAnnouncementEdit } from './showcaseAnnouncementEditScreen'
+export { ShowcaseAnnouncementsScreen } from './announcement/showcaseAnnouncementsScreen'
+export { ShowcaseAdminAnnouncementEdit } from './announcement/showcaseAnnouncementEditScreen'

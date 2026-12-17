@@ -19,7 +19,7 @@ import {
   AdminBodySmallText,
   NdjcAdminCloudMark,
   AdminStatusMessageText
-} from './showcaseCommonComponents'
+} from '../showcaseCommonComponents'
 
 export function ShowcaseAdmin({
   state,
