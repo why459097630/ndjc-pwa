@@ -119,7 +119,6 @@ import {
   pageStateForUi,
   savePreviewImage,
   type UseShowcaseViewModelInput,
-  type DishCloudQueryFilters,
   type UploadedShowcaseImage,
   SHOWCASE_PUBLISHED_ANNOUNCEMENTS_KEY,
   NDJC_CHAT_VISIBILITY_HEARTBEAT_MS,
@@ -234,13 +233,9 @@ import {
 import { createShowcaseAnnouncementActions } from './view-model/useShowcaseAnnouncementActions'
 import { createShowcaseChatActionObjects } from './view-model/useShowcaseChatActions'
 import {
-  buildCatalogFirstPagePaginationState,
   catalogItemsFromIds,
   dishIdsFromItems as catalogDishIdsFromItems,
-  filterLocalAdminItems as filterCatalogLocalAdminItems,
-  filterLocalHomeDishes as filterCatalogLocalHomeDishes,
   getAdminEditableCatalogItemById,
-  mergeCatalogItemsById,
   mergeRemoteAndLocal as mergeCatalogRemoteAndLocal,
   removeCatalogEntityById,
   removeDishIdFromList as removeCatalogDishIdFromList,
@@ -1745,270 +1740,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return catalogItemsFromIds(idsInput, dishEntitiesById)
   }
 
-  function currentHomeDishCloudFilters(input: Partial<DishCloudQueryFilters> = {}): DishCloudQueryFilters {
-    const currentFilters = homeDishCloudFiltersRef.current
-
-    return {
-      categoryName: input.categoryName === undefined ? currentFilters.categoryName : input.categoryName,
-      searchQuery: input.searchQuery === undefined ? currentFilters.searchQuery : input.searchQuery,
-      selectedTags: input.selectedTags === undefined ? currentFilters.selectedTags : input.selectedTags,
-      recommendedOnly: input.recommendedOnly === undefined ? currentFilters.recommendedOnly : input.recommendedOnly,
-      onSaleOnly: input.onSaleOnly === undefined ? currentFilters.onSaleOnly : input.onSaleOnly,
-      minPrice: input.minPrice === undefined ? currentFilters.minPrice : input.minPrice,
-      maxPrice: input.maxPrice === undefined ? currentFilters.maxPrice : input.maxPrice,
-      includeHidden: false,
-      hiddenOnly: false,
-      sortMode: input.sortMode === undefined ? currentFilters.sortMode : input.sortMode
-    }
-  }
-
-  function currentAdminItemsCloudFilters(input: Partial<DishCloudQueryFilters> = {}): DishCloudQueryFilters {
-    const currentFilters = adminItemsCloudFiltersRef.current
-
-    return {
-      categoryName: input.categoryName === undefined ? currentFilters.categoryName : input.categoryName,
-      searchQuery: input.searchQuery === undefined ? currentFilters.searchQuery : input.searchQuery,
-      selectedTags: [],
-      recommendedOnly: input.recommendedOnly === undefined ? currentFilters.recommendedOnly : input.recommendedOnly,
-      onSaleOnly: input.onSaleOnly === undefined ? currentFilters.onSaleOnly : input.onSaleOnly,
-      minPrice: input.minPrice === undefined ? currentFilters.minPrice : input.minPrice,
-      maxPrice: input.maxPrice === undefined ? currentFilters.maxPrice : input.maxPrice,
-      includeHidden: true,
-      hiddenOnly: input.hiddenOnly === undefined ? currentFilters.hiddenOnly : input.hiddenOnly,
-      sortMode: input.sortMode === undefined ? currentFilters.sortMode : input.sortMode
-    }
-  }
-
-  function resetHomePaginationForFirstPage(itemsLength: number): void {
-    setHomePagination(
-      buildCatalogFirstPagePaginationState(itemsLength, SHOWCASE_PAGE_SIZE.homeDishes)
-    )
-  }
-
-  function resetAdminItemsPaginationForFirstPage(itemsLength: number): void {
-    setAdminItemsPagination(
-      buildCatalogFirstPagePaginationState(itemsLength, SHOWCASE_PAGE_SIZE.adminItems)
-    )
-  }
-
-  async function fetchHomeDishesFilteredPage(
-    filters: DishCloudQueryFilters,
-    offset: number
-  ): Promise<DemoDish[]> {
-    const items = await repository.fetchDishesFilteredPage({
-      storeId,
-      categoryName: filters.categoryName,
-      searchQuery: filters.searchQuery,
-      selectedTags: filters.selectedTags,
-      recommendedOnly: filters.recommendedOnly,
-      onSaleOnly: filters.onSaleOnly,
-      minPrice: filters.minPrice,
-      maxPrice: filters.maxPrice,
-      includeHidden: false,
-      hiddenOnly: false,
-      sortMode: filters.sortMode,
-      limit: SHOWCASE_PAGE_SIZE.homeDishes,
-      offset
-    })
-
-    mergeDishEntities(items)
-
-    return items
-  }
-
-  async function fetchAdminItemsFilteredPage(
-    filters: DishCloudQueryFilters,
-    offset: number
-  ): Promise<DemoDish[]> {
-    const items = await repository.fetchDishesFilteredPage({
-      storeId,
-      categoryName: filters.categoryName,
-      searchQuery: filters.searchQuery,
-      selectedTags: filters.selectedTags,
-      recommendedOnly: filters.recommendedOnly,
-      onSaleOnly: filters.onSaleOnly,
-      minPrice: filters.minPrice,
-      maxPrice: filters.maxPrice,
-      includeHidden: true,
-      hiddenOnly: filters.hiddenOnly,
-      sortMode: filters.sortMode,
-      limit: SHOWCASE_PAGE_SIZE.adminItems,
-      offset
-    })
-
-    mergeDishEntities(items)
-
-    return items
-  }
-
-  function filterLocalHomeDishes(items: DemoDish[], filters: DishCloudQueryFilters): DemoDish[] {
-    return filterCatalogLocalHomeDishes(items, filters)
-  }
-
-  function filterLocalAdminItems(items: DemoDish[], filters: DishCloudQueryFilters): DemoDish[] {
-    return filterCatalogLocalAdminItems(items, filters)
-  }
-
-  async function refreshHomeDishesFilteredFirstPage(
-    filtersInput: DishCloudQueryFilters = currentHomeDishCloudFilters(),
-    requestSeq?: number
-  ): Promise<void> {
-    try {
-      const cloudLoadStartedAt = Date.now()
-      const localDishes = loadDishesFromStorage(storeId)
-      const localFallbackDishes = filterLocalHomeDishes(localDishes, filtersInput)
-
-      const filterRows = await repository.fetchDishFilterRows({
-        storeId,
-        includeHidden: false,
-        hiddenOnly: false
-      })
-
-      if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
-
-      if (filterRows.length) {
-        setHomeDishFilterRows(filterRows)
-      }
-
-      const items = await fetchHomeDishesFilteredPage(filtersInput, 0)
-
-      if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
-
-      const browserOffline = isBrowserOfflineNow()
-      const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
-      const cloudUnavailable = browserOffline || cloudReadFailed
-      const shouldUseLocalDishCache = cloudUnavailable && !items.length && localFallbackDishes.length > 0
-      const sourceItems = shouldUseLocalDishCache ? localFallbackDishes : items
-      const orderedHomeItems = filtersInput.sortMode === 'Default'
-        ? sortedHomeDishesForDisplay(sourceItems)
-        : sourceItems
-      const merged = sortedDishesForStorage(sourceItems)
-
-      mergeDishEntities(merged)
-      setHomeDishIds(dishIdsFromItems(orderedHomeItems))
-      setDishes(current => mergeCatalogItemsById(current, merged))
-      refreshFavoritesList(merged)
-      replaceDishPendingSyncOperations(merged)
-      resetHomePaginationForFirstPage(sourceItems.length)
-      setStatusMessage(
-        shouldUseLocalDishCache
-          ? 'Cloud unavailable, loaded from local cache.'
-          : items.length
-            ? 'Loaded from cloud.'
-            : 'No data.'
-      )
-    } catch (error) {
-      if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const localFallbackDishes = filterLocalHomeDishes(localDishes, filtersInput)
-
-      if (localFallbackDishes.length) {
-        const orderedHomeItems = filtersInput.sortMode === 'Default'
-          ? sortedHomeDishesForDisplay(localFallbackDishes)
-          : localFallbackDishes
-        const merged = sortedDishesForStorage(localFallbackDishes)
-
-        mergeDishEntities(merged)
-        setHomeDishIds(dishIdsFromItems(orderedHomeItems))
-        setDishes(current => mergeCatalogItemsById(current, merged))
-        refreshFavoritesList(merged)
-        replaceDishPendingSyncOperations(merged)
-        resetHomePaginationForFirstPage(localFallbackDishes.length)
-        setStatusMessage('Cloud unavailable, loaded from local cache.')
-        return
-      }
-
-      setHomePagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
-      setStatusMessage(error instanceof Error ? error.message : 'Failed to refresh items.')
-    }
-  }
-
-  async function refreshAdminItemsFilteredFirstPage(
-    filtersInput: DishCloudQueryFilters = currentAdminItemsCloudFilters(),
-    requestSeq?: number
-  ): Promise<void> {
-    try {
-      const cloudLoadStartedAt = Date.now()
-      const localDishes = loadDishesFromStorage(storeId)
-      const localFallbackDishes = filterLocalAdminItems(localDishes, filtersInput)
-
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        if (localFallbackDishes.length) {
-          const merged = sortedDishesForStorage(localFallbackDishes)
-
-          setAdminItemIds(dishIdsFromItems(merged))
-          setDishes(current => mergeCatalogItemsById(current, merged))
-          refreshFavoritesList(merged)
-          replaceDishPendingSyncOperations(merged)
-          resetAdminItemsPaginationForFirstPage(localFallbackDishes.length)
-          setStatusMessage('Cloud unavailable, loaded from local cache.')
-          return
-        }
-
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      const items = await fetchAdminItemsFilteredPage(filtersInput, 0)
-
-      if (requestSeq != null && requestSeq !== adminItemsSearchRequestSeqRef.current) return
-
-      const browserOffline = isBrowserOfflineNow()
-      const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
-      const cloudUnavailable = browserOffline || cloudReadFailed
-      const shouldUseLocalDishCache = cloudUnavailable && !items.length && localFallbackDishes.length > 0
-      const sourceItems = shouldUseLocalDishCache ? localFallbackDishes : items
-      const merged = sortedDishesForStorage(sourceItems)
-
-      setAdminItemIds(dishIdsFromItems(merged))
-      setDishes(current => mergeCatalogItemsById(current, merged))
-      refreshFavoritesList(merged)
-      replaceDishPendingSyncOperations(merged)
-      resetAdminItemsPaginationForFirstPage(sourceItems.length)
-      setStatusMessage(
-        shouldUseLocalDishCache
-          ? 'Cloud unavailable, loaded from local cache.'
-          : items.length
-            ? 'Loaded from cloud.'
-            : 'No data.'
-      )
-    } catch (error) {
-      if (requestSeq != null && requestSeq !== adminItemsSearchRequestSeqRef.current) return
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const localFallbackDishes = filterLocalAdminItems(localDishes, filtersInput)
-
-      if (localFallbackDishes.length) {
-        const merged = sortedDishesForStorage(localFallbackDishes)
-
-        setAdminItemIds(dishIdsFromItems(merged))
-        setDishes(current => mergeCatalogItemsById(current, merged))
-        refreshFavoritesList(merged)
-        replaceDishPendingSyncOperations(merged)
-        resetAdminItemsPaginationForFirstPage(localFallbackDishes.length)
-        setStatusMessage('Cloud unavailable, loaded from local cache.')
-        return
-      }
-
-      setAdminItemsPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
-      setStatusMessage(error instanceof Error ? error.message : 'Failed to refresh items.')
-    }
-  }
-
   async function pickAndUploadImageWithVariants(input: {
     bucket: 'dish' | 'store' | 'announcement'
     pathPrefix: string
@@ -3079,6 +2810,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const {
+    currentHomeDishCloudFilters,
+    currentAdminItemsCloudFilters,
+    refreshHomeDishesFilteredFirstPage,
+    refreshAdminItemsFilteredFirstPage,
     buildShowcaseCatalogUiActions,
     onAdminItemsApplyPriceRange,
     onAdminItemsClearPriceRange,
@@ -3178,8 +2913,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setHomePagination,
     setAdminItemsPagination,
     adminItemIds,
-    fetchHomeDishesFilteredPage,
-    fetchAdminItemsFilteredPage,
     ShowcaseRetryOps,
     ShowcaseScreens,
     SyncOverviewStates,
@@ -3197,8 +2930,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     clearEditDraftLocalImages,
     cloudCategoriesToManualCategoryNames,
     createRemoteOnlyImageVariants,
-    currentAdminItemsCloudFilters,
-    currentHomeDishCloudFilters,
     decorateCloudHomeResults,
     deleteAppOwnedLocalFileUri,
     dishIdsFromItems,
@@ -3255,9 +2986,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     previousScreen,
     pushPendingSync,
     refreshAdminHomeCloudState,
-    refreshAdminItemsFilteredFirstPage,
     refreshFavoritesList,
-    refreshHomeDishesFilteredFirstPage,
     rememberLocalTempImage,
     removeDishEntityById,
     removeDishIdFromList,
@@ -3343,7 +3072,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     sortMode,
     sortedDishesForStorage,
     storeId,
-    visibleDishesForUi
+    visibleDishesForUi,
+    setHomeDishFilterRows,
+    isBrowserOfflineNow,
   })
 
 
