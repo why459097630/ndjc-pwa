@@ -1,6 +1,10 @@
 'use client'
 
 import React from 'react'
+import type { ShowcaseAppointmentCard } from '@/contracts/showcase-ui'
+import { APK_CORE_UI } from './showcaseTokens'
+import { NdjcPillButton } from './showcaseControls'
+import { useNdjcHorizontalDragScroll } from './showcaseEditItem'
 import { NDJC_GLOBAL_UI_TOKENS, APK_EDIT_ITEM_UI } from './showcaseTokens'
 import { NdjcLinkedCatalogItemCard, NdjcItemStatusBadgeRow } from './showcaseCatalog'
 import { APK_SHOWCASE_COLOR_TOKENS } from './showcaseTokens'
@@ -379,4 +383,137 @@ export function CustomerBookingDetailInfoLine({
       )}
     </section>
   )
+}
+
+export function AppointmentFilterRow({
+  label,
+  options,
+  selected,
+  optionText,
+  onSelected
+}: {
+  label: string
+  options: string[]
+  selected: string
+  optionText?: (value: string) => string
+  onSelected: (value: string) => void
+}) {
+  const horizontalScroll = useNdjcHorizontalDragScroll()
+
+  if (!options.length) return null
+
+  return (
+    <section
+      className="ndjc-appointment-filter-row"
+      style={{
+        width: '100%',
+        maxWidth: '100%',
+        minHeight: APK_CORE_UI.pillHeight + 4,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6,
+        overflow: 'hidden'
+      }}
+    >
+      <span
+        className="ndjc-appointment-filter-label"
+        style={{
+          width: 48,
+          minWidth: 48,
+          maxWidth: 48,
+          flex: '0 0 48px',
+          color: APK_CORE_UI.black,
+          fontSize: APK_APPOINTMENT_UI.labelSmallSize,
+          lineHeight: APK_APPOINTMENT_UI.labelSmallLineHeight,
+          fontWeight: 600,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap'
+        }}
+      >
+        {label}
+      </span>
+
+      <div
+        ref={horizontalScroll.scrollRef}
+        className="ndjc-appointment-filter-options"
+        style={{
+          flex: '1 1 auto',
+          minWidth: 0,
+          maxWidth: '100%',
+          height: APK_CORE_UI.pillHeight + 4,
+          minHeight: APK_CORE_UI.pillHeight + 4,
+          display: 'block',
+          overflowX: 'auto',
+          overflowY: 'hidden',
+          WebkitOverflowScrolling: 'touch',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+          touchAction: 'pan-y',
+          overscrollBehaviorX: 'contain',
+          boxSizing: 'border-box',
+          padding: '2px 0'
+        }}
+        role="list"
+        onPointerDown={horizontalScroll.onPointerDown}
+        onPointerMove={horizontalScroll.onPointerMove}
+        onPointerUp={horizontalScroll.onPointerUp}
+        onPointerCancel={horizontalScroll.onPointerCancel}
+        onPointerLeave={horizontalScroll.onPointerLeave}
+      >
+        <div
+          style={{
+            width: 'max-content',
+            minWidth: 'max-content',
+            height: APK_CORE_UI.pillHeight,
+            minHeight: APK_CORE_UI.pillHeight,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6
+          }}
+        >
+          {options.map(option => {
+            const isSelected = selected === option
+            const text = optionText ? optionText(option) : option
+
+            return (
+              <span
+                key={option}
+                style={{
+                  flex: '0 0 auto',
+                  height: APK_CORE_UI.pillHeight,
+                  minHeight: APK_CORE_UI.pillHeight,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+<NdjcPillButton
+  selected={isSelected}
+  onClick={() => {
+    if (horizontalScroll.shouldSuppressClick()) return
+    onSelected(option)
+  }}
+>
+  {text}
+</NdjcPillButton>
+              </span>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function isAppointmentCancelledByCustomer(item: ShowcaseAppointmentCard): boolean {
+  return item.statusLabel === 'Cancelled' && item.cancelledBy === 'customer'
+}
+
+export function appointmentStatusDisplayLabel(item: ShowcaseAppointmentCard): string {
+  if (isAppointmentCancelledByCustomer(item)) {
+    return 'Cancelled by customer'
+  }
+
+  return item.statusLabel || 'Pending'
 }
