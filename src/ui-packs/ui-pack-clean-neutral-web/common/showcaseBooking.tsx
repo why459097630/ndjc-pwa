@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import { NDJC_GLOBAL_UI_TOKENS, APK_EDIT_ITEM_UI } from './showcaseTokens'
+import { NdjcLinkedCatalogItemCard, NdjcItemStatusBadgeRow } from './showcaseCatalog'
 import { APK_SHOWCASE_COLOR_TOKENS } from './showcaseTokens'
 
 export const APK_APPOINTMENT_UI = {
@@ -243,4 +245,138 @@ export function appointmentDetailTimeText(preferredDate?: string | null, preferr
 export function appointmentListTimeText(preferredDate?: string | null, preferredTime?: string | null): string {
   const value = appointmentDetailTimeText(preferredDate, preferredTime)
   return value === 'Not selected' ? 'Time · Not selected' : `Time · ${value}`
+}
+
+export function AppointmentCatalogItemCard({
+  title,
+  imageUrl,
+  priceTextValue,
+  originalPriceTextValue,
+  discountPriceTextValue,
+  categoryText,
+  isRecommended = false,
+  showRecommendedBadge = false,
+  itemAvailable = true,
+  allowClickWhenUnavailable = false,
+  onOpen,
+  middle,
+  bottom,
+  trailing
+}: {
+  title: string
+  imageUrl: string | null
+  priceTextValue?: string | null
+  originalPriceTextValue?: string | null
+  discountPriceTextValue?: string | null
+  categoryText?: string | null
+  isRecommended?: boolean
+  showRecommendedBadge?: boolean
+  itemAvailable?: boolean
+  allowClickWhenUnavailable?: boolean
+  onOpen?: () => void
+  middle?: React.ReactNode
+  bottom?: React.ReactNode
+  trailing?: React.ReactNode
+}) {
+  return (
+    <NdjcLinkedCatalogItemCard
+      title={title || 'General appointment'}
+      imageUrl={imageUrl}
+      subtitle={categoryText || undefined}
+      price={priceTextValue || undefined}
+      originalPrice={originalPriceTextValue || undefined}
+      discountPrice={discountPriceTextValue || undefined}
+      available={itemAvailable}
+      allowClickWhenUnavailable={allowClickWhenUnavailable}
+      onOpen={onOpen}
+      middle={
+        middle || (
+          showRecommendedBadge ? (
+            <NdjcItemStatusBadgeRow
+              recommended={isRecommended}
+              hidden={false}
+            />
+          ) : null
+        )
+      }
+      bottom={bottom}
+      trailing={trailing}
+    />
+  )
+}
+
+export function CustomerBookingDetailInfoLine({
+  label,
+  value,
+  valueNode,
+  maxLines = 2
+}: {
+  label: string
+  value?: string | null
+  valueNode?: React.ReactNode
+  maxLines?: number | null
+}) {
+  const cleanValue = value?.trim() || ''
+  if (!cleanValue && !valueNode) return null
+
+  const valueStyle: React.CSSProperties = {
+    margin: 0,
+    minWidth: 0,
+    color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+    fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
+    lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
+    fontWeight: 650,
+    overflowWrap: 'anywhere'
+  }
+
+  if (typeof maxLines === 'number') {
+    valueStyle.overflow = 'hidden'
+    valueStyle.textOverflow = 'ellipsis'
+    valueStyle.display = '-webkit-box'
+    valueStyle.WebkitLineClamp = maxLines
+    valueStyle.WebkitBoxOrient = 'vertical'
+  }
+
+  return (
+    <section
+      className="ndjc-customer-booking-detail-info-line"
+      style={{
+        width: '100%',
+        display: 'grid',
+        gridTemplateColumns: '92px minmax(0, 1fr)',
+        gap: APK_EDIT_ITEM_UI.fieldGap,
+        alignItems: 'start'
+      }}
+    >
+      <span
+        style={{
+          margin: 0,
+          color: APK_EDIT_ITEM_UI.body55,
+          fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
+          lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
+          fontWeight: 650,
+          whiteSpace: 'nowrap'
+        }}
+      >
+        {label}
+      </span>
+
+      {valueNode ? (
+        <span
+          style={{
+            minWidth: 0,
+            display: 'inline-flex',
+            justifyContent: 'flex-start',
+            alignItems: 'center'
+          }}
+        >
+          {valueNode}
+        </span>
+      ) : (
+        <strong style={valueStyle}>
+          {cleanValue}
+        </strong>
+      )}
+    </section>
+  )
 }
