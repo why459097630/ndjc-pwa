@@ -42,8 +42,6 @@ import {
   setChatVisible as setRuntimeChatVisible
 } from './showcaseRuntimeState'
 import {
-  applyChatDraftImagePicked,
-  applyChatDraftImagesPicked,
   applyPendingAppointmentForChat,
   applyPendingProductForChat,
   buildProductSharePayloadForClipboard,
@@ -54,9 +52,7 @@ import {
   jumpToMessage as jumpToMessageInDomain,
   onFindQueryChange as onFindQueryChangeInDomain,
   parseNdjcChatPayload,
-  parseNdjcProductSharePayload,
   resolveChatQuotePreviewForSend,
-  toShowcaseChatDomainMessage
 } from './chat/showcaseChatDomain'
 import {
   buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaInDomain,
@@ -65,14 +61,10 @@ import {
   cloudThreadSummaryToLegacyChatThread
 } from './chat/showcaseChatListDomain'
 import {
-  buildChatMediaItemsForUi,
-  buildChatMediaItemsFromEntity,
   buildChatMessageMediaItems,
   buildChatProductShareFromDish,
   buildLocalChatMessageWindow,
   chatEntityToCloudMessage as chatEntityToCloudMessageInDomain,
-  chatMessageToUiMessage,
-  mergeChatMediaItems,
   mergeChatMessagesForConversation as mergeChatMessagesForConversationInDomain
 } from './chat/showcaseChatMessageDomain'
 import {
@@ -81,7 +73,6 @@ import {
 import {
   DEFAULT_CUSTOMER_NAME,
   extractClientIdFromConversationId,
-  type ChatMode,
   type ChatSearchResult
 } from './chat/showcaseChatModels'
 import {
@@ -93,7 +84,6 @@ import {
   type ShowcaseChatRepository
 } from './chat/showcaseChatRepository'
 import type {
-  ShowcaseChatMessageUi as ShowcaseChatDomainMessageUi,
   ShowcaseChatUiStateDomain
 } from './chat/showcaseChatModels'
 import {
@@ -114,7 +104,6 @@ import type {
   ShowcaseAppointment,
   ShowcaseBottomNavigationActions,
   ShowcaseChatAppointmentShare,
-  ShowcaseChatMessage,
   ShowcaseChatProductShare,
   ShowcaseFavoriteCard,
   ShowcaseOfflineStatusUi,
@@ -189,8 +178,6 @@ import {
   createTempCameraUri,
   deletePendingChatCameraFile,
   prepareChatCameraCapture,
-  CHAT_IMAGE_LONG_EDGE,
-  CHAT_IMAGE_JPEG_QUALITY,
   normalizeImageContentType,
   uploadImageProfileForBucket,
   buildImageUploadFileName,
@@ -199,7 +186,6 @@ import {
   createRemoteOnlyImageVariants,
   buildImageVariantSpecs,
   buildImageVariantFileName,
-  blobToDataImageUrl,
   writePersistedStoreProfileDraft,
   formatDateTimeText,
   normalizeSortMode,
@@ -284,7 +270,7 @@ import { buildShowcaseHomeUiState, buildShowcaseDetailUiState, buildShowcaseFavo
 import { buildShowcaseStoreProfileUiState, useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfileState'
 import { buildShowcaseAppointmentsUiState, buildShowcaseCustomerBookingsUiState, buildShowcaseAdminAppointmentsUiState, useShowcaseBookingState } from './view-model/useShowcaseBookingState'
 import { buildShowcaseAnnouncementsUiState, buildShowcaseAnnouncementEditUiState, useShowcaseAnnouncementState } from './view-model/useShowcaseAnnouncementState'
-import { buildShowcaseChatUiState, useShowcaseChatState } from './view-model/useShowcaseChatState'
+import { buildShowcaseChatDomainState, buildShowcaseChatUiMessages, buildShowcaseChatUiState, useShowcaseChatState } from './view-model/useShowcaseChatState'
 import { useShowcaseSyncState } from './view-model/useShowcaseSyncState'
 
 export type { ShowcaseScreenName } from './showcaseUiContract'
@@ -841,7 +827,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const pushRouteConsumingRef = useRef(false)
   const handlePushRouteRef = useRef<((route: PendingShowcasePushRoute) => Promise<void>) | null>(null)
 
+  const chatRuntime = useShowcaseChatState(storeId, initialClientIdRef, defaultChatUiState, defaultUiState, loadAdminUnreadMessageCountLocally)
   const {
+    applyChatDomainInteractionState,
+    setChatMode,
+    currentChatRole,
+    currentChatPerspectiveRole,
     activeConversation,
     setActiveConversation,
     activeConversationId,
@@ -910,7 +901,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatEntryPollingEnabled,
     setChatEntryPollingEnabled,
     chatMode,
-    setChatModeState,
     merchantChatListPagination,
     setMerchantChatListPagination,
     merchantChatListSearchQuery,
@@ -948,7 +938,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatSearchLoadSeqRef,
     chatMediaLoadSeqRef,
     chatContextSnapshotRef
-  } = useShowcaseChatState(storeId, initialClientIdRef, defaultChatUiState, defaultUiState, loadAdminUnreadMessageCountLocally)
+  } = chatRuntime
 
   const snackbarTimerRef = useRef<number | null>(null)
   const loadingSeqRef = useRef(0)
@@ -1272,23 +1262,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     })
   }, [chatMessages, dishEntitiesById, repository, storeId])
 
-  const chatUiMessages = useMemo<ShowcaseChatMessage[]>(() => {
-    const currentRole = chatMode === 'Merchant' ? 'merchant' : 'user'
-
-    return chatMessages.map(message => {
-      const product = message.productDishId ? activeChatProductMap.get(message.productDishId) || null : null
-      const ui = chatMessageToUiMessage(message, currentRole, product)
-      const hydratedAppointment = ui.appointment
-        ? hydrateChatAppointmentShareFromCard(ui.appointment, appointmentCardsById)
-        : null
-
-      return {
-        ...ui,
-        appointment: hydratedAppointment,
-        selected: chatSelectedMessageIds.includes(message.id)
-      }
-    })
-  }, [activeChatProductMap, chatMessages, chatSelectedMessageIds, chatMode, appointmentCardsById])
+  const chatUiMessages = useMemo(() => buildShowcaseChatUiMessages({
+    messages: chatMessages,
+    role: chatMode === 'Merchant' ? 'merchant' : 'user',
+    productsById: activeChatProductMap,
+    selectedIds: chatSelectedMessageIds,
+    hydrateAppointment: appointment => hydrateChatAppointmentShareFromCard(appointment, appointmentCardsById)
+  }), [activeChatProductMap, chatMessages, chatSelectedMessageIds, chatMode, appointmentCardsById])
 
   useEffect(() => {
     const query = chatFindQuery.trim()
@@ -1389,6 +1369,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   const {
     retryChat,
+    chatCloseMediaGallery,
     sendChat,
     sendChatAsClient,
     sendPendingProductShare,
@@ -1492,7 +1473,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     stopMerchantChatListDbObserve,
     stopMerchantChatListPolling,
     triggerChatScrollToBottomForOwnSend,
-    uploadChatDraftImageForSend,
     buildCurrentChatDomainState,
     applyChatDomainInteractionState,
     buildChatQuotePreviewForSend,
@@ -1507,6 +1487,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatBackTargetBeforeSearchRef,
     chatSearchBackTargetRef,
     chatSearchLoadSeqRef,
+    chatMediaLoadSeqRef,
+    chatMediaPagination,
+    chatMediaBackTargetRef,
+    chatMediaItems,
+    setChatMediaPagination,
     setChatMessages,
     setChatSelectedMessageIds,
     setChatQuotedMessageId,
@@ -1520,20 +1505,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bottomNavigationActions,
     buildChatProductClipboardPayload,
     copyText,
-    chatOpenImagePreview,
-    chatOpenMediaGallery,
     chatOpenSearchResults,
-    chatRemoveDraftImage,
     chatUseProductCardAsPending,
     closeMerchantChatListToHome,
     closeToHome,
     handleShowcaseBack,
     isProductAvailable,
-    loadMoreChatMediaItems,
-    onChatDraftChange,
-    onChatFullCameraUnavailable,
-    onChatCameraResult,
-    onChatImagesSelected,
     openProductFromChat,
     prepareChatCameraCapture,
     refreshChatLatest,
@@ -3064,18 +3041,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setPendingShowcasePushRoute(null)
   }
 
-  function setChatMode(nextMode: ChatMode): void {
-    chatModeRef.current = nextMode
-    setChatModeState(nextMode)
-  }
 
-  function currentChatRole(): 'merchant' | 'user' {
-    return chatModeRef.current === 'Merchant' ? 'merchant' : 'user'
-  }
 
-  function currentChatPerspectiveRole(): 'merchant' | 'client' {
-    return chatModeRef.current === 'Merchant' ? 'merchant' : 'client'
-  }
 
   function deleteAppOwnedLocalFileUriString(value: string): void {
     deleteAppOwnedLocalFileUri(storeId, value)
@@ -4174,145 +4141,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     link.remove()
   }
 
-  async function resolveChatDraftImageUrl(fileOrUrl: File | Blob | string): Promise<string | null> {
-  if (typeof fileOrUrl === 'string') {
-    const url = fileOrUrl.trim()
-    return url || null
-  }
 
-  const uploadGuardMessage = validateShowcaseImageUploadFile(fileOrUrl, 'chat')
 
-  if (uploadGuardMessage) {
-    throw new Error(uploadGuardMessage)
-  }
-
-  const compressed = await compressImage(fileOrUrl, CHAT_IMAGE_LONG_EDGE, CHAT_IMAGE_JPEG_QUALITY)
-  return blobToDataImageUrl(compressed)
-}
-
-  async function handleChatImagePicked(fileOrUrl: File | Blob | string): Promise<void> {
-  let draftUrl: string | null = null
-
-  try {
-    draftUrl = await resolveChatDraftImageUrl(fileOrUrl)
-  } catch (error) {
-    showSnackbar(error instanceof Error && error.message ? error.message : 'Image compression failed.')
-    return
-  }
-
-  if (!draftUrl) {
-    showSnackbar('Image compression failed.')
-    return
-  }
-
-  rememberLocalTempImage(storeId, 'chat-draft', draftUrl)
-
-  let shouldShowLimitMessage = false
-
-  setChatDraftImageUrls(current => {
-    const result = applyChatDraftImagePicked({
-      currentImageUris: current,
-      imageUri: draftUrl,
-      maxImages: 9
-    })
-
-    shouldShowLimitMessage = result.limitReached
-
-    if (result.limitReached) {
-      return current
-    }
-
-    updateChatDraftPersistence(
-      chatDraft,
-      result.nextImageUris,
-      chatPendingProduct,
-      chatQuotedMessageId
-    )
-
-    return result.nextImageUris
-  })
-
-  if (shouldShowLimitMessage) {
-    onChatImageLimitReached()
-  }
-}
-
-  async function uploadChatDraftImageForSend(input: {
-  sourceUrl: string
-  needsUpload: boolean
-  conversation: ChatConversation
-  index: number
-  messageId: string
-  traceId: string
-}): Promise<UploadedShowcaseImage> {
-  const sourceUrl = input.sourceUrl.trim()
-
-  if (!sourceUrl) {
-    throw new Error('Chat image unavailable.')
-  }
-
-  if (!input.needsUpload) {
-    return {
-      url: sourceUrl,
-      variants: createRemoteOnlyImageVariants(sourceUrl)
-    }
-  }
-
-  const response = await fetch(sourceUrl)
-
-  if (!response.ok) {
-    throw new Error('Chat image unavailable.')
-  }
-
-  const blob = await response.blob()
-  const specs = buildImageVariantSpecs('chat', 'chat')
-  const uploaded: Record<ShowcaseImageVariantName, string | null> = {
-    original: null,
-    large: null,
-    medium: null,
-    thumb: null,
-    blur: null
-  }
-
-  for (const spec of specs) {
-    const compressed = await compressImage(blob, spec.maxLongEdge, spec.jpegQuality)
-    const contentType = normalizeImageContentType(compressed.type || blob.type || 'image/jpeg')
-    const variantIndex = input.index * 10 + specs.findIndex(item => item.name === spec.name)
-
-    const uploadedUrl = await chatRepository.uploadChatImageToPublicUrl({
-      bytes: compressed,
-      contentType,
-      storeId,
-      conversationId: input.conversation.id,
-      msgId: `${input.messageId}_${spec.name}`,
-      clientId: input.conversation.clientId || clientId,
-      asMerchant: currentChatRole() === 'merchant',
-      index: variantIndex,
-      traceId: input.traceId
-    })
-
-    if (uploadedUrl) {
-      uploaded[spec.name] = uploadedUrl
-    }
-  }
-
-  const mainUrl = uploaded.large || uploaded.original || uploaded.medium || uploaded.thumb
-
-  if (!mainUrl) {
-    throw new Error('Chat image upload failed.')
-  }
-
-  return {
-    url: mainUrl,
-    variants: {
-      originalUrl: uploaded.original || mainUrl,
-      largeUrl: uploaded.large || mainUrl,
-      mediumUrl: uploaded.medium || mainUrl,
-      thumbUrl: uploaded.thumb || mainUrl,
-      blurDataUrl: uploaded.blur
-    }
-  }
-}
 
 
 
@@ -6243,40 +6073,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   
 
 
-  function openChatMediaGallery(): void {
-    if (screen !== 'Chat') return
 
-    chatMediaBackTargetRef.current = ShowcaseScreens.Chat
-    setPreviousScreen(screen)
-    setScreen('ChatMedia')
-    void loadInitialChatMediaItems()
-  }
-
-  function chatOpenImagePreview(urlInput: string, poolInput: string[]): void {
-    const url = urlInput.trim()
-    const pool = poolInput
-      .map(item => item.trim())
-      .filter(Boolean)
-
-    const fallbackPool = buildChatMediaItemsForUi(chatMediaItems)
-      .map(item => item.url)
-      .map(item => item.trim())
-      .filter(Boolean)
-
-    const nextPool = pool.length ? Array.from(new Set(pool)) : Array.from(new Set(fallbackPool))
-
-    if (!url || !nextPool.length) return
-
-    const index = nextPool.indexOf(url)
-
-    setChatMediaPreviewUrls(nextPool)
-    setChatMediaPreviewIndex(index >= 0 ? index : 0)
-    chatMediaBackTargetRef.current = screen === 'ChatMedia'
-      ? chatMediaBackTargetRef.current
-      : screen
-    setPreviousScreen(screen)
-    setScreen('ChatMedia')
-  }
 
   function openProductFromChat(dishIdInput: string): void {
     const dishId = dishIdInput.trim()
@@ -6334,16 +6131,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return Boolean(dish && !dish.isSoldOut && !dish.isHidden)
   }
 
-  function removeDraftChatImage(urlInput: string): void {
-    const url = urlInput.trim()
-    if (!url) return
-
-    setChatDraftImageUrls(current => {
-      const next = current.filter(item => item !== url)
-      updateChatDraftPersistence(chatDraft, next, chatPendingProduct, chatQuotedMessageId)
-      return next
-    })
-  }
 
   function extractMainBodyForSearch(valueInput: string): string {
     const value = valueInput.trim()
@@ -6597,123 +6384,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     })
   }
 
-  function toChatDomainMessage(message: ShowcaseChatMessage): ShowcaseChatDomainMessageUi {
-    const parsedPayload = parseNdjcChatPayload(message.body)
-    const resolvedQuoteMessageId = message.quotedMessageId ?? parsedPayload.quoteMessageId
-
-    return toShowcaseChatDomainMessage({
-      message,
-      quotePreviewText: buildChatQuotePreviewForSend(resolvedQuoteMessageId ?? null) || '',
-      findQuery: chatFindQuery,
-      findMatchIds: chatFindResultIds,
-      focusedMessageId: chatFocusedMessageId
-    })
-  }
 
   function buildCurrentChatDomainState(): ShowcaseChatUiStateDomain {
-    const role = currentChatRole()
-
-    return {
-      title: role === 'merchant'
-        ? merchantChatThreads.find(item => item.conversationId === activeConversationId)?.title || DEFAULT_CUSTOMER_NAME
-        : storeProfileForUi.displayName || 'Showcase Store',
-      subtitle: role === 'merchant' ? activeConversationId || '' : storeProfileForUi.tagline || '',
-      useStoreTitle: role !== 'merchant',
-      canTogglePinned: role === 'merchant',
-      isPinned: chatPinned,
-      isConnecting: false,
-      isRefreshing: false,
-      isSending: chatIsSending || chatIsOpening,
-
-      isLoadingOlder: false,
-      canLoadOlder: true,
-
-      errorMessage: chatStatusMessage,
-
-      conversationId: activeConversationId ?? null,
-      draftText: chatDraft,
-
-      draftImageUris: chatDraftImageUrls,
-      pendingCameraUri: null,
-
-      messages: chatUiMessages.map(toChatDomainMessage),
-
-      quote: null,
-
-      isSelectionMode: chatSelectedMessageIds.length > 0,
-      selectedIds: chatSelectedMessageIds,
-
-      quoteMessageId: chatQuotedMessageId,
-      quotePreviewText: buildChatQuotePreviewForSend(chatQuotedMessageId ?? null) || '',
-      quoteProduct: null,
-      quoteAppointment: null,
-
-      isSearchResults: Boolean(chatFindQuery.trim()),
-      isFindOpen: Boolean(chatFindQuery.trim()),
-      findQuery: chatFindQuery,
-
-      globalSearchResults: [],
-
-      findMatchIds: chatFindResultIds,
-      findFocusedIndex: chatFocusedMessageId ? Math.max(chatFindResultIds.indexOf(chatFocusedMessageId), 0) : 0,
-
-      flashMessageId: chatFlashMessageId,
-      flashSignal: chatFlashSignal,
-
-      scrollToMessageId: chatScrollToMessageId,
-      scrollToMessageSignal: chatScrollToMessageSignal,
-
-      pendingProduct: chatPendingProduct,
-      pendingAppointment: chatPendingAppointment,
-
-      newestCreatedAt: null,
-      oldestCreatedAt: null,
-
-      windowMode: chatMessageWindow.mode,
-      anchorMessageId: chatMessageWindow.anchorMessageId,
-      hasNewerMessages: chatMessageWindow.hasNewer,
-      isLoadingNewerMessages: chatMessageWindow.isLoadingNewer,
-      oldestMessageTimeMs: chatMessageWindow.oldestTimeMs,
-      newestMessageTimeMs: chatMessageWindow.newestTimeMs,
-
-      unreadCount: merchantChatThreads.find(item => item.conversationId === activeConversationId)?.unreadCount || 0,
-      scrollToBottomSignal: chatScrollToBottomSignal,
-
-      findFocusedId: chatFocusedMessageId,
-      findScrollSignal: 0
-    }
+    return buildShowcaseChatDomainState({ chat: chatRuntime, role: currentChatRole(), storeProfileForUi, chatUiMessages })
   }
 
-  function applyChatDomainInteractionState(domainState: ShowcaseChatUiStateDomain): void {
-    const focusedId = domainState.findFocusedId ||
-      domainState.scrollToMessageId ||
-      domainState.flashMessageId ||
-      null
-
-    setChatSelectedMessageIds(domainState.selectedIds)
-    setChatFindQuery(domainState.findQuery)
-    setChatFindResultIds(domainState.findMatchIds)
-    setChatFocusedMessageId(focusedId)
-    setChatScrollToMessageId(domainState.scrollToMessageId)
-    setChatScrollToMessageSignal(domainState.scrollToMessageSignal)
-    setChatFlashMessageId(domainState.flashMessageId)
-    setChatFlashSignal(domainState.flashSignal)
-    setChatStatusMessage(domainState.errorMessage)
-    setChatMessageWindow(current => {
-      const nextState = {
-        ...current,
-        mode: domainState.windowMode,
-        anchorMessageId: domainState.anchorMessageId,
-        hasNewer: domainState.hasNewerMessages,
-        isLoadingNewer: domainState.isLoadingNewerMessages,
-        oldestTimeMs: domainState.oldestMessageTimeMs,
-        newestTimeMs: domainState.newestMessageTimeMs
-      }
-
-      chatMessageWindowRef.current = nextState
-      return nextState
-    })
-  }
 
   function buildChatProductClipboardPayload(product: ShowcaseChatProductShare): string {
     return buildProductClipboardPayload(product)
@@ -6726,19 +6401,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   
   
 
-  function chatCloseMediaGallery(): void {
-    chatMediaLoadSeqRef.current += 1
-    setChatMediaPreviewUrls([])
-    setChatMediaPreviewIndex(0)
-    setChatMediaPagination({
-      nextOffset: 0,
-      hasMore: true,
-      isLoadingMore: false
-    })
-    setPreviousScreen(chatBackTargetRef.current || ShowcaseScreens.Home)
-    setScreen(chatMediaBackTargetRef.current)
-    void syncChat()
-  }
 
 
   function resolveThreadForChatSearchResult(conversationIdInput: string): ChatThreadSummary | null {
@@ -6761,175 +6423,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-  async function loadInitialChatMediaItems(): Promise<void> {
-    const loadSeq = ++chatMediaLoadSeqRef.current
-    const limit = SHOWCASE_PAGE_SIZE.chatMediaItems
-    const conversationId = String(activeConversationId || '').trim()
 
-    setChatMediaPagination({
-      nextOffset: 0,
-      hasMore: true,
-      isLoadingMore: true
-    })
-
-    if (!conversationId) {
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaItems([])
-      setChatMediaPagination({
-        nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
-      })
-      return
-    }
-
-    const localMessages = await chatRepository.fetchLocalMediaMessagesByConversation({
-      storeId,
-      conversationId,
-      limit,
-      maxScan: SHOWCASE_PAGE_SIZE.chatMediaMaxLocalScan
-    })
-
-    if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-    const localMediaItems = localMessages.flatMap(buildChatMediaItemsFromEntity)
-    setChatMediaItems(localMediaItems)
-
-    try {
-      const validSession = currentChatRole() === 'merchant'
-        ? await ensureValidMerchantSessionLoadedForCloud()
-        : null
-
-      if (currentChatRole() === 'merchant' && !validSession) {
-        if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-        setChatMediaPagination({
-          nextOffset: 0,
-          hasMore: false,
-          isLoadingMore: false
-        })
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
-      if (validSession) {
-        setStoreMerchantSessionFromAuthSession(validSession)
-        bindMerchantSessionToRepository(repository)
-      }
-
-      const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-      const cloudMessages = await chatRepository.fetchCloudMediaMessagesByConversation({
-        storeId,
-        conversationId,
-        perspectiveRole: currentChatPerspectiveRole(),
-        clientId: currentChatRole() === 'merchant' ? null : clientId,
-        limit,
-        offset: 0,
-        traceId
-      })
-
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaItems(mergeChatMediaItems(
-        localMediaItems,
-        cloudMessages.flatMap(buildChatMediaItemsFromEntity)
-      ))
-      setChatMediaPagination({
-        nextOffset: limit,
-        hasMore: cloudMessages.length >= limit,
-        isLoadingMore: false
-      })
-    } catch {
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaPagination({
-        nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
-      })
-      setStatusMessage('Failed to load media.')
-    }
-  }
-
-  async function loadMoreChatMediaItems(): Promise<void> {
-    if (chatMediaPagination.isLoadingMore || !chatMediaPagination.hasMore) return
-
-    const loadSeq = ++chatMediaLoadSeqRef.current
-    const offset = chatMediaPagination.nextOffset
-    const limit = SHOWCASE_PAGE_SIZE.chatMediaItems
-    const conversationId = String(activeConversationId || '').trim()
-
-    if (!conversationId) {
-      setChatMediaPagination({
-        nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
-      })
-      return
-    }
-
-    setChatMediaPagination(current => ({
-      ...current,
-      isLoadingMore: true
-    }))
-
-    try {
-      const validSession = currentChatRole() === 'merchant'
-        ? await ensureValidMerchantSessionLoadedForCloud()
-        : null
-
-      if (currentChatRole() === 'merchant' && !validSession) {
-        if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-        setChatMediaPagination(current => ({
-          ...current,
-          hasMore: false,
-          isLoadingMore: false
-        }))
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
-      if (validSession) {
-        setStoreMerchantSessionFromAuthSession(validSession)
-        bindMerchantSessionToRepository(repository)
-      }
-
-      const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-      const cloudMessages = await chatRepository.fetchCloudMediaMessagesByConversation({
-        storeId,
-        conversationId,
-        perspectiveRole: currentChatPerspectiveRole(),
-        clientId: currentChatRole() === 'merchant' ? null : clientId,
-        limit,
-        offset,
-        traceId
-      })
-
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaItems(current => mergeChatMediaItems(
-        current,
-        cloudMessages.flatMap(buildChatMediaItemsFromEntity)
-      ))
-      setChatMediaPagination({
-        nextOffset: offset + limit,
-        hasMore: cloudMessages.length >= limit,
-        isLoadingMore: false
-      })
-    } catch {
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaPagination(current => ({
-        ...current,
-        isLoadingMore: false
-      }))
-      setStatusMessage('Failed to load more media.')
-    }
-  }
   
 
   
@@ -6940,9 +6434,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-  function chatOpenMediaGallery(): void {
-    openChatMediaGallery()
-  }
 
   function chatOpenSearchResults(): void {
     snapshotCurrentChatContext()
@@ -6953,9 +6444,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-  function chatRemoveDraftImage(url: string): void {
-    removeDraftChatImage(url)
-  }
 
   
 
@@ -6963,117 +6451,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setPendingProductForChat(product)
   }
 
-  function onChatDraftChange(value: string): void {
-    const parsedProduct = parseNdjcProductSharePayload(value)
 
-    if (parsedProduct) {
-      const product: ShowcaseChatProductShare = {
-        dishId: parsedProduct.dishId,
-        title: parsedProduct.title,
-        price: parsedProduct.price,
-        originalPriceText: parsedProduct.originalPriceText,
-        discountPriceText: parsedProduct.discountPriceText,
-        imageUrl: parsedProduct.imageUrl,
-        isRecommended: parsedProduct.isRecommended
-      }
 
-      setChatPendingProduct(product)
-      setChatPendingAppointment(null)
-      setChatDraft('')
-      setChatQuotedMessageId(null)
-      updateChatDraftPersistence('', chatDraftImageUrls, product, null, null)
-      return
-    }
 
-    setChatDraft(value)
-    updateChatDraftPersistence(value, chatDraftImageUrls, chatPendingProduct, chatQuotedMessageId, chatPendingAppointment)
-  }
 
-  async function onChatImagesSelected(values: Array<File | Blob | string>): Promise<void> {
-  if (!values.length) return
 
-  const draftUrls: string[] = []
-  let failedImageMessage: string | null = null
 
-  for (const value of values) {
-    try {
-      const draftUrl = await resolveChatDraftImageUrl(value)
-
-      if (!draftUrl) {
-        failedImageMessage = failedImageMessage || 'Image compression failed.'
-        continue
-      }
-
-      draftUrls.push(draftUrl)
-    } catch (error) {
-      failedImageMessage = error instanceof Error && error.message
-        ? error.message
-        : 'Image compression failed.'
-    }
-  }
-
-  if (failedImageMessage) {
-    showSnackbar(failedImageMessage)
-  }
-
-  if (!draftUrls.length) return
-
-  draftUrls.forEach(url => {
-    rememberLocalTempImage(storeId, 'chat-draft', url)
-  })
-
-  let shouldShowLimitMessage = false
-
-  setChatDraftImageUrls(current => {
-    const result = applyChatDraftImagesPicked({
-      currentImageUris: current,
-      imageUris: draftUrls,
-      maxImages: 9
-    })
-
-    shouldShowLimitMessage = result.limitReached || draftUrls.length > Math.max(0, 9 - current.length)
-
-    updateChatDraftPersistence(
-      chatDraft,
-      result.nextImageUris,
-      chatPendingProduct,
-      chatQuotedMessageId
-    )
-
-    return result.nextImageUris
-  })
-
-  if (shouldShowLimitMessage) {
-    onChatImageLimitReached()
-  }
-}
-
-function onChatImageLimitReached(): void {
-  showSnackbar('Reached max 9 images.')
-}
-
-  async function onChatCameraResult(value: File | Blob | string | null): Promise<void> {
-    if (!value) {
-      deletePendingChatCameraFile(storeId)
-      return
-    }
-
-    await handleChatImagePicked(value)
-    deletePendingChatCameraFile(storeId)
-  }
-
-  async function onChatCameraPreviewResult(value: File | Blob | string | null): Promise<void> {
-    if (!value) return
-    await handleChatImagePicked(value)
-  }
-
-  function onChatCameraPermissionDenied(): void {
-    showSnackbar('Camera permission denied.')
-  }
-
-  function onChatFullCameraUnavailable(): void {
-    showSnackbar('Camera is unavailable in this PWA runtime.')
-  }
 
   function onChatScreenVisible(): void {
     const conversationId = String(activeConversationId || activeConversationIdRef.current || '').trim()
@@ -8019,7 +7402,6 @@ const editDishState = buildShowcaseEditDishUiState({
   void merchantBindings
   void chatSearchResults
   void reorderCategory
-  void handleChatImagePicked
   void shouldShowChatEntryDot
   void startChatPolling
   void stopChatPolling
@@ -8140,25 +7522,15 @@ const editDishState = buildShowcaseEditDishUiState({
   void sendChat
   void sendChatAsClient
   void sendPendingProductShare
-  void chatCloseMediaGallery
   void chatFindQueryChange
   void chatJumpToFoundMessage
   void chatJumpToMessageFromQuote
   void chatOpenFind
-  void chatOpenMediaGallery
   void chatOpenSearchResults
   void chatOpenThreadFromSearch
-  void chatRemoveDraftImage
   void chatSetFindQuery
   void chatTogglePinned
   void chatUseProductCardAsPending
-  void onChatDraftChange
-  void onChatImagesSelected
-  void onChatImageLimitReached
-  void onChatCameraResult
-  void onChatCameraPreviewResult
-  void onChatCameraPermissionDenied
-  void onChatFullCameraUnavailable
   void onChatScreenVisible
   void onChatScreenHidden
   void refreshChatLatest

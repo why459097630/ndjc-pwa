@@ -1,9 +1,11 @@
 'use client'
 
+import { parseNdjcChatPayload, resolveChatQuotePreviewForSend, toShowcaseChatDomainMessage } from '../chat/showcaseChatDomain'
+import type { ShowcaseChatMessageUi as ShowcaseChatDomainMessageUi, ShowcaseChatUiStateDomain } from '../chat/showcaseChatModels'
 import { DEFAULT_CUSTOMER_NAME } from '../chat/showcaseChatModels'
 import { DEFAULT_CHAT_INPUT_PLACEHOLDER, clampIndex, pageStateForUi } from './showcaseViewModelUtils'
 import { buildChatSearchResultsForUi } from '../chat/showcaseChatSearchDomain'
-import { buildChatMediaItemsForUi } from '../chat/showcaseChatMessageDomain'
+import { buildChatMediaItemsForUi, chatMessageToUiMessage } from '../chat/showcaseChatMessageDomain'
 import { type ShowcaseChatThreadSummaryUi, type ShowcaseStoreProfile, type ShowcaseChatMessage } from '../showcaseUiContract'
 import { useRef, useState } from 'react'
 import {
@@ -203,6 +205,19 @@ export function useShowcaseChatState(
 
   const chatMediaLoadSeqRef = useRef(0)
 
+  function setChatMode(nextMode: ChatMode): void {
+    chatModeRef.current = nextMode
+    setChatModeState(nextMode)
+  }
+
+  function currentChatRole(): 'merchant' | 'user' {
+    return chatModeRef.current === 'Merchant' ? 'merchant' : 'user'
+  }
+
+  function currentChatPerspectiveRole(): 'merchant' | 'client' {
+    return chatModeRef.current === 'Merchant' ? 'merchant' : 'client'
+  }
+
   const chatContextSnapshotRef = useRef<{
     conversationId: string
     previousScreen: ShowcaseScreenName
@@ -210,7 +225,42 @@ export function useShowcaseChatState(
     focusedMessageId: string | null
   } | null>(null)
 
+  function applyChatDomainInteractionState(domainState: ShowcaseChatUiStateDomain): void {
+    const focusedId = domainState.findFocusedId ||
+      domainState.scrollToMessageId ||
+      domainState.flashMessageId ||
+      null
+
+    setChatSelectedMessageIds(domainState.selectedIds)
+    setChatFindQuery(domainState.findQuery)
+    setChatFindResultIds(domainState.findMatchIds)
+    setChatFocusedMessageId(focusedId)
+    setChatScrollToMessageId(domainState.scrollToMessageId)
+    setChatScrollToMessageSignal(domainState.scrollToMessageSignal)
+    setChatFlashMessageId(domainState.flashMessageId)
+    setChatFlashSignal(domainState.flashSignal)
+    setChatStatusMessage(domainState.errorMessage)
+    setChatMessageWindow(current => {
+      const nextState = {
+        ...current,
+        mode: domainState.windowMode,
+        anchorMessageId: domainState.anchorMessageId,
+        hasNewer: domainState.hasNewerMessages,
+        isLoadingNewer: domainState.isLoadingNewerMessages,
+        oldestTimeMs: domainState.oldestMessageTimeMs,
+        newestTimeMs: domainState.newestMessageTimeMs
+      }
+
+      chatMessageWindowRef.current = nextState
+      return nextState
+    })
+  }
+
   return {
+    applyChatDomainInteractionState,
+    setChatMode,
+    currentChatRole,
+    currentChatPerspectiveRole,
     activeConversation,
     setActiveConversation,
     activeConversationId,
@@ -446,4 +496,143 @@ export function buildShowcaseChatUiState(input: ShowcaseChatUiInput): ShowcaseCh
     searchPagination: pageStateForUi(chatSearchPagination),
     mediaPagination: pageStateForUi(chatMediaPagination)
   }
+}
+
+
+export function buildShowcaseChatDomainState(input: {
+  chat: ReturnType<typeof useShowcaseChatState>
+  role: "merchant" | "user"
+  storeProfileForUi: ShowcaseStoreProfile
+  chatUiMessages: ShowcaseChatMessage[]
+}): ShowcaseChatUiStateDomain {
+  const { chat, role, storeProfileForUi, chatUiMessages } = input
+  const {
+    activeConversationId,
+    merchantChatThreads,
+    chatPinned,
+    chatIsSending,
+    chatIsOpening,
+    chatStatusMessage,
+    chatDraft,
+    chatDraftImageUrls,
+    chatSelectedMessageIds,
+    chatQuotedMessageId,
+    chatFindQuery,
+    chatFindResultIds,
+    chatFocusedMessageId,
+    chatFlashMessageId,
+    chatFlashSignal,
+    chatScrollToMessageId,
+    chatScrollToMessageSignal,
+    chatPendingProduct,
+    chatPendingAppointment,
+    chatMessageWindow,
+    chatScrollToBottomSignal,
+  } = chat
+  const buildChatQuotePreviewForSend = (messageId: string | null) => resolveChatQuotePreviewForSend({ messageId, messages: chatUiMessages })
+  function toChatDomainMessage(message: ShowcaseChatMessage): ShowcaseChatDomainMessageUi {
+    const parsedPayload = parseNdjcChatPayload(message.body)
+    const resolvedQuoteMessageId = message.quotedMessageId ?? parsedPayload.quoteMessageId
+
+    return toShowcaseChatDomainMessage({
+      message,
+      quotePreviewText: buildChatQuotePreviewForSend(resolvedQuoteMessageId ?? null) || '',
+      findQuery: chatFindQuery,
+      findMatchIds: chatFindResultIds,
+      focusedMessageId: chatFocusedMessageId
+    })
+  }
+
+  return {
+    title: role === 'merchant'
+      ? merchantChatThreads.find(item => item.conversationId === activeConversationId)?.title || DEFAULT_CUSTOMER_NAME
+      : storeProfileForUi.displayName || 'Showcase Store',
+    subtitle: role === 'merchant' ? activeConversationId || '' : storeProfileForUi.tagline || '',
+    useStoreTitle: role !== 'merchant',
+    canTogglePinned: role === 'merchant',
+    isPinned: chatPinned,
+    isConnecting: false,
+    isRefreshing: false,
+    isSending: chatIsSending || chatIsOpening,
+
+    isLoadingOlder: false,
+    canLoadOlder: true,
+
+    errorMessage: chatStatusMessage,
+
+    conversationId: activeConversationId ?? null,
+    draftText: chatDraft,
+
+    draftImageUris: chatDraftImageUrls,
+    pendingCameraUri: null,
+
+    messages: chatUiMessages.map(toChatDomainMessage),
+
+    quote: null,
+
+    isSelectionMode: chatSelectedMessageIds.length > 0,
+    selectedIds: chatSelectedMessageIds,
+
+    quoteMessageId: chatQuotedMessageId,
+    quotePreviewText: buildChatQuotePreviewForSend(chatQuotedMessageId ?? null) || '',
+    quoteProduct: null,
+    quoteAppointment: null,
+
+    isSearchResults: Boolean(chatFindQuery.trim()),
+    isFindOpen: Boolean(chatFindQuery.trim()),
+    findQuery: chatFindQuery,
+
+    globalSearchResults: [],
+
+    findMatchIds: chatFindResultIds,
+    findFocusedIndex: chatFocusedMessageId ? Math.max(chatFindResultIds.indexOf(chatFocusedMessageId), 0) : 0,
+
+    flashMessageId: chatFlashMessageId,
+    flashSignal: chatFlashSignal,
+
+    scrollToMessageId: chatScrollToMessageId,
+    scrollToMessageSignal: chatScrollToMessageSignal,
+
+    pendingProduct: chatPendingProduct,
+    pendingAppointment: chatPendingAppointment,
+
+    newestCreatedAt: null,
+    oldestCreatedAt: null,
+
+    windowMode: chatMessageWindow.mode,
+    anchorMessageId: chatMessageWindow.anchorMessageId,
+    hasNewerMessages: chatMessageWindow.hasNewer,
+    isLoadingNewerMessages: chatMessageWindow.isLoadingNewer,
+    oldestMessageTimeMs: chatMessageWindow.oldestTimeMs,
+    newestMessageTimeMs: chatMessageWindow.newestTimeMs,
+
+    unreadCount: merchantChatThreads.find(item => item.conversationId === activeConversationId)?.unreadCount || 0,
+    scrollToBottomSignal: chatScrollToBottomSignal,
+
+    findFocusedId: chatFocusedMessageId,
+    findScrollSignal: 0
+  }
+}
+
+
+export function buildShowcaseChatUiMessages(input: {
+  messages: ChatMessage[]
+  role: 'merchant' | 'user'
+  productsById: ReadonlyMap<string, ShowcaseChatProductShare>
+  selectedIds: string[]
+  hydrateAppointment: (appointment: ShowcaseChatAppointmentShare) => ShowcaseChatAppointmentShare
+}): ShowcaseChatMessage[] {
+  const { messages, role, productsById, selectedIds, hydrateAppointment } = input
+
+  return messages.map(message => {
+    const product = message.productDishId ? productsById.get(message.productDishId) || null : null
+    const ui = chatMessageToUiMessage(message, role, product)
+    const hydratedAppointment = ui.appointment ? hydrateAppointment(ui.appointment) : null
+
+    return {
+      ...ui,
+      appointment: hydratedAppointment,
+      selected: selectedIds.includes(message.id)
+    }
+  })
 }
