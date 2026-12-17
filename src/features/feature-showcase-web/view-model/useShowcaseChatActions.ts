@@ -5,12 +5,14 @@ import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { mergeMerchantThreadSummariesByConversationId, removeMerchantThread, buildMerchantThreadDeleteResetPlan, buildMerchantThreadPinOperationResult, buildMerchantThreadAliasOperationResult, buildMerchantThreadsFromCloudSummaries } from '../chat/showcaseChatListDomain'
 import { ShowcaseScreens } from '../showcaseUiState'
 import { ndjcTrace, createId, type UploadedShowcaseImage, deleteAppOwnedLocalFileUri } from './showcaseViewModelUtils'
-import { getChatMessageWindowBounds, buildChatMessageMediaItems, mergeChatMediaItems, buildAroundChatMessageWindow, buildChatMediaItemsForUi, buildChatMediaItemsFromEntity } from '../chat/showcaseChatMessageDomain'
+import { getChatMessageWindowBounds, buildLocalChatMessageWindow, buildChatMessageMediaItems, mergeChatMediaItems, buildAroundChatMessageWindow, buildChatMediaItemsForUi, buildChatMediaItemsFromEntity } from '../chat/showcaseChatMessageDomain'
 import { normalizeChatSendErrorMessage, buildChatDraftImageUploadPlan, buildChatMessageSendPlan, buildChatSendOperationResult, buildChatDraftClearPlan, openFind as openFindInDomain, buildPendingProductShareSendPlan, buildPendingAppointmentShareSendPlan, onFindQueryChange as onFindQueryChangeInDomain, jumpToMessage as jumpToMessageInDomain } from '../chat/showcaseChatDomain'
-import { type ShowcaseImageVariants } from '../showcaseModels'
+import { type DemoDish, type ShowcaseImageVariants } from '../showcaseModels'
 import { shouldSuppressChatPush as shouldSuppressRuntimeChatPush, setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible } from '../showcaseRuntimeState'
-import { extractClientIdFromConversationId, type ChatMessageWindowRuntimeState, type ChatMediaItem, type ChatMode } from '../chat/showcaseChatModels'
-import { type MerchantAuthSession, type ShowcaseCloudRepository, type ChatThreadSummary, type ChatConversation } from '../showcaseCloudRepository'
+import { DEFAULT_CUSTOMER_NAME, extractClientIdFromConversationId, type ChatMessageWindowRuntimeState, type ChatMediaItem, type ChatMode } from '../chat/showcaseChatModels'
+import { type CloudAppointmentRequest, type MerchantAuthSession, type ShowcaseCloudRepository, type ChatThreadSummary, type ChatConversation } from '../showcaseCloudRepository'
+import { appointmentToCard, buildPendingAppointmentFromCard } from '../booking/showcaseBookingDomain'
+import type { useShowcaseChatState } from './useShowcaseChatState'
 import { mergeChatSearchResults } from '../chat/showcaseChatSearchDomain'
 import { type ChatMessageEntity } from '../chat/showcaseChatRepository'
 import { type ShowcaseBottomNavigationActions } from '../showcaseUiContract'
@@ -20,8 +22,8 @@ import type { Dispatch, SetStateAction } from 'react'
 import type { ChatMessage } from '../showcaseCloudRepository'
 import type { ShowcaseChatUiStateDomain, ChatSearchResult } from '../chat/showcaseChatModels'
 import type { ShowcaseChatRepository } from '../chat/showcaseChatRepository'
-import type { ShowcaseChatProductShare, ShowcaseChatAppointmentShare, ShowcaseScreenName } from '../showcaseUiContract'
-import { type ShowcasePaginationRuntimeState, type ShowcaseImageVariantName, CHAT_IMAGE_LONG_EDGE, CHAT_IMAGE_JPEG_QUALITY, validateShowcaseImageUploadFile, compressImage, blobToDataImageUrl, rememberLocalTempImage, deletePendingChatCameraFile, createRemoteOnlyImageVariants, buildImageVariantSpecs, normalizeImageContentType } from './showcaseViewModelUtils'
+import type { ShowcaseAppointmentCard, ShowcaseChatProductShare, ShowcaseChatAppointmentShare, ShowcaseScreenName } from '../showcaseUiContract'
+import { readChatDraft, writeChatDraft, type ShowcasePaginationRuntimeState, type ShowcaseImageVariantName, CHAT_IMAGE_LONG_EDGE, CHAT_IMAGE_JPEG_QUALITY, validateShowcaseImageUploadFile, compressImage, blobToDataImageUrl, rememberLocalTempImage, deletePendingChatCameraFile, createRemoteOnlyImageVariants, buildImageVariantSpecs, normalizeImageContentType } from './showcaseViewModelUtils'
 import { applyChatDraftImagePicked, applyChatDraftImagesPicked, parseNdjcProductSharePayload } from '../chat/showcaseChatDomain'
 
 import type {
@@ -30,7 +32,15 @@ import type {
   ShowcaseMerchantChatListActions
 } from '../showcaseUiContract'
 
-type ShowcaseChatActionObjectsContext = {
+type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
+  'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
+> & {
+  appointmentRequests: CloudAppointmentRequest[]
+  appointmentCards: ShowcaseAppointmentCard[]
+  getDishEntityById: (id: string | null | undefined) => DemoDish | null
+  merchantSession: MerchantAuthSession | null
+  isAdminLoggedIn: boolean
+  previousScreen: ShowcaseScreenName
   chatMediaLoadSeqRef: { current: number }
   chatMediaPagination: ShowcasePaginationRuntimeState
   chatMediaBackTargetRef: { current: ShowcaseScreenName }
@@ -40,8 +50,6 @@ type ShowcaseChatActionObjectsContext = {
   activeConversationId: string
   activeConversationIdRef: { current: string }
   applyChatDomainInteractionState: (domainState: ShowcaseChatUiStateDomain) => void
-  applyLocalChatMessagesFirst: (conversationIdInput: string) => Promise<boolean>
-  beginChatRestoreTask: () => number
   bottomNavigationActions: ShowcaseBottomNavigationActions
   buildChatProductClipboardPayload: (product: ShowcaseChatProductShare) => string
   buildChatQuotePreviewForSend: (messageIdInput: string | null) => string | null
@@ -80,15 +88,12 @@ type ShowcaseChatActionObjectsContext = {
   copyText: (label: string, value: string) => void
   currentChatPerspectiveRole: () => "merchant" | "client"
   currentChatRole: () => "merchant" | "user"
-  ensureActiveConversation: () => Promise<ChatConversation | null>
   ensureValidMerchantSessionLoadedForCloud: () => Promise<MerchantAuthSession | null>
   fetchMerchantThreadsFromChatRepository: (traceId: string, limitInput?: number, offsetInput?: number) => Promise<ChatThreadSummary[]>
   guardOfflineWriteOperation: (message?: string) => boolean
   handleShowcaseBack: () => boolean
-  isCurrentChatRestoreTask: (restoreSeq: number) => boolean
   isOffline: boolean
   isProductAvailable: (dishIdInput: string) => boolean
-  isStillActiveChatTarget: (role: "merchant" | "user", conversationId: string) => boolean
   merchantChatListPagination: ShowcasePaginationRuntimeState
   merchantChatListRefreshInFlightRef: { current: boolean }
   merchantChatListSearchPagination: ShowcasePaginationRuntimeState
@@ -102,11 +107,9 @@ type ShowcaseChatActionObjectsContext = {
   mergeLatestMerchantThreadsIntoState: (traceId: string) => Promise<ChatThreadSummary[]>
   openProductFromChat: (dishIdInput: string) => void
   prepareChatCameraCapture: (storeId: string) => string
-  refreshChatEntryDotOnce: () => Promise<void>
   refreshChatLatest: () => Promise<void>
   registerChatClientPushDevice: (conversationIdInput: string | null | undefined, reason: string, force?: boolean) => Promise<void>
   repository: ShowcaseCloudRepository
-  resetChatTransientStateForConversation: (conversationId: string, pendingProduct?: ShowcaseChatProductShare | null, pendingAppointment?: ShowcaseChatAppointmentShare | null) => void
   resolveChatPushSenderName: (senderRoleInput: string, conversationIdInput: string) => Promise<string>
   resolveMerchantClientIdForConversation: (conversationIdInput: string) => string | null
   saveChatPreviewImage: (url: string) => void
@@ -147,7 +150,6 @@ type ShowcaseChatActionObjectsContext = {
   setScreen: Dispatch<SetStateAction<ShowcaseScreenName>>
   setStatusMessage: Dispatch<SetStateAction<string | null>>
   showSnackbar: (message: string) => void
-  snapshotCurrentChatContext: () => void
   startChatDbObserve: () => void
   startChatPolling: () => void
   stopChatDbObserve: () => void
@@ -155,7 +157,6 @@ type ShowcaseChatActionObjectsContext = {
   stopMerchantChatListDbObserve: () => void
   stopMerchantChatListPolling: () => void
   storeId: string
-  syncChat: () => Promise<void>
   triggerChatScrollToBottomForOwnSend: () => void
   updateChatDraftPersistence: (nextDraft: string, nextImageUrls?: string[], nextProduct?: ShowcaseChatProductShare | null, nextQuotedMessageId?: string | null, nextAppointment?: ShowcaseChatAppointmentShare | null) => void
 }
@@ -166,11 +167,26 @@ type ShowcaseChatActionObjectsContext = {
 
 export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsContext) {
   const {
+    appointmentRequests,
+    appointmentCards,
+    getDishEntityById,
+    merchantSession,
+    isAdminLoggedIn,
+    previousScreen,
+    chatContextSnapshotRef,
+    chatSyncScopeRef,
+    chatFocusedMessageId,
+    setChatFindQuery,
+    setChatScrollToMessageId,
+    setChatScrollToMessageSignal,
+    setChatFlashMessageId,
+    setChatFlashSignal,
+    beginChatRestoreTask,
+    isCurrentChatRestoreTask,
+    isStillActiveChatTarget,
     activeConversation,
     activeConversationId,
     activeConversationIdRef,
-    applyLocalChatMessagesFirst,
-    beginChatRestoreTask,
     buildChatSearchResultFromEntity,
     buildMerchantThreadsWithLocalMeta,
     chatEntityToCloudMessage,
@@ -192,13 +208,10 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     clientId,
     currentChatPerspectiveRole,
     currentChatRole,
-    ensureActiveConversation,
     ensureValidMerchantSessionLoadedForCloud,
     fetchMerchantThreadsFromChatRepository,
     guardOfflineWriteOperation,
-    isCurrentChatRestoreTask,
     isOffline,
-    isStillActiveChatTarget,
     merchantChatListPagination,
     merchantChatListRefreshInFlightRef,
     merchantChatListSearchPagination,
@@ -210,10 +223,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     mergeChatMessagesForConversation,
     mergeLatestLocalChatMessages,
     mergeLatestMerchantThreadsIntoState,
-    refreshChatEntryDotOnce,
     registerChatClientPushDevice,
     repository,
-    resetChatTransientStateForConversation,
     resolveChatPushSenderName,
     resolveMerchantClientIdForConversation,
     screen,
@@ -239,7 +250,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     setMerchantChatListSearchThreads,
     setMerchantChatThreads,
     setStatusMessage,
-    snapshotCurrentChatContext,
     startChatDbObserve,
     startChatPolling,
     stopChatDbObserve,
@@ -256,7 +266,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     chatSelectedMessageIds,
     storeId,
     chatRepository,
-    syncChat,
     showSnackbar,
     chatMediaLoadSeqRef,
     chatMediaPagination,
@@ -279,6 +288,559 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     setScreen,
   } = ctx
 
+  async function applyLocalChatMessagesFirst(conversationIdInput: string): Promise<boolean> {
+    const conversationId = String(conversationIdInput || '').trim()
+
+    if (!conversationId) return false
+
+    const localMessages = await chatRepository.listLocal(
+      storeId,
+      conversationId,
+      SHOWCASE_PAGE_SIZE.chatMessages,
+      0
+    )
+
+    if (!localMessages.length) return false
+
+    const { messages, nextWindow, nextPaginationState } = buildLocalChatMessageWindow(
+      localMessages,
+      SHOWCASE_PAGE_SIZE.chatMessages,
+      () => Date.now()
+    )
+
+    chatMessageWindowRef.current = nextWindow
+    chatMessagesPaginationRef.current = nextPaginationState
+
+    setChatMessages(messages)
+    setChatMessageWindow(nextWindow)
+    setChatMessagesPagination(nextPaginationState)
+
+    const mediaItems = buildChatMessageMediaItems(messages, conversationId)
+
+    setChatMediaItems(mediaItems)
+
+    return true
+  }
+
+  async function ensureActiveConversation(): Promise<ChatConversation | null> {
+    if (guardOfflineWriteOperation()) {
+      setChatStatusMessage('You are offline. Please reconnect and try again.')
+      return null
+    }
+
+    const role = currentChatRole()
+    const activeIdFromRoute = String(activeConversationIdRef.current || activeConversationId || '').trim()
+    const activeThread = activeIdFromRoute
+      ? merchantChatThreads.find(thread => thread.conversationId === activeIdFromRoute) || null
+      : null
+
+    const effectiveConversationId = role === 'merchant'
+      ? activeIdFromRoute
+      : activeConversation?.id || repository.buildConversationId(storeId, clientId)
+
+    const effectiveClientId = role === 'merchant'
+      ? resolveMerchantClientIdForConversation(effectiveConversationId)
+      : activeConversation?.clientId || clientId
+
+    if (!effectiveConversationId || !effectiveClientId) {
+      setChatStatusMessage(role === 'merchant'
+        ? 'Conversation unavailable. Please reopen this customer chat.'
+        : 'Chat is currently unavailable.'
+      )
+      return null
+    }
+
+    if (role === 'merchant' && !isStillActiveChatTarget('merchant', effectiveConversationId)) {
+      setChatStatusMessage('Conversation changed. Please reopen this customer chat.')
+      return null
+    }
+
+    const ok = await repository.upsertChatConversation(effectiveConversationId, storeId, effectiveClientId)
+
+    if (!ok) {
+      return null
+    }
+
+    if (role === 'merchant' && !isStillActiveChatTarget('merchant', effectiveConversationId)) {
+      return null
+    }
+
+    const conversation = await repository.findOrCreateChatConversation({
+      storeId,
+      clientId: effectiveClientId,
+      customerName: activeThread?.title || activeConversation?.customerName || DEFAULT_CUSTOMER_NAME,
+      customerContact: activeConversation?.customerContact || effectiveClientId
+    })
+
+    if (!conversation) return null
+
+    if (role === 'merchant' && !isStillActiveChatTarget('merchant', effectiveConversationId)) {
+      return null
+    }
+
+    const resolvedConversation: ChatConversation = role === 'merchant'
+      ? {
+          ...conversation,
+          id: effectiveConversationId,
+          clientId: effectiveClientId,
+          customerName: activeThread?.title || conversation.customerName || activeConversation?.customerName || DEFAULT_CUSTOMER_NAME,
+          customerContact: conversation.customerContact || activeConversation?.customerContact || effectiveClientId,
+          customerSeq: activeThread?.customerSeq || conversation.customerSeq || activeConversation?.customerSeq || null,
+          updatedAt: activeThread?.lastMessageAt || conversation.updatedAt || activeConversation?.updatedAt || null
+        }
+      : conversation
+
+    setActiveConversation(resolvedConversation)
+    setActiveConversationId(resolvedConversation.id)
+    setRuntimeActiveConversationId(resolvedConversation.id)
+    activeConversationIdRef.current = resolvedConversation.id
+    return resolvedConversation
+  }
+  async function acknowledgeVisibleClientConversation(conversationIdInput: string): Promise<void> {
+    const conversationId = conversationIdInput.trim()
+    if (!conversationId) return
+
+    const traceId = `VM${Date.now()}_${conversationId.slice(-4)}`
+
+    await chatRepository.markMerchantMessagesRead(storeId, conversationId)
+
+    await chatRepository.markMerchantMessagesReadToCloud(
+      storeId,
+      conversationId,
+      clientId,
+      traceId
+    )
+
+    await chatRepository.markMerchantMessagesRead(storeId, conversationId)
+
+    setChatEntryDotVisible(false)
+  }
+
+  async function refreshChatEntryDotOnce(): Promise<void> {
+    const fallbackConversationId = repository.buildConversationId(storeId, clientId)
+    const latestConversationId = await chatRepository.findLatestConversationIdByStoreAndClient(
+      storeId,
+      clientId
+    )
+    const actualConversationId = (latestConversationId || fallbackConversationId).trim()
+
+    if (!actualConversationId) {
+      setChatEntryDotVisible(false)
+      return
+    }
+
+    if (!activeConversationIdRef.current.trim() && currentChatRole() !== 'merchant') {
+      activeConversationIdRef.current = actualConversationId
+      setActiveConversationId(actualConversationId)
+      setRuntimeActiveConversationId(actualConversationId)
+    }
+
+    if (
+      screen === ShowcaseScreens.Chat &&
+      currentChatRole() !== 'merchant' &&
+      activeConversationIdRef.current.trim() === actualConversationId
+    ) {
+      await acknowledgeVisibleClientConversation(actualConversationId)
+      return
+    }
+
+    const unreadCount = await chatRepository.countUnreadForUserEntryByStoreAndClient(
+      storeId,
+      clientId,
+      `VM${Date.now()}_${storeId.slice(-4)}`
+    )
+
+    setChatEntryDotVisible(
+      screen === ShowcaseScreens.Chat
+        ? false
+        : unreadCount > 0
+    )
+  }
+
+  function resetChatTransientStateForConversation(
+    conversationId: string,
+    pendingProduct: ShowcaseChatProductShare | null = null,
+    pendingAppointment: ShowcaseChatAppointmentShare | null = null
+  ): void {
+    const normalizedConversationId = String(conversationId || '').trim()
+    const currentConversationId = String(activeConversationIdRef.current || activeConversationId || '').trim()
+    const isSameConversation = Boolean(
+      normalizedConversationId &&
+      currentConversationId &&
+      normalizedConversationId === currentConversationId
+    )
+
+    const draft = readChatDraft(storeId, normalizedConversationId || conversationId)
+    const nextDraft = draft?.draft || ''
+    const nextImageUrls = draft?.draftImageUrls || []
+    const nextQuotedMessageId = draft?.quotedMessageId || null
+    const nextPendingProduct = pendingProduct || draft?.pendingProduct || null
+    const nextPendingAppointment = pendingAppointment || draft?.pendingAppointment || null
+
+    chatMessageLoadSeqRef.current += 1
+
+    if (!isSameConversation) {
+      setChatMessages([])
+      setChatMediaItems([])
+      setChatMessagesPagination({
+        nextOffset: SHOWCASE_PAGE_SIZE.chatMessages,
+        hasMore: true,
+        isLoadingMore: false
+      })
+      setChatMessageWindow({
+        mode: 'latest',
+        anchorMessageId: null,
+        hasOlder: true,
+        hasNewer: false,
+        isLoadingOlder: false,
+        isLoadingNewer: false,
+        oldestTimeMs: null,
+        newestTimeMs: null
+      })
+    }
+
+    setChatSelectedMessageIds([])
+    setChatFindQuery('')
+    setChatFindResultIds([])
+    setChatSearchResults([])
+    setChatFocusedMessageId(null)
+    setChatScrollToMessageId(null)
+    setChatScrollToMessageSignal(0)
+    setChatFlashMessageId(null)
+    setChatFlashSignal(0)
+    setChatDraft(nextDraft)
+    setChatDraftImageUrls(nextImageUrls)
+    setChatPendingProduct(nextPendingProduct)
+    setChatPendingAppointment(nextPendingAppointment)
+    setChatQuotedMessageId(nextQuotedMessageId)
+    setChatStatusMessage(null)
+
+    if (pendingProduct || pendingAppointment) {
+      writeChatDraft({
+        storeId,
+        conversationId: normalizedConversationId || conversationId,
+        draft: nextDraft,
+        draftImageUrls: nextImageUrls,
+        pendingProduct: pendingProduct || nextPendingProduct,
+        pendingAppointment: pendingAppointment || nextPendingAppointment,
+        quotedMessageId: nextQuotedMessageId
+      })
+    }
+  }
+
+  function snapshotCurrentChatContext(): void {
+    chatContextSnapshotRef.current = {
+      conversationId: activeConversationId,
+      previousScreen,
+      isAdmin: chatModeRef.current === 'Merchant',
+      focusedMessageId: chatFocusedMessageId
+    }
+  }
+
+  async function restoreClientChatContext(
+    pendingProduct: ShowcaseChatProductShare | null = null,
+    pendingAppointment: ShowcaseChatAppointmentShare | null = null
+  ): Promise<void> {
+    const restoreSeq = beginChatRestoreTask()
+
+    setChatMode('Client')
+
+    const existingConversation = await repository.findChatConversation({
+      storeId,
+      clientId
+    })
+
+    if (!isCurrentChatRestoreTask(restoreSeq) || currentChatRole() !== 'user') {
+      return
+    }
+
+    const conversationId = existingConversation?.id || repository.buildConversationId(storeId, clientId)
+
+    if (!conversationId) return
+
+    const conversation: ChatConversation = existingConversation || {
+      id: conversationId,
+      storeId,
+      clientId,
+      merchantAuthUserId: null,
+      customerName: DEFAULT_CUSTOMER_NAME,
+      customerContact: '',
+      customerSeq: null,
+      createdAt: null,
+      updatedAt: null
+    }
+
+    if (!isCurrentChatRestoreTask(restoreSeq) || currentChatRole() !== 'user') {
+      return
+    }
+
+    resetChatTransientStateForConversation(conversation.id, pendingProduct, pendingAppointment)
+
+    activeConversationIdRef.current = conversation.id
+    setActiveConversation(conversation)
+    setActiveConversationId(conversation.id)
+    setRuntimeActiveConversationId(conversation.id)
+
+    if (existingConversation) {
+      void registerChatClientPushDevice(conversation.id, 'client-chat-context-restored', true)
+    }
+
+    const showedLocalMessages = await applyLocalChatMessagesFirst(conversation.id)
+
+    if (!isCurrentChatRestoreTask(restoreSeq) || !isStillActiveChatTarget('user', conversation.id)) {
+      return
+    }
+
+    if (showedLocalMessages) {
+      if (existingConversation) {
+        void refreshChatMessages(conversation.id, true, true)
+        await acknowledgeVisibleClientConversation(conversation.id)
+      }
+      return
+    }
+
+    if (existingConversation) {
+      await refreshChatMessages(conversation.id, true, true)
+
+      if (!isCurrentChatRestoreTask(restoreSeq) || !isStillActiveChatTarget('user', conversation.id)) {
+        return
+      }
+
+      await acknowledgeVisibleClientConversation(conversation.id)
+    }
+  }
+
+  async function restoreMerchantChatContext(conversationIdInput?: string | null): Promise<void> {
+    const restoreSeq = beginChatRestoreTask()
+
+    setChatMode('Merchant')
+
+    const conversationId = String(conversationIdInput || activeConversationId || '').trim()
+    if (!conversationId) return
+
+    const thread = merchantChatThreads.find(item => item.conversationId === conversationId) || null
+    const restoredClientId = thread?.clientId || extractClientIdFromConversationId(conversationId)
+
+    resetChatTransientStateForConversation(conversationId)
+
+    activeConversationIdRef.current = conversationId
+    setActiveConversationId(conversationId)
+    setRuntimeActiveConversationId(conversationId)
+
+    setActiveConversation(restoredClientId
+      ? {
+          id: conversationId,
+          storeId,
+          clientId: restoredClientId,
+          merchantAuthUserId: merchantSession?.authUserId || null,
+          customerName: thread?.title || DEFAULT_CUSTOMER_NAME,
+          customerContact: thread?.clientId || restoredClientId,
+          customerSeq: Number(thread?.customerSeq || 0) > 0 ? Math.trunc(Number(thread?.customerSeq)) : null,
+          createdAt: null,
+          updatedAt: thread?.lastMessageAt || null
+        }
+      : null
+    )
+
+    if (!restoredClientId) {
+      setChatStatusMessage('Conversation unavailable. Please reopen this customer chat.')
+      return
+    }
+
+    const showedLocalMessages = await applyLocalChatMessagesFirst(conversationId)
+
+    if (!isCurrentChatRestoreTask(restoreSeq) || !isStillActiveChatTarget('merchant', conversationId)) {
+      return
+    }
+
+    if (showedLocalMessages) {
+      void refreshChatMessages(conversationId, true, true)
+      return
+    }
+
+    await refreshChatMessages(conversationId, true, true)
+  }
+
+  async function reopenCurrentChatWithoutRoleFlip(): Promise<void> {
+    const snapshot = chatContextSnapshotRef.current
+
+    if (snapshot) {
+      setActiveConversationId(snapshot.conversationId)
+      setPreviousScreen(snapshot.previousScreen)
+      setChatFocusedMessageId(snapshot.focusedMessageId)
+
+      if (snapshot.isAdmin) {
+        await restoreMerchantChatContext(snapshot.conversationId)
+      } else {
+        await restoreClientChatContext()
+      }
+
+      setScreen('Chat')
+      return
+    }
+
+    if (isAdminLoggedIn) {
+      await restoreMerchantChatContext(activeConversationId)
+    } else {
+      await restoreClientChatContext()
+    }
+
+    setScreen('Chat')
+  }
+
+  async function syncChat(): Promise<void> {
+    const role = currentChatRole()
+    const conversationId = role === 'merchant'
+      ? String(activeConversationIdRef.current || activeConversationId || '').trim()
+      : String(activeConversationIdRef.current || activeConversationId || '').trim()
+    const syncScope = `${role}:${conversationId}`
+
+    if (chatSyncScopeRef.current === syncScope) return
+
+    chatSyncScopeRef.current = syncScope
+    setChatStatusMessage(null)
+
+    try {
+      const canLoadFullMessages =
+        screen === ShowcaseScreens.Chat ||
+        screen === ShowcaseScreens.ChatMedia ||
+        screen === ShowcaseScreens.ChatSearchResults
+
+      if (role === 'merchant') {
+        const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
+
+        await chatRepository.syncMerchantThreadMetaFromCloud(
+          storeId,
+          traceId
+        )
+
+        if (conversationId && canLoadFullMessages) {
+          await refreshChatMessages(conversationId, true, true)
+        }
+
+        if (
+          currentChatRole() !== 'merchant' ||
+          String(activeConversationIdRef.current || activeConversationId || '').trim() !== conversationId
+        ) {
+          return
+        }
+
+        await mergeLatestMerchantThreadsIntoState(traceId)
+
+        return
+      }
+
+      if (!conversationId) return
+
+      if (canLoadFullMessages) {
+        await refreshChatMessages(conversationId, true, true)
+      }
+    } catch {
+      setChatStatusMessage('Chat sync failed.')
+    } finally {
+      if (chatSyncScopeRef.current === syncScope) {
+        chatSyncScopeRef.current = null
+      }
+    }
+  }
+
+  async function openChatFromAppointment(appointmentIdInput: string): Promise<void> {
+    const appointmentId = appointmentIdInput.trim()
+    if (!appointmentId) return
+
+    const item = appointmentRequests.find(appointment => appointment.id === appointmentId) || null
+    if (!item) return
+
+    const appointmentClientId = item.clientId.trim()
+
+    if (!appointmentClientId) {
+      setStatusMessage('Customer chat is unavailable for this booking.')
+      return
+    }
+
+    const threadId = repository.buildConversationId(storeId, appointmentClientId)
+    const threadTitle = item.customerName.trim()
+      || item.customerContact.trim()
+      || 'Appointment customer'
+
+    let validSession: MerchantAuthSession | null = null
+
+    if (!isOffline) {
+      validSession = await ensureValidMerchantSessionLoadedForCloud()
+
+      if (!validSession) {
+        setStatusMessage(merchantSessionEnsureFailureMessage())
+        showSnackbar(merchantSessionEnsureSnackbarMessage())
+        return
+      }
+
+      setStoreMerchantSessionFromAuthSession(validSession)
+      bindMerchantSessionToRepository(repository)
+    }
+
+    chatBackTargetRef.current = ShowcaseScreens.AdminAppointmentManager
+    snapshotCurrentChatContext()
+
+    stopChatPolling()
+    stopChatDbObserve()
+    stopMerchantChatListPolling()
+    stopMerchantChatListDbObserve()
+
+    setChatMode('Merchant')
+
+    const appointmentCard = appointmentCards.find(card => card.id === appointmentId) ||
+      appointmentToCard(
+        item,
+        getDishEntityById(item.sourceDishId)
+      )
+
+    const pendingAppointment = buildPendingAppointmentFromCard(appointmentCard)
+
+    resetChatTransientStateForConversation(threadId, null, pendingAppointment)
+
+    if (!isOffline) {
+      await repository.upsertChatConversation(threadId, storeId, appointmentClientId)
+    }
+
+    activeConversationIdRef.current = threadId
+    setActiveConversationId(threadId)
+    setRuntimeActiveConversationId(threadId)
+    setRuntimeChatVisible(true)
+    setActiveConversation({
+      id: threadId,
+      storeId,
+      clientId: appointmentClientId,
+      merchantAuthUserId: validSession?.authUserId || null,
+      customerName: threadTitle,
+      customerContact: item.customerContact || appointmentClientId,
+      customerSeq: null,
+      createdAt: null,
+      updatedAt: item.createdAt
+    })
+
+    setPreviousScreen(ShowcaseScreens.AdminAppointmentManager)
+    setChatStatusMessage(
+      isOffline
+        ? 'You are offline. Viewing cached messages.'
+        : null
+    )
+    setScreen(ShowcaseScreens.Chat)
+
+    const showedLocalMessages = await applyLocalChatMessagesFirst(threadId)
+
+    if (!isOffline) {
+      if (showedLocalMessages) {
+        void refreshChatMessages(threadId, true, true)
+      } else {
+        await refreshChatMessages(threadId, true, true)
+      }
+
+      await syncChat()
+
+      startChatDbObserve()
+      startChatPolling()
+    }
+  }
   async function merchantChatListDeleteThread(conversationId: string): Promise<void> {
     await deleteMerchantThread(conversationId)
   }
@@ -3122,6 +3684,14 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   }
 
   return {
+    acknowledgeVisibleClientConversation,
+    refreshChatEntryDotOnce,
+    snapshotCurrentChatContext,
+    restoreClientChatContext,
+    restoreMerchantChatContext,
+    reopenCurrentChatWithoutRoleFlip,
+    syncChat,
+    openChatFromAppointment,
     chatCloseMediaGallery,
     sendChatMessage,
     retryChat,

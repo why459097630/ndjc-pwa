@@ -256,7 +256,30 @@ export function useShowcaseChatState(
     })
   }
 
+  function beginChatRestoreTask(): number {
+    chatRestoreSeqRef.current += 1
+    return chatRestoreSeqRef.current
+  }
+
+  function invalidateChatRestoreTasks(): void {
+    chatRestoreSeqRef.current += 1
+  }
+
+  function isCurrentChatRestoreTask(restoreSeq: number): boolean {
+    return chatRestoreSeqRef.current === restoreSeq
+  }
+
+  function isStillActiveChatTarget(role: 'merchant' | 'user', conversationId: string): boolean {
+    const activeId = activeConversationIdRef.current.trim()
+
+    return currentChatRole() === role && activeId === conversationId
+  }
+
   return {
+    beginChatRestoreTask,
+    invalidateChatRestoreTasks,
+    isCurrentChatRestoreTask,
+    isStillActiveChatTarget,
     applyChatDomainInteractionState,
     setChatMode,
     currentChatRole,
