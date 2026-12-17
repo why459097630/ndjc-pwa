@@ -623,6 +623,7 @@ export function buildShowcaseAdminAppointmentsUiState(input: ShowcaseAdminAppoin
     minimumNotice: appointmentMinimumNotice,
     defaultDurationMinutes: input.appointmentSettings.defaultDurationMinutes ?? 30,
     storeTimeZone: input.appointmentSettings.storeTimeZone || 'UTC',
+    reminderMode: input.appointmentSettings.reminderMode ?? 'off',
 
     dateFilterOptions,
     statusFilterOptions,

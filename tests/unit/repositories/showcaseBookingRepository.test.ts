@@ -56,7 +56,7 @@ test('booking settings and customer lists preserve scoped queries and mapping', 
     const url = new URL(String(input))
     requests.push({ url, headers: new Headers(init?.headers), method: init?.method })
     if (url.pathname.endsWith('/appointment_settings')) {
-      return Response.json([{ store_id: 'store-1', booking_window_days: 14, closed_days: ['Sunday'] }])
+      return Response.json([{ store_id: 'store-1', booking_window_days: 14, closed_days: ['Sunday'], reminder_mode: '24h' }])
     }
     if (url.pathname.endsWith('/appointment_requests')) {
       return Response.json([{ id: 'booking-1', store_id: 'store-1', client_id: 'client-1', status: 'confirmed', source_dish_id: 'dish-1' }])
@@ -67,6 +67,7 @@ test('booking settings and customer lists preserve scoped queries and mapping', 
   assert.ok(showcaseCloudRepository)
   const result = await repository.fetchAppointmentSettings('store-1')
   assert.equal(result?.bookingWindowDays, 14)
+  assert.equal(result?.reminderMode, '24h')
   assert.deepEqual(result?.closedDays, ['Sunday'])
   const rows = await repository.fetchAppointmentRequestsForClient('store-1', ' client-1 ')
   assert.equal(rows[0].id, 'booking-1')
@@ -118,10 +119,11 @@ test('booking writes retain payloads, validation and shared diagnostics', async 
     return new Response('saved', { status: 200 })
   })
   const repository = createRepository()
-  assert.equal(await repository.upsertAppointmentSettings(settings), true)
+  assert.equal(await repository.upsertAppointmentSettings({ ...settings, reminderMode: 'both' }), true)
   assert.equal(repository.lastUpsertCode, 200)
   assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
   assert.match(String(requests[0].body), /"closed_days":\["Sunday"\]/)
+  assert.match(String(requests[0].body), /"reminder_mode":"both"/)
   const created = await repository.submitAppointmentRequest({
     requestId: '00000000-0000-4000-8000-000000000001',
     storeId: 'store-1', clientId: 'client-1', customerName: 'Customer',

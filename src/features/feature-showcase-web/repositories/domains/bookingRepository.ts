@@ -39,6 +39,8 @@ export class BookingRepository {
       minimumNotice: jsonString(raw, 'minimum_notice', 'No notice'),
       defaultDurationMinutes: jsonNumber(raw, 'default_duration_minutes', 30),
       storeTimeZone: jsonNullableString(raw, 'store_time_zone'),
+      reminderMode: raw.reminder_mode === '24h' || raw.reminder_mode === '1h' || raw.reminder_mode === 'both'
+        ? raw.reminder_mode : 'off',
       updatedAt: parseIsoMillis(raw.updated_at)
     }
   }
@@ -55,6 +57,7 @@ export class BookingRepository {
       minimum_notice: settings.minimumNotice,
       ...(settings.defaultDurationMinutes === undefined ? {} : { default_duration_minutes: settings.defaultDurationMinutes }),
       ...(settings.storeTimeZone === undefined ? {} : { store_time_zone: settings.storeTimeZone }),
+      ...(settings.reminderMode === undefined ? {} : { reminder_mode: settings.reminderMode }),
       updated_at: new Date().toISOString()
     }
   }

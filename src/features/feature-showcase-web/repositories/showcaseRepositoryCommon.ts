@@ -1,4 +1,5 @@
 export { trimSlashes, normalizePathPart } from '../showcaseCloudConfig'
+import type { ShowcaseBookingReminderMode } from '@/contracts/showcase-ui/booking'
 import type { ShowcaseImageVariants } from '../showcaseModels'
 import type { PushDeviceAudience } from './shared/responseParser'
 import { normalizePushNotificationImageUrl } from './shared/responseParser'
@@ -178,6 +179,7 @@ export type CloudAppointmentSettings = {
   minimumNotice: string
   defaultDurationMinutes?: number
   storeTimeZone?: string | null
+  reminderMode?: ShowcaseBookingReminderMode
   updatedAt: number | null
 }
 

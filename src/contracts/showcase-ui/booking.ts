@@ -108,6 +108,8 @@ export type ShowcaseRescheduleActions = {
   onSubmitReschedule: () => void | Promise<void>
 }
 
+export type ShowcaseBookingReminderMode = 'off' | '24h' | '1h' | 'both'
+
 export type ShowcaseAdminAppointmentsUiState = {
   reschedule?: ShowcaseRescheduleUiState | null
   enabled: boolean
@@ -125,6 +127,7 @@ export type ShowcaseAdminAppointmentsUiState = {
   minimumNotice: string
   defaultDurationMinutes?: number
   storeTimeZone?: string
+  reminderMode?: ShowcaseBookingReminderMode
 
   dateFilterOptions: string[]
   statusFilterOptions: string[]
@@ -147,6 +150,7 @@ export type ShowcaseAppointmentSettingsSaveInput = {
   minimumNotice: string
   defaultDurationMinutes?: number
   storeTimeZone?: string | null
+  reminderMode?: ShowcaseBookingReminderMode
 }
 
 export type ShowcaseCustomerBookingsUiState = {

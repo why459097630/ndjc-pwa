@@ -370,13 +370,13 @@ describe('booking', () => {
     assert.deepEqual(first, {
       storeId: 'first', enabled: true, bookingWindowDays: 7,
       availableStartTime: '09:00', availableEndTime: '17:00',
-      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: 'UTC', updatedAt: null
+      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: 'UTC', reminderMode: 'off', updatedAt: null
     })
     firstClosedDays.push('Mon')
     assert.deepEqual(second, {
       storeId: 'second', enabled: true, bookingWindowDays: 7,
       availableStartTime: '09:00', availableEndTime: '17:00',
-      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: 'UTC', updatedAt: null
+      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: 'UTC', reminderMode: 'off', updatedAt: null
     })
   })
 })
@@ -410,15 +410,17 @@ test('booking time ranges preserve store local dates and legacy fallback', () =>
 test('booking settings persist edited duration and time zone without losing other settings', () => {
   const current = { ...defaultAppointmentSettings('shop'), defaultDurationMinutes: 30, storeTimeZone: 'UTC' }
   const saved = buildCloudAppointmentSettings(current, '09:00 - 17:00', {
-    defaultDurationMinutes: 60, storeTimeZone: 'Asia/Shanghai', bookingWindowDays: 5
+    defaultDurationMinutes: 60, storeTimeZone: 'Asia/Shanghai', bookingWindowDays: 5, reminderMode: 'both'
   }, 123)
   assert.equal(saved.defaultDurationMinutes, 60)
   assert.equal(saved.storeTimeZone, 'Asia/Shanghai')
   assert.equal(saved.bookingWindowDays, 5)
+  assert.equal(saved.reminderMode, 'both')
   assert.equal(saved.storeId, 'shop')
   assert.equal(saved.updatedAt, 123)
   assert.equal(current.defaultDurationMinutes, 30)
   const unchanged = buildCloudAppointmentSettings(saved, '09:00 - 17:00', {}, 124)
   assert.equal(unchanged.defaultDurationMinutes, 60)
   assert.equal(unchanged.storeTimeZone, 'Asia/Shanghai')
+  assert.equal(unchanged.reminderMode, 'both')
 })

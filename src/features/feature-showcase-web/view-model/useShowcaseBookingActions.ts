@@ -682,6 +682,11 @@ const {
       if (guardOfflineWriteOperation()) return false
       if (!value) return saveAppointmentSettingsToCloud()
 
+      if (value.reminderMode !== undefined && !['off', '24h', '1h', 'both'].includes(value.reminderMode)) {
+        showSnackbar('Select a valid booking reminder setting.')
+        return false
+      }
+
       const zone = value.storeTimeZone?.trim()
       const duration = value.defaultDurationMinutes
       if ((duration !== undefined && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) ||
@@ -707,7 +712,8 @@ const {
         closedDays: value.closedDays,
         minimumNotice: value.minimumNotice,
         ...(duration === undefined ? {} : { defaultDurationMinutes: duration }),
-        ...(zone ? { storeTimeZone: zone } : {})
+        ...(zone ? { storeTimeZone: zone } : {}),
+        ...(value.reminderMode === undefined ? {} : { reminderMode: value.reminderMode })
       })
 
       return saveAppointmentSettingsToCloud(nextSettings)

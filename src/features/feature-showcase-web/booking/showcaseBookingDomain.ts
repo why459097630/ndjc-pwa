@@ -496,6 +496,7 @@ export function buildCloudAppointmentSettings(
     minimumNotice: normalizeAppointmentMinimumNotice(String(overrides.minimumNotice ?? current.minimumNotice)),
     ...(overrides.defaultDurationMinutes === undefined ? {} : { defaultDurationMinutes: overrides.defaultDurationMinutes }),
     ...(overrides.storeTimeZone === undefined ? {} : { storeTimeZone: overrides.storeTimeZone }),
+    ...(overrides.reminderMode === undefined ? {} : { reminderMode: overrides.reminderMode }),
     updatedAt
   }
 }
@@ -512,6 +513,7 @@ export function defaultAppointmentSettings(storeId: string): CloudAppointmentSet
     minimumNotice: '2 hours',
     defaultDurationMinutes: 30,
     storeTimeZone: 'UTC',
+    reminderMode: 'off',
     updatedAt: null
   }
 }

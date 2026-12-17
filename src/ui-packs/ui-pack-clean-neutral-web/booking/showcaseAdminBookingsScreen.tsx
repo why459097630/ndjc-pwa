@@ -334,7 +334,8 @@ export function ShowcaseAdminAppointmentManager({
     closedDays: state.closedDays,
     minimumNotice: state.minimumNotice,
     defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
-    storeTimeZone: state.storeTimeZone || 'UTC'
+    storeTimeZone: state.storeTimeZone || 'UTC',
+    reminderMode: state.reminderMode ?? 'off'
   }))
   const adminAppointmentsListPaddingX = '25px'
   const adminAppointmentsExpandedHeaderContentHeight = 350
@@ -358,6 +359,7 @@ export function ShowcaseAdminAppointmentManager({
       state.slotIntervalMinutes,
       state.defaultDurationMinutes,
       state.storeTimeZone,
+      state.reminderMode,
       state.minimumNotice,
       state.closedDays.join(','),
       state.historyDateFilter,
@@ -379,7 +381,8 @@ export function ShowcaseAdminAppointmentManager({
       closedDays: state.closedDays,
       minimumNotice: state.minimumNotice,
       defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
-      storeTimeZone: state.storeTimeZone || 'UTC'
+      storeTimeZone: state.storeTimeZone || 'UTC',
+      reminderMode: state.reminderMode ?? 'off'
     })
   }
 
@@ -393,7 +396,8 @@ export function ShowcaseAdminAppointmentManager({
       closedDays: state.closedDays,
       minimumNotice: state.minimumNotice,
       defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
-      storeTimeZone: state.storeTimeZone || 'UTC'
+      storeTimeZone: state.storeTimeZone || 'UTC',
+      reminderMode: state.reminderMode ?? 'off'
     })
     setShowBookingSettingsSheet(true)
   }
@@ -431,6 +435,7 @@ export function ShowcaseAdminAppointmentManager({
     state.slotIntervalMinutes,
     state.defaultDurationMinutes,
     state.storeTimeZone,
+    state.reminderMode,
     state.minimumNotice,
     state.closedDays.join(',')
   ])
@@ -1088,7 +1093,8 @@ export function ShowcaseAdminAppointmentManager({
               closedDays: bookingSettingsDraft.closedDays,
               minimumNotice: bookingSettingsDraft.minimumNotice,
               defaultDurationMinutes: bookingSettingsDraft.defaultDurationMinutes,
-              storeTimeZone: bookingSettingsDraft.storeTimeZone
+              storeTimeZone: bookingSettingsDraft.storeTimeZone,
+              reminderMode: bookingSettingsDraft.reminderMode
             })).then(saved => {
               if (saved !== false) setShowBookingSettingsSheet(false)
             })
@@ -1364,6 +1370,30 @@ export function ShowcaseAdminAppointmentManager({
                   className="ndjc-admin-booking-settings-section"
                   style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
                 >
+                  <EditItemSectionTitle title="Booking reminders" />
+                  <section style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {([
+                      ['off', 'Off'],
+                      ['24h', '24 hours before'],
+                      ['1h', '1 hour before'],
+                      ['both', 'Both']
+                    ] as const).map(([mode, label]) => (
+                      <NdjcPillButton
+                        key={mode}
+                        selected={bookingSettingsDraft.reminderMode === mode}
+                        disabled={state.settingsSubmitting}
+                        onClick={() => updateBookingSettingsDraft({ reminderMode: mode })}
+                      >
+                        {label}
+                      </NdjcPillButton>
+                    ))}
+                  </section>
+                </section>
+
+                <section
+                  className="ndjc-admin-booking-settings-section"
+                  style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
+                >
                   <EditItemSectionTitle title="Store time zone" />
                   <input
                     aria-label="Store time zone"
@@ -1509,7 +1539,8 @@ export function ShowcaseAdminAppointmentManager({
                       closedDays: bookingSettingsDraft.closedDays,
                       minimumNotice: bookingSettingsDraft.minimumNotice,
                       defaultDurationMinutes: bookingSettingsDraft.defaultDurationMinutes,
-                      storeTimeZone: bookingSettingsDraft.storeTimeZone
+                      storeTimeZone: bookingSettingsDraft.storeTimeZone,
+                      reminderMode: bookingSettingsDraft.reminderMode
                     })).then(saved => {
                       if (saved !== false) setShowBookingSettingsSheet(false)
                     })
