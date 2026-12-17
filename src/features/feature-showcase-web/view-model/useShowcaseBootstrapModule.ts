@@ -16,6 +16,13 @@ import {
   type AppointmentCloudQueryFilters,
   ndjcTrace,
   isBrowser,
+  uploadImageProfileForBucket,
+  compressImage,
+  normalizeImageContentType,
+  buildImageUploadFileName,
+  buildImageVariantSpecs,
+  buildImageVariantFileName,
+  type ShowcaseImageVariantName,
   canUseLocalStorage,
   nowMillis,
   type DishCloudQueryFilters,
@@ -3299,4 +3306,178 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     registerMerchantPushDevice,
     unregisterMerchantPushDevice
   }
+}
+
+type ShowcaseCloudImageUploadInput = {
+  bucket: 'dish' | 'store' | 'announcement'
+  pathPrefix: string
+  file: File | Blob
+  fileName?: string | null
+  contentType?: string | null
+}
+
+type ShowcaseCloudImageUploadContext = Pick<ShowcaseCloudLifecycleContext,
+  | 'storeId'
+  | 'repository'
+  | 'ensureValidMerchantSessionLoadedForCloud'
+  | 'merchantSessionEnsureSnackbarMessage'
+  | 'showSnackbar'
+  | 'retryMerchantCloudOperationAfterAuthRefresh'
+> & {
+  guardOfflineWriteOperation: () => boolean
+}
+
+export async function runShowcaseCloudImageUploadWithVariants(
+  context: ShowcaseCloudImageUploadContext,
+  input: ShowcaseCloudImageUploadInput
+): Promise<UploadedShowcaseImage | null> {
+  const {
+    storeId,
+    repository,
+    guardOfflineWriteOperation,
+    ensureValidMerchantSessionLoadedForCloud,
+    merchantSessionEnsureSnackbarMessage,
+    showSnackbar,
+    retryMerchantCloudOperationAfterAuthRefresh
+  } = context
+
+  async function pickAndUploadImage(input: {
+    bucket: 'dish' | 'store' | 'announcement'
+    pathPrefix: string
+    file: File | Blob
+    fileName?: string | null
+    contentType?: string | null
+  }): Promise<string | null> {
+    if (guardOfflineWriteOperation()) {
+      return null
+    }
+
+    const validSession = await ensureValidMerchantSessionLoadedForCloud()
+
+    if (!validSession) {
+      showSnackbar(merchantSessionEnsureSnackbarMessage())
+      return null
+    }
+
+    setStoreMerchantSessionFromAuthSession(validSession)
+    bindMerchantSessionToRepository(repository)
+
+    const profile = uploadImageProfileForBucket(input.bucket, input.pathPrefix)
+    const compressed = await compressImage(input.file, profile.maxLongEdge, profile.jpegQuality)
+    const contentType = normalizeImageContentType(compressed.type || input.contentType || input.file.type || 'image/jpeg')
+    const fileName = buildImageUploadFileName(input.fileName, contentType)
+
+    const payload = {
+      storeId,
+      pathPrefix: input.pathPrefix,
+      fileName,
+      contentType,
+      bytes: compressed
+    }
+
+    const upload = async (): Promise<string | null> => {
+      if (input.bucket === 'dish') {
+        return repository.uploadDishImageBytes(payload)
+      }
+
+      if (input.bucket === 'store') {
+        return repository.uploadStoreImageBytes(payload)
+      }
+
+      if (input.bucket === 'announcement') {
+        return repository.uploadAnnouncementImageBytes(payload)
+      }
+
+      return null
+    }
+
+    const buildUploadErrorDetail = (): string => {
+      if (input.bucket === 'dish') {
+        return [
+          repository.lastDishImageUploadCode != null ? `code=${repository.lastDishImageUploadCode}` : '',
+          repository.lastDishImageUploadBody ? `body=${repository.lastDishImageUploadBody.slice(0, 300)}` : ''
+        ].filter(Boolean).join(' ')
+      }
+
+      if (input.bucket === 'store') {
+        return [
+          repository.lastStoreImageUploadCode != null ? `code=${repository.lastStoreImageUploadCode}` : '',
+          repository.lastStoreImageUploadBody ? `body=${repository.lastStoreImageUploadBody.slice(0, 300)}` : ''
+        ].filter(Boolean).join(' ')
+      }
+
+      if (input.bucket === 'announcement') {
+        return [
+          repository.lastAnnouncementUpsertCode != null ? `code=${repository.lastAnnouncementUpsertCode}` : '',
+          repository.lastAnnouncementUpsertBody ? `body=${repository.lastAnnouncementUpsertBody.slice(0, 300)}` : ''
+        ].filter(Boolean).join(' ')
+      }
+
+      return ''
+    }
+
+    const uploadedUrl = await upload()
+
+    if (uploadedUrl) {
+      return uploadedUrl
+    }
+
+    const detail = buildUploadErrorDetail()
+    const retry = await retryMerchantCloudOperationAfterAuthRefresh({
+      errorInput: new Error(detail || 'Image upload failed.'),
+      operation: upload,
+      isSuccess: value => Boolean(value)
+    })
+
+    if (retry.status === 'retried_success' && retry.value) {
+      return retry.value
+    }
+
+    return null
+  }
+
+  async function pickAndUploadImageWithVariants(input: ShowcaseCloudImageUploadInput): Promise<UploadedShowcaseImage | null> {
+    const specs = buildImageVariantSpecs(input.bucket, input.pathPrefix)
+    const uploaded: Record<ShowcaseImageVariantName, string | null> = {
+      original: null,
+      large: null,
+      medium: null,
+      thumb: null,
+      blur: null
+    }
+
+    for (const spec of specs) {
+      const compressed = await compressImage(input.file, spec.maxLongEdge, spec.jpegQuality)
+      const uploadedUrl = await pickAndUploadImage({
+        bucket: input.bucket,
+        pathPrefix: input.pathPrefix,
+        file: compressed,
+        fileName: buildImageVariantFileName(input.fileName, spec.name),
+        contentType: 'image/jpeg'
+      })
+
+      if (uploadedUrl) {
+        uploaded[spec.name] = uploadedUrl
+      }
+    }
+
+    const mainUrl = uploaded.large || uploaded.original || uploaded.medium || uploaded.thumb
+
+    if (!mainUrl) {
+      return null
+    }
+
+    return {
+      url: mainUrl,
+      variants: {
+        originalUrl: uploaded.original || mainUrl,
+        largeUrl: uploaded.large || mainUrl,
+        mediumUrl: uploaded.medium || mainUrl,
+        thumbUrl: uploaded.thumb || mainUrl,
+        blurDataUrl: uploaded.blur
+      }
+    }
+  }
+
+  return pickAndUploadImageWithVariants(input)
 }

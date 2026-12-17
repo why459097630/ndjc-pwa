@@ -1982,3 +1982,16 @@ export function pageStateForUi(pageState: { hasMore: boolean; isLoadingMore: boo
     isLoadingMore: pageState.isLoadingMore
   }
 }
+
+export function savePreviewImage(urlInput: string): void {
+  const url = urlInput.trim()
+  if (!url || !isBrowser()) return
+
+  const link = document.createElement('a')
+  link.href = url
+  link.download = url.split('/').pop() || 'ndjc-image'
+  link.rel = 'noopener noreferrer'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}

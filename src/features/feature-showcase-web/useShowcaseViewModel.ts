@@ -119,9 +119,9 @@ import type {
 
 import {
   pageStateForUi,
+  savePreviewImage,
   type UseShowcaseViewModelInput,
   type DishCloudQueryFilters,
-  type ShowcaseImageVariantName,
   type UploadedShowcaseImage,
   SHOWCASE_PUBLISHED_ANNOUNCEMENTS_KEY,
   NDJC_CHAT_VISIBILITY_HEARTBEAT_MS,
@@ -177,14 +177,8 @@ import {
   createTempCameraUri,
   deletePendingChatCameraFile,
   prepareChatCameraCapture,
-  normalizeImageContentType,
-  uploadImageProfileForBucket,
-  buildImageUploadFileName,
   validateShowcaseImageUploadFile,
-  compressImage,
   createRemoteOnlyImageVariants,
-  buildImageVariantSpecs,
-  buildImageVariantFileName,
   writePersistedStoreProfileDraft,
   formatDateTimeText,
   normalizeSortMode,
@@ -262,7 +256,7 @@ import {
   categoriesFromFavoriteRows,
   missingFavoriteIds
 } from './favorites/showcaseFavoritesDomain'
-import { type ShowcaseCloudLifecycleContext, runShowcaseLoadFromCloud, runShowcaseRefreshHomeMainData, runShowcaseRetryPendingSync } from './view-model/useShowcaseBootstrapModule'
+import { runShowcaseCloudImageUploadWithVariants, type ShowcaseCloudLifecycleContext, runShowcaseLoadFromCloud, runShowcaseRefreshHomeMainData, runShowcaseRetryPendingSync } from './view-model/useShowcaseBootstrapModule'
 import { useShowcasePushRegistration, handleShowcaseBackInBootstrap, consumePendingPushRouteAfterAuthRestoreInBootstrap, handleShowcasePushRouteInBootstrap, installShowcaseBootstrapStartup, installShowcaseBootstrapRecovery, installShowcaseBootstrapPushRoutes, type PendingShowcasePushRoute, recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
 import { buildShowcaseLoginUiState, buildShowcaseChangePasswordUiState, useShowcaseAuthState } from './view-model/useShowcaseAuthState'
 import { buildShowcaseHomeUiState, buildShowcaseDetailUiState, buildShowcaseFavoritesUiState, buildShowcaseEditDishUiState, useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
@@ -2053,6 +2047,24 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
   }
 
+  async function pickAndUploadImageWithVariants(input: {
+    bucket: 'dish' | 'store' | 'announcement'
+    pathPrefix: string
+    file: File | Blob
+    fileName?: string | null
+    contentType?: string | null
+  }): Promise<UploadedShowcaseImage | null> {
+    return runShowcaseCloudImageUploadWithVariants({
+      storeId,
+      repository,
+      guardOfflineWriteOperation,
+      ensureValidMerchantSessionLoadedForCloud,
+      merchantSessionEnsureSnackbarMessage,
+      showSnackbar,
+      retryMerchantCloudOperationAfterAuthRefresh
+    }, input)
+  }
+
   function setPendingShowcasePushRoute(route: PendingShowcasePushRoute | null): void {
     pendingPushRouteRef.current = route
     setPendingPushRoute(route)
@@ -2450,93 +2462,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
 
-  function buildDishFromEditForm(existing: DemoDish | null): DemoDish {
-    const originalPrice = normalizeNumber(editDishOriginalPrice, existing?.originalPrice || 0)
-    const discountPrice = editDishDiscountPrice.trim()
-      ? normalizeNumber(editDishDiscountPrice, 0)
-      : null
 
-    const name = (editDishName.trim() || existing?.name || existing?.title || 'Untitled item').trim()
-    const id = editDishId || existing?.id || createUuidLikeId()
-    const savedAt = nowMillis()
-    const createdAt = Number.isFinite(Number(existing?.createdAt))
-      ? Number(existing?.createdAt)
-      : Number.isFinite(Number(existing?.updatedAt))
-        ? Number(existing?.updatedAt)
-        : savedAt
-    const imageUrls = editDishImageUrls
-      .map(item => item.trim())
-      .filter(Boolean)
-      .filter((item, index, all) => all.indexOf(item) === index)
-      .slice(0, 9)
-
-    return {
-      id,
-      name,
-      title: name,
-      description: editDishDescription.trim().slice(0, 200),
-      category: editDishCategory?.trim() || '',
-      originalPrice,
-      discountPrice,
-      isRecommended: editDishRecommended,
-      isSoldOut: existing?.isSoldOut || false,
-      isHidden: editDishHidden,
-      imageUri: imageUrls[0] || null,
-      imageUrls,
-      imageVariants: existing?.imageVariants ?? null,
-      tags: existing?.tags || [],
-      clickCount: existing?.clickCount || 0,
-      createdAt,
-      updatedAt: savedAt,
-      syncState: 'Pending',
-      dirty: true,
-      isFavorite: favoriteIds.includes(id)
-    }
-  }
-
-  function validateEditDish(): string | null {
-    const name = editDishName.trim()
-    if (!name) return 'Please enter Name.'
-
-    const priceText = editDishOriginalPrice.trim()
-    if (!priceText) return 'Please enter Price.'
-
-    const originalPrice = Number(priceText)
-    if (!Number.isFinite(originalPrice) || originalPrice <= 0) {
-      return 'Please enter a valid Price.'
-    }
-
-    const description = editDishDescription.trim()
-    if (!description) return 'Please enter Description.'
-
-    const category = editDishCategory?.trim() || ''
-    if (!category) return 'Please enter Category.'
-
-    const imageUrls = editDishImageUrls
-      .map(item => item.trim())
-      .filter(Boolean)
-
-    if (!imageUrls.length) return 'Please add at least 1 image.'
-
-    const discountText = editDishDiscountPrice.trim()
-    if (discountText) {
-      const discount = Number(discountText)
-
-      if (!Number.isFinite(discount)) {
-        return 'Invalid discount price.'
-      }
-
-      if (discount <= 0) {
-        return 'Discount price must be > 0.'
-      }
-
-      if (discount >= originalPrice) {
-        return 'Discount price must be lower than price.'
-      }
-    }
-
-    return null
-  }
 
   function applyPriceRangeFromDrafts(
     minDraft: string,
@@ -3042,13 +2968,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     deleteAppOwnedLocalFileUri(storeId, value)
   }
 
-  function deriveCategories(items: DemoDish[] = dishes): string[] {
-    return deriveCategoriesFromModels(items)
-  }
 
-  function deriveDetailImages(dish: DemoDish | null = selectedDish): string[] {
-    return resolveDishImages(dish)
-  }
 
   function discardEditDraftAndGoHome(): void {
     clearEditDraftLocalImages(storeId)
@@ -3311,11 +3231,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminVisibleDishes,
     applyPriceRangeFromDrafts,
     bindMerchantSessionToRepository,
-    buildDishFromEditForm,
     categorySubmittingAction,
     clearEditDraftLocalImages,
     cloudCategoriesToManualCategoryNames,
-    createEditDishLocalPreviewUrl,
     createRemoteOnlyImageVariants,
     currentAdminItemsCloudFilters,
     currentHomeDishCloudFilters,
@@ -3331,6 +3249,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     editDishImageUrls,
     editDishName,
     editDishOriginalPrice,
+    editDishRecommended,
+    editDishHidden,
     getEditDishState: () => editDishState,
     ensureValidMerchantSessionLoadedForCloud,
     favoriteAddedAt,
@@ -3461,7 +3381,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     sortMode,
     sortedDishesForStorage,
     storeId,
-    validateEditDish,
     visibleDishesForUi
   })
 
@@ -3541,13 +3460,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-  function saveImageUrlToGallery(url: string): void {
-    savePreviewImage(url)
-  }
 
-  function saveLocalImageUriToGallery(url: string): void {
-    savePreviewImage(url)
-  }
 
   function setFindQuery(value: string): void {
     const domainState = onFindQueryChangeInDomain(buildCurrentChatDomainState(), value)
@@ -3733,28 +3646,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
 
 
-    function createEditDishLocalPreviewUrl(value: File | Blob | string): string | null {
-    if (typeof value === 'string') {
-      const url = value.trim()
-      if (!url) return null
-
-      if (isLocalImageUri(url)) {
-        rememberLocalTempImage(storeId, 'edit-dish', url)
-      }
-
-      return url
-    }
-
-    if (!isBrowser()) return null
-
-    try {
-      const url = window.URL.createObjectURL(value)
-      rememberLocalTempImage(storeId, 'edit-dish', url)
-      return url
-    } catch {
-      return null
-    }
-  }
 
 
 
@@ -3978,162 +3869,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     stopMerchantChatListDbObserve()
     stopMerchantChatListPolling()
   }, [screen, storeId, merchantSession])
-  async function pickAndUploadImage(input: {
-    bucket: 'dish' | 'store' | 'announcement'
-    pathPrefix: string
-    file: File | Blob
-    fileName?: string | null
-    contentType?: string | null
-  }): Promise<string | null> {
-    if (guardOfflineWriteOperation()) {
-      return null
-    }
 
-    const validSession = await ensureValidMerchantSessionLoadedForCloud()
 
-    if (!validSession) {
-      showSnackbar(merchantSessionEnsureSnackbarMessage())
-      return null
-    }
-
-    setStoreMerchantSessionFromAuthSession(validSession)
-    bindMerchantSessionToRepository(repository)
-
-    const profile = uploadImageProfileForBucket(input.bucket, input.pathPrefix)
-    const compressed = await compressImage(input.file, profile.maxLongEdge, profile.jpegQuality)
-    const contentType = normalizeImageContentType(compressed.type || input.contentType || input.file.type || 'image/jpeg')
-    const fileName = buildImageUploadFileName(input.fileName, contentType)
-
-    const payload = {
-      storeId,
-      pathPrefix: input.pathPrefix,
-      fileName,
-      contentType,
-      bytes: compressed
-    }
-
-    const upload = async (): Promise<string | null> => {
-      if (input.bucket === 'dish') {
-        return repository.uploadDishImageBytes(payload)
-      }
-
-      if (input.bucket === 'store') {
-        return repository.uploadStoreImageBytes(payload)
-      }
-
-      if (input.bucket === 'announcement') {
-        return repository.uploadAnnouncementImageBytes(payload)
-      }
-
-      return null
-    }
-
-    const buildUploadErrorDetail = (): string => {
-      if (input.bucket === 'dish') {
-        return [
-          repository.lastDishImageUploadCode != null ? `code=${repository.lastDishImageUploadCode}` : '',
-          repository.lastDishImageUploadBody ? `body=${repository.lastDishImageUploadBody.slice(0, 300)}` : ''
-        ].filter(Boolean).join(' ')
-      }
-
-      if (input.bucket === 'store') {
-        return [
-          repository.lastStoreImageUploadCode != null ? `code=${repository.lastStoreImageUploadCode}` : '',
-          repository.lastStoreImageUploadBody ? `body=${repository.lastStoreImageUploadBody.slice(0, 300)}` : ''
-        ].filter(Boolean).join(' ')
-      }
-
-      if (input.bucket === 'announcement') {
-        return [
-          repository.lastAnnouncementUpsertCode != null ? `code=${repository.lastAnnouncementUpsertCode}` : '',
-          repository.lastAnnouncementUpsertBody ? `body=${repository.lastAnnouncementUpsertBody.slice(0, 300)}` : ''
-        ].filter(Boolean).join(' ')
-      }
-
-      return ''
-    }
-
-    const uploadedUrl = await upload()
-
-    if (uploadedUrl) {
-      return uploadedUrl
-    }
-
-    const detail = buildUploadErrorDetail()
-    const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-      errorInput: new Error(detail || 'Image upload failed.'),
-      operation: upload,
-      isSuccess: value => Boolean(value)
-    })
-
-    if (retry.status === 'retried_success' && retry.value) {
-      return retry.value
-    }
-
-    return null
-  }
-
-  async function pickAndUploadImageWithVariants(input: {
-    bucket: 'dish' | 'store' | 'announcement'
-    pathPrefix: string
-    file: File | Blob
-    fileName?: string | null
-    contentType?: string | null
-  }): Promise<UploadedShowcaseImage | null> {
-    const specs = buildImageVariantSpecs(input.bucket, input.pathPrefix)
-    const uploaded: Record<ShowcaseImageVariantName, string | null> = {
-      original: null,
-      large: null,
-      medium: null,
-      thumb: null,
-      blur: null
-    }
-
-    for (const spec of specs) {
-      const compressed = await compressImage(input.file, spec.maxLongEdge, spec.jpegQuality)
-      const uploadedUrl = await pickAndUploadImage({
-        bucket: input.bucket,
-        pathPrefix: input.pathPrefix,
-        file: compressed,
-        fileName: buildImageVariantFileName(input.fileName, spec.name),
-        contentType: 'image/jpeg'
-      })
-
-      if (uploadedUrl) {
-        uploaded[spec.name] = uploadedUrl
-      }
-    }
-
-    const mainUrl = uploaded.large || uploaded.original || uploaded.medium || uploaded.thumb
-
-    if (!mainUrl) {
-      return null
-    }
-
-    return {
-      url: mainUrl,
-      variants: {
-        originalUrl: uploaded.original || mainUrl,
-        largeUrl: uploaded.large || mainUrl,
-        mediumUrl: uploaded.medium || mainUrl,
-        thumbUrl: uploaded.thumb || mainUrl,
-        blurDataUrl: uploaded.blur
-      }
-    }
-  }
-
-  function savePreviewImage(urlInput: string): void {
-    const url = urlInput.trim()
-    if (!url || !isBrowser()) return
-
-    const link = document.createElement('a')
-    link.href = url
-    link.download = url.split('/').pop() || 'ndjc-image'
-    link.rel = 'noopener noreferrer'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-  }
 
 
 
@@ -6709,7 +6446,6 @@ const editDishState = buildShowcaseEditDishUiState({
   void clearEditDraftLocalImages
   void clearAdminAnnouncementDraftLocalImages
   void clearStoreProfileDraftLocalImages
-  void compressImage
   void createTempCameraUri
   void prepareChatCameraCapture
   void deletePendingChatCameraFile
@@ -7015,8 +6751,6 @@ const editDishState = buildShowcaseEditDishUiState({
   void consumePushAnnouncementTarget
   void currentChatRole
   void deleteAppOwnedLocalFileUriString
-  void deriveCategories
-  void deriveDetailImages
   void discardEditDraftAndGoHome
   void dismissCategoryDeleteDialogs
   void dismissEditValidationError
@@ -7055,8 +6789,6 @@ const editDishState = buildShowcaseEditDishUiState({
   void refreshMerchantChatListInternal
   void refreshMerchantChatListSilently
   void removeCategory
-  void saveImageUrlToGallery
-  void saveLocalImageUriToGallery
   void setChatCameraError
   void setFindQuery
   void startMerchantChatListDbObserve

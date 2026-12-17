@@ -3,7 +3,7 @@ import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import { buildPendingDishSyncOperations, type PendingSyncOperation } from '../sync/showcaseSyncDomain'
 import { buildCatalogNextPagePaginationState, mergeCatalogItemsById, sortedHomeDishesForDisplay } from '../catalog/showcaseCatalogDomain'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
-import { normalizeText, normalizeNullableText, loadItemEditorDraftLocally, clearItemEditorDraftLocally, formatPlainNumber, manualCategoryNamesToCloudCategories } from './showcaseViewModelUtils'
+import { normalizeText, normalizeNullableText, normalizeNumber, createUuidLikeId, loadItemEditorDraftLocally, clearItemEditorDraftLocally, formatPlainNumber, manualCategoryNamesToCloudCategories } from './showcaseViewModelUtils'
 import { loadManualCategoriesFromStorage, mergeUniqueById, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
 import type { ShowcaseEditDishUiState, ShowcaseHomeSortMode, ShowcaseScreenName } from '../showcaseUiContract'
 import type { DishCloudQueryFilters, ShowcasePaginationRuntimeState, UploadedShowcaseImage } from './showcaseViewModelUtils'
@@ -31,6 +31,8 @@ type ShowcaseCatalogActionsContext = {
   fetchAdminItemsFilteredPage: (filters: DishCloudQueryFilters, offset: number) => Promise<DemoDish[]>
   currentScreenRef: { current: ShowcaseScreenName }
   itemEditorImageDraftDirtyRef: { current: boolean }
+  editDishRecommended: boolean
+  editDishHidden: boolean
   editDishName: string
   editDishOriginalPrice: string
   editDishDiscountPrice: string
@@ -236,11 +238,9 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     adminVisibleDishes,
     applyPriceRangeFromDrafts,
     bindMerchantSessionToRepository,
-    buildDishFromEditForm,
     categorySubmittingAction,
     clearEditDraftLocalImages,
     cloudCategoriesToManualCategoryNames,
-    createEditDishLocalPreviewUrl,
     createRemoteOnlyImageVariants,
     currentAdminItemsCloudFilters,
     currentHomeDishCloudFilters,
@@ -256,6 +256,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     editDishImageUrls,
     editDishName,
     editDishOriginalPrice,
+    editDishRecommended,
+    editDishHidden,
     getEditDishState,
     ensureValidMerchantSessionLoadedForCloud,
     favoriteAddedAt,
@@ -384,9 +386,119 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     sortMode,
     sortedDishesForStorage,
     storeId,
-    validateEditDish,
     visibleDishesForUi
   } = ctx
+
+  function buildDishFromEditForm(existing: DemoDish | null): DemoDish {
+    const originalPrice = normalizeNumber(editDishOriginalPrice, existing?.originalPrice || 0)
+    const discountPrice = editDishDiscountPrice.trim()
+      ? normalizeNumber(editDishDiscountPrice, 0)
+      : null
+
+    const name = (editDishName.trim() || existing?.name || existing?.title || 'Untitled item').trim()
+    const id = editDishId || existing?.id || createUuidLikeId()
+    const savedAt = nowMillis()
+    const createdAt = Number.isFinite(Number(existing?.createdAt))
+      ? Number(existing?.createdAt)
+      : Number.isFinite(Number(existing?.updatedAt))
+        ? Number(existing?.updatedAt)
+        : savedAt
+    const imageUrls = editDishImageUrls
+      .map(item => item.trim())
+      .filter(Boolean)
+      .filter((item, index, all) => all.indexOf(item) === index)
+      .slice(0, 9)
+
+    return {
+      id,
+      name,
+      title: name,
+      description: editDishDescription.trim().slice(0, 200),
+      category: editDishCategory?.trim() || '',
+      originalPrice,
+      discountPrice,
+      isRecommended: editDishRecommended,
+      isSoldOut: existing?.isSoldOut || false,
+      isHidden: editDishHidden,
+      imageUri: imageUrls[0] || null,
+      imageUrls,
+      imageVariants: existing?.imageVariants ?? null,
+      tags: existing?.tags || [],
+      clickCount: existing?.clickCount || 0,
+      createdAt,
+      updatedAt: savedAt,
+      syncState: 'Pending',
+      dirty: true,
+      isFavorite: favoriteIds.includes(id)
+    }
+  }
+
+  function validateEditDish(): string | null {
+    const name = editDishName.trim()
+    if (!name) return 'Please enter Name.'
+
+    const priceText = editDishOriginalPrice.trim()
+    if (!priceText) return 'Please enter Price.'
+
+    const originalPrice = Number(priceText)
+    if (!Number.isFinite(originalPrice) || originalPrice <= 0) {
+      return 'Please enter a valid Price.'
+    }
+
+    const description = editDishDescription.trim()
+    if (!description) return 'Please enter Description.'
+
+    const category = editDishCategory?.trim() || ''
+    if (!category) return 'Please enter Category.'
+
+    const imageUrls = editDishImageUrls
+      .map(item => item.trim())
+      .filter(Boolean)
+
+    if (!imageUrls.length) return 'Please add at least 1 image.'
+
+    const discountText = editDishDiscountPrice.trim()
+    if (discountText) {
+      const discount = Number(discountText)
+
+      if (!Number.isFinite(discount)) {
+        return 'Invalid discount price.'
+      }
+
+      if (discount <= 0) {
+        return 'Discount price must be > 0.'
+      }
+
+      if (discount >= originalPrice) {
+        return 'Discount price must be lower than price.'
+      }
+    }
+
+    return null
+  }
+
+  function createEditDishLocalPreviewUrl(value: File | Blob | string): string | null {
+    if (typeof value === 'string') {
+      const url = value.trim()
+      if (!url) return null
+
+      if (isLocalImageUri(url)) {
+        rememberLocalTempImage(storeId, 'edit-dish', url)
+      }
+
+      return url
+    }
+
+    if (!isBrowser()) return null
+
+    try {
+      const url = window.URL.createObjectURL(value)
+      rememberLocalTempImage(storeId, 'edit-dish', url)
+      return url
+    } catch {
+      return null
+    }
+  }
 
   function shouldProtectEditDishImagesFromExternalHydration(dishId: string | null | undefined): boolean {
     return currentScreenRef.current === 'Edit' &&
