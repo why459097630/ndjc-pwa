@@ -1,24 +1,11 @@
 'use client'
 
-import {
-  getNdjcPushRegistrationTokenForCurrentBrowser,
-  type NdjcPushRegistrationTokenResult
-} from '@/pwa/webPushRegistration'
-import {
-  getOrCreatePwaDeviceInstallId,
-  NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY,
-  unregisterShowcaseMerchantPushDevices,
-  upsertShowcasePushDevice
-} from './showcasePushRegistrationService'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
-import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudAppointmentRequest, type CloudStoreServiceStatus, type ShowcaseCloudRepository } from './showcaseCloudRepository';
+import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
   SHOWCASE_PAGE_SIZE
 } from './showcaseCloudConfig'
-import {
-  runShowcaseLocalCacheMaintenance
-} from './showcaseLocalCacheMaintenance'
 import { formatSyncNoticeLabel } from './sync/showcaseSyncDomain';
 import {
   bindMerchantSessionToRepository,
@@ -29,7 +16,6 @@ import {
 import { createShowcaseCloudRepositoryConfig } from './showcaseCloudConfig'
 import {
   formatShowcaseDateAndTimeParts,
-  formatShowcaseDateTime,
   parseShowcaseDateInput
 } from './showcaseDateTime'
 import {
@@ -45,10 +31,8 @@ import {
   clearLocalChatState,
   closeFind as closeFindInDomain,
   exitSelection as exitSelectionInDomain,
-  jumpToMessage as jumpToMessageInDomain,
   onFindQueryChange as onFindQueryChangeInDomain,
-  parseNdjcChatPayload,
-  resolveChatQuotePreviewForSend,
+  resolveChatQuotePreviewForSend
 } from './chat/showcaseChatDomain'
 import {
   chatThreadSummaryToUi,
@@ -56,8 +40,7 @@ import {
 } from './chat/showcaseChatListDomain'
 import {
   buildChatProductShareFromDish,
-  chatEntityToCloudMessage as chatEntityToCloudMessageInDomain,
-  mergeChatMessagesForConversation as mergeChatMessagesForConversationInDomain
+  chatEntityToCloudMessage as chatEntityToCloudMessageInDomain
 } from './chat/showcaseChatMessageDomain'
 import {
   buildChatSearchResultFromEntity as buildChatSearchResultFromEntityInDomain
@@ -145,10 +128,7 @@ import {
   persistPublishedAnnouncementsLocally,
   pruneAnnouncementMarksWhenCompletePageLoaded,
   pruneBookingSeenWhenCompletePageLoaded,
-  loadItemEditorDraftLocally,
   persistItemEditorDraftLocally,
-  clearItemEditorDraftLocally,
-  loadAdminAnnouncementEditorDraftLocally,
   persistAdminAnnouncementEditorDraftLocally,
   clearAdminAnnouncementEditorDraftLocally,
   rememberLocalTempImage,
@@ -157,10 +137,7 @@ import {
   clearEditDraftLocalImages,
   clearAdminAnnouncementDraftLocalImages,
   clearStoreProfileDraftLocalImages,
-  deleteLocalFileUri,
   deleteAppOwnedLocalFileUri,
-  clearExpiredLocalTempFiles,
-  createTempCameraUri,
   deletePendingChatCameraFile,
   prepareChatCameraCapture,
   validateShowcaseImageUploadFile,
@@ -183,7 +160,6 @@ import {
   appointmentCloudCancelledByNotFilterFromUi,
   appointmentCloudServiceFilterFromUi,
   appointmentCloudDateFiltersFromUi,
-  appointmentStatusPushTitle,
   storeProfileFromCloud,
   storeProfileFromCachedProfile,
   storeProfileDraftFromProfile,
@@ -191,11 +167,6 @@ import {
   categoryOptionsFromDishes,
   allTagsFromDishes,
   dishFilterRowsToTags,
-  mapFavoriteCard,
-  appointmentTimeToMinutes,
-  appointmentMinutesToTime,
-  appointmentMinimumNoticeToMillis,
-  appointmentClosedDayKey,
   appointmentLocalDateKey,
   customerAppointmentDateOptions,
   customerAppointmentTimeOptionsForDate,
@@ -211,7 +182,6 @@ import {
   activeDishForAppointment,
   appointmentProductFromDish,
   buildPendingAppointmentFromCard,
-  cloudAppointmentToUi,
   customerAppointmentAlertKeys,
   defaultAppointmentSettings,
   encodeAppointmentPriceSnapshotFromDish,
@@ -266,7 +236,6 @@ function saveAdminUnreadMessageCountLocally(storeId: string, count: number): voi
 
   writeJson(adminUnreadMessageCountStorageKey(storeId), safeCount)
 }
-
 
 export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): ShowcaseUiModel {
   const storeId = normalizeStoreId(input.storeId)
@@ -345,29 +314,14 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     loadAdminCredentials,
     saveAdminCredentialsFromDraft,
     setAdminCredentials,
-    validateRestoredMerchantSession,
-    ensureMerchantSessionLoadedForCloud,
     ensureValidMerchantSessionLoadedForCloud,
     merchantSessionEnsureFailureMessage,
     merchantSessionEnsureSnackbarMessage,
     handleMerchantAuthExpiredIfNeeded,
     retryMerchantCloudOperationAfterAuthRefresh,
-    handleMerchantSessionExpired,
-    handleMerchantSessionExpiredIfRefreshUnrecoverable,
-    handleMerchantDeleteExpiredIfNeeded,
-    handleMerchantDishImageUploadExpiredIfNeeded,
-    handleMerchantStoreImageUploadExpiredIfNeeded,
     onAdminPasswordDraftChange,
     onAdminUsernameDraftChange,
-    onChangePasswordConfirmDraftChange,
-    onChangePasswordCurrentDraftChange,
-    onChangePasswordNewDraftChange,
-    submitChangePassword,
-    onLoginUsernameDraftChange,
-    onLoginPasswordDraftChange,
-    setLoginRememberMe,
     canLogin,
-    tryAdminLogin,
     syncAuthSnapshotRefs,
     bindCurrentMerchantSession,
     subscribeToMerchantAuthState,
@@ -796,7 +750,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     announcementCards
   } = useShowcaseAnnouncementState(storeId, defaultUiState)
 
-  const [pendingPushRoute, setPendingPushRoute] = useState<PendingShowcasePushRoute | null>(null)
+  const [, setPendingPushRoute] = useState<PendingShowcasePushRoute | null>(null)
   const pendingPushRouteRef = useRef<PendingShowcasePushRoute | null>(null)
   const pushRouteConsumingRef = useRef(false)
   const handlePushRouteRef = useRef<((route: PendingShowcasePushRoute) => Promise<void>) | null>(null)
@@ -972,7 +926,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return extractClientIdFromConversationId(conversationId)
   }
 
-
   function setChatOpeningState(nextValue: boolean): void {
     chatIsOpeningRef.current = nextValue
     setChatIsOpening(nextValue)
@@ -1031,7 +984,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const selectedDish = useMemo(() => {
     return getDishEntityById(selectedDishId)
   }, [dishEntitiesById, selectedDishId])
-
 
   const activeAppointmentDish = useMemo(() => {
     return activeDishForAppointment(appointmentSourceDishId, dishEntitiesById, selectedDish)
@@ -1106,8 +1058,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const homeVisibleCategories = useMemo(() => {
     return categoryOptionsFromDishes(dishes.filter(item => !item.isHidden))
   }, [dishes])
-
-
 
   const adminVisibleDishes = useMemo(() => {
     return adminListDishes
@@ -1306,7 +1256,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
   }, [merchantChatListSearchQuery, storeId])
 
-
   const selectedDishImages = resolveDishImages(selectedDish)
   const safeDetailImageIndex = clampIndex(detailImageIndex, selectedDishImages.length)
   const selectedDishOriginalPrice = selectedDish ? normalizeNumber(selectedDish.originalPrice, 0) : 0
@@ -1328,47 +1277,25 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     stopMerchantChatListPolling,
     startChatPolling,
     stopChatPolling,
-    startChatEntryPolling,
     stopChatEntryPolling,
     startChatDbObserve,
     stopChatDbObserve,
     loadChatMessagesFromRepository,
     fetchMerchantThreadsFromChatRepository,
-    searchMerchantThreadsFromChatRepository,
     buildMerchantThreadsWithLocalMeta,
     fetchLatestMerchantThreadsForMerge,
-    mergeLatestMerchantThreadsIntoState,
-    onChatScreenVisible,
-    onChatScreenHidden,
-    refreshChatLatest,
     acknowledgeVisibleClientConversation,
     refreshChatEntryDotOnce,
     snapshotCurrentChatContext,
     restoreClientChatContext,
     restoreMerchantChatContext,
-    reopenCurrentChatWithoutRoleFlip,
     syncChat,
     openChatFromAppointment,
-    retryChat,
     chatCloseMediaGallery,
-    sendChat,
-    sendChatAsClient,
-    sendPendingProductShare,
     openChatSearchResults,
-    chatOpenThreadFromSearch,
-    refreshMerchantChatListByUser,
     refreshMerchantChatListSearch,
     refreshMerchantChatListInternal,
     refreshMerchantChatListSilently,
-    merchantChatListDeleteThread,
-    merchantChatListRenameThread,
-    merchantChatListTogglePin,
-    chatFindQueryChange,
-    chatSetFindQuery,
-    chatJumpToFoundMessage,
-    chatJumpToMessageFromQuote,
-    chatOpenFind,
-    chatTogglePinned,
     chatCloseSearchResults,
     chatActions,
     chatMediaActions,
@@ -1416,8 +1343,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     merchantChatThreads,
     merchantSessionEnsureFailureMessage,
     merchantSessionEnsureSnackbarMessage,
-    mergeChatMessagesForConversation,
-    mergeLatestLocalChatMessages,
     registerChatClientPushDevice: (id, reason, force) => registerChatClientPushDevice(id, reason, force),
     repository,
     resolveChatPushSenderName,
@@ -1564,34 +1489,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-  function mergeChatMessagesForConversation(
-    currentMessages: ChatMessage[],
-    conversationIdInput: string,
-    nextMessages: ChatMessage[]
-  ): ChatMessage[] {
-    return mergeChatMessagesForConversationInDomain(
-      currentMessages,
-      conversationIdInput,
-      nextMessages,
-      chatMessageWindowRef.current
-    )
-  }
-
-  async function mergeLatestLocalChatMessages(conversationIdInput: string): Promise<void> {
-    const conversationId = String(conversationIdInput || '').trim()
-
-    if (!conversationId) return
-
-    const latestLocalMessages = await chatRepository.listLocal(storeId, conversationId)
-    const latestMessages = latestLocalMessages.map(chatEntityToCloudMessage)
-
-    setChatMessages(current => mergeChatMessagesForConversation(
-      current,
-      conversationId,
-      latestMessages
-    ))
-  }
-
   function triggerChatScrollToBottomForOwnSend(): void {
     setChatScrollToBottomSignal(Date.now())
   }
@@ -1626,7 +1523,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   function dishIdsFromItems(itemsInput: DemoDish[]): string[] {
     return catalogDishIdsFromItems(itemsInput)
   }
-
 
   function removeDishIdFromList(currentIds: string[], dishIdInput: string | null | undefined): string[] {
     return removeCatalogDishIdFromList(currentIds, dishIdInput)
@@ -1802,7 +1698,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     backToHome()
   }
 
-
   function backFromDetail(): void {
     const target = detailBackTargetRef.current || ShowcaseScreens.Home
 
@@ -1858,7 +1753,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     setScreen(target)
   }
-
 
   function backFromCustomerBookings(): void {
     setScreen(ShowcaseScreens.Home)
@@ -1971,7 +1865,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     })
   }
 
-
   function openChangePasswordPage(): void {
     changePasswordBackTargetRef.current = screen
 
@@ -1998,7 +1891,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setStatusMessage(null)
     setScreen('MerchantChatList')
   }
-
 
   async function openCustomerChatFromScreen(
     backTarget: ShowcaseScreenName,
@@ -2070,16 +1962,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     )
   }
 
-
-
-
-
-
   function openNewDishScreen(): void {
     startNewDish()
   }
-
-
 
   function openMap(url: string): void {
     const clean = url.trim()
@@ -2094,9 +1979,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       window.open(clean, '_blank', 'noopener,noreferrer')
     }
   }
-
-
-
 
   function applyPriceRangeFromDrafts(
     minDraft: string,
@@ -2287,15 +2169,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     storeId
   ])
 
-
   const {
     ensureLoaded,
-    refreshCloudServiceStatus,
     refreshAdminHomeCloudState,
     tryLoadFromCloud,
     loadFromSources,
     retryLast,
-    clearSyncError
   } = useShowcaseBootstrapModule({
     adminHomeRefreshInFlightRef,
     bindMerchantSessionToRepository,
@@ -2347,7 +2226,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setSyncOverviewState,
     storeId
   }, { hasLoadedInitialCloudRef, currentScreenRef, refreshHomeMainData, refreshHomeBadgeData })
-
 
   const recoverShowcaseAfterLifecycleResume = useCallback(async (
     source: 'app-start' | 'foreground' | 'online' | 'manual'
@@ -2434,18 +2312,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setAdminItemsSearchQuery('')
   }
 
-  function clearAnnouncementDraftLocalImages(): void {
-    clearAdminAnnouncementDraftLocalImages(storeId)
-  }
-
-  function setChatCameraError(message: string | null): void {
-    setChatStatusMessage(message)
-  }
-
-  function clearChatCameraError(): void {
-    setChatStatusMessage(null)
-  }
-
   function clearMerchantConversationLocalArtifacts(conversationIdInput: string): void {
     const conversationId = conversationIdInput.trim()
     if (!conversationId) return
@@ -2487,102 +2353,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     deletePendingChatCameraFile(storeId)
   }
 
-  function clearPendingChatCameraState(): void {
-    deletePendingChatCameraFile(storeId)
-    clearChatCameraError()
-  }
-
-  function clearPendingProductShare(): void {
-    setPendingProductForChat(null)
-  }
-
   async function confirmPendingDeleteCategory(): Promise<void> {
     await confirmDeleteCategory()
-  }
-
-  function consumePushAnnouncementTarget(): void {
-    setPushTargetAnnouncementId(null)
-    setPendingShowcasePushRoute(null)
-  }
-
-
-
-
-  function deleteAppOwnedLocalFileUriString(value: string): void {
-    deleteAppOwnedLocalFileUri(storeId, value)
-  }
-
-
-
-  function discardEditDraftAndGoHome(): void {
-    clearEditDraftLocalImages(storeId)
-
-    itemEditorImageDraftDirtyRef.current = false
-    setEditDishId(null)
-    setEditDishImageUrls([])
-    setSelectedDishId(null)
-    setEditValidationError(null)
-    setIsSavingEditDish(false)
-    setIsBlockingEditDish(false)
-    setStatusMessage(null)
-    setPreviousScreen(screen)
-    setScreen('Home')
   }
 
   function dismissCategoryDeleteDialogs(): void {
     setAdminPendingDeleteCategory(null)
     setAdminCannotDeleteCategory(null)
-  }
-
-  function dismissEditValidationError(): void {
-    setEditValidationError(null)
-  }
-
-  function ensureChatRealtimeStarted(): void {
-    startChatEntryPolling()
-
-    if (screen === 'Chat') {
-      startChatPolling()
-      startChatDbObserve()
-    }
-  }
-
-  function formatHHmm(valueInput: string | number | Date | null | undefined): string {
-    if (valueInput == null) return ''
-
-    if (valueInput instanceof Date) {
-      return valueInput.toLocaleTimeString(undefined, {
-        hour: '2-digit',
-        minute: '2-digit'
-      })
-    }
-
-    if (typeof valueInput === 'number') {
-      return new Date(valueInput).toLocaleTimeString(undefined, {
-        hour: '2-digit',
-        minute: '2-digit'
-      })
-    }
-
-    const value = valueInput.trim()
-    if (!value) return ''
-
-    const minutes = appointmentTimeToMinutes(value)
-    if (minutes != null) return appointmentMinutesToTime(minutes)
-
-    const parsed = Date.parse(value)
-    if (Number.isFinite(parsed)) {
-      return new Date(parsed).toLocaleTimeString(undefined, {
-        hour: '2-digit',
-        minute: '2-digit'
-      })
-    }
-
-    return value
-  }
-
-  function formatYmdAmpmHm(valueInput: string | number | Date | null | undefined): string {
-    return formatShowcaseDateTime(valueInput)
   }
 
   function hasUnsavedEditDraft(): boolean {
@@ -2596,50 +2373,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     )
   }
 
-  function isReadableNonEmptyContentUri(valueInput: string): boolean {
-    const value = valueInput.trim()
-    if (!value) return false
-
-    return (
-      value.startsWith('content:') ||
-      value.startsWith('file:') ||
-      value.startsWith('blob:') ||
-      value.startsWith('data:image/') ||
-      value.startsWith('http://') ||
-      value.startsWith('https://')
-    )
-  }
-
-  function jumpToMessage(messageIdInput: string): void {
-    const messageId = messageIdInput.trim()
-    if (!messageId) return
-
-    const domainState = jumpToMessageInDomain(buildCurrentChatDomainState(), messageId)
-    applyChatDomainInteractionState(domainState)
-    setScreen('Chat')
-  }
-
-  function mapCloudPlanType(valueInput: string | null | undefined): string {
-    const value = String(valueInput || '').trim().toLowerCase()
-
-    if (value === 'paid') return 'Paid'
-    if (value === 'trial') return 'Trial'
-    if (value === 'free') return 'Free'
-
-    return valueInput ? String(valueInput) : 'Trial'
-  }
-
-  function mapCloudServiceStatus(valueInput: string | null | undefined): string {
-    const value = String(valueInput || '').trim().toLowerCase()
-
-    if (value === 'active') return 'Active'
-    if (value === 'read_only') return 'Read only'
-    if (value === 'expired') return 'Expired'
-    if (value === 'deleted') return 'Deleted'
-
-    return valueInput ? String(valueInput) : 'Active'
-  }
-
   
 
   
@@ -2650,98 +2383,14 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return mergeCatalogRemoteAndLocal(remoteItems, localItems)
   }
 
-  function moneyTrim2(valueInput: number | string | null | undefined): string {
-    const value = typeof valueInput === 'number'
-      ? valueInput
-      : Number(String(valueInput || '').trim())
-
-    if (!Number.isFinite(value)) return ''
-
-    return value.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')
-  }
-
   const {
     currentHomeDishCloudFilters,
     currentAdminItemsCloudFilters,
     refreshHomeDishesFilteredFirstPage,
     refreshAdminItemsFilteredFirstPage,
     buildShowcaseCatalogUiActions,
-    onAdminItemsApplyPriceRange,
-    onAdminItemsClearPriceRange,
-    onAdminItemsFilterDiscountOnlyChange,
-    onAdminItemsFilterHiddenOnlyChange,
-    onAdminItemsFilterRecommendedChange,
-    onAdminItemsPriceMaxDraftChange,
-    onAdminItemsPriceMinDraftChange,
-    onAdminItemsSearchQueryChange,
-    onAdminItemsSortModeChange,
-    removeCategory,
     confirmDeleteCategory,
-    reorderCategory,
-    visibleDishes,
-    visibleAdminItems,
-    clearAdminDishSelection,
-    toggleAdminDishSelected,
-    deleteSelectedDishes,
-    requestDeleteDish,
-    dismissPendingDelete,
-    updateEditDraft,
-    onEditNameChange,
-    onEditPriceChange,
-    onEditDiscountPriceChange,
-    onEditDescriptionChange,
-    onEditCategorySelected,
-    onEditToggleRecommended,
-    onEditToggleHidden,
     uploadDishImageIfNeeded,
-    onEditImageSelected,
-    onEditImagesSelected,
-    onEditRemoveImage,
-    onEditRemoveSelectedImage,
-    onEditMoveImage,
-    onEditPickImageClick,
-    onEditImageLimitReached,
-    updateDish,
-    onEditSave,
-    deriveEditState,
-    getEditDeleteAction,
-    toggleFavoriteSelection,
-    onToggleTag,
-    onSelectedTagsChange,
-    onClearTags,
-    onSearchQueryChange,
-    onCategorySelected,
-    onSortModeChange,
-    onFilterRecommendedOnlyChange,
-    onFilterOnSaleOnlyChange,
-    onHomeShowSortMenuChange,
-    onHomeShowFilterMenuChange,
-    onHomeShowPriceMenuChange,
-    onHomePriceMinDraftChange,
-    onHomePriceMaxDraftChange,
-    onHomeApplyPriceRange,
-    onHomeClearPriceRange,
-    onClearSortAndFilters,
-    onClearAll,
-    onHomeDishSelected,
-    onHomeProfileClick,
-    onFavoritesQueryChange,
-    onFavoritesOpenDetail,
-    onFavoritesToggleSelect,
-    onFavoritesClearSelection,
-    onFavoritesDeleteSelected,
-    onFavoritesSortModeChange,
-    onFavoritesFilterRecommendedOnlyChange,
-    onFavoritesFilterOnSaleOnlyChange,
-    onFavoritesClearSortAndFilters,
-    onFavoritesShowSortMenuChange,
-    onFavoritesShowFilterMenuChange,
-    onFavoritesShowPriceMenuChange,
-    onFavoritesPriceMinDraftChange,
-    onFavoritesPriceMaxDraftChange,
-    onFavoritesApplyPriceRange,
-    onFavoritesClearPriceRange,
-    onFavoritesCategorySelected,
     requestEditDishExit,
     openFavorites,
     closeFavorites,
@@ -2933,36 +2582,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     isBrowserOfflineNow,
   })
 
-
-
-
-
-
-
-
-
   function onDetailImageIndexChanged(index: number): void {
     setDetailImageIndex(clampIndex(index, selectedDishImages.length))
-  }
-
-  function parseCoverList(valueInput: string | string[] | null | undefined): string[] {
-    if (Array.isArray(valueInput)) {
-      return valueInput.map(item => item.trim()).filter(Boolean)
-    }
-
-    const value = String(valueInput || '').trim()
-    if (!value) return []
-
-    try {
-      const parsed = JSON.parse(value)
-      if (Array.isArray(parsed)) {
-        return parsed.map(item => String(item || '').trim()).filter(Boolean)
-      }
-    } catch {
-      return value.split(',').map(item => item.trim()).filter(Boolean)
-    }
-
-    return []
   }
 
   async function refresh(): Promise<void> {
@@ -3009,14 +2630,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-
-
-  function setFindQuery(value: string): void {
-    const domainState = onFindQueryChangeInDomain(buildCurrentChatDomainState(), value)
-    applyChatDomainInteractionState(domainState)
-  }
-
-
   function stopBookingsEntryPolling(): void {
     if (bookingsEntryPollingTimerRef.current != null && isBrowser()) {
       window.clearInterval(bookingsEntryPollingTimerRef.current)
@@ -3053,10 +2666,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     homeBadgePollingIntervalMsRef.current = 0
   }
 
-
-
-
-
   function startAdminHomePolling(intervalMillis = 10000): void {
     if (!isBrowser()) return
 
@@ -3087,50 +2696,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     adminHomePollingIntervalMsRef.current = 0
   }
-
-  function toCard(dish: DemoDish): ShowcaseFavoriteCard {
-    return mapFavoriteCard(dish)
-  }
-
-  function toggleFavoritesSelection(dishId: string): void {
-    toggleFavoriteSelection(dishId)
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   useEffect(() => installShowcaseBootstrapStartup({
       screen,
@@ -3220,42 +2785,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     stopMerchantChatListPolling()
   }, [screen, storeId, merchantSession])
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   function closeFavoritesPage(): void {
     closeFavorites()
   }
-
 
   const {
     buildShowcaseBookingUiActions,
@@ -3263,9 +2795,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     openCustomerBookings,
     openAppointmentFromSelectedDish,
     applyCloudAppointmentSettings,
-    appointmentPushTimeText,
-    appointmentStatusFromCloud,
-    appointmentStatusLabelForAdminFilter,
     currentAppointmentSettingsForCloud,
     customerAppointmentDateChoices,
     customerAppointmentRuleSummary,
@@ -3276,30 +2805,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     currentCustomerAppointmentCloudFilters,
     appointmentFilterRowsToFutureDateOptions,
     appointmentFilterRowsToServiceOptions,
-    resetAdminAppointmentsPaginationForFirstPage,
-    onAppointmentAdminDateFilterChange,
-    onAppointmentAdminHistoryDateClear,
-    onAppointmentAdminHistoryDateSelected,
-    onAppointmentAdminServiceFilterChange,
-    onAppointmentAdminStatusFilterChange,
-    onAppointmentAvailableHoursTextChange,
-    onAppointmentBookingWindowDaysChange,
-    onAppointmentClosedDayToggle,
-    onAppointmentContactDraftChange,
-    onAppointmentCustomerDateFilterChange,
-    onAppointmentCustomerServiceFilterChange,
-    onAppointmentCustomerStatusFilterChange,
-    onAppointmentDateDraftChange,
-    onAppointmentMinimumNoticeChange,
-    onAppointmentNameDraftChange,
-    onAppointmentNoteDraftChange,
-    onAppointmentServiceDraftChange,
-    onAppointmentSlotIntervalMinutesChange,
-    onAppointmentTimeDraftChange,
-    onAppointmentsEnabledChange,
     refreshAdminAppointmentsFromCloud,
     refreshCustomerAppointmentsFromCloud,
-    saveAppointmentSettingsToCloud,
     refreshBookingsEntryDotOnce,
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
@@ -3468,136 +2975,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     computeAnnouncementsEntryDot,
     shouldShowAnnouncementsEntryDot,
     shouldShowBookingsEntryDot,
-    announcementDraftTimeText,
-    announcementPublishedTimeText,
-    toAnnouncementEntity,
     toPublishedAnnouncementEntity,
     getAdminDraftCardsForUi,
-    getAdminPublishedCardsForUi,
-    rebuildAnnouncementsList,
-    syncPublicAnnouncementsFromCloud,
-    syncMerchantAnnouncementsFromCloud,
-    refreshAnnouncements,
     refreshAnnouncementsEntryDotOnce,
-    clearAdminAnnouncementComposerState,
     hasUnsavedAdminAnnouncementDraft,
-    discardAdminAnnouncementDraftAndBack,
-    discardAdminAnnouncementDraftAndGoHome,
-    onAdminAnnouncementBodyDraftChange,
-    onAdminAnnouncementClearCover,
-    onAdminAnnouncementClearSelection,
-    onAdminAnnouncementCoverPicked,
-    onAdminAnnouncementDeleteSelected,
-    onAdminAnnouncementDismissPreview,
-    onAdminAnnouncementOpenItem,
-    onAdminAnnouncementPreviewItem,
-    onAdminAnnouncementPushNow,
-    onAdminAnnouncementSaveDraft,
-    onAdminAnnouncementStartNew,
-    onAdminAnnouncementToggleSelect,
-    onAnnouncementExpanded,
-    onAnnouncementImageOpened,
-    syncAnnouncementsAfterPush,
-    ensureAnnouncementVisible,
-    ensureAnnouncementViewed,
-    ensureAnnouncementOpened,
-    ensureAnnouncementPushRoute,
-    ensureAnnouncementPublished,
-    ensureAnnouncementDraftSaved,
-    ensureAnnouncementPublishedNow,
-    ensureAnnouncementSelectionDeleted,
-    ensureAnnouncementListFresh,
-    ensureAnnouncementEntryDotFresh,
-    ensureAnnouncementClickTracked,
-    clearFocusedAnnouncement,
-    ensureAnnouncementImageOpened,
-    ensureAnnouncementExpanded,
-    ensureAnnouncementRouteConsumed,
-    ensureAnnouncementDraftDiscardedToAdmin,
-    ensureAnnouncementDraftDiscardedToHome,
-    ensureAnnouncementComposerCleared,
-    ensureAnnouncementCoverCleared,
-    ensureAnnouncementCoverPicked,
-    ensureAnnouncementBodyChanged,
-    ensureAnnouncementSelectionCleared,
-    ensureAnnouncementPreviewDismissed,
-    ensureAnnouncementItemOpened,
-    ensureAnnouncementItemPreviewed,
-    ensureAnnouncementItemToggled,
-    getAnnouncementUnreadCount,
-    ensureAnnouncementUnreadStateFresh,
-    ensureAnnouncementAllViewed,
-    ensureAnnouncementCacheRebuilt,
-    ensureAnnouncementCloudSynced,
-    ensureAnnouncementDraftRestored,
-    ensureAnnouncementDraftPersisted,
-    ensureAnnouncementDraftCleared,
-    ensureAnnouncementLocalCacheWritten,
-    ensureAnnouncementLocalCacheRead,
-    ensureAnnouncementLocalCacheLoaded,
-    ensureAnnouncementLocalViewedLoaded,
-    ensureAnnouncementLocalCountedLoaded,
-    ensureAnnouncementLocalViewedSaved,
-    ensureAnnouncementLocalCountedSaved,
-    ensureAnnouncementLocalViewedCleared,
-    ensureAnnouncementLocalCountedCleared,
-    ensureAnnouncementDraftImagesCleared,
-    ensureAnnouncementDraftComposerExpanded,
-    ensureAnnouncementDraftComposerCollapsed,
-    ensureAnnouncementPreviewVisible,
-    ensureAnnouncementPreviewHidden,
-    ensureAnnouncementPushTargetCleared,
-    ensureAnnouncementPushTargetSet,
-    ensureAnnouncementComposerErrorDismissed,
-    ensureAnnouncementComposerSuccessDismissed,
-    ensureAnnouncementComposerBlocking,
-    ensureAnnouncementComposerSubmitting,
-    ensureAnnouncementComposerExpanded,
-    ensureAnnouncementFocused,
-    ensureAnnouncementSelection,
-    ensureAnnouncementDraftBody,
-    ensureAnnouncementDraftCover,
-    ensureAnnouncementDraftEditingId,
-    ensureAnnouncementDraftItems,
-    ensureAnnouncementPublishedItems,
-    ensureAnnouncementResetAllLocalState,
-    ensureAnnouncementPostPublishRefresh,
-    ensureAnnouncementPostDeleteRefresh,
-    ensureAnnouncementPostDraftRefresh,
-    ensureAnnouncementPostViewedRefresh,
-    ensureAnnouncementPostPushRefresh,
-    ensureAnnouncementPostRouteRefresh,
-    ensureAnnouncementPostImageOpenRefresh,
-    ensureAnnouncementPostExpandedRefresh,
-    ensureAnnouncementPostComposerDismiss,
-    ensureAnnouncementPostSelectionClear,
-    ensureAnnouncementPostPreviewDismiss,
-    ensureAnnouncementPostDraftDiscardBack,
-    ensureAnnouncementPostDraftDiscardHome,
-    ensureAnnouncementPostComposerClear,
-    ensureAnnouncementPostLocalCacheWrite,
-    ensureAnnouncementPostLocalCacheLoad,
-    ensureAnnouncementPostAllViewed,
-    ensureAnnouncementPostUnreadFresh,
-    ensureAnnouncementPostDraftRestore,
-    ensureAnnouncementPostDraftPersist,
-    ensureAnnouncementPostDraftClear,
-    ensureAnnouncementPostPushTargetClear,
-    ensureAnnouncementPostPushTargetSet,
-    ensureAnnouncementPostErrorDismiss,
-    ensureAnnouncementPostSuccessDismiss,
-    ensureAnnouncementPostBlocking,
-    ensureAnnouncementPostSubmitting,
-    ensureAnnouncementPostComposerExpanded,
-    ensureAnnouncementPostFocused,
-    ensureAnnouncementPostSelection,
-    ensureAnnouncementPostDraftBody,
-    ensureAnnouncementPostDraftCover,
-    ensureAnnouncementPostDraftEditingId,
-    ensureAnnouncementPostDraftItems,
-    ensureAnnouncementPostPublishedItems,
-    ensureAnnouncementPostResetAllLocalState,
-    ensureAnnouncementNoop
   } = createShowcaseAnnouncementActions({
     announcementsEntryPollingTimerRef,
     setPendingShowcasePushRoute,
@@ -3700,12 +3081,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return chatEntryDotVisible
   }
 
-
-
-
-
-
-
   
 
   
@@ -3790,8 +3165,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return resolveCustomerChatPushSenderName(conversationId)
   }
 
-
-
   async function handlePushRoute(routeInput: PendingShowcasePushRoute): Promise<void> {
     await handleShowcasePushRouteInBootstrap(routeInput, {
       beginPushRouteTask,
@@ -3864,9 +3237,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-
-
-
   function openProductFromChat(dishIdInput: string): void {
     const dishId = dishIdInput.trim()
     if (!dishId) return
@@ -3923,20 +3293,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return Boolean(dish && !dish.isSoldOut && !dish.isHidden)
   }
 
-
-  function extractMainBodyForSearch(valueInput: string): string {
-    const value = valueInput.trim()
-    if (!value) return ''
-
-    const parsed = parseNdjcChatPayload(value)
-    const body = parsed.body || parsed.product?.title || ''
-
-    return body
-      .replace(/\s+/g, ' ')
-      .replace(/^>.*$/gm, '')
-      .trim()
-  }
-
   function resolvedStoreDisplayNameForChatSearch(): string {
     const name = String(storeProfileForUi.displayName || '').trim()
 
@@ -3979,13 +3335,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return DEFAULT_CUSTOMER_NAME
   }
 
-  function resolvedCurrentConversationDisplayName(): string {
-    return currentChatRole() === 'merchant'
-      ? resolvedCustomerDisplayNameForChatSearch(activeConversationId)
-      : resolvedStoreDisplayNameForChatSearch()
-  }
-
-
   function resolvedSearchSenderLabelForEntity(
     message: ChatMessageEntity,
     thread: ChatThreadSummary | null | undefined
@@ -4012,29 +3361,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return role || 'Message'
   }
 
-  function buildChatPushBodyPreview(valueInput: string, hasImages = false, hasProduct = false): string {
-    const parsed = parseNdjcChatPayload(valueInput)
-    const value = extractMainBodyForSearch(valueInput)
-    const resolvedHasProduct = hasProduct || Boolean(parsed.product)
-    const resolvedHasImages = hasImages || parsed.imageUris.length > 0
-
-    if (value) {
-      return value.length > 120 ? `${value.slice(0, 117)}...` : value
-    }
-
-    if (resolvedHasProduct) return 'Product card'
-    if (resolvedHasImages) return 'Image message'
-
-    return 'New message'
-  }
-
   function chatEntityToCloudMessage(entity: ChatMessageEntity): ChatMessage {
     return chatEntityToCloudMessageInDomain(entity, () => Date.now())
   }
-
-
-
-
 
   function buildChatQuotePreviewForSend(messageIdInput: string | null): string | null {
     return resolveChatQuotePreviewForSend({
@@ -4043,11 +3372,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     })
   }
 
-
   function buildCurrentChatDomainState(): ShowcaseChatUiStateDomain {
     return buildShowcaseChatDomainState({ chat: chatRuntime, role: currentChatRole(), storeProfileForUi, chatUiMessages })
   }
-
 
   function buildChatProductClipboardPayload(product: ShowcaseChatProductShare): string {
     return buildProductClipboardPayload(product)
@@ -4059,8 +3386,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
   
-
-
 
   function resolveThreadForChatSearchResult(conversationIdInput: string): ChatThreadSummary | null {
     const conversationId = String(conversationIdInput || '').trim()
@@ -4082,7 +3407,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-
   
 
   
@@ -4092,7 +3416,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   
 
   
-
 
   function chatOpenSearchResults(): void {
     snapshotCurrentChatContext()
@@ -4103,27 +3426,15 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-
   
 
   function chatUseProductCardAsPending(product: ShowcaseChatProductShare | null): void {
     setPendingProductForChat(product)
   }
 
-
-
-
-
-
-
-
-
-
-
   function saveChatPreviewImage(url: string): void {
     savePreviewImage(url)
   }
-
 
   function copyToClipboard(_label: string, value: string): void {
     const text = value.trim()
@@ -5018,384 +4329,6 @@ const editDishState = buildShowcaseEditDishUiState({
       void openAdminAppointmentManager()
     }
   }
-
-  void isHydrated
-  void merchantBindings
-  void chatSearchResults
-  void reorderCategory
-  void shouldShowChatEntryDot
-  void startChatPolling
-  void stopChatPolling
-  void startChatEntryPolling
-  void stopChatEntryPolling
-  void refreshChatEntryDotOnce
-  void restoreClientChatContext
-  void restoreMerchantChatContext
-  void snapshotCurrentChatContext
-  void reopenCurrentChatWithoutRoleFlip
-  void syncChat
-  void retryChat
-  void loadItemEditorDraftLocally
-  void persistItemEditorDraftLocally
-  void clearItemEditorDraftLocally
-  void loadAdminAnnouncementEditorDraftLocally
-  void persistAdminAnnouncementEditorDraftLocally
-  void clearAdminAnnouncementEditorDraftLocally
-  void clearEditDraftLocalImages
-  void clearAdminAnnouncementDraftLocalImages
-  void clearStoreProfileDraftLocalImages
-  void createTempCameraUri
-  void prepareChatCameraCapture
-  void deletePendingChatCameraFile
-  void runShowcaseLocalCacheMaintenance
-  void clearExpiredLocalTempFiles
-  void isLocalImageUri
-  void isAppOwnedLocalFileUri
-  void deleteLocalFileUri
-  void deleteAppOwnedLocalFileUri
-  void appointmentTimeToMinutes
-  void appointmentMinutesToTime
-  void appointmentMinimumNoticeToMillis
-  void appointmentClosedDayKey
-  void customerAppointmentDateOptions
-  void customerAppointmentTimeOptionsForDate
-  void cloudAppointmentToUi
-  void appointmentsStatusFromCloud
-  void appointmentsStatusToCloud
-  void appointmentStatusPushTitle
-  void handlePushRoute
-  void resolveChatPushSenderName
-  void pendingPushRoute
-  void onLoginUsernameDraftChange
-  void onLoginPasswordDraftChange
-  void setLoginRememberMe
-  void canLogin
-  void tryAdminLogin
-  void onSearchQueryChange
-  void onSortModeChange
-  void onSelectedTagsChange
-  void onClearTags
-  void onHomeApplyPriceRange
-  void onHomeClearPriceRange
-  void onHomePriceMinDraftChange
-  void onHomePriceMaxDraftChange
-  void onHomeShowFilterMenuChange
-  void onHomeShowPriceMenuChange
-  void onHomeShowSortMenuChange
-  void onFilterRecommendedOnlyChange
-  void onFilterOnSaleOnlyChange
-  void onCategorySelected
-  void onToggleTag
-  void onClearSortAndFilters
-  void onClearAll
-  void onHomeDishSelected
-  void onHomeProfileClick
-  void onFavoritesQueryChange
-  void onFavoritesOpenDetail
-  void onFavoritesToggleSelect
-  void onFavoritesClearSelection
-  void onFavoritesDeleteSelected
-  void onFavoritesSortModeChange
-  void onFavoritesFilterRecommendedOnlyChange
-  void onFavoritesFilterOnSaleOnlyChange
-  void onFavoritesClearSortAndFilters
-  void onFavoritesShowSortMenuChange
-  void onFavoritesShowFilterMenuChange
-  void onFavoritesShowPriceMenuChange
-  void onFavoritesPriceMinDraftChange
-  void onFavoritesPriceMaxDraftChange
-  void onFavoritesApplyPriceRange
-  void onFavoritesClearPriceRange
-  void onFavoritesCategorySelected
-  void closeFavoritesPage
-  void visibleDishes
-  void visibleAdminItems
-  void clearAdminDishSelection
-  void toggleAdminDishSelected
-  void deleteSelectedDishes
-  void requestDeleteDish
-  void dismissPendingDelete
-  void onEditNameChange
-  void onEditPriceChange
-  void onEditDiscountPriceChange
-  void onEditDescriptionChange
-  void onEditCategorySelected
-  void onEditToggleRecommended
-  void onEditToggleHidden
-  void onEditSave
-  void updateDish
-  void updateEditDraft
-  void deriveEditState
-  void getEditDeleteAction
-  void uploadDishImageIfNeeded
-  void onEditImageSelected
-  void onEditImagesSelected
-  void onEditRemoveImage
-  void onEditRemoveSelectedImage
-  void onEditMoveImage
-  void onEditPickImageClick
-  void onEditImageLimitReached
-  void hasUnsavedStoreProfileDraft
-  void sendChat
-  void sendChatAsClient
-  void sendPendingProductShare
-  void chatFindQueryChange
-  void chatJumpToFoundMessage
-  void chatJumpToMessageFromQuote
-  void chatOpenFind
-  void chatOpenSearchResults
-  void chatOpenThreadFromSearch
-  void chatSetFindQuery
-  void chatTogglePinned
-  void chatUseProductCardAsPending
-  void onChatScreenVisible
-  void onChatScreenHidden
-  void refreshChatLatest
-  void saveChatPreviewImage
-  void resolvedCurrentConversationDisplayName
-  void buildChatPushBodyPreview
-  void buildChatProductClipboardPayload
-  void extractClientIdFromConversationId
-  void extractMainBodyForSearch
-  void announcementDraftTimeText
-  void announcementPublishedTimeText
-  void clearAdminAnnouncementComposerState
-  void discardAdminAnnouncementDraftAndBack
-  void discardAdminAnnouncementDraftAndGoHome
-  void getAdminDraftCardsForUi
-  void getAdminPublishedCardsForUi
-  void hasUnsavedAdminAnnouncementDraft
-  void onAdminAnnouncementBodyDraftChange
-  void onAdminAnnouncementClearCover
-  void onAdminAnnouncementClearSelection
-  void onAdminAnnouncementCoverPicked
-  void onAdminAnnouncementDeleteSelected
-  void onAdminAnnouncementDismissPreview
-  void onAdminAnnouncementOpenItem
-  void onAdminAnnouncementPreviewItem
-  void onAdminAnnouncementPushNow
-  void onAdminAnnouncementSaveDraft
-  void onAdminAnnouncementStartNew
-  void onAdminAnnouncementToggleSelect
-  void onAnnouncementExpanded
-  void onAnnouncementImageOpened
-  void refreshAnnouncements
-  void refreshAnnouncementsEntryDotOnce
-  void rebuildAnnouncementsList
-  void syncMerchantAnnouncementsFromCloud
-  void syncPublicAnnouncementsFromCloud
-  void toAnnouncementEntity
-  void toPublishedAnnouncementEntity
-  void syncAnnouncementsAfterPush
-  void ensureAnnouncementVisible
-  void ensureAnnouncementViewed
-  void ensureAnnouncementOpened
-  void ensureAnnouncementPushRoute
-  void ensureAnnouncementPublished
-  void ensureAnnouncementDraftSaved
-  void ensureAnnouncementPublishedNow
-  void ensureAnnouncementSelectionDeleted
-  void ensureAnnouncementListFresh
-  void ensureAnnouncementEntryDotFresh
-  void ensureAnnouncementClickTracked
-  void clearFocusedAnnouncement
-  void ensureAnnouncementImageOpened
-  void ensureAnnouncementExpanded
-  void ensureAnnouncementRouteConsumed
-  void ensureAnnouncementDraftDiscardedToAdmin
-  void ensureAnnouncementDraftDiscardedToHome
-  void ensureAnnouncementComposerCleared
-  void ensureAnnouncementCoverCleared
-  void ensureAnnouncementCoverPicked
-  void ensureAnnouncementBodyChanged
-  void ensureAnnouncementSelectionCleared
-  void ensureAnnouncementPreviewDismissed
-  void ensureAnnouncementItemOpened
-  void ensureAnnouncementItemPreviewed
-  void ensureAnnouncementItemToggled
-  void getAnnouncementUnreadCount
-  void ensureAnnouncementUnreadStateFresh
-  void ensureAnnouncementAllViewed
-  void ensureAnnouncementCacheRebuilt
-  void ensureAnnouncementCloudSynced
-  void ensureAnnouncementDraftRestored
-  void ensureAnnouncementDraftPersisted
-  void ensureAnnouncementDraftCleared
-  void ensureAnnouncementLocalCacheWritten
-  void ensureAnnouncementLocalCacheRead
-  void ensureAnnouncementLocalCacheLoaded
-  void ensureAnnouncementLocalViewedLoaded
-  void ensureAnnouncementLocalCountedLoaded
-  void ensureAnnouncementLocalViewedSaved
-  void ensureAnnouncementLocalCountedSaved
-  void ensureAnnouncementLocalViewedCleared
-  void ensureAnnouncementLocalCountedCleared
-  void ensureAnnouncementDraftImagesCleared
-  void ensureAnnouncementDraftComposerExpanded
-  void ensureAnnouncementDraftComposerCollapsed
-  void ensureAnnouncementPreviewVisible
-  void ensureAnnouncementPreviewHidden
-  void ensureAnnouncementPushTargetCleared
-  void ensureAnnouncementPushTargetSet
-  void ensureAnnouncementComposerErrorDismissed
-  void ensureAnnouncementComposerSuccessDismissed
-  void ensureAnnouncementComposerBlocking
-  void ensureAnnouncementComposerSubmitting
-  void ensureAnnouncementComposerExpanded
-  void ensureAnnouncementFocused
-  void ensureAnnouncementSelection
-  void ensureAnnouncementDraftBody
-  void ensureAnnouncementDraftCover
-  void ensureAnnouncementDraftEditingId
-  void ensureAnnouncementDraftItems
-  void ensureAnnouncementPublishedItems
-  void ensureAnnouncementResetAllLocalState
-  void ensureAnnouncementPostPublishRefresh
-  void ensureAnnouncementPostDeleteRefresh
-  void ensureAnnouncementPostDraftRefresh
-  void ensureAnnouncementPostViewedRefresh
-  void ensureAnnouncementPostPushRefresh
-  void ensureAnnouncementPostRouteRefresh
-  void ensureAnnouncementPostImageOpenRefresh
-  void ensureAnnouncementPostExpandedRefresh
-  void ensureAnnouncementPostComposerDismiss
-  void ensureAnnouncementPostSelectionClear
-  void ensureAnnouncementPostPreviewDismiss
-  void ensureAnnouncementPostDraftDiscardBack
-  void ensureAnnouncementPostDraftDiscardHome
-  void ensureAnnouncementPostComposerClear
-  void ensureAnnouncementPostLocalCacheWrite
-  void ensureAnnouncementPostLocalCacheLoad
-  void ensureAnnouncementPostAllViewed
-  void ensureAnnouncementPostUnreadFresh
-  void ensureAnnouncementPostDraftRestore
-  void ensureAnnouncementPostDraftPersist
-  void ensureAnnouncementPostDraftClear
-  void ensureAnnouncementPostPushTargetClear
-  void ensureAnnouncementPostPushTargetSet
-  void ensureAnnouncementPostErrorDismiss
-  void ensureAnnouncementPostSuccessDismiss
-  void ensureAnnouncementPostBlocking
-  void ensureAnnouncementPostSubmitting
-  void ensureAnnouncementPostComposerExpanded
-  void ensureAnnouncementPostFocused
-  void ensureAnnouncementPostSelection
-  void ensureAnnouncementPostDraftBody
-  void ensureAnnouncementPostDraftCover
-  void ensureAnnouncementPostDraftEditingId
-  void ensureAnnouncementPostDraftItems
-  void ensureAnnouncementPostPublishedItems
-  void ensureAnnouncementPostResetAllLocalState
-  void ensureAnnouncementNoop
-  void applyCloudAppointmentSettings
-  void appointmentPushTimeText
-  void appointmentStatusFromCloud
-  void appointmentStatusLabelForAdminFilter
-  void currentAppointmentSettingsForCloud
-  void customerAppointmentDateChoices
-  void customerAppointmentRuleSummary
-  void customerAppointmentTimeOptions
-  void filteredAdminAppointments
-  void filteredCustomerAppointments
-  void customerAppointmentCards
-  void onAppointmentAdminDateFilterChange
-  void onAppointmentAdminHistoryDateClear
-  void onAppointmentAdminHistoryDateSelected
-  void onAppointmentAdminServiceFilterChange
-  void onAppointmentAdminStatusFilterChange
-  void onAppointmentAvailableHoursTextChange
-  void onAppointmentBookingWindowDaysChange
-  void onAppointmentClosedDayToggle
-  void onAppointmentContactDraftChange
-  void onAppointmentCustomerDateFilterChange
-  void onAppointmentCustomerServiceFilterChange
-  void onAppointmentCustomerStatusFilterChange
-  void onAppointmentDateDraftChange
-  void onAppointmentMinimumNoticeChange
-  void onAppointmentNameDraftChange
-  void onAppointmentNoteDraftChange
-  void onAppointmentServiceDraftChange
-  void onAppointmentSlotIntervalMinutesChange
-  void onAppointmentTimeDraftChange
-  void onAppointmentsEnabledChange
-  void refreshAdminAppointmentsFromCloud
-  void refreshCustomerAppointmentsFromCloud
-  void saveAppointmentSettingsToCloud
-  void adminLogout
-  void loadAdminCredentials
-  void saveAdminCredentialsFromDraft
-  void setAdminCredentials
-  void validateRestoredMerchantSession
-  void ensureMerchantSessionLoadedForCloud
-  void handleMerchantAuthExpiredIfNeeded
-  void handleMerchantSessionExpired
-  void handleMerchantSessionExpiredIfRefreshUnrecoverable
-  void handleMerchantDeleteExpiredIfNeeded
-  void handleMerchantDishImageUploadExpiredIfNeeded
-  void handleMerchantStoreImageUploadExpiredIfNeeded
-  void refreshCloudServiceStatus
-  void tryLoadFromCloud
-  void loadFromSources
-  void retryLast
-  void clearSyncError
-  void buildPendingFromSelectedDish
-  void clearAdminItemsSearchQuery
-  void clearAnnouncementDraftLocalImages
-  void clearChatCameraError
-  void clearMerchantConversationLocalArtifacts
-  void clearPendingChatCameraState
-  void clearPendingProductShare
-  void confirmPendingDeleteCategory
-  void consumePushAnnouncementTarget
-  void currentChatRole
-  void deleteAppOwnedLocalFileUriString
-  void discardEditDraftAndGoHome
-  void dismissCategoryDeleteDialogs
-  void dismissEditValidationError
-  void ensureChatRealtimeStarted
-  void formatHHmm
-  void formatYmdAmpmHm
-  void hasUnsavedEditDraft
-  void isReadableNonEmptyContentUri
-  void jumpToMessage
-  void mapCloudPlanType
-  void mapCloudServiceStatus
-  void merchantChatListDeleteThread
-  void merchantChatListRenameThread
-  void merchantChatListTogglePin
-  void mergeRemoteAndLocal
-  void moneyTrim2
-  void onAdminItemsApplyPriceRange
-  void onAdminItemsClearPriceRange
-  void onAdminItemsFilterDiscountOnlyChange
-  void onAdminItemsFilterHiddenOnlyChange
-  void onAdminItemsFilterRecommendedChange
-  void onAdminItemsPriceMaxDraftChange
-  void onAdminItemsPriceMinDraftChange
-  void onAdminItemsSearchQueryChange
-  void onAdminItemsSortModeChange
-  void onAdminPasswordDraftChange
-  void onAdminUsernameDraftChange
-  void onChangePasswordConfirmDraftChange
-  void onChangePasswordCurrentDraftChange
-  void onChangePasswordNewDraftChange
-  void onDetailImageIndexChanged
-  void parseCoverList
-  void refresh
-  void refreshFavoritesList
-  void refreshMerchantChatListByUser
-  void refreshMerchantChatListInternal
-  void refreshMerchantChatListSilently
-  void removeCategory
-  void setChatCameraError
-  void setFindQuery
-  void startMerchantChatListDbObserve
-  void startMerchantChatListPolling
-  void stopMerchantChatListDbObserve
-  void stopMerchantChatListPolling
-  void submitChangePassword
-  void toCard
-  void toggleFavoritesSelection
 
   const storeUnavailableState: ShowcaseStoreUnavailableUiState = {
     visible: storeUnavailable,

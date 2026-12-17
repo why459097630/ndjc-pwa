@@ -5,6 +5,7 @@ import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaInDomain, cloudThreadSummaryToLegacyChatThread, mergeMerchantThreadSummariesByConversationId, removeMerchantThread, buildMerchantThreadDeleteResetPlan, buildMerchantThreadPinOperationResult, buildMerchantThreadAliasOperationResult, buildMerchantThreadsFromCloudSummaries } from '../chat/showcaseChatListDomain'
 import { ShowcaseScreens } from '../showcaseUiState'
 import { isBrowser, postChatVisibilityToServiceWorker, ndjcTrace, createId, type UploadedShowcaseImage, deleteAppOwnedLocalFileUri } from './showcaseViewModelUtils'
+import { mergeChatMessagesForConversation as mergeChatMessagesForConversationInDomain } from '../chat/showcaseChatMessageDomain'
 import { getChatMessageWindowBounds, buildLocalChatMessageWindow, buildChatMessageMediaItems, mergeChatMediaItems, buildAroundChatMessageWindow, buildChatMediaItemsForUi, buildChatMediaItemsFromEntity } from '../chat/showcaseChatMessageDomain'
 import { normalizeChatSendErrorMessage, buildChatDraftImageUploadPlan, buildChatMessageSendPlan, buildChatSendOperationResult, buildChatDraftClearPlan, openFind as openFindInDomain, buildPendingProductShareSendPlan, buildPendingAppointmentShareSendPlan, onFindQueryChange as onFindQueryChangeInDomain, jumpToMessage as jumpToMessageInDomain } from '../chat/showcaseChatDomain'
 import { type DemoDish, type ShowcaseImageVariants } from '../showcaseModels'
@@ -100,8 +101,6 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   merchantChatThreads: ChatThreadSummary[]
   merchantSessionEnsureFailureMessage: () => string
   merchantSessionEnsureSnackbarMessage: () => string
-  mergeChatMessagesForConversation: (currentMessages: ChatMessage[], conversationIdInput: string, nextMessages: ChatMessage[]) => ChatMessage[]
-  mergeLatestLocalChatMessages: (conversationIdInput: string) => Promise<void>
   openProductFromChat: (dishIdInput: string) => void
   prepareChatCameraCapture: (storeId: string) => string
   registerChatClientPushDevice: (conversationIdInput: string | null | undefined, reason: string, force?: boolean) => Promise<void>
@@ -215,8 +214,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     merchantChatThreads,
     merchantSessionEnsureFailureMessage,
     merchantSessionEnsureSnackbarMessage,
-    mergeChatMessagesForConversation,
-    mergeLatestLocalChatMessages,
     registerChatClientPushDevice,
     repository,
     resolveChatPushSenderName,
@@ -838,6 +835,34 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
   async function merchantChatListTogglePin(conversationId: string, pinned: boolean): Promise<void> {
     await toggleMerchantThreadPin(conversationId, pinned)
+  }
+
+  function mergeChatMessagesForConversation(
+    currentMessages: ChatMessage[],
+    conversationIdInput: string,
+    nextMessages: ChatMessage[]
+  ): ChatMessage[] {
+    return mergeChatMessagesForConversationInDomain(
+      currentMessages,
+      conversationIdInput,
+      nextMessages,
+      chatMessageWindowRef.current
+    )
+  }
+
+  async function mergeLatestLocalChatMessages(conversationIdInput: string): Promise<void> {
+    const conversationId = String(conversationIdInput || '').trim()
+
+    if (!conversationId) return
+
+    const latestLocalMessages = await chatRepository.listLocal(storeId, conversationId)
+    const latestMessages = latestLocalMessages.map(chatEntityToCloudMessage)
+
+    setChatMessages(current => mergeChatMessagesForConversation(
+      current,
+      conversationId,
+      latestMessages
+    ))
   }
 
   function startMerchantChatListDbObserve(): void {
