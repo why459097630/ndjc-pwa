@@ -1105,3 +1105,168 @@ export function NdjcToggleRow({
     </label>
   )
 }
+
+export const NDJC_ADMIN_TOOL_UI = {
+  emphasis: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+  weakText: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
+  disabledBg: NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
+  white: NDJC_GLOBAL_UI_TOKENS.colors.surface,
+  segmentedOuterRadius: 14,
+  segmentedInnerRadius: 11,
+  actionButtonRadius: 14,
+  actionButtonHeight: 32
+} as const
+
+export function apkAdminActionButtonStyle(
+  active?: boolean,
+  disabled?: boolean,
+  fullWidth?: boolean,
+  pressed = false
+): React.CSSProperties {
+  const enabled = Boolean(active) && !disabled
+
+  return {
+    width: fullWidth ? '100%' : undefined,
+    minWidth: 0,
+    height: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
+    minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
+    border: 0,
+    borderRadius: NDJC_ADMIN_TOOL_UI.actionButtonRadius,
+    padding: '0 14px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    color: enabled ? NDJC_ADMIN_TOOL_UI.white : NDJC_ADMIN_TOOL_UI.weakText,
+    background: enabled ? NDJC_ADMIN_TOOL_UI.emphasis : NDJC_ADMIN_TOOL_UI.disabledBg,
+    boxShadow: 'none',
+    fontSize: 12,
+    lineHeight: 1,
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    opacity: 1,
+    cursor: enabled ? 'pointer' : 'not-allowed',
+    boxSizing: 'border-box',
+    appearance: 'none',
+    WebkitAppearance: 'none',
+    WebkitTapHighlightColor: 'transparent',
+    touchAction: 'manipulation',
+    transform: enabled && pressed ? 'scale(0.98)' : 'scale(1)',
+    transition: 'background 140ms ease, color 140ms ease, transform 120ms ease'
+  }
+}
+
+export function apkControlPillButtonStyle(
+  active?: boolean,
+  disabled?: boolean,
+  tone: 'normal' | 'accent' | 'subtle' | 'adminAction' = 'normal',
+  fullWidth = false,
+  pressed = false
+): React.CSSProperties {
+  const selected = Boolean(active)
+
+  if (tone === 'adminAction') {
+    return apkAdminActionButtonStyle(selected, disabled, fullWidth, pressed)
+  }
+
+  const normal = {
+    bg: selected ? APK_CORE_UI.brand : APK_CORE_UI.chipUnselectedBg,
+    border: selected ? APK_CORE_UI.brand : APK_CORE_UI.border,
+    text: selected ? APK_CORE_UI.white : APK_CORE_UI.black,
+    borderWidth: selected ? 0 : APK_CORE_UI.controlPillBorderWidth
+  }
+
+  const accent = {
+    bg: selected ? APK_CORE_UI.brand : APK_CORE_UI.transparent,
+    border: selected ? APK_CORE_UI.brand : APK_CORE_UI.chipAccentBorder,
+    text: selected ? APK_CORE_UI.white : APK_CORE_UI.brand,
+    borderWidth: selected ? 0 : APK_CORE_UI.controlPillBorderWidth
+  }
+
+  const subtle = {
+    bg: selected ? APK_CORE_UI.brand : APK_CORE_UI.transparent,
+    border: selected ? APK_CORE_UI.brand : APK_CORE_UI.chipSubtleBorder,
+    text: selected ? APK_CORE_UI.white : APK_CORE_UI.chipSubtleText,
+    borderWidth: selected ? 0 : APK_CORE_UI.controlPillBorderWidth
+  }
+
+  const palette = tone === 'accent' ? accent : tone === 'subtle' ? subtle : normal
+
+  return {
+    width: fullWidth ? '100%' : undefined,
+    minHeight: APK_CORE_UI.pillHeight,
+    border: `${palette.borderWidth}px solid ${palette.border}`,
+    borderRadius: APK_CORE_UI.pillRadius,
+    padding: `${APK_CORE_UI.controlPillPaddingY}px ${APK_CORE_UI.controlPillPaddingX}px`,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    color: palette.text,
+    background: palette.bg,
+    boxShadow: 'none',
+    fontSize: APK_CORE_UI.pillFontSize,
+    lineHeight: 1,
+    fontWeight: 500,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    opacity: disabled ? 0.55 : 1,
+    cursor: disabled ? 'not-allowed' : 'pointer'
+  }
+}
+
+export function NdjcControlPillButton({
+  children,
+  className,
+  selected,
+  active,
+  onClick,
+  disabled,
+  tone = 'normal',
+  fullWidth = false
+}: {
+  children: React.ReactNode
+  className?: string
+  selected?: boolean
+  active?: boolean
+  onClick?: () => void
+  disabled?: boolean
+  tone?: 'normal' | 'accent' | 'subtle' | 'adminAction'
+  fullWidth?: boolean
+}) {
+  const isActive = active ?? selected ?? false
+  const [pressed, setPressed] = React.useState(false)
+
+  return (
+    <button
+      type="button"
+      className={cx('ndjc-control-pill-button', isActive && 'is-selected', className)}
+      style={apkControlPillButtonStyle(isActive, disabled, tone, fullWidth, pressed)}
+      disabled={disabled}
+      onClick={onClick}
+      onPointerDown={() => {
+        if (!disabled) {
+          setPressed(true)
+        }
+      }}
+      onPointerUp={() => setPressed(false)}
+      onPointerCancel={() => setPressed(false)}
+      onPointerLeave={() => setPressed(false)}
+      aria-pressed={isActive}
+    >
+      <span
+        style={{
+          minWidth: 0,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap'
+        }}
+      >
+        {children}
+      </span>
+    </button>
+  )
+}

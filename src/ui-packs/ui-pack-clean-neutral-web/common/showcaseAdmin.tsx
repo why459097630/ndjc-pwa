@@ -1,5 +1,10 @@
 'use client'
 
+export {
+  NDJC_ADMIN_TOOL_UI,
+  apkAdminActionButtonStyle
+} from './showcaseControls'
+
 import React from 'react'
 import {
   APK_SHOWCASE_COLOR_TOKENS,
@@ -9,58 +14,6 @@ import {
 import { APK_SHELL_UI } from './showcaseLayout'
 import { APK_EDIT_ITEM_UI } from './showcaseControls'
 import { APK_SHOWCASE_ITEM_UI } from './showcaseCatalog'
-
-export const NDJC_ADMIN_TOOL_UI = {
-  emphasis: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-  weakText: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
-  disabledBg: NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
-  white: NDJC_GLOBAL_UI_TOKENS.colors.surface,
-  segmentedOuterRadius: 14,
-  segmentedInnerRadius: 11,
-  actionButtonRadius: 14,
-  actionButtonHeight: 32
-} as const
-
-export function apkAdminActionButtonStyle(
-  active?: boolean,
-  disabled?: boolean,
-  fullWidth?: boolean,
-  pressed = false
-): React.CSSProperties {
-  const enabled = Boolean(active) && !disabled
-
-  return {
-    width: fullWidth ? '100%' : undefined,
-    minWidth: 0,
-    height: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
-    minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
-    border: 0,
-    borderRadius: NDJC_ADMIN_TOOL_UI.actionButtonRadius,
-    padding: '0 14px',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    color: enabled ? NDJC_ADMIN_TOOL_UI.white : NDJC_ADMIN_TOOL_UI.weakText,
-    background: enabled ? NDJC_ADMIN_TOOL_UI.emphasis : NDJC_ADMIN_TOOL_UI.disabledBg,
-    boxShadow: 'none',
-    fontSize: 12,
-    lineHeight: 1,
-    fontWeight: 600,
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    opacity: 1,
-    cursor: enabled ? 'pointer' : 'not-allowed',
-    boxSizing: 'border-box',
-    appearance: 'none',
-    WebkitAppearance: 'none',
-    WebkitTapHighlightColor: 'transparent',
-    touchAction: 'manipulation',
-    transform: enabled && pressed ? 'scale(0.98)' : 'scale(1)',
-    transition: 'background 140ms ease, color 140ms ease, transform 120ms ease'
-  }
-}
 
 export type NdjcAdminEntryIconName =
   | 'add'
