@@ -1,5 +1,28 @@
 'use client'
 
+import {
+  APK_HOME_NAV_UI
+} from './showcaseLayout'
+export {
+  APK_HOME_NAV_UI,
+  NdjcStorefrontIcon,
+  NdjcChatBubbleIcon,
+  NdjcBookingsIcon,
+  NdjcNotificationsIcon,
+  NdjcBookmarkIcon,
+  apkBottomBarStyle,
+  apkBottomBarDividerStyle,
+  apkBottomBarRowStyle,
+  apkBottomTabStyle,
+  apkBottomTabIconBoxStyle,
+  apkBottomTabIconStyle,
+  apkBottomTabDotStyle,
+  apkBottomTabLabelStyle,
+  NdjcBottomTabVertical,
+  ShowcaseBottomBar,
+  ShowcaseBottomBarHost
+} from './showcaseLayout'
+
 import React from 'react'
 import {
   NDJC_BOTTOM_BAR_HEIGHT_CSS_VAR,
@@ -25,44 +48,6 @@ import {
   apkSortNavTextStyle
 } from './showcaseControls'
 import { NDJC_ADMIN_TOOL_UI } from './showcaseAdmin'
-
-export const APK_HOME_NAV_UI = {
-  topBarHorizontalPadding: 18,
-  topBarTopPadding: 8,
-  topBarBottomPadding: 0,
-  topBannerHeight: 48,
-  topBannerRadius: 999,
-  topBannerGradientTop: '#ffffff',
-  topBannerGradientBottom: '#ffffff',
-  topBannerInnerPaddingX: 16,
-  topBannerInnerPaddingY: 4,
-  searchBarHeight: 40,
-  searchIconSize: 18,
-  searchTextStartSpacing: 8,
-  searchTextColor: '#111111',
-  searchPlaceholderColor: '#8A94A6',
-  searchFontSize: 16,
-  profileButtonSize: 32,
-  profileIconSize: 21,
-  profileButtonBg: 'transparent',
-
-  bottomBarHeight: 48,
-  bottomBarDividerColor: NDJC_GLOBAL_UI_TOKENS.colors.divider,
-  bottomBarBg: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
-  bottomBarPaddingX: 12,
-  bottomBarGap: 8,
-  bottomTabRadius: 14,
-  bottomTabPaddingX: 8,
-  bottomTabPaddingY: 2,
-  bottomTabIconSize: 22,
-  bottomTabIconLabelGap: 1,
-  bottomTabDotSize: 6,
-  bottomTabDotOffsetX: 3,
-  bottomTabLabelSize: 12,
-  bottomTabActiveColor: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-  bottomTabInactiveColor: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
-  bottomTabDotColor: NDJC_GLOBAL_UI_TOKENS.colors.danger
-} as const
 
 export const apkTopSearchOuterStyle: React.CSSProperties = {
   width: '100%',
@@ -229,354 +214,6 @@ export function NdjcTopSearchStorefrontIcon() {
         strokeLinejoin="round"
       />
     </svg>
-  )
-}
-
-export function NdjcStorefrontIcon({ filled = false }: { filled?: boolean }) {
-  if (filled) {
-    return (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M21.9 8.89 20.85 4.17C20.65 3.49 20.06 3 19.36 3H4.64c-.7 0-1.29.49-1.49 1.17L2.1 8.89c-.25 1.12.01 2.28.7 3.17V20c0 .55.45 1 1 1h16.4c.55 0 1-.45 1-1v-7.94c.69-.89.95-2.05.7-3.17ZM12 10c0 1.1-.9 2-2 2s-2-.9-2-2h4Zm4 0c0 1.1-.9 2-2 2s-2-.9-2-2h4Zm-8 0c0 1.1-.9 2-2 2s-2-.9-2-2h4Zm12 0c0 1.1-.9 2-2 2s-2-.9-2-2h4ZM5 19v-6.03c.34.03.67.03 1 0 .77 0 1.48-.26 2-.69.52.43 1.23.69 2 .69s1.48-.26 2-.69c.52.43 1.23.69 2 .69s1.48-.26 2-.69c.52.43 1.23.69 2 .69.33.03.66.03 1 0V19H5Z" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M21.9 8.89 20.85 4.17C20.65 3.49 20.06 3 19.36 3H4.64c-.7 0-1.29.49-1.49 1.17L2.1 8.89c-.25 1.12.01 2.28.7 3.17V20c0 .55.45 1 1 1h16.4c.55 0 1-.45 1-1v-7.94c.69-.89.95-2.05.7-3.17ZM4.64 5h14.72l.89 4H3.75l.89-4ZM20 11.22c-.45.49-1.08.78-1.75.78-1.18 0-2.16-.84-2.25-2h-2c-.09 1.16-1.07 2-2.25 2s-2.16-.84-2.25-2h-2c-.09 1.16-1.07 2-2.25 2-.67 0-1.3-.29-1.75-.78V19h16v-7.78Z" />
-    </svg>
-  )
-}
-
-export function NdjcChatBubbleIcon({ filled = false }: { filled?: boolean }) {
-  if (filled) {
-    return (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2Z" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2Zm0 14H5.17L4 17.17V4h16v12Z" />
-    </svg>
-  )
-}
-
-export function NdjcBookingsIcon({ filled = false }: { filled?: boolean }) {
-  if (filled) {
-    return (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2Zm-7.71 14.29L7.7 13.7l1.41-1.41 2.18 2.18 5.59-5.59 1.41 1.41-7 7Z" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M17 10H7v2h10v-2Zm2-7h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2Zm0 16H5V8h14v11ZM5 6V5h14v1H5Zm12 8H7v2h10v-2Z" />
-    </svg>
-  )
-}
-
-export function NdjcNotificationsIcon({ filled = false }: { filled?: boolean }) {
-  if (filled) {
-    return (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2Zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2Z" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2Zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2Zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6Z" />
-    </svg>
-  )
-}
-
-export function NdjcBookmarkIcon({ filled = false }: { filled?: boolean }) {
-  if (filled) {
-    return (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2Z" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2Zm0 15-5-2.18L7 18V5h10v13Z" />
-    </svg>
-  )
-}
-
-export const apkBottomBarStyle: React.CSSProperties = {
-  position: 'absolute',
-  left: 0,
-  right: 0,
-  bottom: 0,
-  zIndex: 100,
-  pointerEvents: 'auto',
-  width: '100%',
-  minHeight: `calc(${APK_HOME_NAV_UI.bottomBarHeight}px + env(safe-area-inset-bottom))`,
-  padding: '0 0 env(safe-area-inset-bottom)',
-  display: 'grid',
-  gridTemplateRows: `1px ${APK_HOME_NAV_UI.bottomBarHeight}px`,
-  background: APK_HOME_NAV_UI.bottomBarBg,
-  borderTop: 0,
-  borderRadius: 0,
-  boxShadow: 'none',
-  boxSizing: 'border-box',
-  overflow: 'hidden',
-  backdropFilter: 'blur(18px)',
-  WebkitBackdropFilter: 'blur(18px)'
-}
-
-export const apkBottomBarDividerStyle: React.CSSProperties = {
-  width: '100%',
-  height: 1,
-  background: APK_HOME_NAV_UI.bottomBarDividerColor
-}
-
-export const apkBottomBarRowStyle: React.CSSProperties = {
-  width: '100%',
-  height: APK_HOME_NAV_UI.bottomBarHeight,
-  padding: `0 ${APK_HOME_NAV_UI.bottomBarPaddingX}px`,
-  display: 'grid',
-  gridTemplateColumns: 'repeat(var(--ndjc-bottom-tab-count, 5), minmax(0, 1fr))',
-  gap: 0,
-  alignItems: 'center',
-  boxSizing: 'border-box'
-}
-
-export function apkBottomTabStyle(active?: boolean): React.CSSProperties {
-  return {
-    position: 'relative',
-    width: '100%',
-    height: APK_HOME_NAV_UI.bottomBarHeight,
-    minHeight: APK_HOME_NAV_UI.bottomBarHeight,
-    border: 0,
-    borderRadius: APK_HOME_NAV_UI.bottomTabRadius,
-    padding: `${APK_HOME_NAV_UI.bottomTabPaddingY}px ${APK_HOME_NAV_UI.bottomTabPaddingX}px`,
-    display: 'grid',
-    gridTemplateRows: `${APK_HOME_NAV_UI.bottomTabIconSize}px auto`,
-    placeItems: 'center',
-    alignContent: 'center',
-    gap: APK_HOME_NAV_UI.bottomTabIconLabelGap,
-    color: active ? APK_HOME_NAV_UI.bottomTabActiveColor : APK_HOME_NAV_UI.bottomTabInactiveColor,
-    background: 'transparent',
-    boxShadow: 'none',
-    fontSize: 12,
-    lineHeight: 1,
-    fontWeight: active ? 600 : 500
-  }
-}
-
-export const apkBottomTabIconBoxStyle: React.CSSProperties = {
-  position: 'relative',
-  width: APK_HOME_NAV_UI.bottomTabIconSize,
-  height: APK_HOME_NAV_UI.bottomTabIconSize,
-  display: 'grid',
-  placeItems: 'center',
-  color: 'currentColor'
-}
-
-export const apkBottomTabIconStyle: React.CSSProperties = {
-  width: APK_HOME_NAV_UI.bottomTabIconSize,
-  height: APK_HOME_NAV_UI.bottomTabIconSize,
-  display: 'grid',
-  placeItems: 'center',
-  color: 'currentColor',
-  fontSize: APK_HOME_NAV_UI.bottomTabIconSize,
-  lineHeight: 1,
-  fontWeight: 700
-}
-
-export const apkBottomTabDotStyle: React.CSSProperties = {
-  position: 'absolute',
-  top: 0,
-  right: -APK_HOME_NAV_UI.bottomTabDotOffsetX,
-  width: APK_HOME_NAV_UI.bottomTabDotSize,
-  height: APK_HOME_NAV_UI.bottomTabDotSize,
-  borderRadius: 999,
-  background: APK_HOME_NAV_UI.bottomTabDotColor
-}
-
-export const apkBottomTabLabelStyle: React.CSSProperties = {
-  maxWidth: '100%',
-  color: 'currentColor',
-  fontSize: APK_HOME_NAV_UI.bottomTabLabelSize,
-  lineHeight: `${APK_HOME_NAV_UI.bottomTabLabelSize}px`,
-  fontWeight: 'inherit',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis'
-}
-
-export function NdjcBottomTabVertical({
-  icon,
-  label,
-  active,
-  showDot = false,
-  onClick
-}: {
-  icon: React.ReactNode
-  label: string
-  active?: boolean
-  showDot?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      className={cx('ndjc-bottom-tab', active && 'is-active')}
-      style={apkBottomTabStyle(active)}
-      onClick={onClick}
-      aria-current={active ? 'page' : undefined}
-    >
-      <span className="ndjc-bottom-tab-icon-box" style={apkBottomTabIconBoxStyle}>
-        <span className="ndjc-bottom-tab-icon" style={apkBottomTabIconStyle}>
-          {icon}
-        </span>
-
-        {showDot ? (
-          <span className="ndjc-bottom-tab-dot" style={apkBottomTabDotStyle} aria-hidden="true" />
-        ) : null}
-      </span>
-
-      <strong className="ndjc-bottom-tab-label" style={apkBottomTabLabelStyle}>
-        {label}
-      </strong>
-    </button>
-  )
-}
-
-export function ShowcaseBottomBar({
-  actions,
-  activeTab,
-  showAppointments = false,
-  showChatDot = false,
-  showBookingsDot = false,
-  showAnnouncementsDot = false
-}: {
-  actions: BottomActions
-  activeTab: ShowcaseBottomBarTab | null
-  showAppointments?: boolean
-  showChatDot?: boolean
-  showBookingsDot?: boolean
-  showAnnouncementsDot?: boolean
-}) {
-  const tabs = [
-    {
-      key: 'Store' as const,
-      label: 'Store',
-      icon: <NdjcStorefrontIcon />,
-      activeIcon: <NdjcStorefrontIcon filled />,
-      showDot: false,
-      onClick: actions.onOpenStoreProfileView
-    },
-    {
-      key: 'Chat' as const,
-      label: 'Chat',
-      icon: <NdjcChatBubbleIcon />,
-      activeIcon: <NdjcChatBubbleIcon filled />,
-      showDot: showChatDot,
-      onClick: actions.onOpenChat
-    },
-...(showAppointments
-  ? [
-      {
-        key: 'Appointments' as const,
-        label: 'Bookings',
-        icon: <NdjcBookingsIcon />,
-        activeIcon: <NdjcBookingsIcon filled />,
-        showDot: showBookingsDot,
-        onClick: actions.onOpenCustomerBookings
-      }
-    ]
-  : []),
-    {
-      key: 'Announcements' as const,
-      label: 'Updates',
-      icon: <NdjcNotificationsIcon />,
-      activeIcon: <NdjcNotificationsIcon filled />,
-      showDot: showAnnouncementsDot,
-      onClick: actions.onOpenAnnouncements
-    },
-    {
-      key: 'Favorites' as const,
-      label: 'Saved',
-      icon: <NdjcBookmarkIcon />,
-      activeIcon: <NdjcBookmarkIcon filled />,
-      showDot: false,
-      onClick: actions.onOpenFavorites
-    }
-  ]
-
-  return (
-    <nav className="ndjc-bottom-bar" style={apkBottomBarStyle} aria-label="Showcase navigation">
-      <div className="ndjc-bottom-bar-divider" style={apkBottomBarDividerStyle} aria-hidden="true" />
-
-      <div
-        className="ndjc-bottom-bar-row"
-        style={{
-          ...apkBottomBarRowStyle,
-          ['--ndjc-bottom-tab-count' as string]: tabs.length
-        }}
-      >
-        {tabs.map(tab => {
-          const active = activeTab === tab.key
-
-          return (
-            <NdjcBottomTabVertical
-              key={tab.key}
-              icon={active ? tab.activeIcon : tab.icon}
-              label={tab.label}
-              active={active}
-              showDot={tab.showDot}
-              onClick={tab.onClick}
-            />
-          )
-        })}
-      </div>
-    </nav>
-  )
-}
-
-export function ShowcaseBottomBarHost({
-  children,
-  actions,
-  activeTab = null,
-  showAppointments = false,
-  showChatDot = false,
-  showBookingsDot = false,
-  showAnnouncementsDot = false
-}: {
-  children: React.ReactNode
-  actions: BottomActions
-  activeTab?: ShowcaseBottomBarTab | null
-  showAppointments?: boolean
-  showChatDot?: boolean
-  showBookingsDot?: boolean
-  showAnnouncementsDot?: boolean
-}) {
-  const bottomBar = (
-    <ShowcaseBottomBar
-      actions={actions}
-      activeTab={activeTab}
-      showAppointments={showAppointments}
-      showChatDot={showChatDot}
-      showBookingsDot={showBookingsDot}
-      showAnnouncementsDot={showAnnouncementsDot}
-    />
-  )
-
-  return (
-    <NdjcBottomBarHostContext.Provider value={bottomBar}>
-      {children}
-    </NdjcBottomBarHostContext.Provider>
   )
 }
 

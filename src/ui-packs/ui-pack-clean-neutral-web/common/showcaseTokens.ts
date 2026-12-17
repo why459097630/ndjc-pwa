@@ -354,3 +354,83 @@ export const APK_CORE_UI = {
   syncBannerTextSize: 14,
   syncBannerTextLineHeight: 1.35
 } as const
+
+export const APK_EDIT_ITEM_UI = {
+  topContentPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop,
+  screenPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
+  bottomContentPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom,
+  sectionTop: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection,
+  titleToHint: NDJC_GLOBAL_UI_TOKENS.spacing.xs,
+  hintToContent: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent,
+  fieldGap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField,
+  sectionBottom: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection,
+  spacer8: NDJC_GLOBAL_UI_TOKENS.spacing.sm,
+  chipGap: NDJC_GLOBAL_UI_TOKENS.spacing.sm,
+  mediaGridTop: NDJC_GLOBAL_UI_TOKENS.rhythm.mediaTop,
+  labelGap: NDJC_GLOBAL_UI_TOKENS.spacing.xs,
+  smallGap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs,
+  midGap: NDJC_GLOBAL_UI_TOKENS.rhythm.helperToNextField,
+  saveHintTop: NDJC_GLOBAL_UI_TOKENS.rhythm.bottomActionTop,
+  saveButtonTop: NDJC_GLOBAL_UI_TOKENS.spacing.md,
+
+  titleFontSize: 30,
+  titleLineHeight: 1.08,
+  titleFontWeight: 760,
+  titleLetterSpacing: '-0.85px',
+
+  sectionTitleFontSize: 16,
+  sectionTitleLineHeight: 1.3,
+  sectionTitleFontWeight: 700,
+
+  labelFontSize: 12,
+  labelLineHeight: 1.25,
+  labelFontWeight: 650,
+
+  bodySmallFontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
+  bodySmallLineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
+  bodySmallFontWeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontWeight,
+
+  bodyMediumFontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.fontSize,
+  bodyMediumLineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.lineHeight,
+  bodyMediumFontWeight: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.fontWeight,
+
+  sectionCardRadius: NDJC_GLOBAL_UI_TOKENS.components.card.radius,
+  sectionCardPaddingTop: 18,
+  sectionCardPaddingX: 18,
+  sectionCardPaddingBottom: 18,
+  sectionCardGap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent,
+
+  fieldMinHeight: 48,
+  fieldRadius: NDJC_GLOBAL_UI_TOKENS.components.input.radius,
+  fieldPaddingX: 14,
+  fieldPaddingY: 11,
+  fieldBorderWidth: 1,
+  fieldBorderColor: 'rgba(15, 23, 42, 0.06)',
+  fieldFocusBorderColor: 'rgba(15, 23, 42, 0.22)',
+  fieldErrorBorderColor: `rgba(${NDJC_GLOBAL_UI_TOKENS.colors.brandStrongRgb}, 0.72)`,
+  fieldFocusShadow: '0 0 0 3px rgba(15, 23, 42, 0.045)',
+  fieldErrorShadow: `0 0 0 3px rgba(${NDJC_GLOBAL_UI_TOKENS.colors.brandStrongRgb}, 0.08)`,
+  fieldBackground: 'rgba(255, 255, 255, 0.72)',
+  fieldFocusedBackground: 'rgba(255, 255, 255, 0.88)',
+  fieldPlaceholderColor: 'rgba(71, 84, 103, 0.68)',
+  fieldPlaceholderOpacity: 1,
+  fieldPlaceholderFontWeight: 500,
+
+  submitButtonHeight: 52,
+  submitButtonTopGap: 22,
+  submitButtonBottomGap: 18,
+  submitButtonRadius: 18,
+  submitButtonFontSize: 15,
+  submitButtonFontWeight: 800,
+  submitButtonLineHeight: 20,
+  submitButtonShadow: '0 12px 24px rgba(180, 35, 42, 0.18)',
+  submitButtonPressedShadow: '0 8px 18px rgba(180, 35, 42, 0.14)',
+  submitButtonDisabledBg: 'rgba(15, 23, 42, 0.08)',
+  submitButtonDisabledText: 'rgba(15, 23, 42, 0.32)',
+
+  black: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
+  sectionLabelColor: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+  body70: NDJC_GLOBAL_UI_TOKENS.colors.textSecondary,
+  body55: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+  error80: NDJC_GLOBAL_UI_TOKENS.colors.danger
+} as const
