@@ -17,8 +17,6 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "next": "^16.2.6",
-    "postcss": "^8.5.15",
-    "protobufjs": "^8.4.2",
     "react": "latest",
     "react-dom": "latest",
     "typescript": "latest"
