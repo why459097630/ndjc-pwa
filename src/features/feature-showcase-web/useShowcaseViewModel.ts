@@ -22,7 +22,7 @@ import {
   markConversationRecentlySeen as markRuntimeConversationRecentlySeen,
   setActiveConversationId as setRuntimeActiveConversationId,
   setChatVisible as setRuntimeChatVisible
-} from './showcaseRuntimeState'
+} from './chat/showcaseRuntimeState'
 import {
   applyPendingAppointmentForChat,
   applyPendingProductForChat,
@@ -67,7 +67,7 @@ import {
   SyncOverviewStates,
   createDefaultShowcaseChatUiState,
   createDefaultShowcaseUiState
-} from './showcaseUiState'
+} from './ui-wiring/showcaseUiState'
 import {
   createShowcaseUiWiring,
   type ShowcaseUiWiring

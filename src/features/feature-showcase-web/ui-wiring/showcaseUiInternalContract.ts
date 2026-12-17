@@ -1,4 +1,4 @@
-import type { DemoDish } from './showcaseModels'
+import type { DemoDish } from '../showcaseModels'
 import type {
   ExtraContact,
   ExtraContactDraft,

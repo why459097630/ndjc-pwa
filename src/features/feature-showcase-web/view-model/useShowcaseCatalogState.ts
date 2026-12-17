@@ -51,7 +51,7 @@ import {
   normalizeFavoritesData,
   refreshFavoriteSnapshots
 } from "../favorites/showcaseFavoritesDomain"
-import type { ShowcaseUiState } from '../showcaseUiState'
+import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 
 export function useShowcaseCatalogState(storeId: string, previewMode: boolean | undefined, defaultUiState: ShowcaseUiState) {
   const [dishes, setDishes] = useState<DemoDish[]>(() => {

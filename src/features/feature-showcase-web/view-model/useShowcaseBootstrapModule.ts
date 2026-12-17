@@ -1,7 +1,7 @@
 'use client'
 
 import { isMerchantLoggedIn as isMerchantLoggedInInStoreSession, setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
-import { setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush } from '../showcaseRuntimeState'
+import { setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush } from '../chat/showcaseRuntimeState'
 import { adminAppointmentStatusFilterForPushType, customerAppointmentStatusFilterForPush, sortedAppointmentsForStorage } from '../booking/showcaseBookingDomain'
 import type {
   ShowcaseChatProductShare,
@@ -47,7 +47,7 @@ import {
   type DraftAnnouncement,
   type ShowcasePaginationRuntimeState,
 } from './showcaseViewModelUtils'
-import { runShowcaseLocalCacheMaintenance } from '../showcaseLocalCacheMaintenance'
+import { runShowcaseLocalCacheMaintenance } from '../storage/showcaseLocalCacheMaintenance'
 import {
   shouldAttemptPendingSyncOperation,
   type PendingSyncOperation,
@@ -55,8 +55,8 @@ import {
   selectRetryablePendingSyncOperations,
 } from '../sync/showcaseSyncDomain'
 import { type ShowcaseAppLifecycleDetail, NDJC_SHOWCASE_APP_LIFECYCLE_EVENT, readShowcaseAppLifecycleSnapshot } from '@/pwa/showcaseAppLifecycle'
-import { installShowcasePushRouter, subscribeShowcasePushRoute, consumeShowcasePushRoute, dispatchShowcasePushRouteFromLocationSearch, type ShowcasePushRoute } from '../showcasePushRouter'
-import { ShowcaseScreens, ShowcaseRetryOps, SyncOverviewStates } from '../showcaseUiState'
+import { installShowcasePushRouter, subscribeShowcasePushRoute, consumeShowcasePushRoute, dispatchShowcasePushRouteFromLocationSearch, type ShowcasePushRoute } from '../push/showcasePushRouter'
+import { ShowcaseScreens, ShowcaseRetryOps, SyncOverviewStates } from '../ui-wiring/showcaseUiState'
 import { cleanupShowcaseBusinessCache } from '../storage/showcaseBusinessIndexedDb'
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from 'react'
 import { getNdjcPushRegistrationTokenForCurrentBrowser, type NdjcPushRegistrationTokenResult } from '@/pwa/webPushRegistration'
@@ -65,7 +65,7 @@ import {
   NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY,
   unregisterShowcaseMerchantPushDevices,
   upsertShowcasePushDevice
-} from '../showcasePushRegistrationService'
+} from '../push/showcasePushRegistrationService'
 import type {
   ChatThreadSummary,
   CloudAnnouncement,

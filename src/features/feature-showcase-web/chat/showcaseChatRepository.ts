@@ -6,7 +6,7 @@ import {
 } from '../showcaseCloudConfig'
 import {
   pruneShowcaseChatTombstones
-} from '../showcaseLocalCacheMaintenance'
+} from '../storage/showcaseLocalCacheMaintenance'
 import {
   createShowcaseChatCloudRepository,
   type ChatImageUploadInput,

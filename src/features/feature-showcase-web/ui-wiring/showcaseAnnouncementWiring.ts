@@ -5,7 +5,7 @@ import type {
 } from '@/contracts/showcase-ui/announcement'
 import type {
   ShowcaseUiState
-} from '../showcaseUiInternalContract'
+} from './showcaseUiInternalContract'
 
 import { selectAnnouncementCoverUrl } from '../showcaseImageVariants'
 

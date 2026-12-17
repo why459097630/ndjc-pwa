@@ -11,7 +11,7 @@ import type {
 } from '@/contracts/showcase-ui/common'
 import type {
   ShowcaseUiState
-} from '../showcaseUiInternalContract'
+} from './showcaseUiInternalContract'
 
 import {
   DEFAULT_PAGINATION,

@@ -9,7 +9,7 @@ import type {
 } from '@/contracts/showcase-ui/admin'
 import type {
   ShowcaseUiState
-} from '../showcaseUiInternalContract'
+} from './showcaseUiInternalContract'
 
 import {
   DEFAULT_PAGINATION,

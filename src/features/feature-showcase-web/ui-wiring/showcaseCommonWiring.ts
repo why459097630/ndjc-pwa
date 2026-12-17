@@ -52,7 +52,7 @@ import type {
 } from '@/contracts/showcase-ui/catalog'
 import type {
   ShowcaseUiState
-} from '../showcaseUiInternalContract'
+} from './showcaseUiInternalContract'
 import type {
   ShowcaseCloudServiceStatus,
   ShowcaseCloudStatus
@@ -60,7 +60,7 @@ import type {
 import {
   ShowcaseRetryOps,
   SyncOverviewStates
-} from '../showcaseUiState'
+} from './showcaseUiState'
 import { pickDisplayText } from '../showcaseI18n'
 import { buildCloudDaysRemainingLabel } from '../view-model/showcaseViewModelUtils'
 

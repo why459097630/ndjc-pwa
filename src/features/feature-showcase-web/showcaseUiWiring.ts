@@ -53,7 +53,7 @@ export * from './ui-wiring/showcaseBookingWiring'
 export * from './ui-wiring/showcaseAnnouncementWiring'
 export * from './ui-wiring/showcaseActionsWiring'
 
-import { createDefaultShowcaseUiState } from './showcaseUiState'
+import { createDefaultShowcaseUiState } from './ui-wiring/showcaseUiState'
 import {
   buildScreenWiringState,
   type ShowcaseUiWiring,

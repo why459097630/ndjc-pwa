@@ -25,7 +25,7 @@ import {
 } from '../chat/showcaseChatModels'
 import {
   ShowcaseScreens
-} from '../showcaseUiState'
+} from '../ui-wiring/showcaseUiState'
 import type {
   ShowcaseChatAppointmentShare,
   ShowcaseChatProductShare,
@@ -37,7 +37,7 @@ import {
 } from './showcaseViewModelUtils'
 import type { ShowcaseChatUiState, ShowcaseUiState } from '../showcaseUiContract'
 import type { ShowcaseChatRepository } from '../chat/showcaseChatRepository'
-import { markConversationRecentlySeen as markRuntimeConversationRecentlySeen, markConversationVisible as markRuntimeConversationVisible, setChatVisible as setRuntimeChatVisible } from '../showcaseRuntimeState'
+import { markConversationRecentlySeen as markRuntimeConversationRecentlySeen, markConversationVisible as markRuntimeConversationVisible, setChatVisible as setRuntimeChatVisible } from '../chat/showcaseRuntimeState'
 
 export function useShowcaseChatState(
   storeId: string,

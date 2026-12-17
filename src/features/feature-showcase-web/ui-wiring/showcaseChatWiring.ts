@@ -10,7 +10,7 @@ import type {
 } from '@/contracts/showcase-ui/chat'
 import type {
   ShowcaseUiState
-} from '../showcaseUiInternalContract'
+} from './showcaseUiInternalContract'
 
 import { quotePreviewTextFromMessage } from '../chat/showcaseChatDomain'
 import {

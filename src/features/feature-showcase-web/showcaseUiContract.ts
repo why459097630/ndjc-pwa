@@ -91,5 +91,5 @@ export type {
   ShowcaseOfflineStatusUi
 } from '@/contracts/showcase-ui/pwa'
 
-export type { ShowcaseUiState } from './showcaseUiInternalContract'
+export type { ShowcaseUiState } from './ui-wiring/showcaseUiInternalContract'
 export type { ShowcaseUiModel } from './showcaseUiWiring'

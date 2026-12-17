@@ -23,7 +23,7 @@ import {
   loadPublishedAnnouncementsLocally,
   cloudAnnouncementToCard
 } from './showcaseViewModelUtils'
-import type { ShowcaseUiState } from '../showcaseUiState'
+import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 
 export function useShowcaseAnnouncementState(storeId: string, defaultUiState: ShowcaseUiState) {
   const [announcements, setAnnouncements] = useState<CloudAnnouncement[]>(() => {

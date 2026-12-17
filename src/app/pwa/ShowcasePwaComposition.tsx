@@ -16,7 +16,7 @@ import {
   type ShowcaseNotificationMessageCode,
   type ShowcaseNotificationPermissionState,
   type ShowcaseNotificationRegistrationState
-} from '@/features/feature-showcase-web/showcasePushRegistrationService'
+} from '@/features/feature-showcase-web/push/showcasePushRegistrationService'
 import { showcaseFeatureAssembly } from '@/features/feature-showcase-web/showcaseFeatureAssembly'
 import { CleanNeutralShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web/CleanNeutralShowcaseUiRenderer'
 import { AppRoot } from '@/core/runtime/AppRoot'

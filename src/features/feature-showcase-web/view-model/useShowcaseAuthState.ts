@@ -32,7 +32,7 @@ import {
   restoreShowcaseAuthSession,
   type ShowcaseAuthSessionSnapshot
 } from '../auth/showcaseAuthSessionManager'
-import { ShowcaseScreens, SyncOverviewStates } from '../showcaseUiState'
+import { ShowcaseScreens, SyncOverviewStates } from '../ui-wiring/showcaseUiState'
 import type { ShowcaseScreenName, ShowcaseSyncOverviewState, ShowcaseUiState } from '../showcaseUiContract'
 import {
   clearStoredMerchantSession,

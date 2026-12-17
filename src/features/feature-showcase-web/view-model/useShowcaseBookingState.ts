@@ -41,7 +41,7 @@ import {
   missingAppointmentDishIds,
   pendingAppointmentCount
 } from '../booking/showcaseBookingDomain'
-import type { ShowcaseUiState } from '../showcaseUiState'
+import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 
 function bookingsEntryDotVisibleStorageKey(storeId: string, clientId: string): string {
   return `ndjc_showcase_bookings_entry_dot_${normalizeStoreId(storeId)}_${clientId.trim()}`

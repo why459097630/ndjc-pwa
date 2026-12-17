@@ -26,7 +26,7 @@ import {
 } from '../sync/showcaseSyncDomain'
 import {
   ShowcaseRetryOps
-} from '../showcaseUiState'
+} from '../ui-wiring/showcaseUiState'
 import type {
   ShowcaseRetryOp,
   ShowcaseSyncOverviewState

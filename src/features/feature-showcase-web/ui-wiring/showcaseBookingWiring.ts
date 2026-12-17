@@ -8,7 +8,7 @@ import type {
 } from '@/contracts/showcase-ui/booking'
 import type {
   ShowcaseUiState
-} from '../showcaseUiInternalContract'
+} from './showcaseUiInternalContract'
 
 import {
   DEFAULT_PAGINATION,

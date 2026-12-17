@@ -13,7 +13,7 @@ import {
   type CloudStoreProfile,
   type CloudStorePwaProfile
 } from '../showcaseCloudRepository'
-import { ShowcaseScreens, type ShowcaseUiState } from '../showcaseUiState'
+import { ShowcaseScreens, type ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 import type {
   ShowcaseExtraContact,
   ShowcaseScreenName,
