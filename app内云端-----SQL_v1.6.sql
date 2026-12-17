@@ -4328,3 +4328,27 @@ revoke all on function public.ndjc_submit_booking(uuid, jsonb) from public;
 grant execute on function public.ndjc_submit_booking(uuid, jsonb) to anon, authenticated;
 
 commit;
+
+begin;
+
+-- Keep the privileged availability reader outside the exposed API schema.
+create schema ndjc_private;
+revoke all on schema ndjc_private from public;
+grant usage on schema ndjc_private to anon, authenticated;
+
+alter function public.ndjc_booking_slots(text, uuid) set schema ndjc_private;
+revoke all on function ndjc_private.ndjc_booking_slots(text, uuid) from public;
+grant execute on function ndjc_private.ndjc_booking_slots(text, uuid) to anon, authenticated;
+
+create function public.ndjc_booking_slots(p_store_id text, p_dish_id uuid)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select ndjc_private.ndjc_booking_slots(p_store_id, p_dish_id)
+$$;
+revoke all on function public.ndjc_booking_slots(text, uuid) from public;
+grant execute on function public.ndjc_booking_slots(text, uuid) to anon, authenticated;
+
+commit;
