@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/auth/showcaseAuthSessionManager'
+import { createDefaultDemoDish } from '../../../src/features/feature-showcase-web/showcaseModels'
 import { createShowcaseCloudRepository } from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
 
 function createRepository() {
@@ -94,4 +96,52 @@ test('category validation and failed catalog reads preserve their fallbacks', as
   assert.equal(requests, 1)
   assert.equal(repository.lastReadFailureLabel, 'request')
   assert.equal(repository.lastReadFailureMessage, 'offline')
+})
+test('catalog reads service duration and keeps legacy items on the store default', async t => {
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    const path = new URL(String(input)).pathname
+    if (path.endsWith('/categories') || path.endsWith('/dish_images')) return Response.json([])
+    if (path.endsWith('/dishes')) return Response.json([
+      { id: 'haircut', name: 'Haircut', price: 20, booking_duration_minutes: 30 },
+      { id: 'color', name: 'Color', price: 60, booking_duration_minutes: 90 },
+      { id: 'legacy', name: 'Legacy', price: 10 }
+    ])
+    throw new Error('Unexpected request: ' + path)
+  })
+  const dishes = await createRepository().fetchDishesPaged({ storeId: 'store-1', limit: 8, offset: 0 })
+  assert.deepEqual(dishes.map(dish => dish.bookingDurationMinutes), [30, 90, null])
+})
+
+
+test('catalog writes the service duration and clears it for the store default', async t => {
+  process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = 'https://example.invalid'
+  process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY = 'test-anon-key'
+  const session = {
+    access_token: 'test-token',
+    refresh_token: 'test-refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: {
+      id: 'user-1', aud: 'authenticated', role: 'authenticated',
+      email: 'merchant@example.com', app_metadata: {}, user_metadata: {},
+      created_at: '2026-01-01T00:00:00Z'
+    }
+  }
+  t.mock.method(getShowcaseSupabaseClient().auth, 'getSession', async () => ({ data: { session }, error: null }))
+  const payloads: unknown[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    if (new URL(String(input)).pathname.endsWith('/dishes') && init?.method === 'POST') {
+      payloads.push(JSON.parse(String(init.body)))
+    }
+    return new Response('[]', { status: 200 })
+  })
+  const repository = createRepository()
+  for (const duration of [90, null]) {
+    const dish = createDefaultDemoDish({ id: 'dish-1', name: 'Color', bookingDurationMinutes: duration })
+    assert.equal(await repository.upsertDishFromDemo('store-1', dish), true)
+  }
+  assert.equal(payloads.length, 2)
+  assert.deepEqual(payloads.map(payload => typeof payload === 'object' && payload !== null && 'booking_duration_minutes' in payload
+    ? payload.booking_duration_minutes : undefined), [90, null])
 })

@@ -27,6 +27,7 @@ export type ShowcaseCatalogItem = {
   category?: string | null
   originalPrice: number
   discountPrice?: number | null
+  bookingDurationMinutes?: number | null
   isRecommended: boolean
   isSoldOut: boolean
   isHidden: boolean

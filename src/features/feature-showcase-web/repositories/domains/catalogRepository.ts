@@ -18,6 +18,7 @@ import {
 } from '../showcaseRepositoryCommon'
 import { firstNonBlankJsonString, jsonBoolean, jsonNullableNumber, jsonNullableString, jsonNumber, jsonString, parseStringArray, isCloudImageVariantSchemaError, parseCloudImageVariants, stripCloudImageVariantColumns } from '../shared/responseParser'
 import { parseIsoMillis } from '../../showcaseDateTime'
+import { normalizeDishBookingDurationMinutes } from '../../showcaseModels'
 
 type CatalogRepositoryContext = {
   requireStoreId: (storeId: string | null | undefined) => string
@@ -95,6 +96,7 @@ export class CatalogRepository {
       ]),
       price: originalPrice,
       discountPrice: jsonNullableNumber(raw, 'discount_price'),
+      bookingDurationMinutes: normalizeDishBookingDurationMinutes(jsonNullableNumber(raw, 'booking_duration_minutes')),
       recommended: jsonBoolean(raw, 'recommended', jsonBoolean(raw, 'is_recommended', false)),
       soldOut: jsonBoolean(raw, 'sold_out', jsonBoolean(raw, 'is_sold_out', false)),
       hidden: jsonBoolean(raw, 'hidden', jsonBoolean(raw, 'is_hidden', false)),
@@ -127,6 +129,7 @@ export class CatalogRepository {
       category,
       originalPrice: dish.price,
       discountPrice: dish.discountPrice,
+      bookingDurationMinutes: dish.bookingDurationMinutes,
       isRecommended: dish.recommended,
       isSoldOut: dish.soldOut,
       isHidden: dish.hidden,
@@ -159,6 +162,7 @@ export class CatalogRepository {
       category_id: categoryId,
       price: Number(dish.originalPrice || 0),
       discount_price: dish.discountPrice == null ? null : Number(dish.discountPrice || 0),
+      booking_duration_minutes: normalizeDishBookingDurationMinutes(dish.bookingDurationMinutes),
       recommended: Boolean(dish.isRecommended),
       sold_out: Boolean(dish.isSoldOut),
       hidden: Boolean(dish.isHidden),

@@ -278,6 +278,12 @@ export function createDefaultAppointment(input: Partial<ShowcaseAppointment> = {
   }
 }
 
+export function normalizeDishBookingDurationMinutes(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 1440
+    ? value
+    : null
+}
+
 export function createDefaultDemoDish(input: Partial<DemoDish> & Pick<DemoDish, 'id'>): DemoDish {
   const rawDiscountPrice = input.discountPrice == null ? null : Number(input.discountPrice)
 
@@ -290,6 +296,7 @@ export function createDefaultDemoDish(input: Partial<DemoDish> & Pick<DemoDish, 
     category: input.category || '',
     originalPrice: Number.isFinite(Number(input.originalPrice)) ? Number(input.originalPrice) : 0,
     discountPrice: rawDiscountPrice != null && Number.isFinite(rawDiscountPrice) ? rawDiscountPrice : null,
+    bookingDurationMinutes: normalizeDishBookingDurationMinutes(input.bookingDurationMinutes),
     isRecommended: Boolean(input.isRecommended),
     isSoldOut: Boolean(input.isSoldOut),
     isHidden: Boolean(input.isHidden),
@@ -603,6 +610,7 @@ export function loadDishesFromStorage(storeId: string): DemoDish[] {
         category: String(record.category || '').trim(),
         originalPrice: normalizeStorageNumber(record.originalPrice, 0),
         discountPrice: record.discountPrice == null ? null : normalizeStorageNumber(record.discountPrice, 0),
+        bookingDurationMinutes: normalizeDishBookingDurationMinutes(record.bookingDurationMinutes),
         isRecommended: normalizeStorageBoolean(record.isRecommended, false),
         isSoldOut: normalizeStorageBoolean(record.isSoldOut, false),
         isHidden: normalizeStorageBoolean(record.isHidden, false),
@@ -634,6 +642,7 @@ export function saveDishesToStorage(storeId: string, dishes: DemoDish[]): void {
       category: String(dish.category || '').trim(),
       originalPrice: normalizeStorageNumber(dish.originalPrice, 0),
       discountPrice: dish.discountPrice == null ? null : normalizeStorageNumber(dish.discountPrice, 0),
+      bookingDurationMinutes: normalizeDishBookingDurationMinutes(dish.bookingDurationMinutes),
       isRecommended: Boolean(dish.isRecommended),
       isSoldOut: Boolean(dish.isSoldOut),
       isHidden: Boolean(dish.isHidden),

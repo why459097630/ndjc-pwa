@@ -265,3 +265,13 @@ test('home card display uses home image priority and preserves price fallback', 
   })
   assert.equal(buildHomeCardDisplay({ ...dish, discountPrice: null }).price, 20)
 })
+
+test('service duration accepts only whole minutes in the database range', () => {
+  assert.equal(makeDish('haircut', { bookingDurationMinutes: 30 }).bookingDurationMinutes, 30)
+  assert.equal(makeDish('color', { bookingDurationMinutes: 90 }).bookingDurationMinutes, 90)
+  assert.equal(makeDish('legacy').bookingDurationMinutes, null)
+  for (const duration of [0, -1, 1.5, 1441, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.equal(makeDish('invalid', { bookingDurationMinutes: duration }).bookingDurationMinutes, null)
+  }
+  assert.equal(makeDish('maximum', { bookingDurationMinutes: 1440 }).bookingDurationMinutes, 1440)
+})
