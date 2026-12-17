@@ -2275,96 +2275,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   ])
 
 
-  const refreshAdminCategoriesData = useCallback(async (): Promise<void> => {
-    if (adminCategoriesRefreshInFlightRef.current) return
-
-    adminCategoriesRefreshInFlightRef.current = true
-
-    ndjcTrace('ENTER refreshAdminCategoriesData', {
-      screen,
-      isAdminLoggedIn,
-      hasMerchantSession: Boolean(merchantSession?.accessToken),
-      storeId
-    })
-
-    try {
-      const validSession = isAdminLoggedIn || isMerchantLoggedInInStoreSession()
-        ? await ensureValidMerchantSessionLoadedForCloud()
-        : merchantSession
-
-      if ((isAdminLoggedIn || isMerchantLoggedInInStoreSession()) && !validSession) {
-        setSyncOverviewState(SyncOverviewStates.Failed)
-        setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      const localManualCategories = loadManualCategoriesFromStorage(storeId)
-
-      const [serviceStatus, cloudCategories] = await Promise.all([
-        repository.fetchStoreServiceStatus(storeId),
-        repository.fetchCategories(storeId)
-      ])
-
-      const cloudManualCategories = cloudCategories
-        .map(item => item.name.trim())
-        .filter(Boolean)
-
-      const effectiveManualCategories = cloudManualCategories.length
-        ? cloudManualCategories
-        : localManualCategories
-
-      setCloudStatus(serviceStatus)
-      setIsWriteAllowed(serviceStatus ? serviceStatus.isWriteAllowed : await repository.isStoreWriteAllowed(storeId))
-      setCategories(cloudCategories.length ? cloudCategories : manualCategoryNamesToCloudCategories(effectiveManualCategories))
-
-      if (effectiveManualCategories.length) {
-        saveManualCategoriesToStorage(storeId, effectiveManualCategories)
-      }
-
-      if (selectedCategory && !effectiveManualCategories.includes(selectedCategory)) {
-        setSelectedCategory(null)
-      }
-
-      setLastSyncAt(nowMillis())
-      setSyncErrorMessage(null)
-    } catch (error) {
-      ndjcTraceError('ERROR refreshAdminCategoriesData', error, {
-        screen,
-        isAdminLoggedIn,
-        hasMerchantSession: Boolean(merchantSession?.accessToken),
-        storeId
-      })
-
-      const localManualCategories = loadManualCategoriesFromStorage(storeId)
-
-      if (localManualCategories.length) {
-        setCategories(manualCategoryNamesToCloudCategories(localManualCategories))
-      }
-
-      setSyncErrorMessage('Failed to refresh categories from cloud.')
-      setSyncOverviewState(SyncOverviewStates.Failed)
-      setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
-    } finally {
-      ndjcTrace('EXIT refreshAdminCategoriesData', {
-        screen,
-        isAdminLoggedIn,
-        storeId
-      })
-
-      adminCategoriesRefreshInFlightRef.current = false
-    }
-  }, [
-    isAdminLoggedIn,
-    merchantSession,
-    repository,
-    screen,
-    selectedCategory,
-    storeId
-  ])
-
   const {
     ensureLoaded,
     refreshCloudServiceStatus,
@@ -2824,6 +2734,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     closeFavorites,
     startNewDish,
   } = createShowcaseCatalogActions({
+    adminCategoriesRefreshInFlightRef,
+    isMerchantLoggedInInStoreSession,
+    merchantSession,
+    selectedCategory,
+    setCloudStatus,
+    setIsWriteAllowed,
     currentScreenRef,
     itemEditorImageDraftDirtyRef,
     isSavingEditDish,
@@ -2834,7 +2750,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     closeToHome,
     backToAdminFromEdit,
     setPendingSyncOperations,
-    refreshAdminCategoriesData,
     screen,
     homePagination,
     adminItemsPagination,
