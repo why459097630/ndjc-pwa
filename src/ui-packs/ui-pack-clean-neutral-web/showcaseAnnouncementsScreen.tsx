@@ -2,20 +2,10 @@
 
 import React from 'react'
 import type {
-  ShowcaseAnnouncementCard,
   ShowcaseAnnouncementsActions,
   ShowcaseAnnouncementsUiState
 } from '@/contracts/showcase-ui'
 import {
-  apkSheetHeaderRootStyle,
-  apkSheetHeaderRowStyle,
-  apkSheetHeaderCopyStyle,
-  apkSheetHeaderTitleStyle,
-  apkSheetHeaderSubtitleStyle,
-  apkSheetDividerStyle,
-  apkSheetCloseButtonStyle,
-  APK_ANNOUNCEMENT_UI,
-  apkAnnouncementTimePillStyle,
   ShowcaseBottomBar,
   NdjcUnifiedBackground,
   NdjcInlineEmptyState,
@@ -29,76 +19,7 @@ import {
 } from './showcaseChatScreens'
 import { AnnouncementFeedCard } from './common/showcaseAnnouncement'
 
-function AnnouncementTimePill({ timeText }: { timeText: string }) {
-  return (
-    <div
-      className="ndjc-announcement-time-pill-wrap"
-      style={{
-        width: '100%',
-        display: 'grid',
-        placeItems: 'center',
-        padding: `${APK_ANNOUNCEMENT_UI.timePillWrapPaddingY}px 0`
-      }}
-    >
-      <span className="ndjc-announcement-time-pill" style={apkAnnouncementTimePillStyle}>
-        {timeText || 'Just now'}
-      </span>
-    </div>
-  )
-}
 
-function ShowcaseAnnouncementsPreview({
-  item,
-  onClose,
-  onOpenImage
-}: {
-  item: ShowcaseAnnouncementCard | null
-  onClose: () => void
-  onOpenImage?: (url: string) => void
-}) {
-  if (!item) return null
-
-  return (
-    <section className="ndjc-sheet-backdrop">
-      <section className="ndjc-announcement-preview-sheet">
-        <header className="ndjc-sheet-header" style={apkSheetHeaderRootStyle}>
-          <div className="ndjc-sheet-header-row" style={apkSheetHeaderRowStyle}>
-            <div className="ndjc-sheet-header-copy" style={apkSheetHeaderCopyStyle}>
-              <h2 id="ndjc-announcement-preview-sheet-title" style={apkSheetHeaderTitleStyle}>
-                Announcement preview
-              </h2>
-
-              <p style={apkSheetHeaderSubtitleStyle}>
-                {item.timeText}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="ndjc-sheet-close-button"
-              style={apkSheetCloseButtonStyle}
-              onClick={onClose}
-              aria-label="Close sheet"
-            >
-              ×
-            </button>
-          </div>
-
-          <div className="ndjc-sheet-header-divider" style={apkSheetDividerStyle} aria-hidden="true" />
-        </header>
-
-        <AnnouncementFeedCard
-          card={item}
-          coverUrl={item.feedCoverUrl !== undefined ? item.feedCoverUrl : item.coverUrl}
-          forceExpand
-          onOpenAnnouncement={() => {}}
-          onExpandAnnouncement={() => {}}
-          onOpenImagePreview={url => onOpenImage?.(url)}
-        />
-      </section>
-    </section>
-  )
-}
 
 export function ShowcaseAnnouncementsScreen({
   state,

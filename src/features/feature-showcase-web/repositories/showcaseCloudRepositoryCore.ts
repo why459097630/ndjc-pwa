@@ -24,10 +24,8 @@ import type {
   CloudAppointmentFilterRow,
   MerchantAuthSession,
   MerchantStoreMembership,
-  MerchantBinding,
   CloudStoreServiceStatus,
   CategoryWriteResult,
-  PushDeviceAudience,
   PushDeviceUpsert,
   PushDeviceUnregister,
   ChatConversation,
@@ -37,34 +35,21 @@ import type {
   RepositoryConfigInput,
   RepositoryTableNames,
   RepositoryBucketNames,
-  RepositoryEdgeFunctionNames,
-  AuthRequestKind
+  RepositoryEdgeFunctionNames
 } from './showcaseRepositoryCommon'
 import {
-  SHOWCASE_BUCKETS,
-  SHOWCASE_EDGE_FUNCTIONS,
-  SHOWCASE_TABLES,
-  resolveShowcaseSupabaseAnonKey,
-  resolveShowcaseSupabaseUrl,
   StoreScopedCloudClient,
   DEFAULT_TABLES,
   DEFAULT_BUCKETS,
   DEFAULT_EDGE_FUNCTIONS,
-  readEnv,
   resolveSupabaseUrl,
   resolveSupabaseAnonKey,
-  LOCAL_DEVELOPMENT_STORE_ID,
-  canUseDevelopmentDefaultStoreId,
   normalizeStoreId,
-  ensureLeadingSlash,
-  trimSlashes,
   normalizePathPart,
-  appendQuery,
-  createUuidLikeId,
-  buildRawArrayBody
+  createUuidLikeId
 } from './showcaseRepositoryCommon'
 import { safeParseJsonObject, safeParseJsonArray, parseStringArray } from './shared/responseParser'
-import { nowMillis, nowSeconds, parseIsoMillis, formatIsoUtcMillis } from '../showcaseDateTime'
+import { parseIsoMillis } from '../showcaseDateTime'
 export class ShowcaseCloudRepository {
   private readonly supabaseUrl: string
   private readonly supabaseAnonKey: string
@@ -446,9 +431,6 @@ export class ShowcaseCloudRepository {
     return encodeURIComponent(`eq.${value}`)
   }
 
-  private encodeIlike(value: string): string {
-    return encodeURIComponent(`*${value}*`)
-  }
 
   private async request(url: string, options: ShowcaseRepositoryRequestOptions = {}): Promise<ShowcaseRepositoryHttpResult> {
     try {
@@ -515,19 +497,6 @@ export class ShowcaseCloudRepository {
     return [result.code, result.body]
   }
 
-  private async httpDelete(
-    url: string,
-    scopeStoreId?: string | null,
-    scopeClientId?: string | null
-  ): Promise<[number, string | null]> {
-    const result = await this.request(url, {
-      method: 'DELETE',
-      prefer: 'return=minimal',
-      scopeStoreId,
-      scopeClientId
-    })
-    return [result.code, result.body]
-  }
 
   private async httpPutBytes(
     url: string,
@@ -681,9 +650,6 @@ export class ShowcaseCloudRepository {
     return this.storagePublicUrl(bucket, path)
   }
 
-  private formatIsoUtcMillis(value: number | null | undefined): string | null {
-    return formatIsoUtcMillis(value)
-  }
 
   private parseIsoMillis(value: unknown): number | null {
     return parseIsoMillis(value)

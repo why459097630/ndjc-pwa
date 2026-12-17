@@ -371,7 +371,6 @@ export function ShowcaseMerchantChatListScreen({
   const [renameThreadId, setRenameThreadId] = React.useState<string | null>(null)
   const [renameText, setRenameText] = React.useState('')
   const [pendingDeleteThreadId, setPendingDeleteThreadId] = React.useState<string | null>(null)
-  const [pendingDeleteThreadTitle, setPendingDeleteThreadTitle] = React.useState('')
   const [threadSubmittingAction, setThreadSubmittingAction] = React.useState<'rename' | 'delete' | null>(null)
   const chatListPaddingX = '25px'
   const chatListExpandedHeaderContentHeight = 165
@@ -410,16 +409,14 @@ export function ShowcaseMerchantChatListScreen({
     setRenameText('')
   }
 
-  function requestDeleteThread(threadId: string, title: string): void {
+  function requestDeleteThread(threadId: string): void {
     setPendingDeleteThreadId(threadId)
-    setPendingDeleteThreadTitle(title)
   }
 
   function dismissDeleteThreadDialog(): void {
     if (threadSubmittingAction) return
 
     setPendingDeleteThreadId(null)
-    setPendingDeleteThreadTitle('')
   }
 
   const visibleThreads = threads
@@ -721,7 +718,6 @@ export function ShowcaseMerchantChatListScreen({
               void Promise.resolve(actions.onDeleteThread(id))
                 .then(() => {
                   setPendingDeleteThreadId(null)
-                  setPendingDeleteThreadTitle('')
                 })
                 .finally(() => {
                   setThreadSubmittingAction(null)

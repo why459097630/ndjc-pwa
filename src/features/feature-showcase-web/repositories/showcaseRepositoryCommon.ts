@@ -1,18 +1,6 @@
-import type { DemoDish, ShowcaseImageVariants } from '../showcaseModels'
+import type { ShowcaseImageVariants } from '../showcaseModels'
 import type { PushDeviceAudience } from './shared/responseParser'
 import { normalizePushNotificationImageUrl } from './shared/responseParser'
-import {
-  getFreshShowcaseAccessToken,
-  refreshShowcaseAuthSession,
-  requireFreshShowcaseAccessToken,
-  signInShowcaseAuthWithPassword,
-  signOutShowcaseAuth
-} from '../showcaseAuthSessionManager'
-import {
-  buildI18nValue,
-  jsonRecord,
-  pickI18nText
-} from '../showcaseI18n'
 
 export type { DemoDish, ShowcaseImageVariants } from '../showcaseModels'
 export type { PushDeviceAudience, PushRequestActor } from './shared/responseParser'

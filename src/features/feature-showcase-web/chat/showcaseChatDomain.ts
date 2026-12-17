@@ -1961,19 +1961,6 @@ function parseServerDate(value: string): Date | null {
   return null
 }
 
-function formatRawHourMinute(value: string): string {
-  if (!/^\d{2}:\d{2}$/.test(value)) return ''
-
-  const hour24 = Number(value.slice(0, 2))
-  const minute = value.slice(3, 5)
-
-  if (!Number.isFinite(hour24)) return ''
-
-  const ampm = hour24 < 12 ? 'AM' : 'PM'
-  const hour12 = hour24 === 0 ? 12 : hour24 > 12 ? hour24 - 12 : hour24
-
-  return `${ampm} ${hour12}:${minute}`
-}
 
 // Compatibility for the original UI payload helpers.
 export type NdjcParsedChatPayloadUi = {

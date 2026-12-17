@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Assembly } from '@/core/assembly/types'
 import { NDJCAppHost } from './host'
 import type { Hooks } from './hooks'

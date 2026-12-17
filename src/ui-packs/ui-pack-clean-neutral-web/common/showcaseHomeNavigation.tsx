@@ -25,18 +25,10 @@ export {
 
 import React from 'react'
 import {
-  NDJC_BOTTOM_BAR_HEIGHT_CSS_VAR,
-  NDJC_BOTTOM_BAR_RESERVE_CSS_VAR,
-  NDJC_GLOBAL_UI_TOKENS,
   cx
 } from './showcaseTokens'
 import {
-  APK_SHELL_UI,
-  NdjcBottomBarHostContext
-} from './showcaseLayout'
-import type {
-  BottomActions,
-  ShowcaseBottomBarTab
+  APK_SHELL_UI
 } from './showcaseLayout'
 import {
   APK_EDIT_ITEM_UI,

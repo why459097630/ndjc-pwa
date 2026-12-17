@@ -1,12 +1,6 @@
 'use client'
 
 import {
-  NDJC_SHOWCASE_APP_LIFECYCLE_EVENT,
-  readShowcaseAppLifecycleSnapshot,
-  type ShowcaseAppLifecycleDetail
-} from '@/pwa/showcaseAppLifecycle'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
   buildDishPriceTextSnapshot,
   type ShowcaseDishPriceTextSnapshot,
   formatUsd,
@@ -22,26 +16,18 @@ import {
   deriveCategories as deriveCategoriesFromModels,
   getDishPrice,
   getDishTitle,
-  initialDishes,
   loadAdminAnnouncementEditorDraftFromStorage,
   loadCountedAnnouncementClickIdsFromStorage,
-  loadDishesFromStorage,
-  loadFavoriteAddedAtFromStorage,
   loadFavoriteIdsFromStorage,
-  loadFavoriteSnapshotsFromStorage,
   loadItemEditorDraftFromStorage,
-  loadManualCategoriesFromStorage,
   loadPublishedAnnouncementsFromStorage,
   loadStoreProfileFromStorage,
   loadViewedAnnouncementIdsFromStorage,
   saveAdminAnnouncementEditorDraftToStorage,
   saveCountedAnnouncementClickIdsToStorage,
   saveDishesToStorage,
-  saveFavoriteAddedAtToStorage,
   saveFavoriteIdsToStorage,
-  saveFavoriteSnapshotsToStorage,
   saveItemEditorDraftToStorage,
-  saveManualCategoriesToStorage,
   savePublishedAnnouncementsToStorage,
   saveStoreProfileToStorage,
   saveViewedAnnouncementIdsToStorage,
@@ -49,56 +35,37 @@ import {
   type CachedItemEditorDraft,
   type CachedPublishedAnnouncement,
   type DemoDish,
-  type ShowcaseFavoriteSnapshot,
   type ShowcaseImageVariants,
   type StoreProfile,
   type SyncState
 } from '../showcaseModels'
 import {
-  selectDishImageUrl,
-  selectImageVariantUrl,
-  selectStoreCoverUrl,
-  selectStoreLogoUrl
+  selectDishImageUrl
 } from '../showcaseImageVariants'
 import {
-  createShowcaseCloudRepository,
-  type ChatConversation,
   type CloudAnnouncement,
-  type CloudAppointmentFilterRow,
   type CloudAppointmentRequest,
   type CloudAppointmentSettings,
   type CloudCategory,
   type CloudDishFilterRow,
   type CloudStoreProfile,
-  type CloudStorePwaProfile,
   type CloudStoreServiceStatus,
   type MerchantAuthSession,
-  type MerchantStoreMembership,
   type ShowcaseCloudRepository
 } from '../showcaseCloudRepository'
 import {
-  SHOWCASE_APP_VERSION,
-  SHOWCASE_OFFICIAL_WEBSITE_URL,
-  SHOWCASE_PAGE_SIZE
-} from '../showcaseCloudConfig'
-import {
   pruneAnnouncementLocalMarksByValidIds,
-  pruneBookingStatusSeenByValidIds,
-  runShowcaseLocalCacheMaintenance
+  pruneBookingStatusSeenByValidIds
 } from '../showcaseLocalCacheMaintenance'
 import {
   clearPersistedMerchantSession,
   persistCurrentMerchantSession,
-  readLastMerchantLoginName,
   readMerchantSession as readMerchantSessionFromPreferences,
   readRememberMe as readRememberMeFromPreferences,
-  restoreMerchantSessionFromStorage,
-  updateMerchantLoginName as updateMerchantLoginNameInSession,
   writeMerchantSession as writeMerchantSessionToPreferences,
   writeRememberMe as writeRememberMeToPreferences
 } from '../showcaseMerchantAuthPreferences'
 import {
-  cleanupShowcaseBusinessCache,
   loadShowcaseBusinessCache,
   saveShowcaseBusinessCache
 } from '../showcaseBusinessIndexedDb'
@@ -112,167 +79,24 @@ import {
   type PendingSyncOperation
 } from '../sync/showcaseSyncDomain'
 import {
-  bindMerchantSessionToRepository,
-  clearMerchantSession as clearStoreMerchantSession,
-  isMerchantLoggedIn as isMerchantLoggedInInStoreSession,
-  setCurrentStoreId,
-  setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession,
-  updateMerchantLoginName as updateMerchantLoginNameInStoreSession
-} from '../showcaseStoreSession'
-import { createShowcaseCloudRepositoryConfig } from '../showcaseCloudConfig'
-import {
-  getFreshShowcaseAuthSession,
-  onShowcaseAuthStateChange,
-  restoreShowcaseAuthSession,
-  type ShowcaseAuthSessionSnapshot
-} from '../showcaseAuthSessionManager'
-import {
   appointmentDateRange,
   appointmentDatesForWindow,
   appointmentLocalDateKey,
   appointmentTimesForDate,
-  formatShowcaseDateAndTimeParts,
-  formatShowcaseDateTime,
-  parseShowcaseDateInput
+  formatShowcaseDateTime
 } from '../showcaseDateTime'
-import {
-  markConversationRecentlySeen as markRuntimeConversationRecentlySeen,
-  markConversationVisible as markRuntimeConversationVisible,
-  setActiveConversationId as setRuntimeActiveConversationId,
-  setChatVisible as setRuntimeChatVisible,
-  shouldSuppressChatPush as shouldSuppressRuntimeChatPush
-} from '../showcaseRuntimeState'
-import {
-  consumeShowcasePushRoute,
-  dispatchShowcasePushRouteFromLocationSearch,
-  installShowcasePushRouter,
-  subscribeShowcasePushRoute,
-  type ShowcasePushRoute
-} from '../showcasePushRouter'
-import {
-  applyChatDraftImagePicked,
-  applyChatDraftImagesPicked,
-  applyPendingAppointmentForChat,
-  applyPendingProductForChat,
-  buildChatDraftClearPlan,
-  buildChatDraftImageUploadPlan,
-  buildChatMessageSendPlan,
-  buildChatSendOperationResult,
-  buildPendingAppointmentShareSendPlan,
-  buildPendingProductShareSendPlan,
-  buildProductSharePayloadForClipboard,
-  cancelQuote as cancelQuoteInDomain,
-  clearJumpOnExit,
-  clearLocalChatState,
-  closeFind as closeFindInDomain,
-  deleteSelectedMessagesFromState,
-  enterSelection as enterSelectionInDomain,
-  exitSelection as exitSelectionInDomain,
-  findNext as findNextInDomain,
-  findPrev as findPrevInDomain,
-  jumpToMessage as jumpToMessageInDomain,
-  markRetryResult,
-  markRetrySending,
-  normalizeChatSendErrorMessage,
-  onFindQueryChange as onFindQueryChangeInDomain,
-  openFind as openFindInDomain,
-  parseNdjcProductSharePayload,
-  quoteMessage as quoteMessageInDomain,
-  resolveChatQuotePreviewForSend,
-  toShowcaseChatDomainMessage,
-  toggleSelection as toggleSelectionInDomain
-} from '../chat/showcaseChatDomain'
-import {
-  buildMerchantThreadAliasOperationResult,
-  buildMerchantThreadDeleteResetPlan,
-  buildMerchantThreadPinOperationResult,
-  buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaInDomain,
-  buildMerchantThreadsFromCloudSummaries,
-  buildThreadPreview,
-  cloudThreadSummaryToLegacyChatThread,
-  removeMerchantThread
-} from '../chat/showcaseChatListDomain'
-import {
-  createShowcaseChatCloudRepository
-} from '../chat/showcaseChatCloudRepository'
-import {
-  createShowcaseChatRepository,
-  type ChatMessageEntity,
-  type CloudThreadSummary,
-  type ShowcaseChatRepository
-} from '../chat/showcaseChatRepository'
 import type {
-  ShowcaseChatMessageUi as ShowcaseChatDomainMessageUi,
-  ShowcaseChatUiStateDomain
-} from '../chat/showcaseChatModels'
-import {
-  ShowcaseRetryOps,
-  ShowcaseScreens,
-  SyncOverviewStates,
-  createDefaultShowcaseChatUiState,
-  createDefaultShowcaseUiState
-} from '../showcaseUiState'
-import {
-  createShowcaseUiWiring,
-  type ShowcaseUiWiring
-} from '../showcaseUiWiring'
-import type {
-  AdminEntryMode,
-  ShowcaseAdminActions,
-  ShowcaseAdminAppointmentsActions,
-  ShowcaseAdminAppointmentsUiState,
-  ShowcaseAdminUiState,
-  ShowcaseAppointmentSettingsSaveInput,
   ShowcaseAnnouncementCard,
-  ShowcaseAnnouncementEditActions,
-  ShowcaseAnnouncementEditUiState,
-  ShowcaseAnnouncementsActions,
-  ShowcaseAnnouncementsUiState,
-  ShowcaseAppointment,
   ShowcaseAppointmentDateOption,
-  ShowcaseAppointmentsActions,
-  ShowcaseAppointmentsUiState,
-  ShowcaseBottomNavigationActions,
-  ShowcaseChangePasswordActions,
-  ShowcaseChangePasswordUiState,
-  ShowcaseChatActions,
   ShowcaseChatAppointmentShare,
-  ShowcaseChatMediaActions,
-  ShowcaseChatMediaItemUi,
   ShowcaseChatProductShare,
-  ShowcaseChatSearchResultUi,
-  ShowcaseChatUiState,
   ShowcaseCloudStatusUi,
-  ShowcaseCustomerBookingsActions,
-  ShowcaseCustomerBookingsUiState,
-  ShowcaseDetailActions,
-  ShowcaseDetailUiState,
-  ShowcaseEditDishActions,
-  ShowcaseEditDishUiState,
-  ShowcaseExtraContact,
   ShowcaseFavoriteCard,
-  ShowcaseFavoritesActions,
-  ShowcaseFavoritesUiState,
-  ShowcaseHomeActions,
   ShowcaseHomeDish,
   ShowcaseHomeSortMode,
-  ShowcaseHomeUiState,
-  ShowcaseLoginActions,
-  ShowcaseLoginUiState,
-  ShowcaseMerchantChatListActions,
-  ShowcaseOfflineStatusUi,
-  ShowcaseRetryOp,
-  ShowcaseScreen,
   ShowcaseScreenName,
   ShowcaseStoreProfile,
-  ShowcaseStoreProfileActions,
-  ShowcaseStoreProfileDraft,
-  ShowcaseStoreProfileUiState,
-  ShowcaseStoreUnavailableUiState,
-  ShowcaseSyncOverviewState,
-  ShowcaseUiModel,
-  ShowcaseUiState,
-  SyncOverviewState
+  ShowcaseStoreProfileDraft
 } from '../showcaseUiContract'
 
 export type { ShowcaseScreenName } from '../showcaseUiContract'

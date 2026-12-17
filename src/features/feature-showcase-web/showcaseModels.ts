@@ -525,15 +525,6 @@ function writeStorageJson<T>(key: string, value: T): void {
   }
 }
 
-function removeStorageValue(key: string): void {
-  if (!canUseLocalStorage()) return
-
-  try {
-    window.localStorage.removeItem(key)
-  } catch {
-    // localStorage persistence is best effort
-  }
-}
 
 function readStoreScopedValue<T>(key: string, storeId: string, fallback: T): T {
   const normalizedStoreId = normalizeStorageStoreId(storeId)

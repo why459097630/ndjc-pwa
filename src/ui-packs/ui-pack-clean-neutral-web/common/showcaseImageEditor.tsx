@@ -16,7 +16,6 @@ import {
   apkFullscreenDownloadButtonStyle,
   apkFullscreenImageStyle,
   apkFullscreenPageIndicatorStyle,
-  apkFullscreenPagerButtonStyle,
   apkFullscreenTopActionsStyle
 } from './showcaseMedia'
 

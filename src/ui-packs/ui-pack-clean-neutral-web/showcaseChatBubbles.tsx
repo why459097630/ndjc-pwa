@@ -440,33 +440,6 @@ function NdjcChatSingleImageBubble({
   )
 }
 
-function NdjcChatImageBubbleUi({
-  url,
-  onOpen
-}: {
-  url: string
-  onOpen: (url: string) => void
-}) {
-  return (
-    <button
-      type="button"
-      className="ndjc-chat-image-bubble-ui"
-      style={{
-        ...apkChatImageButtonBaseStyle,
-        width: APK_CHAT_UI.gridImageSize,
-        height: APK_CHAT_UI.gridImageSize
-      }}
-      onClick={() => onOpen(url)}
-    >
-      <NdjcShimmerImage
-        src={url}
-        alt="Chat image"
-        placeholderCornerRadius={APK_CHAT_UI.imageRadius}
-        contentScale="cover"
-      />
-    </button>
-  )
-}
 
 function NdjcChatImagesGridUi({
   urls,

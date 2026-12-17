@@ -334,14 +334,6 @@ function createChatIndexedDb(): Promise<IDBDatabase | null> {
   })
 }
 
-async function readAllFromStore<T>(db: IDBDatabase, storeName: string): Promise<T[]> {
-  const transaction = db.transaction(storeName, 'readonly')
-  const store = transaction.objectStore(storeName)
-  const result = await requestToPromise<T[]>(store.getAll())
-  await transactionDone(transaction)
-
-  return Array.isArray(result) ? result : []
-}
 
 async function clearAndPutAll<T>(db: IDBDatabase, storeName: string, items: T[]): Promise<void> {
   const transaction = db.transaction(storeName, 'readwrite')
@@ -365,27 +357,7 @@ async function putOneToStore<T>(db: IDBDatabase, storeName: string, item: T): Pr
   await transactionDone(transaction)
 }
 
-async function deleteOneFromStore(db: IDBDatabase, storeName: string, key: IDBValidKey): Promise<void> {
-  const transaction = db.transaction(storeName, 'readwrite')
-  const store = transaction.objectStore(storeName)
 
-  store.delete(key)
-
-  await transactionDone(transaction)
-}
-
-async function deleteManyFromStore(db: IDBDatabase, storeName: string, keys: IDBValidKey[]): Promise<void> {
-  if (!keys.length) return
-
-  const transaction = db.transaction(storeName, 'readwrite')
-  const store = transaction.objectStore(storeName)
-
-  keys.forEach(key => {
-    store.delete(key)
-  })
-
-  await transactionDone(transaction)
-}
 
 async function deleteMessagesByStoreScopedIds(
   db: IDBDatabase,
@@ -533,11 +505,9 @@ export class ShowcaseChatLocalDb {
   private metaListeners = new Set<() => void>()
   private dbPromise: Promise<IDBDatabase | null> | null = null
   private readyPromise: Promise<void> | null = null
-  private persistMessagesPromise: Promise<void> = Promise.resolve()
   private persistMetasPromise: Promise<void> = Promise.resolve()
   private messageCache: ChatMessageEntity[] = []
   private metaCache: ChatThreadMetaEntity[] = []
-  private isReady = false
 
   constructor() {
     this.bootstrapFromLegacyStorage()
@@ -568,7 +538,6 @@ export class ShowcaseChatLocalDb {
     this.readyPromise = this.openDb()
       .then(async db => {
         if (!db) {
-          this.isReady = true
           return
         }
 
@@ -582,11 +551,8 @@ export class ShowcaseChatLocalDb {
           removeLegacyJson(SHOWCASE_CHAT_THREAD_META_KEY)
         }
 
-        this.isReady = true
       })
-      .catch(() => {
-        this.isReady = true
-      })
+      .catch(() => undefined)
 
     return this.readyPromise
   }
@@ -597,39 +563,6 @@ export class ShowcaseChatLocalDb {
       .filter((item): item is ChatMessageEntity => Boolean(item))
   }
 
-  private writeMessages(items: ChatMessageEntity[]): void {
-    const latestById = new Map<string, ChatMessageEntity>()
-
-    this.messageCache.forEach(item => {
-      latestById.set(item.id, item)
-    })
-
-    items
-      .map(item => normalizeMessageEntity(item))
-      .filter((item): item is ChatMessageEntity => Boolean(item))
-      .forEach(item => {
-        latestById.set(item.id, item)
-      })
-
-    this.messageCache = Array.from(latestById.values())
-
-    void this.ensureReady()
-      .then(() => this.openDb())
-      .then(async db => {
-        if (!db) return
-
-        const normalizedItems = Array.from(latestById.values())
-        for (const item of normalizedItems) {
-          await putOneToStore(db, SHOWCASE_CHAT_MESSAGES_STORE, item)
-        }
-      })
-      .then(() => {
-        this.notifyMessagesChanged()
-      })
-      .catch(() => undefined)
-
-    this.notifyMessagesChanged()
-  }
 
   private readMetas(): ChatThreadMetaEntity[] {
     return this.metaCache
@@ -652,22 +585,6 @@ export class ShowcaseChatLocalDb {
     this.notifyMetasChanged()
   }
 
-  private persistMessages(): void {
-    const items = this.readMessages()
-
-    this.persistMessagesPromise = this.persistMessagesPromise
-      .catch(() => undefined)
-      .then(async () => {
-        await this.ensureReady()
-        const db = await this.openDb()
-        if (!db) return
-
-        for (const item of items) {
-          await putOneToStore(db, SHOWCASE_CHAT_MESSAGES_STORE, item)
-        }
-      })
-      .catch(() => undefined)
-  }
 
   private persistMetas(): void {
     const items = this.readMetas()

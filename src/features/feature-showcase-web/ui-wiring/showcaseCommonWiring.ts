@@ -6,26 +6,17 @@ import type {
   ShowcaseAdminAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
   ShowcaseAdminUiState,
-  ShowcaseAnnouncementCard,
   ShowcaseAnnouncementEditActions,
   ShowcaseAnnouncementEditUiState,
   ShowcaseAnnouncementsActions,
   ShowcaseAnnouncementsUiState,
-  ShowcaseAppointmentCard,
-  ShowcaseAppointmentDateOption,
-  ShowcaseAppointmentProductCard,
   ShowcaseAppointmentSettingsSaveInput,
   ShowcaseAppointmentsActions,
   ShowcaseAppointmentsUiState,
   ShowcaseBottomBarUiState,
   ShowcaseBottomNavigationActions,
   ShowcaseChatActions,
-  ShowcaseChatAppointmentShare,
   ShowcaseChatMediaActions,
-  ShowcaseChatMediaItemUi,
-  ShowcaseChatMessage,
-  ShowcaseChatProductShare,
-  ShowcaseChatSearchResultUi,
   ShowcaseChatThreadSummaryUi,
   ShowcaseChatUiState,
   ShowcaseCloudStatusUi,
@@ -35,7 +26,6 @@ import type {
   ShowcaseDetailUiState,
   ShowcaseEditDishActions,
   ShowcaseEditDishUiState,
-  ShowcaseFavoriteCard,
   ShowcaseFavoritesActions,
   ShowcaseFavoritesUiState,
   ShowcaseHomeActions,
@@ -47,7 +37,6 @@ import type {
   ShowcaseRetryOp,
   ShowcaseScreen,
   ShowcaseStoreProfileActions,
-  ShowcaseStoreProfileDraft,
   ShowcaseStoreProfileUiState,
   ShowcaseSyncOverviewState,
   ShowcaseUiState
@@ -58,14 +47,9 @@ import type {
 } from '../showcaseModels'
 import {
   ShowcaseRetryOps,
-  SyncOverviewStates,
-  createDefaultShowcaseUiState
+  SyncOverviewStates
 } from '../showcaseUiState'
 import { pickDisplayText } from '../showcaseI18n'
-import {
-  SHOWCASE_APP_VERSION,
-  SHOWCASE_OFFICIAL_WEBSITE_URL
-} from '../showcaseCloudConfig'
 import { buildCloudDaysRemainingLabel } from '../view-model/showcaseViewModelUtils'
 
 export type ShowcaseUiWiringState = ShowcaseUiState

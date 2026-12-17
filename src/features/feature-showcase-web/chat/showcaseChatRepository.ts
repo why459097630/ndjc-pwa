@@ -1,5 +1,4 @@
 import type {
-  ChatThreadSummary,
   ShowcaseCloudRepository
 } from '../showcaseCloudRepository'
 import {
@@ -155,13 +154,6 @@ export class ShowcaseChatRepository {
       .filter((item): item is ChatMessageEntity => Boolean(item))
   }
 
-  private writeMessages(items: ChatMessageEntity[]): void {
-    const normalized = items
-      .map(item => this.normalizeMessageEntity(item))
-      .filter((item): item is ChatMessageEntity => Boolean(item))
-
-    this.localDb.writeMessagesSync(normalized)
-  }
 
   private readMetas(): ChatThreadMetaEntity[] {
     return this.localDb.readThreadMetasSync()
@@ -2006,24 +1998,7 @@ export class ShowcaseChatRepository {
     }
   }
 
-  private numberToIso(value: number | null | undefined): string | null {
-    const ms = Number(value)
-    if (!Number.isFinite(ms) || ms <= 0) return null
 
-    const date = new Date(ms)
-    if (Number.isNaN(date.getTime())) return null
-
-    return date.toISOString()
-  }
-
-  private extractCustomerSeq(item: ChatThreadSummary): number | null {
-    const title = String(item.title || '').trim()
-    const match = title.match(/^Customer\s+#(\d+)$/i)
-    if (!match) return null
-
-    const seq = Number(match[1])
-    return Number.isFinite(seq) && seq > 0 ? Math.trunc(seq) : null
-  }
 
   private async upsertMerchantThreadMetaToCloud(input: {
     storeId: string

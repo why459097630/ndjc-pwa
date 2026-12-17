@@ -10,7 +10,6 @@ export {
 import React from 'react'
 import {
   APK_CORE_UI,
-  APK_SHOWCASE_COLOR_TOKENS,
   NDJC_GLOBAL_UI_TOKENS,
   cx
 } from './showcaseTokens'
