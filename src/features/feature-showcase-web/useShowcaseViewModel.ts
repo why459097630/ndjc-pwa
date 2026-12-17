@@ -11,29 +11,8 @@ import {
   upsertShowcasePushDevice
 } from './showcasePushRegistrationService'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  deriveCategories as deriveCategoriesFromModels,
-  getDishTitle,
-  hasUnsyncedDishChanges,
-  mergeUniqueById,
-  loadDishesFromStorage,
-  loadManualCategoriesFromStorage,
-  loadStoreProfileFromStorage,
-  saveFavoritesToStorage,
-  saveManualCategoriesToStorage,
-  type DemoDish
-} from './showcaseModels'
-import {
-  createShowcaseCloudRepository,
-  type ChatConversation,
-  type ChatMessage,
-  type ChatThreadSummary,
-  type CloudAnnouncement,
-  type CloudAppointmentRequest,
-  type CloudStoreServiceStatus,
-  type MerchantAuthSession,
-  type ShowcaseCloudRepository
-} from './showcaseCloudRepository'
+import { deriveCategories as deriveCategoriesFromModels, getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
+import { createShowcaseCloudRepository, type ChatConversation, type ChatMessage, type ChatThreadSummary, type CloudAppointmentRequest, type CloudStoreServiceStatus, type MerchantAuthSession, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
   SHOWCASE_PAGE_SIZE
 } from './showcaseCloudConfig'
@@ -43,11 +22,7 @@ import {
 import {
   cleanupShowcaseBusinessCache
 } from './showcaseBusinessIndexedDb'
-import {
-  dishSyncOverviewState,
-  formatSyncNoticeLabel,
-  selectRetryablePendingSyncOperations
-} from './sync/showcaseSyncDomain'
+import { formatSyncNoticeLabel } from './sync/showcaseSyncDomain';
 import {
   bindMerchantSessionToRepository,
   isMerchantLoggedIn as isMerchantLoggedInInStoreSession,
@@ -302,6 +277,7 @@ import {
   categoriesFromFavoriteRows,
   missingFavoriteIds
 } from './favorites/showcaseFavoritesDomain'
+import { type ShowcaseCloudLifecycleContext, runShowcaseLoadFromCloud, runShowcaseRefreshHomeMainData, runShowcaseRetryPendingSync } from './view-model/useShowcaseBootstrapModule'
 import { handleShowcaseBackInBootstrap, consumePendingPushRouteAfterAuthRestoreInBootstrap, handleShowcasePushRouteInBootstrap, installShowcaseBootstrapStartup, installShowcaseBootstrapRecovery, installShowcaseBootstrapPushRoutes, type PendingShowcasePushRoute, recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
 import { buildShowcaseLoginUiState, buildShowcaseChangePasswordUiState, useShowcaseAuthState } from './view-model/useShowcaseAuthState'
 import { buildShowcaseHomeUiState, buildShowcaseDetailUiState, buildShowcaseFavoritesUiState, buildShowcaseEditDishUiState, useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
@@ -2618,466 +2594,110 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return navigator.onLine === false
   }
 
-  function applyCachedFirstScreenData(input: {
-    localDishes: DemoDish[]
-    localManualCategories: string[]
-    localStoreProfile: ReturnType<typeof loadStoreProfileFromStorage>
-    localAnnouncements: CloudAnnouncement[]
-    localAppointments: CloudAppointmentRequest[]
-  }): void {
-    const localHomeDishes = input.localDishes.filter(item => !item.isHidden)
-    const effectiveLocalDishes = isAdminLoggedIn
-      ? input.localDishes
-      : localHomeDishes
-    const effectiveCategoryNames = deriveCategoriesFromModels(
-      effectiveLocalDishes,
-      input.localManualCategories
-    )
+  const getShowcaseCloudLifecycleContext = (): ShowcaseCloudLifecycleContext => ({
+    isAdminLoggedIn,
+    sortedDishesForStorage,
+    sortedHomeDishesForDisplay,
+    mergeDishEntities,
+    setHomeDishIds,
+    dishIdsFromItems,
+    setAdminItemIds,
+    setDishes,
+    refreshFavoritesList,
+    replaceDishPendingSyncOperations,
+    setCategories,
+    shouldProtectStoreProfileDraftFromExternalHydration,
+    setStoreProfile,
+    setStoreProfileServices,
+    setStoreProfileExtraContacts,
+    setStoreProfileCoverUrl,
+    setStoreProfileLogoUrl,
+    setStoreProfileDraft,
+    setDraftStoreProfileCoverUrl,
+    setDraftStoreProfileLogoUrl,
+    setDraftStoreProfileDescription,
+    setDraftBusinessStatus,
+    setDraftStoreProfileServices,
+    setDraftStoreProfileExtraContacts,
+    setAnnouncements,
+    setAppointmentRequests,
+    setStatusMessage,
+    loadingSeqRef,
+    screen,
+    merchantSession,
+    activeConversationId,
+    chatPollingEnabled,
+    chatEntryPollingEnabled,
+    storeId,
+    loadFromCloudRunningRef,
+    setIsLoading,
+    setIsCloudLoading,
+    setSyncOverviewState,
+    setSyncErrorMessage,
+    setLastRetryOp,
+    ensureValidMerchantSessionLoadedForCloud,
+    merchantSessionEnsureFailureMessage,
+    repository,
+    clientId,
+    isBrowserOfflineNow,
+    setStoreUnavailable,
+    mergeRemoteAndLocal,
+    toPublishedAnnouncementEntity,
+    setCloudStatus,
+    setStorePwaProfileCloud,
+    setIsWriteAllowed,
+    selectedDishId,
+    getDishEntityById,
+    ensureDishEntityLoaded,
+    setScreen,
+    setSelectedDishId,
+    selectedCategory,
+    setSelectedCategory,
+    applyCloudStoreProfile,
+    parseJsonStringArray,
+    parseExtraContacts,
+    applyCloudAppointmentSettings,
+    chatRepository,
+    fetchMerchantThreadsFromChatRepository,
+    setMerchantChatThreads,
+    buildMerchantThreadsWithLocalMeta,
+    setMerchantChatListPagination,
+    setMerchantBindings,
+    setActiveConversation,
+    setActiveConversationId,
+    setChatDraft,
+    setChatDraftImageUrls,
+    setChatPendingProduct,
+    setChatPendingAppointment,
+    setChatQuotedMessageId,
+    loadChatMessagesFromRepository,
+    setChatMessages,
+    pendingSyncOperations,
+    setLastSyncAt,
+    homeMainRefreshInFlightRef,
+    loadFromCloud,
+    applySyncOverviewFromPendingOperations,
+    showSnackbar,
+    merchantSessionEnsureSnackbarMessage,
+    markPendingSyncing,
+    removePendingSync,
+    uploadDishImageIfNeeded,
+    retryMerchantCloudOperationAfterAuthRefresh,
+    removeDishIdFromList,
+    dishesFromIds,
+    dishes,
+    removeDishEntityById,
+    setAdminSelectedDishIds,
+    setEditDishId,
+    setAppointmentSourceDishId,
+    buildCloudStoreProfileFromDraft,
+    adminAnnouncementDraftItems,
+    currentAppointmentSettingsForCloud,
+    markPendingSyncFailed,
+    pendingSyncOperationsRef,
+  })
 
-    if (input.localDishes.length) {
-      const sortedLocalDishes = sortedDishesForStorage(input.localDishes)
-      const sortedLocalHomeDishes = sortedHomeDishesForDisplay(localHomeDishes)
-      const sortedEffectiveLocalDishes = sortedDishesForStorage(effectiveLocalDishes)
-
-      mergeDishEntities(sortedLocalDishes)
-      setHomeDishIds(dishIdsFromItems(sortedLocalHomeDishes))
-      setAdminItemIds(dishIdsFromItems(sortedLocalDishes))
-      setDishes(sortedEffectiveLocalDishes)
-      refreshFavoritesList(sortedEffectiveLocalDishes)
-      replaceDishPendingSyncOperations(sortedLocalDishes)
-    }
-
-    if (effectiveCategoryNames.length) {
-      setCategories(manualCategoryNamesToCloudCategories(effectiveCategoryNames))
-    }
-
-    if (input.localStoreProfile) {
-      const localProfileForUi = storeProfileFromCachedProfile(input.localStoreProfile)
-      const shouldProtectDraft = shouldProtectStoreProfileDraftFromExternalHydration()
-
-      setStoreProfile(localProfileForUi)
-      setStoreProfileServices(input.localStoreProfile.services)
-      setStoreProfileExtraContacts(input.localStoreProfile.extraContacts)
-      setStoreProfileCoverUrl(input.localStoreProfile.coverUrl)
-      setStoreProfileLogoUrl(input.localStoreProfile.logoUrl)
-
-      if (!shouldProtectDraft) {
-        setStoreProfileDraft(current => current || storeProfileDraftFromProfile(localProfileForUi))
-        setDraftStoreProfileCoverUrl(input.localStoreProfile.coverUrl)
-        setDraftStoreProfileLogoUrl(input.localStoreProfile.logoUrl)
-        setDraftStoreProfileDescription(input.localStoreProfile.description)
-        setDraftBusinessStatus(input.localStoreProfile.businessStatus)
-        setDraftStoreProfileServices(input.localStoreProfile.services)
-        setDraftStoreProfileExtraContacts(
-          input.localStoreProfile.extraContacts.map((item, index) => ({
-            id: `cached_extra_contact_${index + 1}`,
-            name: item.name,
-            value: item.value
-          }))
-        )
-      }
-    }
-
-    if (input.localAnnouncements.length) {
-      setAnnouncements(
-        input.localAnnouncements
-          .filter(item => item.status === 'published')
-          .sort((left, right) => {
-            return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
-          })
-      )
-    }
-
-    if (input.localAppointments.length) {
-      setAppointmentRequests(input.localAppointments)
-    }
-
-    if (
-      input.localDishes.length ||
-      effectiveCategoryNames.length ||
-      input.localStoreProfile ||
-      input.localAnnouncements.length ||
-      input.localAppointments.length
-    ) {
-      setStatusMessage('Loaded cached data. Refreshing cloud...')
-    }
-  }
-
-  const loadFromCloud = useCallback(async (reason: ShowcaseRetryOp = ShowcaseRetryOps.LoadFromCloud): Promise<void> => {
-    const seq = loadingSeqRef.current + 1
-    loadingSeqRef.current = seq
-
-    ndjcTrace('ENTER loadFromCloud', {
-      seq,
-      reason,
-      screen,
-      isAdminLoggedIn,
-      hasMerchantSession: Boolean(merchantSession?.accessToken),
-      activeConversationId,
-      chatPollingEnabled,
-      chatEntryPollingEnabled,
-      storeId
-    })
-
-    if (loadFromCloudRunningRef.current) {
-      ndjcTrace('REENTER loadFromCloud while previous load is still running', {
-        seq,
-        reason,
-        screen,
-        isAdminLoggedIn,
-        activeConversationId
-      })
-    }
-
-    loadFromCloudRunningRef.current = true
-
-    setIsLoading(true)
-    setIsCloudLoading(true)
-    setStatusMessage('Loading from cloud...')
-    setSyncOverviewState(SyncOverviewStates.Syncing)
-    setSyncErrorMessage(null)
-    setLastRetryOp(reason)
-
-    try {
-      const validSession = isAdminLoggedIn || isMerchantLoggedInInStoreSession()
-        ? await ensureValidMerchantSessionLoadedForCloud()
-        : merchantSession
-
-      if ((isAdminLoggedIn || isMerchantLoggedInInStoreSession()) && !validSession) {
-        setSyncOverviewState(SyncOverviewStates.Failed)
-        setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const localManualCategories = loadManualCategoriesFromStorage(storeId)
-      const localStoreProfile = loadStoreProfileFromStorage(storeId)
-      const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-      const localAppointments = loadAppointmentsFromStorage(storeId)
-
-      applyCachedFirstScreenData({
-        localDishes,
-        localManualCategories,
-        localStoreProfile,
-        localAnnouncements,
-        localAppointments
-      })
-
-      const cloudLoadStartedAt = Date.now()
-
-      const [
-        serviceStatus,
-        cloudCategories,
-        cloudDishes,
-        cloudStoreProfile,
-        cloudStorePwaProfile,
-        cloudAppointmentSettings,
-        appointmentRequests,
-        publishedAnnouncements
-      ] = await Promise.all([
-        repository.fetchStoreServiceStatus(storeId),
-        repository.fetchCategories(storeId),
-        repository.fetchDishesPaged({
-          storeId,
-          limit: isAdminLoggedIn ? SHOWCASE_PAGE_SIZE.adminItems : SHOWCASE_PAGE_SIZE.homeDishes,
-          offset: 0
-        }),
-        repository.fetchStoreProfile(storeId),
-        repository.fetchStorePwaProfile(storeId),
-        repository.fetchAppointmentSettings(storeId),
-        isAdminLoggedIn
-          ? repository.fetchAppointmentRequestsForMerchant(storeId)
-          : repository.fetchAppointmentRequestsForClient(storeId, clientId),
-        repository.fetchAnnouncements({
-          storeId,
-          includeDrafts: false,
-          limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-          offset: 0
-        })
-      ])
-
-      if (loadingSeqRef.current !== seq) return
-
-      const cloudManualCategories = cloudCategories
-        .map(item => item.name.trim())
-        .filter(Boolean)
-
-      const publicCloudDishes = isAdminLoggedIn
-        ? cloudDishes
-        : cloudDishes.filter(item => !item.isHidden)
-
-      const browserOffline = isBrowserOfflineNow()
-      const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
-      const cloudUnavailable = browserOffline || cloudReadFailed
-      const cloudServiceStatus = String(serviceStatus?.serviceStatus || '').trim().toLowerCase()
-      const storeMissingInCloud = !cloudStorePwaProfile && !cloudUnavailable
-      const storeDeletedInCloud = cloudServiceStatus === 'deleted'
-
-      setStoreUnavailable(storeMissingInCloud || storeDeletedInCloud)
-
-      const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
-
-      const protectedLocalDishes = localDishes.filter(hasUnsyncedDishChanges)
-
-      const shouldUseLocalDishCache = cloudUnavailable && !publicCloudDishes.length && localVisibleDishes.length > 0
-
-      const effectiveDishes = shouldUseLocalDishCache
-        ? localVisibleDishes
-        : isAdminLoggedIn
-          ? publicCloudDishes.length
-            ? mergeRemoteAndLocal(publicCloudDishes, localDishes)
-            : protectedLocalDishes
-          : publicCloudDishes
-
-      const effectiveManualCategories = cloudManualCategories.length
-        ? cloudManualCategories
-        : localManualCategories
-
-      const effectiveAnnouncements = (publishedAnnouncements.length
-        ? publishedAnnouncements
-        : localAnnouncements
-      )
-        .filter(item => item.status === 'published')
-        .sort((left, right) => {
-          return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
-        })
-        .map(toPublishedAnnouncementEntity)
-
-      const sortedEffectiveDishes = sortedDishesForStorage(effectiveDishes)
-
-      setCloudStatus(serviceStatus)
-      setStorePwaProfileCloud(cloudStorePwaProfile)
-      setIsWriteAllowed(serviceStatus ? serviceStatus.isWriteAllowed : await repository.isStoreWriteAllowed(storeId))
-      setCategories(cloudCategories.length ? cloudCategories : manualCategoryNamesToCloudCategories(effectiveManualCategories))
-      mergeDishEntities(sortedEffectiveDishes)
-      setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveDishes.filter(item => !item.isHidden))))
-      setAdminItemIds(dishIdsFromItems(sortedEffectiveDishes))
-      setDishes(sortedEffectiveDishes)
-      refreshFavoritesList(sortedEffectiveDishes)
-      replaceDishPendingSyncOperations(sortedEffectiveDishes)
-
-      if (selectedDishId && screen === 'Detail') {
-        const reboundSelectedDish = getDishEntityById(selectedDishId)
-
-        if (!reboundSelectedDish) {
-          void ensureDishEntityLoaded(selectedDishId).then(item => {
-            if (!item && screen === 'Detail') {
-              setScreen('Home')
-              setSelectedDishId(null)
-            }
-          })
-        }
-      }
-
-      const effectiveCategoryNames = cloudCategories.length
-        ? cloudCategoriesToManualCategoryNames(cloudCategories)
-        : effectiveManualCategories
-
-      if (selectedCategory && !effectiveCategoryNames.includes(selectedCategory)) {
-        setSelectedCategory(null)
-      }
-
-      if (cloudStoreProfile) {
-        applyCloudStoreProfile(cloudStoreProfile)
-        persistStoreProfileLocally(storeId, {
-          title: cloudStoreProfile.title || 'Showcase Store',
-          subtitle: cloudStoreProfile.subtitle || 'Browse items, book services, and contact the store.',
-          description: cloudStoreProfile.description || '',
-          services: parseJsonStringArray(cloudStoreProfile.servicesJson),
-          address: cloudStoreProfile.address || '',
-          hours: cloudStoreProfile.hours || '',
-          mapUrl: cloudStoreProfile.mapUrl || '',
-          extraContacts: parseExtraContacts(cloudStoreProfile.extraContactsJson).map(item => ({
-            name: item.name,
-            value: item.value
-          })),
-          coverUrl: cloudStoreProfile.coverUrl || '',
-          logoUrl: cloudStoreProfile.logoUrl || '',
-          businessStatus: cloudStoreProfile.businessStatus || ''
-        })
-      } else if (localStoreProfile) {
-        const localProfileForUi = storeProfileFromCachedProfile(localStoreProfile)
-        setStoreProfile(localProfileForUi)
-        setStoreProfileDraft(current => current || storeProfileDraftFromProfile(localProfileForUi))
-      } else {
-        applyCloudStoreProfile(null)
-      }
-
-      applyCloudAppointmentSettings(cloudAppointmentSettings)
-      setAppointmentRequests(appointmentRequests)
-      setAnnouncements(effectiveAnnouncements)
-
-      if (!cloudUnavailable || effectiveDishes.length) {
-        persistDishesLocally(storeId, effectiveDishes)
-      }
-
-      if (effectiveManualCategories.length) {
-        saveManualCategoriesToStorage(storeId, effectiveManualCategories)
-      }
-
-      if (effectiveAnnouncements.length) {
-        persistPublishedAnnouncementsLocally(storeId, effectiveAnnouncements)
-      }
-
-      if (isAdminLoggedIn) {
-        ndjcTrace('loadFromCloud admin branch start', {
-          seq,
-          storeId,
-          authUserId: merchantSession?.authUserId || null
-        })
-
-        await chatRepository.syncMerchantThreadMetaFromCloud(
-          storeId,
-          `VM${Date.now()}_${storeId.slice(-4)}`
-        )
-
-        ndjcTrace('loadFromCloud admin chat meta synced', {
-          seq,
-          storeId
-        })
-
-        const threads = await fetchMerchantThreadsFromChatRepository(
-          `VM${Date.now()}_${storeId.slice(-4)}`,
-          SHOWCASE_PAGE_SIZE.chatThreads,
-          0
-        )
-        setMerchantChatThreads(await buildMerchantThreadsWithLocalMeta(threads))
-        setMerchantChatListPagination({
-          nextOffset: threads.length,
-          hasMore: threads.length >= SHOWCASE_PAGE_SIZE.chatThreads,
-          isLoadingMore: false
-        })
-
-        ndjcTrace('loadFromCloud admin threads applied', {
-          seq,
-          threadsCount: threads.length
-        })
-
-        const bindings = await repository.fetchMerchantStoreMemberships(merchantSession?.authUserId || null)
-        setMerchantBindings(bindings)
-
-        ndjcTrace('loadFromCloud admin bindings applied', {
-          seq,
-          bindingsCount: bindings.length
-        })
-      } else {
-        const conversation = await repository.findOrCreateChatConversation({
-          storeId,
-          clientId,
-          customerName: DEFAULT_CUSTOMER_NAME,
-          customerContact: ''
-        })
-
-        if (conversation) {
-          setActiveConversation(conversation)
-          setActiveConversationId(conversation.id)
-
-          const draft = readChatDraft(storeId, conversation.id)
-          if (draft) {
-            setChatDraft(draft.draft)
-            setChatDraftImageUrls(draft.draftImageUrls)
-            setChatPendingProduct(draft.pendingProduct)
-            setChatPendingAppointment(draft.pendingAppointment)
-            setChatQuotedMessageId(draft.quotedMessageId)
-          }
-
-          const messages = await loadChatMessagesFromRepository(conversation.id)
-          setChatMessages(messages)
-        }
-      }
-
-      const nextSyncOverviewState = dishSyncOverviewState(effectiveDishes, pendingSyncOperations.length)
-
-      setLastSyncAt(nowMillis())
-      setSyncOverviewState(nextSyncOverviewState)
-      setSyncErrorMessage(null)
-      setStatusMessage(
-        cloudUnavailable && effectiveDishes.length
-          ? 'Cloud unavailable, loaded from local cache.'
-          : publicCloudDishes.length
-            ? 'Loaded from cloud.'
-            : 'No data.'
-      )
-    } catch (error) {
-      setStoreUnavailable(false)
-
-      ndjcTraceError('ERROR loadFromCloud', error, {
-        seq,
-        reason,
-        screen,
-        isAdminLoggedIn,
-        hasMerchantSession: Boolean(merchantSession?.accessToken),
-        activeConversationId,
-        storeId
-      })
-
-      if (loadingSeqRef.current !== seq) return
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const localManualCategories = loadManualCategoriesFromStorage(storeId)
-      const localStoreProfile = loadStoreProfileFromStorage(storeId)
-      const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-      const message = error instanceof Error ? error.message : String(error || 'Cloud load failed.')
-
-      const effectiveLocalDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
-
-      mergeDishEntities(effectiveLocalDishes)
-
-      setDishes(effectiveLocalDishes)
-      refreshFavoritesList(effectiveLocalDishes)
-      setCategories(manualCategoryNamesToCloudCategories(localManualCategories))
-      replaceDishPendingSyncOperations(effectiveLocalDishes)
-
-      const effectiveLocalCategoryNames = Array.from(
-        new Set([
-          ...localManualCategories,
-          ...effectiveLocalDishes
-            .map(item => item.category?.trim() || '')
-            .filter(Boolean)
-        ])
-      )
-
-      if (selectedCategory && !effectiveLocalCategoryNames.includes(selectedCategory)) {
-        setSelectedCategory(null)
-      }
-
-      if (localStoreProfile) {
-        const localProfileForUi = storeProfileFromCachedProfile(localStoreProfile)
-        setStoreProfile(localProfileForUi)
-        setStoreProfileDraft(current => current || storeProfileDraftFromProfile(localProfileForUi))
-      }
-
-      if (localAnnouncements.length) {
-        setAnnouncements(localAnnouncements)
-      }
-
-      setSyncErrorMessage('Failed to load from cloud.')
-      setSyncOverviewState(SyncOverviewStates.Failed)
-      setStatusMessage(effectiveLocalDishes.length ? 'Cloud unavailable, loaded from local cache.' : message)
-      setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
-    } finally {
-      ndjcTrace('EXIT loadFromCloud', {
-        seq,
-        reason,
-        screen,
-        isAdminLoggedIn,
-        latestSeq: loadingSeqRef.current,
-        isLatestSeq: loadingSeqRef.current === seq
-      })
-
-      if (loadingSeqRef.current === seq) {
-        setIsLoading(false)
-        setIsCloudLoading(false)
-      }
-
-      if (loadingSeqRef.current === seq) {
-        loadFromCloudRunningRef.current = false
-      }
-    }
-  }, [
+  const loadFromCloud = useCallback(async (reason: ShowcaseRetryOp = ShowcaseRetryOps.LoadFromCloud): Promise<void> => runShowcaseLoadFromCloud(getShowcaseCloudLifecycleContext(), reason), [
     chatRepository,
     clientId,
     input.previewMode,
@@ -3092,277 +2712,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     syncErrorMessage
   ])
 
-  const refreshHomeMainData = useCallback(async (): Promise<void> => {
-    if (homeMainRefreshInFlightRef.current) return
-
-    homeMainRefreshInFlightRef.current = true
-
-    ndjcTrace('ENTER refreshHomeMainData', {
-      screen,
-      isAdminLoggedIn,
-      hasMerchantSession: Boolean(merchantSession?.accessToken),
-      storeId
-    })
-
-    try {
-      const validSession = isAdminLoggedIn || isMerchantLoggedInInStoreSession()
-        ? await ensureValidMerchantSessionLoadedForCloud()
-        : merchantSession
-
-      if ((isAdminLoggedIn || isMerchantLoggedInInStoreSession()) && !validSession) {
-        setSyncOverviewState(SyncOverviewStates.Failed)
-        setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const localManualCategories = loadManualCategoriesFromStorage(storeId)
-      const localStoreProfile = loadStoreProfileFromStorage(storeId)
-      const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-      const localAppointments = loadAppointmentsFromStorage(storeId)
-
-      applyCachedFirstScreenData({
-        localDishes,
-        localManualCategories,
-        localStoreProfile,
-        localAnnouncements,
-        localAppointments
-      })
-
-      const cloudLoadStartedAt = Date.now()
-
-      const [
-        serviceStatus,
-        cloudCategories,
-        cloudDishes,
-        cloudStoreProfile,
-        cloudStorePwaProfile,
-        cloudAppointmentSettings,
-        publishedAnnouncements
-      ] = await Promise.all([
-        repository.fetchStoreServiceStatus(storeId),
-        repository.fetchCategories(storeId),
-        repository.fetchDishesPaged({
-          storeId,
-          limit: isAdminLoggedIn ? SHOWCASE_PAGE_SIZE.adminItems : SHOWCASE_PAGE_SIZE.homeDishes,
-          offset: 0
-        }),
-        repository.fetchStoreProfile(storeId),
-        repository.fetchStorePwaProfile(storeId),
-        repository.fetchAppointmentSettings(storeId),
-        repository.fetchAnnouncements({
-          storeId,
-          includeDrafts: false,
-          limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-          offset: 0
-        })
-      ])
-
-      const cloudManualCategories = cloudCategories
-        .map(item => item.name.trim())
-        .filter(Boolean)
-
-      const publicCloudDishes = isAdminLoggedIn
-        ? cloudDishes
-        : cloudDishes.filter(item => !item.isHidden)
-
-      const browserOffline = isBrowserOfflineNow()
-      const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
-      const cloudUnavailable = browserOffline || cloudReadFailed
-      const cloudServiceStatus = String(serviceStatus?.serviceStatus || '').trim().toLowerCase()
-      const storeMissingInCloud = !cloudStorePwaProfile && !cloudUnavailable
-      const storeDeletedInCloud = cloudServiceStatus === 'deleted'
-
-      setStoreUnavailable(storeMissingInCloud || storeDeletedInCloud)
-
-      const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
-
-      const protectedLocalDishes = localDishes.filter(hasUnsyncedDishChanges)
-
-      const shouldUseLocalDishCache = cloudUnavailable && !publicCloudDishes.length && localVisibleDishes.length > 0
-
-      const effectiveDishes = shouldUseLocalDishCache
-        ? localVisibleDishes
-        : isAdminLoggedIn
-          ? publicCloudDishes.length
-            ? mergeRemoteAndLocal(publicCloudDishes, localDishes)
-            : protectedLocalDishes
-          : publicCloudDishes
-
-      const effectiveManualCategories = cloudManualCategories.length
-        ? cloudManualCategories
-        : localManualCategories
-
-      const effectiveAnnouncements = (publishedAnnouncements.length
-        ? publishedAnnouncements
-        : localAnnouncements
-      )
-        .filter(item => item.status === 'published')
-        .sort((left, right) => {
-          return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
-        })
-        .map(toPublishedAnnouncementEntity)
-
-      const sortedEffectiveDishes = sortedDishesForStorage(effectiveDishes)
-
-      setCloudStatus(serviceStatus)
-      setStorePwaProfileCloud(cloudStorePwaProfile)
-      setIsWriteAllowed(serviceStatus ? serviceStatus.isWriteAllowed : await repository.isStoreWriteAllowed(storeId))
-      setCategories(cloudCategories.length ? cloudCategories : manualCategoryNamesToCloudCategories(effectiveManualCategories))
-      mergeDishEntities(sortedEffectiveDishes)
-      setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveDishes.filter(item => !item.isHidden))))
-      if (isAdminLoggedIn) {
-        setAdminItemIds(dishIdsFromItems(sortedEffectiveDishes))
-      }
-      setDishes(sortedEffectiveDishes)
-      refreshFavoritesList(sortedEffectiveDishes)
-      replaceDishPendingSyncOperations(sortedEffectiveDishes)
-
-      if (selectedDishId && screen === 'Detail') {
-        const reboundSelectedDish = getDishEntityById(selectedDishId)
-
-        if (!reboundSelectedDish) {
-          void ensureDishEntityLoaded(selectedDishId).then(item => {
-            if (!item && screen === 'Detail') {
-              setScreen('Home')
-              setSelectedDishId(null)
-            }
-          })
-        }
-      }
-
-      const effectiveCategoryNames = cloudCategories.length
-        ? cloudCategoriesToManualCategoryNames(cloudCategories)
-        : effectiveManualCategories
-
-      if (selectedCategory && !effectiveCategoryNames.includes(selectedCategory)) {
-        setSelectedCategory(null)
-      }
-
-      if (cloudStoreProfile) {
-        applyCloudStoreProfile(cloudStoreProfile)
-        persistStoreProfileLocally(storeId, {
-          title: cloudStoreProfile.title || 'Showcase Store',
-          subtitle: cloudStoreProfile.subtitle || 'Browse items, book services, and contact the store.',
-          description: cloudStoreProfile.description || '',
-          services: parseJsonStringArray(cloudStoreProfile.servicesJson),
-          address: cloudStoreProfile.address || '',
-          hours: cloudStoreProfile.hours || '',
-          mapUrl: cloudStoreProfile.mapUrl || '',
-          extraContacts: parseExtraContacts(cloudStoreProfile.extraContactsJson).map(item => ({
-            name: item.name,
-            value: item.value
-          })),
-          coverUrl: cloudStoreProfile.coverUrl || '',
-          logoUrl: cloudStoreProfile.logoUrl || '',
-          businessStatus: cloudStoreProfile.businessStatus || ''
-        })
-      } else if (localStoreProfile) {
-        const localProfileForUi = storeProfileFromCachedProfile(localStoreProfile)
-        setStoreProfile(localProfileForUi)
-        setStoreProfileDraft(current => current || storeProfileDraftFromProfile(localProfileForUi))
-      } else {
-        applyCloudStoreProfile(null)
-      }
-
-      applyCloudAppointmentSettings(cloudAppointmentSettings)
-      setAnnouncements(effectiveAnnouncements)
-
-      if (!cloudUnavailable || effectiveDishes.length) {
-        persistDishesLocally(storeId, effectiveDishes)
-      }
-
-      if (effectiveManualCategories.length) {
-        saveManualCategoriesToStorage(storeId, effectiveManualCategories)
-      }
-
-      if (effectiveAnnouncements.length) {
-        persistPublishedAnnouncementsLocally(storeId, effectiveAnnouncements)
-      }
-
-      const nextSyncOverviewState = dishSyncOverviewState(effectiveDishes, pendingSyncOperations.length)
-
-      setLastSyncAt(nowMillis())
-      setSyncOverviewState(nextSyncOverviewState)
-      setSyncErrorMessage(null)
-      setStatusMessage(
-        cloudUnavailable && effectiveDishes.length
-          ? 'Cloud unavailable, loaded from local cache.'
-          : publicCloudDishes.length
-            ? 'Loaded from cloud.'
-            : 'No data.'
-      )
-    } catch (error) {
-      setStoreUnavailable(false)
-
-      ndjcTraceError('ERROR refreshHomeMainData', error, {
-        screen,
-        isAdminLoggedIn,
-        hasMerchantSession: Boolean(merchantSession?.accessToken),
-        storeId
-      })
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const localManualCategories = loadManualCategoriesFromStorage(storeId)
-      const localStoreProfile = loadStoreProfileFromStorage(storeId)
-      const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-      const message = error instanceof Error ? error.message : String(error || 'Cloud load failed.')
-      const effectiveLocalDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
-
-      const sortedEffectiveLocalDishes = sortedDishesForStorage(effectiveLocalDishes)
-
-      mergeDishEntities(sortedEffectiveLocalDishes)
-      setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveLocalDishes.filter(item => !item.isHidden))))
-
-      if (isAdminLoggedIn) {
-        setAdminItemIds(dishIdsFromItems(sortedEffectiveLocalDishes))
-      }
-
-      setDishes(sortedEffectiveLocalDishes)
-      refreshFavoritesList(sortedEffectiveLocalDishes)
-      setCategories(manualCategoryNamesToCloudCategories(localManualCategories))
-      replaceDishPendingSyncOperations(sortedEffectiveLocalDishes)
-
-      const effectiveLocalCategoryNames = Array.from(
-        new Set([
-          ...localManualCategories,
-          ...effectiveLocalDishes
-            .map(item => item.category?.trim() || '')
-            .filter(Boolean)
-        ])
-      )
-
-      if (selectedCategory && !effectiveLocalCategoryNames.includes(selectedCategory)) {
-        setSelectedCategory(null)
-      }
-
-      if (localStoreProfile) {
-        const localProfileForUi = storeProfileFromCachedProfile(localStoreProfile)
-        setStoreProfile(localProfileForUi)
-        setStoreProfileDraft(current => current || storeProfileDraftFromProfile(localProfileForUi))
-      }
-
-      if (localAnnouncements.length) {
-        setAnnouncements(localAnnouncements)
-      }
-
-      setSyncErrorMessage('Failed to load home data from cloud.')
-      setSyncOverviewState(SyncOverviewStates.Failed)
-      setStatusMessage(effectiveLocalDishes.length ? 'Cloud unavailable, loaded from local cache.' : message)
-      setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
-    } finally {
-      ndjcTrace('EXIT refreshHomeMainData', {
-        screen,
-        isAdminLoggedIn,
-        storeId
-      })
-
-      homeMainRefreshInFlightRef.current = false
-    }
-  }, [
+  const refreshHomeMainData = useCallback(async (): Promise<void> => runShowcaseRefreshHomeMainData(getShowcaseCloudLifecycleContext()), [
     isAdminLoggedIn,
     merchantSession,
     pendingSyncOperations.length,
@@ -3601,334 +2951,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     tryLoadFromCloud
   ])
 
-  const retryPendingSync = useCallback(async (): Promise<void> => {
-    const now = nowMillis()
-    const retryableOperations = selectRetryablePendingSyncOperations(pendingSyncOperations, now, nowMillis)
-
-    if (!pendingSyncOperations.length) {
-      await loadFromCloud(ShowcaseRetryOps.RetryPendingSync)
-      return
-    }
-
-    if (!retryableOperations.length) {
-      applySyncOverviewFromPendingOperations(pendingSyncOperations)
-      return
-    }
-
-    if (isBrowser() && window.navigator.onLine === false) {
-      setSyncOverviewState(SyncOverviewStates.HasPending)
-      setSyncErrorMessage('You are offline. Pending changes will sync when the network is available.')
-      return
-    }
-
-    const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-    if (!validSession) {
-      setSyncOverviewState(SyncOverviewStates.Failed)
-      setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-      showSnackbar(merchantSessionEnsureSnackbarMessage())
-      return
-    }
-
-    setStoreMerchantSessionFromAuthSession(validSession)
-    bindMerchantSessionToRepository(repository)
-    setSyncOverviewState(SyncOverviewStates.Syncing)
-    setSyncErrorMessage(null)
-    setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
-
-    for (const op of retryableOperations) {
-      markPendingSyncing(op.id)
-
-      try {
-        if (op.type === 'dish-upsert') {
-          const dish = getDishEntityById(op.dishId)
-          if (!dish) {
-            removePendingSync(op.id)
-            continue
-          }
-
-          const uploadedImages: UploadedShowcaseImage[] = []
-
-          for (const rawUrl of resolveDishImages(dish)) {
-            const uploadedImage = await uploadDishImageIfNeeded(rawUrl)
-
-            if (!uploadedImage) {
-              throw new Error('Pending image upload failed.')
-            }
-
-            uploadedImages.push(uploadedImage)
-          }
-
-          const uploadedImageUrls = uploadedImages
-            .map(item => item.url.trim())
-            .filter(Boolean)
-            .filter((item, index, all) => all.indexOf(item) === index)
-
-          const nextDish: DemoDish = {
-            ...dish,
-            imageUri: uploadedImageUrls[0] || dish.imageUri || null,
-            imageUrls: uploadedImageUrls.length ? uploadedImageUrls : dish.imageUrls,
-            imageVariants: uploadedImages[0]?.variants ?? dish.imageVariants ?? null,
-            updatedAt: nowMillis(),
-            syncState: 'Pending',
-            dirty: true
-          }
-
-          let ok = await repository.upsertDishFromDemo(storeId, nextDish)
-
-          if (!ok) {
-            const detail = [
-              repository.lastUpsertCode != null ? `code=${repository.lastUpsertCode}` : '',
-              repository.lastUpsertBody ? `body=${repository.lastUpsertBody.slice(0, 300)}` : ''
-            ].filter(Boolean).join(' ')
-
-            const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-              errorInput: new Error(detail || 'Cloud save failed.'),
-              operation: () => repository.upsertDishFromDemo(storeId, nextDish),
-              isSuccess: value => value
-            })
-
-            if (retry.status === 'handled_without_retry') {
-              setSyncOverviewState(SyncOverviewStates.Failed)
-              setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-              return
-            }
-
-            if (retry.status === 'retried_success') {
-              ok = true
-            }
-          }
-
-          if (ok) {
-            const syncedDish: DemoDish = {
-              ...nextDish,
-              syncState: 'Synced',
-              dirty: false
-            }
-
-            const nextDishes = sortedDishesForStorage([
-              syncedDish,
-              ...loadDishesFromStorage(storeId).filter(item => item.id !== syncedDish.id)
-            ])
-
-            persistDishesLocally(storeId, nextDishes)
-            mergeDishEntities(nextDishes)
-            setDishes(nextDishes)
-            refreshFavoritesList(nextDishes)
-            setHomeDishIds(current => {
-              if (syncedDish.isHidden) {
-                return removeDishIdFromList(current, syncedDish.id)
-              }
-
-              const currentItems = dishesFromIds(current)
-              const nextItems = sortedHomeDishesForDisplay(mergeUniqueById(currentItems, [syncedDish]).filter(item => !item.isHidden))
-
-              return dishIdsFromItems(nextItems)
-            })
-            setAdminItemIds(current => {
-              const currentItems = dishesFromIds(current)
-              const nextItems = sortedDishesForStorage(mergeUniqueById(currentItems, [syncedDish]))
-
-              return dishIdsFromItems(nextItems)
-            })
-            removePendingSync(op.id)
-          }
-        }
-
-        if (op.type === 'dish-delete') {
-          const dishId = String(op.dishId || '').trim()
-
-          if (!dishId) {
-            removePendingSync(op.id)
-            continue
-          }
-
-          let ok = await repository.deleteDishById(storeId, dishId)
-
-          if (!ok) {
-            const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-              errorInput: new Error('Cloud delete failed.'),
-              operation: () => repository.deleteDishById(storeId, dishId),
-              isSuccess: value => value
-            })
-
-            if (retry.status === 'handled_without_retry') {
-              setSyncOverviewState(SyncOverviewStates.Failed)
-              setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-              return
-            }
-
-            if (retry.status === 'retried_success') {
-              ok = true
-            }
-          }
-
-          if (ok) {
-            removePendingSync(op.id)
-
-            const nextDishes = dishes.filter(item => item.id !== dishId)
-
-            removeDishEntityById(dishId)
-            setAdminItemIds(current => removeDishIdFromList(current, dishId))
-            setHomeDishIds(current => removeDishIdFromList(current, dishId))
-            setDishes(nextDishes)
-            persistDishesLocally(storeId, nextDishes)
-            refreshFavoritesList(nextDishes)
-
-            setAdminSelectedDishIds(current => current.filter(id => id !== dishId))
-            setSelectedDishId(current => current === dishId ? null : current)
-            setEditDishId(current => current === dishId ? null : current)
-            setAppointmentSourceDishId(current => current === dishId ? null : current)
-          }
-        }
-
-        if (op.type === 'store-profile-upsert') {
-          const payload = buildCloudStoreProfileFromDraft()
-          let ok = await repository.upsertStoreProfile(payload)
-
-          if (!ok) {
-            const detail = [
-              repository.lastUpsertCode != null ? `code=${repository.lastUpsertCode}` : '',
-              repository.lastUpsertBody ? `body=${repository.lastUpsertBody.slice(0, 300)}` : ''
-            ].filter(Boolean).join(' ')
-
-            const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-              errorInput: new Error(detail || 'Cloud save failed.'),
-              operation: () => repository.upsertStoreProfile(payload),
-              isSuccess: value => value
-            })
-
-            if (retry.status === 'handled_without_retry') {
-              setSyncOverviewState(SyncOverviewStates.Failed)
-              setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-              return
-            }
-
-            if (retry.status === 'retried_success') {
-              ok = true
-            }
-          }
-
-          if (ok) {
-            removePendingSync(op.id)
-          }
-        }
-
-        if (op.type === 'announcement-upsert') {
-          const draft = adminAnnouncementDraftItems.find(item => item.id === op.announcementId)
-          if (!draft) {
-            removePendingSync(op.id)
-            continue
-          }
-
-          let saved = await repository.upsertAnnouncement({
-            id: draft.id,
-            storeId,
-            coverUrl: draft.coverUrl,
-            coverImageVariants: draft.coverImageVariants ?? null,
-            body: draft.body,
-            status: draft.status,
-            updatedAt: draft.updatedAt || nowMillis(),
-            viewCount: draft.viewCount
-          })
-
-          if (!saved) {
-            const detail = [
-              repository.lastAnnouncementUpsertCode != null ? `code=${repository.lastAnnouncementUpsertCode}` : '',
-              repository.lastAnnouncementUpsertBody ? `body=${repository.lastAnnouncementUpsertBody.slice(0, 300)}` : ''
-            ].filter(Boolean).join(' ')
-
-            const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-              errorInput: new Error(detail || 'Cloud save failed.'),
-              operation: () => repository.upsertAnnouncement({
-                id: draft.id,
-                storeId,
-                coverUrl: draft.coverUrl,
-                coverImageVariants: draft.coverImageVariants ?? null,
-                body: draft.body,
-                status: draft.status,
-                updatedAt: draft.updatedAt || nowMillis(),
-                viewCount: draft.viewCount
-              }),
-              isSuccess: value => Boolean(value)
-            })
-
-            if (retry.status === 'handled_without_retry') {
-              setSyncOverviewState(SyncOverviewStates.Failed)
-              setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-              return
-            }
-
-            if (retry.status === 'retried_success' && retry.value) {
-              saved = retry.value
-            }
-          }
-
-          if (saved) {
-            removePendingSync(op.id)
-          }
-        }
-
-        if (op.type === 'appointment-settings-upsert') {
-          const payload = currentAppointmentSettingsForCloud()
-          let ok = await repository.upsertAppointmentSettings(payload)
-
-          if (!ok) {
-            const detail = [
-              repository.lastUpsertCode != null ? `code=${repository.lastUpsertCode}` : '',
-              repository.lastUpsertBody ? `body=${repository.lastUpsertBody.slice(0, 300)}` : ''
-            ].filter(Boolean).join(' ')
-
-            const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-              errorInput: new Error(detail || 'Appointment settings save failed.'),
-              operation: () => repository.upsertAppointmentSettings(payload),
-              isSuccess: value => value
-            })
-
-            if (retry.status === 'handled_without_retry') {
-              markPendingSyncFailed(op.id, merchantSessionEnsureFailureMessage())
-              setSyncOverviewState(SyncOverviewStates.Failed)
-              setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-              return
-            }
-
-            if (retry.status === 'retried_success') {
-              ok = true
-            }
-          }
-
-          if (ok) {
-            removePendingSync(op.id)
-          }
-        }
-
-        const stillPending = pendingSyncOperationsRef.current.some(item => item.id === op.id)
-
-        if (stillPending) {
-          throw new Error('Pending sync operation did not complete.')
-        }
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error || 'Retry sync failed.')
-
-        markPendingSyncFailed(op.id, message)
-        setSyncErrorMessage(message)
-        setSyncOverviewState(SyncOverviewStates.Failed)
-        return
-      }
-    }
-
-    setLastSyncAt(nowMillis())
-
-    const remainingOperations = pendingSyncOperationsRef.current
-
-    if (remainingOperations.length) {
-      applySyncOverviewFromPendingOperations(remainingOperations)
-      return
-    }
-
-    setSyncOverviewState(SyncOverviewStates.Idle)
-    await loadFromCloud(ShowcaseRetryOps.RetryPendingSync)
-  }, [
+  const retryPendingSync = useCallback(async (): Promise<void> => runShowcaseRetryPendingSync(getShowcaseCloudLifecycleContext()), [
     adminAnnouncementDraftItems,
     appointmentAvailableHoursText,
     appointmentBookingWindowDays,
