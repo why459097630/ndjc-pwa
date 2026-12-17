@@ -1270,3 +1270,76 @@ export function NdjcControlPillButton({
     </button>
   )
 }
+
+export function NdjcSelectionCheckbox({
+  selected,
+  checked,
+  onClick,
+  onCheckedChange,
+  label = 'Select'
+}: {
+  selected?: boolean
+  checked?: boolean
+  onClick?: () => void
+  onCheckedChange?: (value: boolean) => void
+  label?: string
+}) {
+  const isChecked = checked ?? selected ?? false
+  const [pressed, setPressed] = React.useState(false)
+
+  function handleClick(event: React.MouseEvent<HTMLButtonElement>): void {
+    event.preventDefault()
+    event.stopPropagation()
+    onCheckedChange?.(!isChecked)
+    onClick?.()
+  }
+
+  return (
+    <button
+      type="button"
+      className={cx('ndjc-selection-checkbox', isChecked && 'is-selected')}
+      style={{
+        width: APK_CORE_UI.checkboxSize,
+        height: APK_CORE_UI.checkboxSize,
+        alignSelf: 'start',
+        border: `1.5px solid ${isChecked ? APK_CORE_UI.checkboxCheckedColor : APK_CORE_UI.checkboxUncheckedColor}`,
+        borderRadius: APK_CORE_UI.checkboxRadius,
+        padding: 0,
+        display: 'grid',
+        placeItems: 'center',
+        color: APK_CORE_UI.checkboxCheckmarkColor,
+        background: isChecked ? APK_CORE_UI.checkboxCheckedColor : APK_CORE_UI.transparent,
+        boxShadow: 'none',
+        fontSize: 14,
+        lineHeight: 1,
+        fontWeight: 800,
+        transform: pressed ? `scale(${APK_CORE_UI.checkboxPressedScale})` : 'scale(1)',
+        transition: 'transform 120ms ease',
+        cursor: 'pointer',
+        WebkitTapHighlightColor: 'transparent',
+        touchAction: 'manipulation'
+      }}
+      onPointerDown={event => {
+        event.stopPropagation()
+        setPressed(true)
+      }}
+      onPointerUp={event => {
+        event.stopPropagation()
+        setPressed(false)
+      }}
+      onPointerCancel={event => {
+        event.stopPropagation()
+        setPressed(false)
+      }}
+      onPointerLeave={event => {
+        event.stopPropagation()
+        setPressed(false)
+      }}
+      onClick={handleClick}
+      aria-label={label}
+      aria-pressed={isChecked}
+    >
+      {isChecked ? '✓' : ''}
+    </button>
+  )
+}
