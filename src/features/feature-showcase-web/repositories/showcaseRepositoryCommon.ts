@@ -328,22 +328,12 @@ export function normalizeStoreId(storeId: string | null | undefined, fallback: s
   throw new Error('storeId is required for cloud repository operation.')
 }
 
-export function ensureLeadingSlash(value: string): string {
-  return value.startsWith('/') ? value : `/${value}`
-}
-
 export function trimSlashes(value: string): string {
   return String(value || '').replace(/^\/+/, '').replace(/\/+$/, '')
 }
 
 export function normalizePathPart(value: string): string {
   return trimSlashes(value).split('/').map(part => encodeURIComponent(part)).join('/')
-}
-
-export function appendQuery(url: string, query: string): string {
-  if (!query) return url
-  if (url.includes('?')) return `${url}&${query}`
-  return `${url}?${query}`
 }
 
 export function createUuidLikeId(): string {
@@ -376,10 +366,6 @@ export function pickCloudStorePwaAppName(profile: CloudStorePwaProfile | null): 
   const appName = String(profile?.appName || '').trim()
 
   return appName || 'NDJC'
-}
-
-export function buildRawArrayBody(items: Record<string, unknown>[]): string {
-  return JSON.stringify(items)
 }
 
 export function buildCategoryWriteErrorMessage(actionLabel: string, code: number, body: string | null): string {

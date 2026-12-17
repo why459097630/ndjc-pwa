@@ -2,8 +2,6 @@ import { pickDisplayText } from './showcaseI18n'
 
 export type ShowcaseHomeSortMode = import('@/contracts/showcase-ui/catalog').ShowcaseHomeSortMode
 
-export type ShowcaseSortMode = import('@/contracts/showcase-ui/catalog').SortMode
-
 export type SyncState = import('@/contracts/showcase-ui/catalog').ShowcaseCatalogSyncState
 
 export type ShowcaseCloudPlanType = 'Trial' | 'Paid' | 'Unknown'
@@ -474,7 +472,6 @@ const SHOWCASE_FAVORITE_ADDED_AT_STORAGE_KEY = `${SHOWCASE_STORAGE_PREFIX}_favor
 const SHOWCASE_FAVORITE_SNAPSHOTS_STORAGE_KEY = `${SHOWCASE_STORAGE_PREFIX}_favorite_snapshots`
 const SHOWCASE_ADMIN_ANNOUNCEMENT_EDITOR_DRAFT_STORAGE_KEY = `${SHOWCASE_STORAGE_PREFIX}_admin_announcement_editor_draft`
 const SHOWCASE_ITEM_EDITOR_DRAFT_STORAGE_KEY = `${SHOWCASE_STORAGE_PREFIX}_item_editor_draft`
-const SHOWCASE_APPOINTMENTS_ENABLED_STORAGE_KEY = `${SHOWCASE_STORAGE_PREFIX}_appointments_enabled`
 const SHOWCASE_APPOINTMENTS_STORAGE_KEY = `${SHOWCASE_STORAGE_PREFIX}_appointments`
 
 type StoreScopedStorageRecord<T> = {
@@ -958,14 +955,6 @@ export function saveItemEditorDraftToStorage(
 
 export function clearItemEditorDraftFromStorage(storeId: string): void {
   removeStoreScopedValue(SHOWCASE_ITEM_EDITOR_DRAFT_STORAGE_KEY, storeId)
-}
-
-export function loadAppointmentsEnabledFromStorage(storeId: string): boolean {
-  return Boolean(readStoreScopedValue<boolean>(SHOWCASE_APPOINTMENTS_ENABLED_STORAGE_KEY, storeId, false))
-}
-
-export function saveAppointmentsEnabledToStorage(storeId: string, enabled: boolean): void {
-  writeStoreScopedValue(SHOWCASE_APPOINTMENTS_ENABLED_STORAGE_KEY, storeId, Boolean(enabled))
 }
 
 export function loadAppointmentsFromStorage(storeId: string): ShowcaseAppointment[] {

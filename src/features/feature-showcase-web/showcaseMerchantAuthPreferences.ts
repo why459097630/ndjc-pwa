@@ -146,10 +146,6 @@ export function writeLastMerchantLoginName(storeIdInput: string | null | undefin
   writeLocalStorageItem(key, loginName)
 }
 
-export function clearLastMerchantLoginName(storeIdInput?: string | null): void {
-  removeLocalStorageItem(scopedStorageKey(SHOWCASE_LAST_LOGIN_NAME_KEY, storeIdInput))
-}
-
 export function readMerchantSession(storeIdInput?: string | null): MerchantAuthSession | null {
   const storeId = normalizeStoreId(storeIdInput)
   const session = normalizeMerchantSession(
@@ -239,10 +235,6 @@ export function restoreMerchantSessionFromStorage(storeIdInput?: string | null):
   const session = readMerchantSession(storeIdInput)
   clearLegacyMerchantSession()
   return session
-}
-
-export function isMerchantSessionLoggedIn(session: MerchantAuthSession | null): boolean {
-  return Boolean(session?.accessToken?.trim() && session?.authUserId?.trim())
 }
 
 export function updateMerchantLoginName(

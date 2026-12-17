@@ -30,10 +30,3 @@ export function resolveEntryRouteFromModules(modules: string[], fallback: string
   return fromModule || fallback || 'home'
 }
 
-export function resolveTabRoutesFromModules(modules: string[], fallback: string[]): string[] {
-  const tabRoutes = modules
-    .flatMap(id => MODULE_REGISTRY.find(item => item.id === id)?.tabRoutes ?? [])
-    .filter((route, index, all) => all.indexOf(route) === index)
-
-  return tabRoutes.length > 0 ? tabRoutes : fallback
-}

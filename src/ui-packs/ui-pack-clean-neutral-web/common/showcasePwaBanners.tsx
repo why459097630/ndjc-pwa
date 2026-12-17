@@ -304,11 +304,8 @@ export function NdjcPwaUpdateBanner({
 export function NdjcNotificationOptInPanel({
   open,
   busy,
-  registered,
   permissionState,
   registrationState,
-  messageCode,
-  debugMessage,
   installState,
   installBusy,
   onRegister,

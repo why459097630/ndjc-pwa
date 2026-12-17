@@ -18,7 +18,6 @@ import {
   getDishTitle,
   loadAdminAnnouncementEditorDraftFromStorage,
   loadCountedAnnouncementClickIdsFromStorage,
-  loadFavoriteIdsFromStorage,
   loadItemEditorDraftFromStorage,
   loadPublishedAnnouncementsFromStorage,
   loadStoreProfileFromStorage,
@@ -438,10 +437,6 @@ export function readMerchantSession(storeId: string): MerchantAuthSession | null
 
 export function writeMerchantSession(storeId: string, session: MerchantAuthSession | null): void {
   writeMerchantSessionToPreferences(storeId, session)
-}
-
-export function readFavoriteIds(storeId: string): string[] {
-  return loadFavoriteIdsFromStorage(storeId)
 }
 
 export function writeFavoriteIds(storeId: string, ids: string[]): void {
@@ -1281,10 +1276,6 @@ export function clearStoredMerchantSession(storeId: string): void {
 export function persistMerchantSession(storeId: string, session: MerchantAuthSession | null, remember: boolean): void {
   persistCurrentMerchantSession(storeId, session, remember)
 }
-export function persistFavoritesToStorage(storeId: string, ids: string[]): void {
-  writeFavoriteIds(storeId, ids)
-}
-
 export function readPersistedStoreProfileDraft(storeId: string): ShowcaseStoreProfileDraft | null {
   const all = readJson<Array<{ storeId: string; draft: ShowcaseStoreProfileDraft }>>(SHOWCASE_STORE_PROFILE_DRAFT_KEY, [])
   return all.find(item => item.storeId === storeId)?.draft || null

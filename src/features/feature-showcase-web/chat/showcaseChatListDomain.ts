@@ -193,30 +193,6 @@ export function sortMerchantThreadsByPinnedAndLastMessage<T extends {
   })
 }
 
-export function mergeMerchantThreads(input: {
-  cloudItems: ChatThreadSummary[]
-  localItems: ChatThreadSummary[]
-}): ChatThreadSummary[] {
-  if (!input.cloudItems.length) return sortMerchantThreadsByPinnedAndLastMessage(input.localItems)
-  if (!input.localItems.length) return sortMerchantThreadsByPinnedAndLastMessage(input.cloudItems)
-
-  const merged = new Map<string, ChatThreadSummary>()
-
-  input.cloudItems.forEach(item => {
-    if (item.conversationId) {
-      merged.set(item.conversationId, item)
-    }
-  })
-
-  input.localItems.forEach(item => {
-    if (item.conversationId && !merged.has(item.conversationId)) {
-      merged.set(item.conversationId, item)
-    }
-  })
-
-  return sortMerchantThreadsByPinnedAndLastMessage(Array.from(merged.values()))
-}
-
 export function mergeMerchantThreadSummariesByConversationId(
   currentThreads: ChatThreadSummary[],
   nextThreads: ChatThreadSummary[]
@@ -608,25 +584,6 @@ export type MerchantThreadReadOperationResult = {
   nextThreads: ChatThreadSummary[]
   shouldReloadActiveMessages: boolean
   shouldClearChatEntryDot: boolean
-}
-
-export function buildMerchantThreadReadOperationResult(input: {
-  threads: ChatThreadSummary[]
-  conversationId: string
-  activeConversationId: string | null | undefined
-}): MerchantThreadReadOperationResult {
-  const conversationId = input.conversationId.trim()
-  const activeConversationId = String(input.activeConversationId || '').trim()
-  const isActive = Boolean(conversationId && activeConversationId === conversationId)
-
-  return {
-    nextThreads: applyMerchantThreadRead({
-      threads: input.threads,
-      conversationId
-    }),
-    shouldReloadActiveMessages: isActive,
-    shouldClearChatEntryDot: isActive
-  }
 }
 
 export type MerchantThreadAliasOperationResult = {

@@ -9,10 +9,6 @@ export async function loadAssemblyFromPublic(assetPath = '/assembly/assembly.jso
   return normalizeAssembly(JSON.parse(raw))
 }
 
-export function loadAssemblyFromInline(raw: unknown): Assembly {
-  return normalizeAssembly(raw)
-}
-
 export function mergeAssemblyRuntimeValues(
   assembly: Assembly,
   values: Partial<Pick<Assembly, 'storeId' | 'appName' | 'privacyUrl' | 'merchantEmail' | 'locale' | 'theme' | 'density'>>

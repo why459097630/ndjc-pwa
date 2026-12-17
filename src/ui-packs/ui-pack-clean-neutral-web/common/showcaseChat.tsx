@@ -313,7 +313,7 @@ export function apkChatPlusMenuItemStyle(disabled?: boolean): React.CSSPropertie
   }
 }
 
-export function apkChatMessageRowStyle(outgoing?: boolean, selected?: boolean, failed?: boolean): React.CSSProperties {
+export function apkChatMessageRowStyle(outgoing?: boolean, selected?: boolean, _failed?: boolean): React.CSSProperties {
   return {
     width: '100%',
     display: 'grid',
@@ -363,7 +363,7 @@ export const apkChatRetryIconStyle: React.CSSProperties = {
 }
 export const NDJC_CHAT_RETRY_BUTTON_PREVIEW = false
 
-export function apkChatMessageStackStyle(outgoing?: boolean, failed?: boolean): React.CSSProperties {
+export function apkChatMessageStackStyle(outgoing?: boolean, _failed?: boolean): React.CSSProperties {
   return {
     position: 'relative',
     width: APK_CHAT_UI.bubbleMaxWidth,

@@ -1652,6 +1652,3 @@ export function getShowcaseChatLocalDb(): ShowcaseChatLocalDb {
   return showcaseChatLocalDbInstance
 }
 
-export function createShowcaseChatLocalDb(): ShowcaseChatLocalDb {
-  return new ShowcaseChatLocalDb()
-}

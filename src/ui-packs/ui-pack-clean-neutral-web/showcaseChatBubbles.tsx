@@ -852,7 +852,6 @@ export function ChatMessageBubble({
   quotePreviewText,
   quoteProduct,
   imagePreviewPool,
-  selectionMode,
   focused,
   matched,
   flashing,

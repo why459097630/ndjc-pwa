@@ -9,7 +9,6 @@ import {
   formatShowcaseDateTime
 } from '../showcaseDateTime'
 import {
-  newLocalChatId,
   type ShowcaseChatDirection,
   type ShowcaseChatMessage,
   type ShowcaseChatMessageUi,
@@ -468,10 +467,6 @@ export function parseNdjcAppointmentSharePayload(text: string): NdjcParsedAppoin
   }
 }
 
-export function buildAppointmentSharePayloadForClipboard(appointment: ShowcaseChatAppointmentShare): string {
-  return buildNdjcAppointmentSharePayload(appointment)
-}
-
 export function parseNdjcProductSharePayload(text: string): NdjcParsedProduct | null {
   const source = String(text || '').trim()
   const start = source.indexOf(NDJC_PRODUCT_START)
@@ -552,60 +547,6 @@ export function isLocalImageUri(uri: string): boolean {
   )
 }
 
-export function applyDraftTextChange(
-  state: ShowcaseChatUiStateDomain,
-  text: string
-): ShowcaseChatUiStateDomain {
-  const parsedProduct = parseNdjcProductSharePayload(text)
-
-  if (parsedProduct) {
-    return {
-      ...state,
-      pendingProduct: {
-        dishId: parsedProduct.dishId,
-        title: parsedProduct.title,
-        price: parsedProduct.price,
-        originalPriceText: parsedProduct.originalPriceText,
-        discountPriceText: parsedProduct.discountPriceText,
-        imageUrl: parsedProduct.imageUrl,
-        imageVariants: parsedProduct.imageVariants,
-        isRecommended: parsedProduct.isRecommended
-      },
-      draftText: '',
-      quoteMessageId: null,
-      quotePreviewText: '',
-      quote: null
-    }
-  }
-
-  return {
-    ...state,
-    draftText: text
-  }
-}
-
-export function setPendingProductShare(
-  state: ShowcaseChatUiStateDomain,
-  product: ShowcaseChatProductShare | null
-): ShowcaseChatUiStateDomain {
-  return {
-    ...state,
-    pendingProduct: product,
-    quoteMessageId: null,
-    quotePreviewText: '',
-    quote: null
-  }
-}
-
-export function clearPendingProductShare(
-  state: ShowcaseChatUiStateDomain
-): ShowcaseChatUiStateDomain {
-  return {
-    ...state,
-    pendingProduct: null
-  }
-}
-
 export function applyPendingAppointmentForChat(input: {
   draftText: string
   draftImageUris: string[]
@@ -631,50 +572,6 @@ export function applyPendingAppointmentForChat(input: {
     quoteMessageId: input.currentQuoteMessageId,
     draftText: input.draftText,
     draftImageUris: input.draftImageUris
-  }
-}
-
-export function clearPendingAppointmentShare(
-  state: ShowcaseChatUiStateDomain
-): ShowcaseChatUiStateDomain {
-  return {
-    ...state,
-    pendingAppointment: null
-  }
-}
-
-export function addDraftImages(
-  state: ShowcaseChatUiStateDomain,
-  uriStrings: string[]
-): ShowcaseChatUiStateDomain {
-  const merged = uniqueNonEmptyStrings([
-    ...state.draftImageUris,
-    ...uriStrings
-  ]).slice(0, 9)
-
-  return {
-    ...state,
-    draftImageUris: merged
-  }
-}
-
-export function removeDraftImage(
-  state: ShowcaseChatUiStateDomain,
-  uriString: string
-): ShowcaseChatUiStateDomain {
-  return {
-    ...state,
-    draftImageUris: state.draftImageUris.filter(item => item !== uriString)
-  }
-}
-
-export function setPendingCameraUri(
-  state: ShowcaseChatUiStateDomain,
-  uriString: string | null
-): ShowcaseChatUiStateDomain {
-  return {
-    ...state,
-    pendingCameraUri: uriString
   }
 }
 
@@ -708,136 +605,6 @@ export function buildQuotePayloadForSend(
   }
 
   return quotePreviewText.trim() || null
-}
-
-export function buildOutgoingMessagesForSend(input: {
-  state: ShowcaseChatUiStateDomain
-  nowMs?: number
-  isCloud?: boolean
-  timeFormatter?: (date: Date) => string
-}): ShowcaseChatSendBuildResult | null {
-  const state = input.state
-  const raw = state.draftText.trim()
-  const images = uniqueNonEmptyStrings(state.draftImageUris).slice(0, 9)
-
-  if (!raw && !images.length) return null
-
-  const now = Number.isFinite(Number(input.nowMs)) ? Number(input.nowMs) : Date.now()
-  const formatter = input.timeFormatter || formatChatTime
-  const quoteId = state.quoteMessageId
-  const quotePreview = state.quotePreviewText.trim()
-  const quotePayloadForSend = buildQuotePayloadForSend(state, quoteId, quotePreview)
-  const newId = () => input.isCloud ? createUuidLikeId() : newLocalChatId()
-
-  const messages: ShowcaseChatMessageUi[] = images.length === 0
-    ? [
-      {
-        id: newId(),
-        direction: 'Outgoing',
-        text: buildNdjcChatPayload({
-          rawBody: raw,
-          quoteMessageId: quoteId,
-          quotePreview: quotePayloadForSend,
-          imageUris: []
-        }),
-        timeText: formatter(new Date(now)),
-        status: 'Sending',
-        isRead: false,
-        quoteMessageId: quoteId ?? null,
-        quotePreviewText: quotePreview,
-        isPinned: false,
-        isFindOpen: false,
-        findQuery: '',
-        findMatchIds: [],
-        findFocusedId: null,
-        scrollToMessageId: null,
-        scrollToMessageSignal: 0
-      }
-    ]
-    : images.map((imageUri, index) => {
-      const isFirst = index === 0
-
-      return {
-        id: newId(),
-        direction: 'Outgoing',
-        text: buildNdjcChatPayload({
-          rawBody: isFirst ? raw : '',
-          quoteMessageId: isFirst ? quoteId : null,
-          quotePreview: isFirst ? quotePayloadForSend : null,
-          imageUris: [imageUri]
-        }),
-        timeText: formatter(new Date(now + index)),
-        status: 'Sending',
-        isRead: false,
-        quoteMessageId: isFirst ? quoteId ?? null : null,
-        quotePreviewText: isFirst ? quotePreview : '',
-        isPinned: false,
-        isFindOpen: false,
-        findQuery: '',
-        findMatchIds: [],
-        findFocusedId: null,
-        scrollToMessageId: null,
-        scrollToMessageSignal: 0
-      }
-    })
-
-  return {
-    messages,
-    state: {
-      ...state,
-      draftText: '',
-      draftImageUris: [],
-      pendingCameraUri: null,
-      isSending: true,
-      quoteMessageId: null,
-      quotePreviewText: '',
-      quote: null,
-      messages: distinctMessagesById([...state.messages, ...messages]),
-      scrollToBottomSignal: now,
-      errorMessage: null
-    }
-  }
-}
-
-export function applySendResult(
-  state: ShowcaseChatUiStateDomain,
-  messageIds: string[],
-  okMap: Record<string, boolean>
-): ShowcaseChatUiStateDomain {
-  const idSet = new Set(messageIds)
-
-  return {
-    ...state,
-    isSending: false,
-    messages: state.messages.map(message => {
-      if (!idSet.has(message.id)) return message
-      return {
-        ...message,
-        status: okMap[message.id] ? 'Sent' : 'Failed'
-      }
-    })
-  }
-}
-
-export function applySendFailure(
-  state: ShowcaseChatUiStateDomain,
-  messageIds: string[],
-  errorMessage: string
-): ShowcaseChatUiStateDomain {
-  const idSet = new Set(messageIds)
-
-  return {
-    ...state,
-    isSending: false,
-    errorMessage,
-    messages: state.messages.map(message => {
-      if (!idSet.has(message.id)) return message
-      return {
-        ...message,
-        status: 'Failed'
-      }
-    })
-  }
 }
 
 export function quoteMessage(
@@ -940,12 +707,6 @@ export function setPinnedUi(
   }
 }
 
-export function togglePinnedUi(
-  state: ShowcaseChatUiStateDomain
-): ShowcaseChatUiStateDomain {
-  return setPinnedUi(state, !state.isPinned)
-}
-
 export function openFind(
   state: ShowcaseChatUiStateDomain
 ): ShowcaseChatUiStateDomain {
@@ -969,16 +730,6 @@ export function closeFind(
     findFocusedId: null,
     scrollToMessageId: null,
     scrollToMessageSignal: Date.now()
-  }
-}
-
-export function hideFindKeepState(
-  state: ShowcaseChatUiStateDomain
-): ShowcaseChatUiStateDomain {
-  return {
-    ...state,
-    isSearchResults: false,
-    isFindOpen: false
   }
 }
 
@@ -1066,17 +817,6 @@ export function jumpToMessage(
   }
 }
 
-export function clearFlash(
-  state: ShowcaseChatUiStateDomain
-): ShowcaseChatUiStateDomain {
-  if (state.flashMessageId == null) return state
-
-  return {
-    ...state,
-    flashMessageId: null
-  }
-}
-
 export function clearJumpOnExit(
   state: ShowcaseChatUiStateDomain
 ): ShowcaseChatUiStateDomain {
@@ -1100,60 +840,6 @@ export function deleteSelectedMessagesFromState(
     messages: state.messages.filter(message => !selectedSet.has(message.id)),
     isSelectionMode: false,
     selectedIds: []
-  }
-}
-
-export function deleteOneMessageFromState(
-  state: ShowcaseChatUiStateDomain,
-  messageId: string
-): ShowcaseChatUiStateDomain {
-  return {
-    ...state,
-    messages: state.messages.filter(message => message.id !== messageId)
-  }
-}
-
-export function markRetrySending(
-  state: ShowcaseChatUiStateDomain,
-  messageId: string
-): ShowcaseChatUiStateDomain {
-  const message = state.messages.find(item => item.id === messageId)
-
-  if (!message) return state
-  if (message.direction !== 'Outgoing') return state
-  if (message.status !== 'Failed') return state
-
-  return {
-    ...state,
-    isSending: true,
-    errorMessage: null,
-    messages: state.messages.map(item => {
-      if (item.id !== messageId) return item
-      return {
-        ...item,
-        status: 'Sending'
-      }
-    })
-  }
-}
-
-export function markRetryResult(
-  state: ShowcaseChatUiStateDomain,
-  messageId: string,
-  ok: boolean,
-  errorMessage: string | null = null
-): ShowcaseChatUiStateDomain {
-  return {
-    ...state,
-    isSending: false,
-    errorMessage: ok ? state.errorMessage : errorMessage || 'retry local save failed',
-    messages: state.messages.map(message => {
-      if (message.id !== messageId) return message
-      return {
-        ...message,
-        status: ok ? 'Sent' : 'Failed'
-      }
-    })
   }
 }
 
@@ -1207,74 +893,6 @@ export function entityToUi(input: {
   }
 }
 
-export function uiToEntity(input: {
-  storeId: string
-  role: 'merchant' | 'client' | string
-  ui: ShowcaseChatMessageUi
-  timeMs: number
-  conversationId: string
-  clientId: string
-}): ShowcaseChatLocalEntity {
-  const direction = input.role === 'merchant' ? 'out' : 'in'
-  const status = input.ui.status === 'Failed'
-    ? 'failed'
-    : input.ui.status === 'Sending'
-      ? 'sending'
-      : 'sent'
-
-  return {
-    id: input.ui.id,
-    storeId: input.storeId,
-    role: input.role,
-    direction,
-    text: input.ui.text,
-    timeMs: input.timeMs,
-    status,
-    isRead: input.ui.isRead,
-    conversationId: input.conversationId,
-    clientId: input.clientId
-  }
-}
-
-export function applyLocalSnapshot(input: {
-  state: ShowcaseChatUiStateDomain
-  conversationId: string
-  list: ShowcaseChatLocalEntity[]
-  unread: number
-  perspectiveRole: 'merchant' | 'client' | string
-  timeFormatter?: (date: Date) => string
-}): ShowcaseChatUiStateDomain {
-  const oldSize = input.state.messages.length
-  const oldLastMessageId = input.state.messages[input.state.messages.length - 1]?.id || null
-
-  const orderedList = [...input.list].sort((left, right) => {
-    const leftTime = Number(left.timeMs || 0)
-    const rightTime = Number(right.timeMs || 0)
-
-    if (leftTime !== rightTime) return leftTime - rightTime
-
-    return String(left.id || '').localeCompare(String(right.id || ''))
-  })
-
-  const newMessages = orderedList.map(entity => entityToUi({
-    entity,
-    perspectiveRole: input.perspectiveRole,
-    timeFormatter: input.timeFormatter
-  }))
-
-  const newLastMessageId = newMessages[newMessages.length - 1]?.id || null
-  const shouldScroll = newMessages.length > oldSize || Boolean(newLastMessageId && newLastMessageId !== oldLastMessageId)
-
-  return {
-    ...input.state,
-    conversationId: input.conversationId,
-    messages: newMessages,
-    unreadCount: input.unread,
-    errorMessage: null,
-    scrollToBottomSignal: shouldScroll ? Date.now() : input.state.scrollToBottomSignal
-  }
-}
-
 export function serverMessageToUi(input: ShowcaseChatServerMessageToUiInput): ShowcaseChatMessageUi {
   const message = input.message
   const direction: ShowcaseChatDirection = message.sender === 'client'
@@ -1300,79 +918,6 @@ export function serverMessageToUi(input: ShowcaseChatServerMessageToUiInput): Sh
   }
 }
 
-export function applyServerMessages(input: {
-  state: ShowcaseChatUiStateDomain
-  messages: ShowcaseChatMessage[]
-  seenIds: Set<string>
-  replaceAll: boolean
-}): {
-  state: ShowcaseChatUiStateDomain
-  seenIds: Set<string>
-} {
-  const seenIds = input.replaceAll ? new Set<string>() : new Set(input.seenIds)
-  const mapped: ShowcaseChatMessageUi[] = []
-  let newest = input.state.newestCreatedAt
-  let oldest = input.state.oldestCreatedAt
-
-  input.messages.forEach(message => {
-    if (seenIds.has(message.id)) return
-    seenIds.add(message.id)
-
-    const createdAt = message.createdAt
-
-    if (createdAt) {
-      newest = !newest || createdAt > newest ? createdAt : newest
-      oldest = !oldest || createdAt < oldest ? createdAt : oldest
-    }
-
-    mapped.push(serverMessageToUi({ message }))
-  })
-
-  const trimmedSeenIds = trimSeenIds(seenIds)
-
-  if (input.replaceAll) {
-    return {
-      seenIds: trimmedSeenIds,
-      state: {
-        ...input.state,
-        messages: mapped,
-        newestCreatedAt: newest,
-        oldestCreatedAt: oldest,
-        canLoadOlder: mapped.length > 0
-      }
-    }
-  }
-
-  return {
-    seenIds: trimmedSeenIds,
-    state: {
-      ...input.state,
-      messages: distinctMessagesById([...input.state.messages, ...mapped]),
-      newestCreatedAt: newest,
-      oldestCreatedAt: oldest
-    }
-  }
-}
-
-export function replaceLocalWithServer(
-  state: ShowcaseChatUiStateDomain,
-  localId: string,
-  server: ShowcaseChatMessage
-): ShowcaseChatUiStateDomain {
-  const serverUi = {
-    ...serverMessageToUi({ message: server }),
-    status: 'Sent' as ShowcaseChatSendStatus
-  }
-
-  return {
-    ...state,
-    messages: distinctMessagesById([
-      ...state.messages.filter(message => message.id !== localId),
-      serverUi
-    ])
-  }
-}
-
 export function formatChatTime(date: Date): string {
   return formatShowcaseDateTime(date)
 }
@@ -1388,35 +933,6 @@ export function formatServerTimeToChatText(createdAt: string | null): string {
   }
 
   return source
-}
-
-export function ensureClientIdFromStorage(input: {
-  storageKey?: string
-  deviceId?: string | null
-} = {}): string {
-  const storageKey = input.storageKey || 'Showcase_chat_prefs_chat_client_id'
-  const deviceKey = `${storageKey}_device_id`
-  const deviceId = String(input.deviceId || 'web').trim() || 'web'
-
-  try {
-    if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
-      return `client_${createUuidLikeId()}`
-    }
-
-    const existing = window.localStorage.getItem(storageKey)
-    const storedDeviceId = window.localStorage.getItem(deviceKey)
-
-    if (existing && storedDeviceId && storedDeviceId === deviceId) {
-      return existing
-    }
-
-    const next = `client_${createUuidLikeId()}`
-    window.localStorage.setItem(storageKey, next)
-    window.localStorage.setItem(deviceKey, deviceId)
-    return next
-  } catch {
-    return `client_${createUuidLikeId()}`
-  }
 }
 
 export type ShowcaseChatDraftImageUploadPlanItem = {
@@ -1913,45 +1429,11 @@ function uniqueNonEmptyStrings(items: string[]): string[] {
   )
 }
 
-function distinctMessagesById(messages: ShowcaseChatMessageUi[]): ShowcaseChatMessageUi[] {
-  const map = new Map<string, ShowcaseChatMessageUi>()
-
-  messages.forEach(message => {
-    map.set(message.id, message)
-  })
-
-  return Array.from(map.values())
-}
-
 function buildProductQuotePreview(product: NdjcParsedProduct): string {
   const title = product.title || product.dishId
   const price = product.price
 
   return `Product: ${title}${price ? `  ${price}` : ''}`.slice(0, 60)
-}
-
-function createUuidLikeId(): string {
-  const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined
-
-  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
-    return cryptoApi.randomUUID()
-  }
-
-  return `${Date.now()}_${Math.random().toString(36).slice(2)}`
-}
-
-function trimSeenIds(seenIds: Set<string>): Set<string> {
-  if (seenIds.size <= 1200) return seenIds
-
-  const next = new Set(seenIds)
-
-  while (next.size > 1000) {
-    const first = next.values().next().value
-    if (!first) break
-    next.delete(first)
-  }
-
-  return next
 }
 
 function parseServerDate(value: string): Date | null {
