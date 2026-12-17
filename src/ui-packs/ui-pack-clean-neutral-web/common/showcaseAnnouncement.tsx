@@ -3,9 +3,12 @@
 import React from 'react'
 import {
   APK_SHOWCASE_COLOR_TOKENS,
-  NDJC_GLOBAL_UI_TOKENS
+  NDJC_GLOBAL_UI_TOKENS,
+  cx
 } from './showcaseTokens'
-import { APK_SHELL_UI } from './showcaseLayout'
+import { APK_SHELL_UI, NdjcWhiteCard } from './showcaseLayout'
+import { NdjcShimmerImage } from './showcaseMedia'
+import type { ShowcaseAnnouncementCard } from '@/contracts/showcase-ui'
 
 export const APK_ANNOUNCEMENT_UI = {
   black: '#000000',
@@ -253,5 +256,178 @@ export function NdjcAnnouncementExpandIcon({ expanded }: { expanded: boolean }) 
         />
       )}
     </svg>
+  )
+}
+
+function findNearestVerticalScrollParent(element: HTMLElement | null): HTMLElement | null {
+  let current = element?.parentElement ?? null
+
+  while (current) {
+    const style = window.getComputedStyle(current)
+    const overflowY = style.overflowY
+    const canScrollY = overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay'
+
+    if (canScrollY && current.scrollHeight > current.clientHeight) {
+      return current
+    }
+
+    current = current.parentElement
+  }
+
+  return null
+}
+
+export function AnnouncementFeedCard({
+  card,
+  coverUrl,
+  forceExpand,
+  onOpenAnnouncement,
+  onExpandAnnouncement,
+  onOpenImagePreview
+}: {
+  card: ShowcaseAnnouncementCard
+  coverUrl: string | null
+  forceExpand?: boolean
+  onOpenAnnouncement: () => void
+  onExpandAnnouncement: () => void
+  onOpenImagePreview: (url: string) => void
+}) {
+  const [expanded, setExpanded] = React.useState(Boolean(forceExpand))
+  const cardRef = React.useRef<HTMLElement | null>(null)
+  const restoreScrollFrameRef = React.useRef<number | null>(null)
+  const hasBody = card.bodyText.trim().length > 0
+  const cleanCoverUrl = coverUrl || ''
+
+  React.useEffect(() => {
+    if (forceExpand) {
+      setExpanded(true)
+    }
+  }, [forceExpand])
+
+  React.useEffect(() => {
+    return () => {
+      if (restoreScrollFrameRef.current != null) {
+        window.cancelAnimationFrame(restoreScrollFrameRef.current)
+        restoreScrollFrameRef.current = null
+      }
+    }
+  }, [])
+
+  function toggleExpandedText(): void {
+    const nextExpanded = !expanded
+    const cardElement = cardRef.current
+    const scrollParent = findNearestVerticalScrollParent(cardElement)
+
+    const previousScrollTop = scrollParent?.scrollTop ?? 0
+    const previousCardTop = cardElement?.getBoundingClientRect().top ?? 0
+
+    setExpanded(nextExpanded)
+
+    if (nextExpanded) {
+      onExpandAnnouncement()
+    }
+
+    if (restoreScrollFrameRef.current != null) {
+      window.cancelAnimationFrame(restoreScrollFrameRef.current)
+      restoreScrollFrameRef.current = null
+    }
+
+    restoreScrollFrameRef.current = window.requestAnimationFrame(() => {
+      restoreScrollFrameRef.current = null
+
+      if (!scrollParent || !cardElement) return
+
+      const nextCardTop = cardElement.getBoundingClientRect().top
+      const cardTopDelta = nextCardTop - previousCardTop
+
+      scrollParent.scrollTop = previousScrollTop + cardTopDelta
+    })
+  }
+
+  return (
+    <section ref={cardRef}>
+      <NdjcWhiteCard
+        className={cx('ndjc-announcement-feed-card', forceExpand && 'is-focused')}
+        style={{
+          ...apkAnnouncementFeedCardStyle,
+          outline: '0 solid transparent',
+          transition: 'none'
+        }}
+      >
+        {cleanCoverUrl ? (
+          <button
+            type="button"
+            className="ndjc-announcement-cover-button"
+            style={apkAnnouncementFeedImageButtonStyle}
+            onClick={() => onOpenImagePreview(cleanCoverUrl)}
+          >
+            <NdjcShimmerImage
+              src={cleanCoverUrl}
+              alt="Announcement cover"
+              className="ndjc-announcement-cover-image"
+              placeholderCornerRadius={APK_ANNOUNCEMENT_UI.feedImageRadius}
+              contentScale="cover"
+            />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="ndjc-announcement-cover-placeholder"
+            style={apkAnnouncementFeedPlaceholderStyle}
+            onClick={onOpenAnnouncement}
+          >
+            <span>No cover image</span>
+          </button>
+        )}
+
+        <section
+          className="ndjc-announcement-card-body"
+          style={{
+            ...apkAnnouncementFeedInnerStyle,
+            transition: 'height 160ms ease'
+          }}
+        >
+          <div className="ndjc-announcement-divider" style={apkAnnouncementFeedDividerStyle} />
+
+          <div className="ndjc-announcement-meta-row" style={apkAnnouncementMetaRowStyle}>
+            <span style={apkAnnouncementMetaTextStyle}>
+              {card.viewCount} views
+            </span>
+
+            <span style={{ flex: '1 1 auto' }} aria-hidden="true" />
+
+            {hasBody ? (
+              <button
+                type="button"
+                style={apkAnnouncementExpandButtonStyle}
+                onPointerDown={event => {
+                  event.preventDefault()
+                }}
+                onClick={toggleExpandedText}
+                aria-label={expanded ? 'Collapse announcement' : 'Expand announcement'}
+              >
+                <NdjcAnnouncementExpandIcon expanded={expanded} />
+              </button>
+            ) : null}
+          </div>
+
+          {hasBody ? (
+            <section
+              className={cx('ndjc-announcement-body-text', expanded && 'is-expanded')}
+              style={apkAnnouncementExpandedBodyOuterStyle(expanded)}
+              aria-hidden={!expanded}
+            >
+              <section style={apkAnnouncementExpandedBodyInnerStyle}>
+                <section style={apkAnnouncementExpandedBodyStyle}>
+                  <p style={apkAnnouncementBodyTextStyle}>
+                    {card.bodyText}
+                  </p>
+                </section>
+              </section>
+            </section>
+          ) : null}
+        </section>
+      </NdjcWhiteCard>
+    </section>
   )
 }
