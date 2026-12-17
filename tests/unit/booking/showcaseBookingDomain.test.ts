@@ -13,6 +13,7 @@ import {
   type DemoDish
 } from '../../../src/features/feature-showcase-web/showcaseModels'
 import {
+  bookingAvailabilityDateOptions,
   appointmentDateRange,
   appointmentDatesForWindow,
   appointmentLocalDateKey,
@@ -354,13 +355,26 @@ describe('booking', () => {
     assert.deepEqual(first, {
       storeId: 'first', enabled: true, bookingWindowDays: 7,
       availableStartTime: '09:00', availableEndTime: '17:00',
-      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', updatedAt: null
+      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: 'UTC', updatedAt: null
     })
     firstClosedDays.push('Mon')
     assert.deepEqual(second, {
       storeId: 'second', enabled: true, bookingWindowDays: 7,
       availableStartTime: '09:00', availableEndTime: '17:00',
-      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', updatedAt: null
+      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: 'UTC', updatedAt: null
     })
   })
+})
+test('availability dates are formatted independently of the customer time zone', () => {
+  assert.deepEqual(bookingAvailabilityDateOptions({
+    timeZone: 'Pacific/Auckland', durationMinutes: 60,
+    days: [
+      { date: '2027-01-04', available: true, reason: '', times: [{ time: '10:00', available: true }] },
+      { date: '2027-01-05', available: false, reason: 'Closed', times: [] }
+    ]
+  }), [
+    { value: '2027-01-04', title: 'Today', subtitle: 'Jan 4', available: true, reason: '' },
+    { value: '2027-01-05', title: 'Tomorrow', subtitle: 'Jan 5', available: false, reason: 'Closed' }
+  ])
+  assert.deepEqual(bookingAvailabilityDateOptions(null), [])
 })

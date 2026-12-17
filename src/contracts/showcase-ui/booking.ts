@@ -68,6 +68,8 @@ export type ShowcaseAppointmentsUiState = {
   bookingRuleSummary: string
   dateOptions: ShowcaseAppointmentDateOption[]
   timeOptions: string[]
+  availabilityMessage?: string | null
+  availabilityFailed?: boolean
 }
 
 export type ShowcaseAppointmentsActions = {
@@ -78,6 +80,7 @@ export type ShowcaseAppointmentsActions = {
   onContactChange: (value: string) => void
   onDateChange: (value: string) => void
   onTimeChange: (value: string) => void
+  onRefreshAvailability?: () => void
   onNoteChange: (value: string) => void
   onOpenProductDetail: (dishId: string) => void
   onSubmit: () => void | Promise<void>
@@ -97,6 +100,8 @@ export type ShowcaseAdminAppointmentsUiState = {
   slotIntervalMinutes: number
   closedDays: string[]
   minimumNotice: string
+  defaultDurationMinutes?: number
+  storeTimeZone?: string
 
   dateFilterOptions: string[]
   statusFilterOptions: string[]
@@ -117,6 +122,8 @@ export type ShowcaseAppointmentSettingsSaveInput = {
   slotIntervalMinutes: number
   closedDays: string[]
   minimumNotice: string
+  defaultDurationMinutes?: number
+  storeTimeZone?: string | null
 }
 
 export type ShowcaseCustomerBookingsUiState = {
@@ -152,7 +159,7 @@ export type ShowcaseAdminAppointmentsActions = {
   onSlotIntervalMinutesChange: (value: number) => void
   onClosedDayToggle: (value: string) => void
   onMinimumNoticeChange: (value: string) => void
-  onSettingsSave: (value: ShowcaseAppointmentSettingsSaveInput) => void | Promise<void>
+  onSettingsSave: (value: ShowcaseAppointmentSettingsSaveInput) => void | Promise<void | boolean>
 
   onDateFilterChange: (value: string) => void
   onStatusFilterChange: (value: string) => void

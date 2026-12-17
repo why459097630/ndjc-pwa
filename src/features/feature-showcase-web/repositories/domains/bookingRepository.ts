@@ -1,6 +1,6 @@
-import type { CloudAppointmentFilterRow, CloudAppointmentRequest, CloudAppointmentSettings, ShowcaseRepositoryJson } from '../showcaseRepositoryCommon'
+import type { CloudBookingAvailability, CloudAppointmentFilterRow, CloudAppointmentRequest, CloudAppointmentSettings, ShowcaseRepositoryJson } from '../showcaseRepositoryCommon'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseRepositoryCommon'
-import { jsonBoolean, jsonNullableString, jsonNumber, jsonString, parseStringArray } from '../shared/responseParser'
+import { jsonBoolean, jsonNullableString, jsonNumber, jsonString, parseStringArray, safeParseJsonObject } from '../shared/responseParser'
 import { parseIsoMillis } from '../../showcaseDateTime'
 
 type BookingRepositoryContext = {
@@ -117,6 +117,36 @@ export class BookingRepository {
       source_recommended_snapshot: Boolean(input.sourceRecommendedSnapshot),
       status: String(input.status || 'pending').trim().toLowerCase()
     }
+  }
+
+  async fetchBookingAvailability(storeIdInput: string, dishId: string): Promise<CloudBookingAvailability | null> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    if (!dishId) return null
+
+    return this.context.executeOnce('fetchBookingAvailability', async () => {
+      const [code, body] = await this.context.httpPost(
+        this.context.restUrl('rpc/ndjc_booking_slots'),
+        { p_store_id: storeId, p_dish_id: dishId }, null, storeId
+      )
+      if (code < 200 || code > 299) return null
+      const raw = safeParseJsonObject(body)
+      if (!raw || typeof raw.time_zone !== 'string' || !Number.isInteger(raw.duration_minutes) ||
+          !Array.isArray(raw.days)) return null
+      const days: CloudBookingAvailability['days'] = []
+      for (const day of raw.days) {
+        if (!day || typeof day !== 'object' || typeof day.date !== 'string' ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(day.date) || typeof day.available !== 'boolean' ||
+            typeof day.reason !== 'string' || !Array.isArray(day.times)) return null
+        const times: CloudBookingAvailability['days'][number]['times'] = []
+        for (const slot of day.times) {
+          if (!slot || typeof slot !== 'object' || typeof slot.time !== 'string' ||
+              !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) || typeof slot.available !== 'boolean') return null
+          times.push({ time: slot.time, available: slot.available })
+        }
+        days.push({ date: day.date, available: day.available, reason: day.reason, times })
+      }
+      return { timeZone: raw.time_zone, durationMinutes: Number(raw.duration_minutes), days }
+    }, null)
   }
 
   async fetchAppointmentSettings(storeIdInput?: string | null): Promise<CloudAppointmentSettings | null> {

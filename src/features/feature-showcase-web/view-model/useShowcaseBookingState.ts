@@ -3,6 +3,8 @@
 import { type ShowcaseAppointmentsUiState, type ShowcaseAppointmentProductCard, type ShowcaseAppointmentDateOption, type ShowcaseCustomerBookingsUiState, type ShowcaseAdminAppointmentsUiState } from '../showcaseUiContract'
 import { pageStateForUi } from './showcaseViewModelUtils'
 import {
+  useCallback,
+  useEffect,
   useMemo,
   useState
 } from 'react'
@@ -10,6 +12,7 @@ import {
   type DemoDish
 } from '../showcaseModels'
 import {
+  type CloudBookingAvailability,
   type CloudAppointmentFilterRow,
   type CloudAppointmentRequest,
   type CloudAppointmentSettings,
@@ -41,6 +44,7 @@ import {
   missingAppointmentDishIds,
   pendingAppointmentCount
 } from '../booking/showcaseBookingDomain'
+import { bookingAvailabilityDateOptions } from '../showcaseDateTime'
 import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 
 function bookingsEntryDotVisibleStorageKey(storeId: string, clientId: string): string {
@@ -86,7 +90,8 @@ export function useShowcaseBookingState(
   dishes: DemoDish[],
   dishEntitiesById: Record<string, DemoDish>,
   repository: ShowcaseCloudRepository,
-  mergeDishEntities: (items: DemoDish[]) => void
+  mergeDishEntities: (items: DemoDish[]) => void,
+  bookingScreenOpen: boolean
 ) {
   const [appointmentSettings, setAppointmentSettings] = useState<CloudAppointmentSettings>(() => defaultAppointmentSettings(storeId))
 
@@ -171,6 +176,46 @@ export function useShowcaseBookingState(
     hasMore: true,
     isLoadingMore: false
   })
+
+  const [availabilityRevision, setAvailabilityRevision] = useState(0)
+  const [availabilityResult, setAvailabilityResult] = useState<{
+    key: string
+    revision: number
+    data: CloudBookingAvailability | null
+  } | null>(null)
+  const availabilityKey = JSON.stringify([storeId, appointmentSourceDishId])
+  const refreshBookingAvailability = useCallback(() => {
+    setAvailabilityRevision(value => value + 1)
+  }, [])
+
+  useEffect(() => {
+    if (!bookingScreenOpen || !appointmentSourceDishId) {
+      setAvailabilityResult(null)
+      return
+    }
+    setAvailabilityResult(null)
+    let active = true
+    void repository.fetchBookingAvailability(storeId, appointmentSourceDishId)
+      .then(data => {
+        if (active) setAvailabilityResult({ key: availabilityKey, revision: availabilityRevision, data })
+      })
+      .catch(() => {
+        if (active) setAvailabilityResult({ key: availabilityKey, revision: availabilityRevision, data: null })
+      })
+    return () => { active = false }
+  }, [bookingScreenOpen, appointmentSourceDishId, storeId, repository, availabilityKey, availabilityRevision])
+
+  const currentAvailability = bookingScreenOpen && availabilityResult?.key === availabilityKey &&
+    availabilityResult.revision === availabilityRevision ? availabilityResult : null
+  const bookingAvailability = currentAvailability?.data || null
+  const availabilityFailed = Boolean(currentAvailability && !currentAvailability.data)
+  const availabilityMessage = availabilityFailed ? 'Unable to load available times. Please retry.' :
+    !currentAvailability && bookingScreenOpen ? 'Loading available times…' :
+      bookingAvailability ? bookingAvailability.durationMinutes + ' min · ' + bookingAvailability.timeZone : null
+  const bookingDateChoices = () => bookingAvailabilityDateOptions(bookingAvailability)
+  const bookingTimeChoices = (date?: string | null) =>
+    bookingAvailability?.days.find(day => day.date === (date || appointmentDateDraft))?.times
+      .filter(slot => slot.available).map(slot => slot.time) || []
 
   const appointmentDateOptions = useMemo(() => {
     return buildAppointmentDateOptions(appointmentSettings)
@@ -302,6 +347,11 @@ export function useShowcaseBookingState(
     setAdminAppointmentsPagination,
     appointmentDateOptions,
     appointmentTimeOptions,
+    bookingDateChoices,
+    bookingTimeChoices,
+    refreshBookingAvailability,
+    availabilityMessage,
+    availabilityFailed,
     appointmentCards,
     appointmentCardsById,
     customerAppointmentCards,
@@ -326,6 +376,8 @@ type ShowcaseAppointmentsUiInput = {
   customerAppointmentTimeOptions: (dateValue?: string | null) => string[]
   appointmentsRefreshing: boolean
   customerAppointmentRuleSummary: () => string
+  availabilityMessage?: string | null
+  availabilityFailed?: boolean
 }
 
 export function buildShowcaseAppointmentsUiState(input: ShowcaseAppointmentsUiInput): ShowcaseAppointmentsUiState {
@@ -375,6 +427,8 @@ export function buildShowcaseAppointmentsUiState(input: ShowcaseAppointmentsUiIn
     ) && !appointmentsRefreshing,
     isSubmitting: appointmentsRefreshing,
 
+    availabilityMessage: input.availabilityMessage || null,
+    availabilityFailed: Boolean(input.availabilityFailed),
     bookingRuleSummary: customerAppointmentRuleSummary(),
     dateOptions: customerAppointmentDateChoices(),
     timeOptions: customerAppointmentTimeOptions()
@@ -454,6 +508,7 @@ type ShowcaseAdminAppointmentsUiInput = {
   appointmentSlotIntervalMinutes: number
   appointmentClosedDays: string[]
   appointmentMinimumNotice: string
+  appointmentSettings: CloudAppointmentSettings
   dateFilterOptions: string[]
   statusFilterOptions: string[]
   adminServiceFilterOptions: string[]
@@ -503,6 +558,8 @@ export function buildShowcaseAdminAppointmentsUiState(input: ShowcaseAdminAppoin
     slotIntervalMinutes: appointmentSlotIntervalMinutes,
     closedDays: appointmentClosedDays,
     minimumNotice: appointmentMinimumNotice,
+    defaultDurationMinutes: input.appointmentSettings.defaultDurationMinutes ?? 30,
+    storeTimeZone: input.appointmentSettings.storeTimeZone || 'UTC',
 
     dateFilterOptions,
     statusFilterOptions,

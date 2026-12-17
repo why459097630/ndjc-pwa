@@ -457,6 +457,8 @@ export function defaultAppointmentSettings(storeId: string): CloudAppointmentSet
     slotIntervalMinutes: 30,
     closedDays: [],
     minimumNotice: '2 hours',
+    defaultDurationMinutes: 30,
+    storeTimeZone: 'UTC',
     updatedAt: null
   }
 }

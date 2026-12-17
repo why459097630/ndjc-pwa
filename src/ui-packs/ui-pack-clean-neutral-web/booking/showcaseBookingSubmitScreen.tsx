@@ -650,6 +650,15 @@ export function ShowcaseAppointmentsScreen({
                 onSelected={actions.onTimeChange}
               />
 
+              {state.availabilityMessage ? (
+                <MutedText>{state.availabilityMessage}</MutedText>
+              ) : null}
+              {state.availabilityFailed && actions.onRefreshAvailability ? (
+                <NdjcPillButton selected={false} onClick={actions.onRefreshAvailability}>
+                  Retry availability
+                </NdjcPillButton>
+              ) : null}
+
               {state.errorMessage ? (
                 <p
                   style={{

@@ -141,6 +141,9 @@ type ShowcaseBookingUiActionsInput = {
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
     bookingSubmissionRef,
+    bookingDateChoices,
+    bookingTimeChoices,
+    refreshBookingAvailability,
     hasLoadedInitialCloudRef,
     ensureLoaded,
     prepareLoginScreen,
@@ -571,6 +574,10 @@ const {
           body: repository.lastUpsertBody
         })
 
+        if (repository.lastUpsertCode === 409) {
+          setAppointmentTimeDraft('')
+          refreshBookingAvailability()
+        }
         setAppointmentError(repository.lastUpsertCode === 409
           ? 'This time is no longer available. Please select another time.'
           : 'Booking request failed. Please check your connection.')
@@ -583,16 +590,25 @@ const {
 
     async function saveAppointmentSettings(
       value?: ShowcaseAppointmentSettingsSaveInput
-    ): Promise<void> {
-      if (guardOfflineWriteOperation()) {
-        return
-      }
+    ): Promise<boolean> {
+      if (guardOfflineWriteOperation()) return false
+      if (!value) return saveAppointmentSettingsToCloud()
 
-      if (!value) {
-        await saveAppointmentSettingsToCloud()
-        return
+      const zone = value.storeTimeZone?.trim()
+      const duration = value.defaultDurationMinutes
+      if ((duration !== undefined && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) ||
+          (value.storeTimeZone !== undefined && !zone)) {
+        showSnackbar('Enter a valid service duration and time zone.')
+        return false
       }
-
+      if (zone) {
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: zone }).format()
+        } catch {
+          showSnackbar('Enter a valid IANA time zone, such as America/New_York.')
+          return false
+        }
+      }
       const normalizedHours = normalizeAppointmentAvailableHoursText(value.availableHoursText)
       const nextSettings = currentAppointmentSettingsForCloud({
         enabled: value.enabled,
@@ -601,10 +617,12 @@ const {
         availableEndTime: normalizedHours.end,
         slotIntervalMinutes: value.slotIntervalMinutes,
         closedDays: value.closedDays,
-        minimumNotice: value.minimumNotice
+        minimumNotice: value.minimumNotice,
+        ...(duration === undefined ? {} : { defaultDurationMinutes: duration }),
+        ...(zone ? { storeTimeZone: zone } : {})
       })
 
-      await saveAppointmentSettingsToCloud(nextSettings)
+      return saveAppointmentSettingsToCloud(nextSettings)
     }
 
     async function refreshAppointments(): Promise<void> {
@@ -971,7 +989,7 @@ const {
     }
 
     function customerAppointmentDateChoices(): ShowcaseAppointmentDateOption[] {
-      return customerAppointmentDateOptions(appointmentSettings)
+      return bookingDateChoices()
     }
 
     function customerAppointmentRuleSummary(): string {
@@ -979,10 +997,7 @@ const {
     }
 
     function customerAppointmentTimeOptions(dateValue?: string | null): string[] {
-      return customerAppointmentTimeOptionsForDate(
-        appointmentSettings,
-        dateValue || appointmentDateDraft
-      )
+      return bookingTimeChoices(dateValue || appointmentDateDraft)
     }
 
     function filteredAdminAppointments(): ShowcaseAppointmentCard[] {
@@ -1484,7 +1499,7 @@ const {
     }
   }
 
-    async function saveAppointmentSettingsToCloud(settingsInput?: CloudAppointmentSettings): Promise<void> {
+    async function saveAppointmentSettingsToCloud(settingsInput?: CloudAppointmentSettings): Promise<boolean> {
       const nextSettings = settingsInput || currentAppointmentSettingsForCloud()
 
       setAppointmentSettingsSubmitting(true)
@@ -1496,7 +1511,7 @@ const {
         if (!validSession) {
           setStatusMessage(merchantSessionEnsureFailureMessage())
           showSnackbar(merchantSessionEnsureSnackbarMessage())
-          return
+          return false
         }
 
         setStoreMerchantSessionFromAuthSession(validSession)
@@ -1516,7 +1531,7 @@ const {
             isSuccess: (value: boolean) => value
           })
 
-          if (retry.status === 'handled_without_retry') return
+          if (retry.status === 'handled_without_retry') return false
 
           if (retry.status === 'retried_success') {
             ok = true
@@ -1528,6 +1543,7 @@ const {
         removePendingSync('appointment-settings-upsert')
         setStatusMessage('Booking settings saved.')
         showSnackbar('Booking settings saved.')
+        return true
       } catch {
         pushPendingSync({
           id: 'appointment-settings-upsert',
@@ -1537,6 +1553,7 @@ const {
 
         setStatusMessage('Booking settings saved locally, but cloud sync failed.')
         showSnackbar('Booking settings queued for sync.')
+        return false
       } finally {
         setAppointmentSettingsSubmitting(false)
       }
@@ -1729,6 +1746,7 @@ const {
       onDateChange: onAppointmentDateDraftChange,
 
       onTimeChange: onAppointmentTimeDraftChange,
+      onRefreshAvailability: refreshBookingAvailability,
 
       onNoteChange: onAppointmentNoteDraftChange,
 

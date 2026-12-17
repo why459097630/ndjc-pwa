@@ -166,3 +166,29 @@ test('booking conflict returns failure without falling back to a direct insert',
   assert.equal(repository.lastUpsertCode, 409)
   assert.deepEqual(paths, ['/rest/v1/rpc/ndjc_submit_booking'])
 })
+
+test('booking availability uses a scoped RPC and rejects malformed responses', async t => {
+  const calls: { path: string; headers: Headers; body: BodyInit | null | undefined }[] = []
+  let malformed = false
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    calls.push({ path: new URL(String(input)).pathname, headers: new Headers(init?.headers), body: init?.body })
+    return Response.json(malformed ? { days: [] } : {
+      time_zone: 'America/New_York', duration_minutes: 60,
+      days: [{ date: '2027-01-04', available: true, reason: '', times: [
+        { time: '10:00', available: false }, { time: '11:00', available: true }
+      ] }]
+    })
+  })
+  const repository = createRepository()
+  const result = await repository.fetchBookingAvailability('store-1', 'dish-1')
+  assert.equal(result?.durationMinutes, 60)
+  assert.equal(result?.timeZone, 'America/New_York')
+  assert.deepEqual(result?.days[0].times, [
+    { time: '10:00', available: false }, { time: '11:00', available: true }
+  ])
+  assert.equal(calls[0].path, '/rest/v1/rpc/ndjc_booking_slots')
+  assert.equal(calls[0].headers.get('x-ndjc-store-id'), 'store-1')
+  assert.deepEqual(JSON.parse(String(calls[0].body)), { p_store_id: 'store-1', p_dish_id: 'dish-1' })
+  malformed = true
+  assert.equal(await repository.fetchBookingAvailability('store-1', 'dish-1'), null)
+})

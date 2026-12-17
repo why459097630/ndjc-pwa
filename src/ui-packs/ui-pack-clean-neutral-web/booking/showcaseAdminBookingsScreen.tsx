@@ -325,7 +325,9 @@ export function ShowcaseAdminAppointmentManager({
     availableHoursText: state.availableHoursText,
     slotIntervalMinutes: state.slotIntervalMinutes,
     closedDays: state.closedDays,
-    minimumNotice: state.minimumNotice
+    minimumNotice: state.minimumNotice,
+    defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
+    storeTimeZone: state.storeTimeZone || 'UTC'
   }))
   const adminAppointmentsListPaddingX = '25px'
   const adminAppointmentsExpandedHeaderContentHeight = 350
@@ -347,6 +349,8 @@ export function ShowcaseAdminAppointmentManager({
       state.bookingWindowDays,
       state.availableHoursText,
       state.slotIntervalMinutes,
+      state.defaultDurationMinutes,
+      state.storeTimeZone,
       state.minimumNotice,
       state.closedDays.join(','),
       state.historyDateFilter,
@@ -366,7 +370,9 @@ export function ShowcaseAdminAppointmentManager({
       availableHoursText: state.availableHoursText,
       slotIntervalMinutes: state.slotIntervalMinutes,
       closedDays: state.closedDays,
-      minimumNotice: state.minimumNotice
+      minimumNotice: state.minimumNotice,
+      defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
+      storeTimeZone: state.storeTimeZone || 'UTC'
     })
   }
 
@@ -378,7 +384,9 @@ export function ShowcaseAdminAppointmentManager({
       availableHoursText: state.availableHoursText,
       slotIntervalMinutes: state.slotIntervalMinutes,
       closedDays: state.closedDays,
-      minimumNotice: state.minimumNotice
+      minimumNotice: state.minimumNotice,
+      defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
+      storeTimeZone: state.storeTimeZone || 'UTC'
     })
     setShowBookingSettingsSheet(true)
   }
@@ -414,6 +422,8 @@ export function ShowcaseAdminAppointmentManager({
     state.bookingWindowDays,
     state.availableHoursText,
     state.slotIntervalMinutes,
+    state.defaultDurationMinutes,
+    state.storeTimeZone,
     state.minimumNotice,
     state.closedDays.join(',')
   ])
@@ -1068,9 +1078,11 @@ export function ShowcaseAdminAppointmentManager({
               availableHoursText: bookingSettingsDraft.availableHoursText,
               slotIntervalMinutes: bookingSettingsDraft.slotIntervalMinutes,
               closedDays: bookingSettingsDraft.closedDays,
-              minimumNotice: bookingSettingsDraft.minimumNotice
-            })).then(() => {
-              setShowBookingSettingsSheet(false)
+              minimumNotice: bookingSettingsDraft.minimumNotice,
+              defaultDurationMinutes: bookingSettingsDraft.defaultDurationMinutes,
+              storeTimeZone: bookingSettingsDraft.storeTimeZone
+            })).then(saved => {
+              if (saved !== false) setShowBookingSettingsSheet(false)
             })
           }}
           onClear={() => {
@@ -1324,6 +1336,45 @@ export function ShowcaseAdminAppointmentManager({
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
+                  <EditItemSectionTitle title="Default service duration" />
+                  <section style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {Array.from(new Set([15, 30, 45, 60, 90, 120, bookingSettingsDraft.defaultDurationMinutes]))
+                      .sort((a, b) => a - b).map(minutes => (
+                        <NdjcPillButton
+                          key={minutes}
+                          selected={bookingSettingsDraft.defaultDurationMinutes === minutes}
+                          disabled={state.settingsSubmitting}
+                          onClick={() => updateBookingSettingsDraft({ defaultDurationMinutes: minutes })}
+                        >
+                          {minutes} min
+                        </NdjcPillButton>
+                      ))}
+                  </section>
+                </section>
+
+                <section
+                  className="ndjc-admin-booking-settings-section"
+                  style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
+                >
+                  <EditItemSectionTitle title="Store time zone" />
+                  <input
+                    aria-label="Store time zone"
+                    value={bookingSettingsDraft.storeTimeZone}
+                    disabled={state.settingsSubmitting}
+                    placeholder="America/New_York"
+                    onChange={event => updateBookingSettingsDraft({ storeTimeZone: event.target.value })}
+                    style={{ width: '100%', padding: 10, border: '1px solid #d1d5db', borderRadius: 8 }}
+                  />
+                </section>
+
+                <section
+                  className="ndjc-admin-booking-settings-section"
+                  style={{
+                    width: '100%',
+                    display: 'grid',
+                    gap: APK_EDIT_ITEM_UI.labelGap
+                  }}
+                >
                   <EditItemSectionTitle title="Slot interval" />
 
                   <section
@@ -1448,9 +1499,11 @@ export function ShowcaseAdminAppointmentManager({
                       availableHoursText: bookingSettingsDraft.availableHoursText,
                       slotIntervalMinutes: bookingSettingsDraft.slotIntervalMinutes,
                       closedDays: bookingSettingsDraft.closedDays,
-                      minimumNotice: bookingSettingsDraft.minimumNotice
-                    })).then(() => {
-                      setShowBookingSettingsSheet(false)
+                      minimumNotice: bookingSettingsDraft.minimumNotice,
+                      defaultDurationMinutes: bookingSettingsDraft.defaultDurationMinutes,
+                      storeTimeZone: bookingSettingsDraft.storeTimeZone
+                    })).then(saved => {
+                      if (saved !== false) setShowBookingSettingsSheet(false)
                     })
                   }}
                 >

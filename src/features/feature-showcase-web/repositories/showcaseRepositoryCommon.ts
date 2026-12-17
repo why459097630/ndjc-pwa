@@ -160,6 +160,12 @@ export type CloudAnnouncement = {
   viewCount: number
 }
 
+export type CloudBookingAvailability = {
+  timeZone: string
+  durationMinutes: number
+  days: { date: string; available: boolean; reason: string; times: { time: string; available: boolean }[] }[]
+}
+
 export type CloudAppointmentSettings = {
   storeId: string
   enabled: boolean

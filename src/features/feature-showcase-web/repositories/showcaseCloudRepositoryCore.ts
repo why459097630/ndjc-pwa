@@ -19,6 +19,7 @@ import type {
   CloudStoreProfile,
   CloudStorePwaProfile,
   CloudAnnouncement,
+  CloudBookingAvailability,
   CloudAppointmentSettings,
   CloudAppointmentRequest,
   CloudAppointmentFilterRow,
@@ -823,6 +824,10 @@ async renameCategoryById(input: {
   async upsertStoreProfile(profileInput: CloudStoreProfile): Promise<boolean> {
     return this.storeProfileRepository.upsertStoreProfile(profileInput)
   }
+  async fetchBookingAvailability(storeId: string, dishId: string): Promise<CloudBookingAvailability | null> {
+    return this.bookingRepository.fetchBookingAvailability(storeId, dishId)
+  }
+
   async fetchAppointmentSettings(storeIdInput?: string | null): Promise<CloudAppointmentSettings | null> {
     return this.bookingRepository.fetchAppointmentSettings(storeIdInput)
   }

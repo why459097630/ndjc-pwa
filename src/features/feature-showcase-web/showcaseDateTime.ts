@@ -1,5 +1,15 @@
-import type { CloudAppointmentSettings } from './showcaseCloudRepository'
+import type { CloudAppointmentSettings, CloudBookingAvailability } from './showcaseCloudRepository'
 import type { ShowcaseAppointmentDateOption } from '@/contracts/showcase-ui/booking'
+
+export function bookingAvailabilityDateOptions(availability: CloudBookingAvailability | null): ShowcaseAppointmentDateOption[] {
+  return (availability?.days || []).map((day, index) => {
+    const date = new Date(day.date + 'T12:00:00Z')
+    const title = index === 0 ? 'Today' : index === 1 ? 'Tomorrow' :
+      date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
+    const subtitle = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    return { value: day.date, title, subtitle, available: day.available, reason: day.reason }
+  })
+}
 
 export function parseShowcaseDateInput(value: string | number | Date | null | undefined): Date | null {
   if (value == null) return null

@@ -622,6 +622,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const {
     appointmentSettings,
     setAppointmentSettings,
+    bookingDateChoices,
+    bookingTimeChoices,
+    refreshBookingAvailability,
+    availabilityMessage,
+    availabilityFailed,
     appointmentsEnabled,
     setAppointmentsEnabled,
     appointmentRequests,
@@ -702,7 +707,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     dishes,
     dishEntitiesById,
     repository,
-    mergeDishEntities
+    mergeDishEntities,
+    screen === ShowcaseScreens.Appointments
   )
 
   const {
@@ -2863,6 +2869,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     customerAppointmentCards,
     customerAppointmentDateOptions,
     customerAppointmentTimeOptionsForDate,
+    bookingDateChoices,
+    bookingTimeChoices,
+    refreshBookingAvailability,
     customerAppointmentsPagination,
     defaultAppointmentSettings,
     detailBackTargetRef,
@@ -3836,6 +3845,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     customerAppointmentTimeOptions,
     appointmentsRefreshing,
     customerAppointmentRuleSummary,
+    availabilityMessage,
+    availabilityFailed,
   })
 
   const customerBookingsState = buildShowcaseCustomerBookingsUiState({
@@ -3870,6 +3881,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentSlotIntervalMinutes,
     appointmentClosedDays,
     appointmentMinimumNotice,
+    appointmentSettings,
     dateFilterOptions,
     statusFilterOptions,
     adminServiceFilterOptions,
