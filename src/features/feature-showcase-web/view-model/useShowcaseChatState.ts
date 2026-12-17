@@ -3,11 +3,11 @@
 import { parseNdjcChatPayload, resolveChatQuotePreviewForSend, toShowcaseChatDomainMessage } from '../chat/showcaseChatDomain'
 import type { ShowcaseChatMessageUi as ShowcaseChatDomainMessageUi, ShowcaseChatUiStateDomain } from '../chat/showcaseChatModels'
 import { DEFAULT_CUSTOMER_NAME } from '../chat/showcaseChatModels'
-import { DEFAULT_CHAT_INPUT_PLACEHOLDER, clampIndex, pageStateForUi } from './showcaseViewModelUtils'
+import { isBrowser, postChatVisibilityToServiceWorker, NDJC_CHAT_VISIBILITY_HEARTBEAT_MS, DEFAULT_CHAT_INPUT_PLACEHOLDER, clampIndex, pageStateForUi } from './showcaseViewModelUtils'
 import { buildChatSearchResultsForUi } from '../chat/showcaseChatSearchDomain'
 import { buildChatMediaItemsForUi, chatMessageToUiMessage } from '../chat/showcaseChatMessageDomain'
 import { type ShowcaseChatThreadSummaryUi, type ShowcaseStoreProfile, type ShowcaseChatMessage } from '../showcaseUiContract'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   type ChatConversation,
   type ChatMessage,
@@ -36,6 +36,8 @@ import {
   readChatDraft
 } from './showcaseViewModelUtils'
 import type { ShowcaseChatUiState, ShowcaseUiState } from '../showcaseUiContract'
+import type { ShowcaseChatRepository } from '../chat/showcaseChatRepository'
+import { markConversationRecentlySeen as markRuntimeConversationRecentlySeen, markConversationVisible as markRuntimeConversationVisible, setChatVisible as setRuntimeChatVisible } from '../showcaseRuntimeState'
 
 export function useShowcaseChatState(
   storeId: string,
@@ -658,4 +660,186 @@ export function buildShowcaseChatUiMessages(input: {
       selected: selectedIds.includes(message.id)
     }
   })
+}
+
+type ShowcaseChatVisibilityEffectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
+  'activeConversationId' | 'activeConversationIdRef' | 'setMerchantChatThreads' | 'chatMode'
+> & {
+  screen: ShowcaseScreenName
+  clientId: string
+  storeId: string
+  currentChatRole: () => 'merchant' | 'user'
+  startChatPolling: () => void
+  stopChatPolling: () => void
+  startChatDbObserve: () => void
+  stopChatDbObserve: () => void
+  syncChat: () => Promise<void>
+  chatRepository: ShowcaseChatRepository
+  acknowledgeVisibleClientConversation: (conversationId: string) => Promise<void>
+  refreshChatEntryDotOnce: () => Promise<void>
+  refreshMerchantChatListSilently: () => Promise<void>
+}
+
+export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibilityEffectsContext): void {
+  const {
+    screen,
+    activeConversationId,
+    activeConversationIdRef,
+    clientId,
+    chatMode,
+    currentChatRole,
+    startChatPolling,
+    stopChatPolling,
+    startChatDbObserve,
+    stopChatDbObserve,
+    syncChat,
+    chatRepository,
+    storeId,
+    setMerchantChatThreads,
+    acknowledgeVisibleClientConversation,
+    refreshChatEntryDotOnce,
+    refreshMerchantChatListSilently
+  } = context
+
+  useEffect(() => {
+    const postVisibleState = (visible: boolean): void => {
+      postChatVisibilityToServiceWorker({
+        visible,
+        conversationId: activeConversationId,
+        screen,
+        clientId,
+        chatRole: currentChatRole()
+      })
+    }
+
+    const handleVisibilityChange = (): void => {
+      if (document.visibilityState === 'visible' && screen === ShowcaseScreens.Chat) {
+        markRuntimeConversationVisible(activeConversationId)
+        setRuntimeChatVisible(true)
+        postVisibleState(true)
+        return
+      }
+
+      postVisibleState(false)
+    }
+
+    const handleControllerChange = (): void => {
+      if (screen !== ShowcaseScreens.Chat) return
+      postVisibleState(true)
+    }
+
+    if (screen === ShowcaseScreens.Chat) {
+      markRuntimeConversationVisible(activeConversationId)
+      setRuntimeChatVisible(true)
+      postVisibleState(true)
+      startChatPolling()
+      startChatDbObserve()
+
+      if (isBrowser()) {
+        window.document.addEventListener('visibilitychange', handleVisibilityChange)
+        window.navigator.serviceWorker?.addEventListener('controllerchange', handleControllerChange)
+      }
+
+      const heartbeatTimer = isBrowser()
+        ? window.setInterval(() => {
+            postVisibleState(document.visibilityState === 'visible')
+          }, NDJC_CHAT_VISIBILITY_HEARTBEAT_MS)
+        : null
+
+      return () => {
+        if (heartbeatTimer != null && isBrowser()) {
+          window.clearInterval(heartbeatTimer)
+        }
+
+        if (isBrowser()) {
+          window.document.removeEventListener('visibilitychange', handleVisibilityChange)
+          window.navigator.serviceWorker?.removeEventListener('controllerchange', handleControllerChange)
+        }
+
+        markRuntimeConversationRecentlySeen(activeConversationId)
+        setRuntimeChatVisible(false)
+        postVisibleState(false)
+        stopChatPolling()
+        stopChatDbObserve()
+      }
+    }
+
+    markRuntimeConversationRecentlySeen(activeConversationId)
+    setRuntimeChatVisible(false)
+    postVisibleState(false)
+    stopChatPolling()
+    stopChatDbObserve()
+    return undefined
+  }, [screen, activeConversationId, clientId, chatMode])
+
+  useEffect(() => {
+    if (!isBrowser()) return undefined
+
+    const serviceWorkerContainer = window.navigator.serviceWorker
+    if (!serviceWorkerContainer) return undefined
+
+    function handleServiceWorkerMessage(event: MessageEvent): void {
+      const payload = event.data || {}
+
+      if (!payload || payload.type !== 'NDJC_CHAT_PUSH_RECEIVED') {
+        return
+      }
+
+      const pushedConversationId = String(payload.conversation_id || '').trim()
+      const activeChatConversationId = activeConversationIdRef.current.trim()
+      const isCurrentConversationVisible =
+        screen === ShowcaseScreens.Chat &&
+        pushedConversationId &&
+        activeChatConversationId === pushedConversationId
+
+      console.log('[NDJC_CHAT] Service Worker chat push received.', {
+        pushedConversationId,
+        screen,
+        activeConversationId: activeChatConversationId,
+        openAs: String(payload.open_as || payload.openAs || '').trim(),
+        isCurrentConversationVisible
+      })
+
+      if (isCurrentConversationVisible) {
+        void syncChat().then(async () => {
+          if (currentChatRole() === 'merchant') {
+            const traceId = `VM${Date.now()}_${pushedConversationId.slice(-4)}`
+
+            await chatRepository.markUserMessagesReadToCloud(
+              storeId,
+              pushedConversationId,
+              traceId
+            )
+
+            setMerchantChatThreads(current => current.map(thread => {
+              if (thread.conversationId !== pushedConversationId) return thread
+
+              return {
+                ...thread,
+                unreadCount: 0
+              }
+            }))
+
+            return
+          }
+
+          await acknowledgeVisibleClientConversation(pushedConversationId)
+        })
+
+        return
+      }
+
+      void refreshChatEntryDotOnce()
+
+      if (screen === ShowcaseScreens.MerchantChatList) {
+        void refreshMerchantChatListSilently()
+      }
+    }
+
+    serviceWorkerContainer.addEventListener('message', handleServiceWorkerMessage)
+
+    return () => {
+      serviceWorkerContainer.removeEventListener('message', handleServiceWorkerMessage)
+    }
+  }, [screen])
 }

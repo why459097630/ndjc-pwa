@@ -2,13 +2,13 @@
 
 import { setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../showcaseStoreSession'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
-import { mergeMerchantThreadSummariesByConversationId, removeMerchantThread, buildMerchantThreadDeleteResetPlan, buildMerchantThreadPinOperationResult, buildMerchantThreadAliasOperationResult, buildMerchantThreadsFromCloudSummaries } from '../chat/showcaseChatListDomain'
+import { buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaInDomain, cloudThreadSummaryToLegacyChatThread, mergeMerchantThreadSummariesByConversationId, removeMerchantThread, buildMerchantThreadDeleteResetPlan, buildMerchantThreadPinOperationResult, buildMerchantThreadAliasOperationResult, buildMerchantThreadsFromCloudSummaries } from '../chat/showcaseChatListDomain'
 import { ShowcaseScreens } from '../showcaseUiState'
-import { ndjcTrace, createId, type UploadedShowcaseImage, deleteAppOwnedLocalFileUri } from './showcaseViewModelUtils'
+import { isBrowser, postChatVisibilityToServiceWorker, ndjcTrace, createId, type UploadedShowcaseImage, deleteAppOwnedLocalFileUri } from './showcaseViewModelUtils'
 import { getChatMessageWindowBounds, buildLocalChatMessageWindow, buildChatMessageMediaItems, mergeChatMediaItems, buildAroundChatMessageWindow, buildChatMediaItemsForUi, buildChatMediaItemsFromEntity } from '../chat/showcaseChatMessageDomain'
 import { normalizeChatSendErrorMessage, buildChatDraftImageUploadPlan, buildChatMessageSendPlan, buildChatSendOperationResult, buildChatDraftClearPlan, openFind as openFindInDomain, buildPendingProductShareSendPlan, buildPendingAppointmentShareSendPlan, onFindQueryChange as onFindQueryChangeInDomain, jumpToMessage as jumpToMessageInDomain } from '../chat/showcaseChatDomain'
 import { type DemoDish, type ShowcaseImageVariants } from '../showcaseModels'
-import { shouldSuppressChatPush as shouldSuppressRuntimeChatPush, setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible } from '../showcaseRuntimeState'
+import { markConversationRecentlySeen as markRuntimeConversationRecentlySeen, markConversationVisible as markRuntimeConversationVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush, setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible } from '../showcaseRuntimeState'
 import { DEFAULT_CUSTOMER_NAME, extractClientIdFromConversationId, type ChatMessageWindowRuntimeState, type ChatMediaItem, type ChatMode } from '../chat/showcaseChatModels'
 import { type CloudAppointmentRequest, type MerchantAuthSession, type ShowcaseCloudRepository, type ChatThreadSummary, type ChatConversation } from '../showcaseCloudRepository'
 import { appointmentToCard, buildPendingAppointmentFromCard } from '../booking/showcaseBookingDomain'
@@ -33,7 +33,7 @@ import type {
 } from '../showcaseUiContract'
 
 type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
-  'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
+  'chatPollingTimerRef' | 'chatEntryPollingTimerRef' | 'merchantChatListPollingTimerRef' | 'merchantChatListPollingIntervalMsRef' | 'merchantChatListDbObserveAbortRef' | 'chatDbObserveAbortRef' | 'setChatPollingEnabled' | 'setChatEntryPollingEnabled' | 'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
 > & {
   appointmentRequests: CloudAppointmentRequest[]
   appointmentCards: ShowcaseAppointmentCard[]
@@ -55,7 +55,6 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   buildChatQuotePreviewForSend: (messageIdInput: string | null) => string | null
   buildChatSearchResultFromEntity: (message: ChatMessageEntity) => ChatSearchResult
   buildCurrentChatDomainState: () => ShowcaseChatUiStateDomain
-  buildMerchantThreadsWithLocalMeta: (cloudThreads: ChatThreadSummary[]) => Promise<ChatThreadSummary[]>
   chatBackTargetBeforeSearchRef: { current: ShowcaseScreenName }
   chatBackTargetRef: { current: ShowcaseScreenName }
   chatDraft: string
@@ -89,7 +88,6 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   currentChatPerspectiveRole: () => "merchant" | "client"
   currentChatRole: () => "merchant" | "user"
   ensureValidMerchantSessionLoadedForCloud: () => Promise<MerchantAuthSession | null>
-  fetchMerchantThreadsFromChatRepository: (traceId: string, limitInput?: number, offsetInput?: number) => Promise<ChatThreadSummary[]>
   guardOfflineWriteOperation: (message?: string) => boolean
   handleShowcaseBack: () => boolean
   isOffline: boolean
@@ -104,10 +102,8 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   merchantSessionEnsureSnackbarMessage: () => string
   mergeChatMessagesForConversation: (currentMessages: ChatMessage[], conversationIdInput: string, nextMessages: ChatMessage[]) => ChatMessage[]
   mergeLatestLocalChatMessages: (conversationIdInput: string) => Promise<void>
-  mergeLatestMerchantThreadsIntoState: (traceId: string) => Promise<ChatThreadSummary[]>
   openProductFromChat: (dishIdInput: string) => void
   prepareChatCameraCapture: (storeId: string) => string
-  refreshChatLatest: () => Promise<void>
   registerChatClientPushDevice: (conversationIdInput: string | null | undefined, reason: string, force?: boolean) => Promise<void>
   repository: ShowcaseCloudRepository
   resolveChatPushSenderName: (senderRoleInput: string, conversationIdInput: string) => Promise<string>
@@ -115,7 +111,6 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   saveChatPreviewImage: (url: string) => void
   savePreviewImage: (urlInput: string) => void
   screen: ShowcaseScreenName
-  searchMerchantThreadsFromChatRepository: (traceId: string, keywordInput: string, limitInput?: number, offsetInput?: number) => Promise<ChatThreadSummary[]>
   setActiveConversation: Dispatch<SetStateAction<ChatConversation | null>>
   setActiveConversationId: Dispatch<SetStateAction<string>>
   setChatDraft: Dispatch<SetStateAction<string>>
@@ -150,12 +145,6 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   setScreen: Dispatch<SetStateAction<ShowcaseScreenName>>
   setStatusMessage: Dispatch<SetStateAction<string | null>>
   showSnackbar: (message: string) => void
-  startChatDbObserve: () => void
-  startChatPolling: () => void
-  stopChatDbObserve: () => void
-  stopChatPolling: () => void
-  stopMerchantChatListDbObserve: () => void
-  stopMerchantChatListPolling: () => void
   storeId: string
   triggerChatScrollToBottomForOwnSend: () => void
   updateChatDraftPersistence: (nextDraft: string, nextImageUrls?: string[], nextProduct?: ShowcaseChatProductShare | null, nextQuotedMessageId?: string | null, nextAppointment?: ShowcaseChatAppointmentShare | null) => void
@@ -173,6 +162,14 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     merchantSession,
     isAdminLoggedIn,
     previousScreen,
+    chatPollingTimerRef,
+    chatEntryPollingTimerRef,
+    merchantChatListPollingTimerRef,
+    merchantChatListPollingIntervalMsRef,
+    merchantChatListDbObserveAbortRef,
+    chatDbObserveAbortRef,
+    setChatPollingEnabled,
+    setChatEntryPollingEnabled,
     chatContextSnapshotRef,
     chatSyncScopeRef,
     chatFocusedMessageId,
@@ -188,7 +185,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     activeConversationId,
     activeConversationIdRef,
     buildChatSearchResultFromEntity,
-    buildMerchantThreadsWithLocalMeta,
     chatEntityToCloudMessage,
     chatFindQuery,
     chatIsOpeningRef,
@@ -209,7 +205,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     currentChatPerspectiveRole,
     currentChatRole,
     ensureValidMerchantSessionLoadedForCloud,
-    fetchMerchantThreadsFromChatRepository,
     guardOfflineWriteOperation,
     isOffline,
     merchantChatListPagination,
@@ -222,13 +217,11 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     merchantSessionEnsureSnackbarMessage,
     mergeChatMessagesForConversation,
     mergeLatestLocalChatMessages,
-    mergeLatestMerchantThreadsIntoState,
     registerChatClientPushDevice,
     repository,
     resolveChatPushSenderName,
     resolveMerchantClientIdForConversation,
     screen,
-    searchMerchantThreadsFromChatRepository,
     setActiveConversation,
     setActiveConversationId,
     setChatDraft,
@@ -250,12 +243,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     setMerchantChatListSearchThreads,
     setMerchantChatThreads,
     setStatusMessage,
-    startChatDbObserve,
-    startChatPolling,
-    stopChatDbObserve,
-    stopChatPolling,
-    stopMerchantChatListDbObserve,
-    stopMerchantChatListPolling,
     triggerChatScrollToBottomForOwnSend,
     buildCurrentChatDomainState,
     applyChatDomainInteractionState,
@@ -851,6 +838,335 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
   async function merchantChatListTogglePin(conversationId: string, pinned: boolean): Promise<void> {
     await toggleMerchantThreadPin(conversationId, pinned)
+  }
+
+  function startMerchantChatListDbObserve(): void {
+    if (!isBrowser()) return
+
+    if (merchantChatListDbObserveAbortRef.current) return
+
+    const controller = new AbortController()
+    merchantChatListDbObserveAbortRef.current = controller
+
+    const refreshFromLocalChange = () => {
+      const currentScreen = screen
+
+      if (currentScreen !== 'MerchantChatList' && currentScreen !== 'Admin') {
+        return
+      }
+
+      void refreshMerchantChatListSilently()
+    }
+
+    window.addEventListener('storage', refreshFromLocalChange, {
+      signal: controller.signal
+    })
+
+    window.addEventListener('focus', refreshFromLocalChange, {
+      signal: controller.signal
+    })
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        refreshFromLocalChange()
+      }
+    }, {
+      signal: controller.signal
+    })
+  }
+
+  function stopMerchantChatListDbObserve(): void {
+    if (merchantChatListDbObserveAbortRef.current) {
+      merchantChatListDbObserveAbortRef.current.abort()
+      merchantChatListDbObserveAbortRef.current = null
+    }
+  }
+
+  function startMerchantChatListPolling(intervalMillis = 2000): void {
+    if (!isBrowser()) return
+
+    ndjcTrace('START merchantChatListPolling', {
+      screen,
+      isAdminLoggedIn,
+      intervalMillis,
+      existingTimer: merchantChatListPollingTimerRef.current != null,
+      existingIntervalMillis: merchantChatListPollingIntervalMsRef.current
+    })
+
+    const safeIntervalMillis = Math.max(2000, Math.round(intervalMillis))
+
+    if (
+      merchantChatListPollingTimerRef.current != null &&
+      merchantChatListPollingIntervalMsRef.current === safeIntervalMillis
+    ) {
+      return
+    }
+
+    stopMerchantChatListPolling()
+    merchantChatListPollingIntervalMsRef.current = safeIntervalMillis
+
+    void refreshMerchantChatListInternal(false)
+
+    merchantChatListPollingTimerRef.current = window.setInterval(() => {
+      void refreshMerchantChatListInternal(false)
+    }, safeIntervalMillis)
+  }
+
+  function stopMerchantChatListPolling(): void {
+    if (merchantChatListPollingTimerRef.current != null && isBrowser()) {
+      window.clearInterval(merchantChatListPollingTimerRef.current)
+      merchantChatListPollingTimerRef.current = null
+    }
+
+    merchantChatListPollingIntervalMsRef.current = 0
+  }
+
+  function stopChatPolling(): void {
+    setChatPollingEnabled(false)
+
+    if (chatPollingTimerRef.current != null && isBrowser()) {
+      window.clearInterval(chatPollingTimerRef.current)
+      chatPollingTimerRef.current = null
+    }
+  }
+
+  function startChatPolling(): void {
+    if (!isBrowser()) return
+    if (chatPollingTimerRef.current != null) return
+
+    setChatPollingEnabled(true)
+
+    void syncChat()
+
+    chatPollingTimerRef.current = window.setInterval(() => {
+      void syncChat()
+    }, 2000)
+  }
+
+  function stopChatEntryPolling(): void {
+    setChatEntryPollingEnabled(false)
+
+    if (chatEntryPollingTimerRef.current != null && isBrowser()) {
+      window.clearInterval(chatEntryPollingTimerRef.current)
+      chatEntryPollingTimerRef.current = null
+    }
+  }
+
+  function startChatEntryPolling(): void {
+    if (!isBrowser()) return
+
+    ndjcTrace('START chatEntryPolling', {
+      screen,
+      isAdminLoggedIn,
+      existingTimer: chatEntryPollingTimerRef.current != null
+    })
+
+    if (chatEntryPollingTimerRef.current != null) return
+
+    setChatEntryPollingEnabled(true)
+
+    void refreshChatEntryDotOnce()
+
+    chatEntryPollingTimerRef.current = window.setInterval(() => {
+      void refreshChatEntryDotOnce()
+    }, 10000)
+  }
+
+  function stopChatDbObserve(): void {
+    if (chatDbObserveAbortRef.current) {
+      chatDbObserveAbortRef.current.abort()
+      chatDbObserveAbortRef.current = null
+    }
+  }
+
+  function startChatDbObserve(): void {
+    if (chatDbObserveAbortRef.current) {
+      startChatPolling()
+      return
+    }
+
+    chatDbObserveAbortRef.current = new AbortController()
+    startChatPolling()
+  }
+
+  async function loadChatMessagesFromRepository(conversationIdInput: string): Promise<ChatMessage[]> {
+    const conversationId = conversationIdInput.trim()
+    if (!conversationId) return []
+
+    const localMessages = await chatRepository.listLocal(
+      storeId,
+      conversationId,
+      SHOWCASE_PAGE_SIZE.chatMessages,
+      0
+    )
+
+    if (localMessages.length > 0) {
+      void chatRepository.syncConversationFromCloud({
+        storeId,
+        conversationId,
+        perspectiveRole: currentChatPerspectiveRole(),
+        clientId,
+        traceId: `VM${Date.now()}_${conversationId.slice(-4)}`
+      })
+
+      return localMessages.map(chatEntityToCloudMessage)
+    }
+
+    await chatRepository.syncConversationFromCloud({
+      storeId,
+      conversationId,
+      perspectiveRole: currentChatPerspectiveRole(),
+      clientId,
+      traceId: `VM${Date.now()}_${conversationId.slice(-4)}`
+    })
+
+    const syncedLocalMessages = await chatRepository.listLocal(
+      storeId,
+      conversationId,
+      SHOWCASE_PAGE_SIZE.chatMessages,
+      0
+    )
+
+    return syncedLocalMessages.map(chatEntityToCloudMessage)
+  }
+
+  async function fetchMerchantThreadsFromChatRepository(
+    traceId: string,
+    limitInput: number = SHOWCASE_PAGE_SIZE.chatThreads,
+    offsetInput = 0
+  ): Promise<ChatThreadSummary[]> {
+    const rows = await chatRepository.fetchCloudThreadSummaries(
+      storeId,
+      traceId,
+      limitInput,
+      offsetInput
+    )
+    const threads = rows
+      .map(row => cloudThreadSummaryToLegacyChatThread(row))
+      .filter(thread => thread.conversationId.trim().length > 0)
+
+    const withUnreadCounts = await Promise.all(threads.map(async thread => {
+      const unreadCount = await chatRepository.countUnreadForMerchantConversation(
+        storeId,
+        thread.conversationId,
+        traceId
+      )
+
+      return {
+        ...thread,
+        unreadCount
+      }
+    }))
+
+    return withUnreadCounts
+  }
+
+  async function searchMerchantThreadsFromChatRepository(
+    traceId: string,
+    keywordInput: string,
+    limitInput: number = SHOWCASE_PAGE_SIZE.chatThreads,
+    offsetInput = 0
+  ): Promise<ChatThreadSummary[]> {
+    const keyword = String(keywordInput || '').trim()
+
+    if (!keyword) return []
+
+    const rows = await chatRepository.searchCloudThreadSummariesByCustomerName(
+      storeId,
+      keyword,
+      traceId,
+      limitInput,
+      offsetInput
+    )
+    const threads = rows
+      .map(row => cloudThreadSummaryToLegacyChatThread(row))
+      .filter(thread => thread.conversationId.trim().length > 0)
+
+    const withUnreadCounts = await Promise.all(threads.map(async thread => {
+      const unreadCount = await chatRepository.countUnreadForMerchantConversation(
+        storeId,
+        thread.conversationId,
+        traceId
+      )
+
+      return {
+        ...thread,
+        unreadCount
+      }
+    }))
+
+    return withUnreadCounts
+  }
+
+  async function buildMerchantThreadsWithLocalMeta(cloudThreads: ChatThreadSummary[]): Promise<ChatThreadSummary[]> {
+    const localMetaList = await chatRepository.listThreadMetaByStore(storeId)
+
+    return buildMerchantThreadsWithLocalMetaInDomain({
+      cloudThreads,
+      localMetaList
+    })
+  }
+
+  async function fetchLatestMerchantThreadsForMerge(traceId: string): Promise<ChatThreadSummary[]> {
+    const latestThreads = await fetchMerchantThreadsFromChatRepository(
+      traceId,
+      SHOWCASE_PAGE_SIZE.chatThreads,
+      0
+    )
+
+    return buildMerchantThreadsWithLocalMeta(latestThreads)
+  }
+
+  async function mergeLatestMerchantThreadsIntoState(traceId: string): Promise<ChatThreadSummary[]> {
+    const latestThreads = await fetchLatestMerchantThreadsForMerge(traceId)
+
+    setMerchantChatThreads(current => mergeMerchantThreadSummariesByConversationId(
+      current,
+      latestThreads
+    ))
+
+    return latestThreads
+  }
+
+  function onChatScreenVisible(): void {
+    const conversationId = String(activeConversationId || activeConversationIdRef.current || '').trim()
+
+    markRuntimeConversationVisible(activeConversationId)
+    setRuntimeChatVisible(true)
+    postChatVisibilityToServiceWorker({
+      visible: true,
+      conversationId: activeConversationId,
+      screen,
+      clientId,
+      chatRole: currentChatRole()
+    })
+
+    if (!isAdminLoggedIn && currentChatRole() !== 'merchant' && conversationId) {
+      void registerChatClientPushDevice(conversationId, 'client-chat-visible', true)
+    }
+
+    snapshotCurrentChatContext()
+    startChatPolling()
+    startChatDbObserve()
+    void syncChat()
+  }
+
+  function onChatScreenHidden(): void {
+    snapshotCurrentChatContext()
+    setRuntimeChatVisible(false)
+    postChatVisibilityToServiceWorker({
+      visible: false,
+      conversationId: activeConversationId,
+      screen,
+      clientId,
+      chatRole: currentChatRole()
+    })
+    stopChatPolling()
+    stopChatDbObserve()
+  }
+
+  async function refreshChatLatest(): Promise<void> {
+    await syncChat()
   }
 
   async function refreshMerchantChatListByUser(): Promise<void> {
@@ -3531,7 +3847,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     },
 
     onRefresh: () => {
-      void ctx.refreshChatLatest()
+      void refreshChatLatest()
     },
 
     onLoadOlderMessages: () => {
@@ -3684,6 +4000,25 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   }
 
   return {
+    startMerchantChatListDbObserve,
+    stopMerchantChatListDbObserve,
+    startMerchantChatListPolling,
+    stopMerchantChatListPolling,
+    startChatPolling,
+    stopChatPolling,
+    startChatEntryPolling,
+    stopChatEntryPolling,
+    startChatDbObserve,
+    stopChatDbObserve,
+    loadChatMessagesFromRepository,
+    fetchMerchantThreadsFromChatRepository,
+    searchMerchantThreadsFromChatRepository,
+    buildMerchantThreadsWithLocalMeta,
+    fetchLatestMerchantThreadsForMerge,
+    mergeLatestMerchantThreadsIntoState,
+    onChatScreenVisible,
+    onChatScreenHidden,
+    refreshChatLatest,
     acknowledgeVisibleClientConversation,
     refreshChatEntryDotOnce,
     snapshotCurrentChatContext,
