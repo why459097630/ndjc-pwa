@@ -2766,6 +2766,7 @@ function showcasePushRouteToViewModelRoute(route: ShowcasePushRoute): {
     pushType === 'bookings' ||
     pushType === 'appointment_created' ||
     pushType === 'appointment_status' ||
+    pushType === 'appointment_reminder' ||
     pushType === 'appointment_cancelled'
   ) {
     return {

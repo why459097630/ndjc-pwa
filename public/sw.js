@@ -1,5 +1,5 @@
 ﻿const NDJC_DEV_KILL_SERVICE_WORKER = false
-const NDJC_SW_VERSION = 'ndjc-pwa-1.0.0-20261217073557'
+const NDJC_SW_VERSION = 'ndjc-pwa-1.0.0-20261217162115'
 const NDJC_STATIC_CACHE = `${NDJC_SW_VERSION}-static`
 const NDJC_NAVIGATION_CACHE = `${NDJC_SW_VERSION}-navigation`
 const NDJC_CACHE_PREFIX = 'ndjc-pwa-'
@@ -293,6 +293,7 @@ function ndjcBadgeForPushType(payload) {
     type === 'booking' ||
     type === 'appointment_created' ||
     type === 'appointment_status' ||
+    type === 'appointment_reminder' ||
     type === 'appointment_cancelled'
   ) {
     return '/icons/push/appointment-badge.svg'
@@ -759,6 +760,7 @@ function ndjcContextRouteForPushPayload(payload) {
     pushType === 'bookings' ||
     pushType === 'appointment_created' ||
     pushType === 'appointment_status' ||
+    pushType === 'appointment_reminder' ||
     pushType === 'appointment_cancelled'
   ) {
     return 'appointments'

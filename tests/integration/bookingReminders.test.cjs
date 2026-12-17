@@ -62,6 +62,17 @@ test('booking reminder leases, cancellation, retries and access', async () => {
     const [moved] = await query('select * from public.ndjc_claim_booking_reminders($1)', [secret])
     await query('select public.ndjc_finish_booking_reminder($1, $2, $3)', [moved.delivery_id, moved.lease_id, 'sent'])
     assert.equal((await query('select * from public.ndjc_claim_booking_reminders($1)', [secret])).length, 0)
+    await db.exec(`
+      update appointment_requests set booking_start_local = (now() at time zone 'UTC') + interval '23 hours 58 minutes';
+      update appointment_settings set reminder_mode = 'off';
+    `)
+    assert.equal((await query('select * from public.ndjc_claim_booking_reminders($1)', [secret])).length, 0)
+    await db.exec("update appointment_settings set reminder_mode = '24h'")
+    const [dayBefore] = await query('select * from public.ndjc_claim_booking_reminders($1)', [secret])
+    const [dayDelivery] = await query('select * from public.ndjc_get_booking_reminder($1, $2)', [dayBefore.delivery_id, dayBefore.lease_id])
+    assert.equal(dayDelivery.lead_minutes, 1440)
+    await db.exec("update appointment_settings set reminder_mode = 'off'")
+    assert.equal((await query('select * from public.ndjc_get_booking_reminder($1, $2)', [dayBefore.delivery_id, dayBefore.lease_id])).length, 0)
   } finally {
     await db.close()
   }
