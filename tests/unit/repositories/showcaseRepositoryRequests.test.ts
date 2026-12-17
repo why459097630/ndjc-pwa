@@ -36,7 +36,7 @@ import type { Session } from '@supabase/supabase-js'
 import { safeParseJsonObject as sharedParseObject, parseCloudImageVariants as sharedParseVariants, normalizePushAudience as sharedNormalizeAudience } from '../../../src/features/feature-showcase-web/repositories/shared/responseParser'
 import { parseIsoMillis as sharedParseIsoMillis } from '../../../src/features/feature-showcase-web/showcaseDateTime'
 import { isStoreScopedCloudSuccess, storeScopedCloudErrorResult } from '../../../src/features/feature-showcase-web/showcaseStoreScopedCloudClient'
-import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/showcaseAuthSessionManager'
+import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/auth/showcaseAuthSessionManager'
 import { createShowcaseChatCloudRepository } from '../../../src/features/feature-showcase-web/chat/showcaseChatCloudRepository'
 import {
   DEFAULT_TABLES as sharedTables,

@@ -9,7 +9,7 @@ import {
   loadLegacyPendingSyncOperationsFromStorage,
   loadShowcasePendingSyncQueue,
   savePendingSyncOperationsToIndexedDb
-} from '../showcasePendingSyncIndexedDb'
+} from '../sync/showcasePendingSyncIndexedDb'
 import {
   buildPendingDishSyncOperations,
   enqueuePendingSyncOperation,

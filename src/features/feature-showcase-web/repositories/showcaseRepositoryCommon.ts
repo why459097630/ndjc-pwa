@@ -72,7 +72,7 @@ export {
   requireFreshShowcaseAccessToken,
   signInShowcaseAuthWithPassword,
   signOutShowcaseAuth
-} from '../showcaseAuthSessionManager'
+} from '../auth/showcaseAuthSessionManager'
 export {
   buildI18nValue,
   jsonRecord,

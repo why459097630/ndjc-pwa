@@ -6,9 +6,11 @@ import type {
   ShowcaseChatProductShare,
   ShowcaseChatSearchResultUi,
   ShowcaseChatThreadSummaryUi,
-  ShowcaseChatUiState,
+  ShowcaseChatUiState
+} from '@/contracts/showcase-ui/chat'
+import type {
   ShowcaseUiState
-} from '../showcaseUiContract'
+} from '../showcaseUiInternalContract'
 
 import { quotePreviewTextFromMessage } from '../chat/showcaseChatDomain'
 import {

@@ -19,7 +19,7 @@ import {
 import {
   refreshShowcaseAuthSession,
   requireFreshShowcaseAccessToken
-} from '../showcaseAuthSessionManager'
+} from '../auth/showcaseAuthSessionManager'
 export type ChatCloudConfig = {
   base: string
   apiKey: string

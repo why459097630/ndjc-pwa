@@ -4,9 +4,11 @@ import type {
   ShowcaseAppointmentDateOption,
   ShowcaseAppointmentProductCard,
   ShowcaseAppointmentsUiState,
-  ShowcaseCustomerBookingsUiState,
+  ShowcaseCustomerBookingsUiState
+} from '@/contracts/showcase-ui/booking'
+import type {
   ShowcaseUiState
-} from '../showcaseUiContract'
+} from '../showcaseUiInternalContract'
 
 import {
   DEFAULT_PAGINATION,

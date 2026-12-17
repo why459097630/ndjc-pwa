@@ -1,6 +1,6 @@
 'use client'
 
-import { isMerchantLoggedIn as isMerchantLoggedInInStoreSession, setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../showcaseStoreSession'
+import { isMerchantLoggedIn as isMerchantLoggedInInStoreSession, setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
 import { setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush } from '../showcaseRuntimeState'
 import { adminAppointmentStatusFilterForPushType, customerAppointmentStatusFilterForPush, sortedAppointmentsForStorage } from '../booking/showcaseBookingDomain'
 import type {
@@ -57,7 +57,7 @@ import {
 import { type ShowcaseAppLifecycleDetail, NDJC_SHOWCASE_APP_LIFECYCLE_EVENT, readShowcaseAppLifecycleSnapshot } from '@/pwa/showcaseAppLifecycle'
 import { installShowcasePushRouter, subscribeShowcasePushRoute, consumeShowcasePushRoute, dispatchShowcasePushRouteFromLocationSearch, type ShowcasePushRoute } from '../showcasePushRouter'
 import { ShowcaseScreens, ShowcaseRetryOps, SyncOverviewStates } from '../showcaseUiState'
-import { cleanupShowcaseBusinessCache } from '../showcaseBusinessIndexedDb'
+import { cleanupShowcaseBusinessCache } from '../storage/showcaseBusinessIndexedDb'
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from 'react'
 import { getNdjcPushRegistrationTokenForCurrentBrowser, type NdjcPushRegistrationTokenResult } from '@/pwa/webPushRegistration'
 import {

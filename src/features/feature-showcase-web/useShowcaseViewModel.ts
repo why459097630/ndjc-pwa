@@ -12,7 +12,7 @@ import {
   isMerchantLoggedIn as isMerchantLoggedInInStoreSession,
   setCurrentStoreId,
   setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession,
-} from './showcaseStoreSession'
+} from './auth/showcaseStoreSession'
 import { createShowcaseCloudRepositoryConfig } from './showcaseCloudConfig'
 import {
   formatShowcaseDateAndTimeParts,

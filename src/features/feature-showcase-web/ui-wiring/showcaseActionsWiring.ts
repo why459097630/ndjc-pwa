@@ -1,22 +1,32 @@
 import type {
   ShowcaseAdminActions,
+  ShowcaseLoginActions,
+  ShowcaseStoreProfileActions
+} from '@/contracts/showcase-ui/admin'
+import type {
   ShowcaseAdminAppointmentsActions,
-  ShowcaseAnnouncementEditActions,
-  ShowcaseAnnouncementsActions,
   ShowcaseAppointmentsActions,
-  ShowcaseBottomNavigationActions,
+  ShowcaseCustomerBookingsActions
+} from '@/contracts/showcase-ui/booking'
+import type {
+  ShowcaseAnnouncementEditActions,
+  ShowcaseAnnouncementsActions
+} from '@/contracts/showcase-ui/announcement'
+import type {
+  ShowcaseBottomNavigationActions
+} from '@/contracts/showcase-ui/common'
+import type {
   ShowcaseChatActions,
   ShowcaseChatAppointmentShare,
   ShowcaseChatMediaActions,
-  ShowcaseCustomerBookingsActions,
+  ShowcaseMerchantChatListActions
+} from '@/contracts/showcase-ui/chat'
+import type {
   ShowcaseDetailActions,
   ShowcaseEditDishActions,
   ShowcaseFavoritesActions,
-  ShowcaseHomeActions,
-  ShowcaseLoginActions,
-  ShowcaseMerchantChatListActions,
-  ShowcaseStoreProfileActions
-} from '../showcaseUiContract'
+  ShowcaseHomeActions
+} from '@/contracts/showcase-ui/catalog'
 
 import {
   buildEmptyProductClipboardPayload,

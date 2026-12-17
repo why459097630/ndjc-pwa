@@ -1,24 +1,40 @@
 import type {
-  AdminEntryMode,
-  ShowcaseChatUiState,
+  AdminEntryMode
+} from '@/contracts/showcase-ui/admin'
+import type {
+  ShowcaseChatUiState
+} from '@/contracts/showcase-ui/chat'
+import type {
   ShowcaseCloudStatusUi,
   ShowcaseRetryOp,
-  ShowcaseScreen,
-  ShowcaseUiState,
+  ShowcaseScreen
+} from '@/contracts/showcase-ui/common'
+import type {
+  ShowcaseUiState
+} from './showcaseUiInternalContract'
+import type {
   SortMode
-} from './showcaseUiContract'
+} from '@/contracts/showcase-ui/catalog'
 import { SyncOverviewStates } from './sync/showcaseSyncDomain'
 
 export type {
-  AdminEntryMode,
-  ShowcaseChatUiState,
+  AdminEntryMode
+} from '@/contracts/showcase-ui/admin'
+export type {
+  ShowcaseChatUiState
+} from '@/contracts/showcase-ui/chat'
+export type {
   ShowcaseCloudStatusUi,
   ShowcaseRetryOp,
   ShowcaseScreen,
-  ShowcaseSyncOverviewState,
-  ShowcaseUiState,
+  ShowcaseSyncOverviewState
+} from '@/contracts/showcase-ui/common'
+export type {
+  ShowcaseUiState
+} from './showcaseUiInternalContract'
+export type {
   SortMode
-} from './showcaseUiContract'
+} from '@/contracts/showcase-ui/catalog'
 export const ShowcaseScreens = {
   Home: 'Home',
   Login: 'Login',

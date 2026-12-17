@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Session } from '@supabase/supabase-js'
-import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/showcaseAuthSessionManager'
+import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/auth/showcaseAuthSessionManager'
 import {
   createShowcaseCloudRepository,
   showcaseCloudRepository,

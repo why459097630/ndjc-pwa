@@ -1,7 +1,7 @@
 import {
   refreshShowcaseAuthSession,
   requireFreshShowcaseAccessToken
-} from '../../showcaseAuthSessionManager'
+} from '../../auth/showcaseAuthSessionManager'
 import type { ShowcaseRepositoryHttpResult } from '../showcaseRepositoryCommon'
 
 type MerchantRequestAuth = {

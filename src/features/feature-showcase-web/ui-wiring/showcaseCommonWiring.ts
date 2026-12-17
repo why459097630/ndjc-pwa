@@ -2,26 +2,43 @@ import { buildHomeCardDisplay } from '../catalog/showcaseCatalogDomain'
 import type {
   ExtraContact,
   ExtraContactDraft,
+  ShowcaseBottomBarUiState,
+  ShowcaseBottomNavigationActions,
+  ShowcaseCloudStatusUi,
+  ShowcaseRetryOp,
+  ShowcaseScreen,
+  ShowcaseSyncOverviewState
+} from '@/contracts/showcase-ui/common'
+import type {
   ShowcaseAdminActions,
+  ShowcaseAdminUiState,
+  ShowcaseLoginActions,
+  ShowcaseStoreProfileActions,
+  ShowcaseStoreProfileUiState
+} from '@/contracts/showcase-ui/admin'
+import type {
   ShowcaseAdminAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
-  ShowcaseAdminUiState,
-  ShowcaseAnnouncementEditActions,
-  ShowcaseAnnouncementEditUiState,
-  ShowcaseAnnouncementsActions,
-  ShowcaseAnnouncementsUiState,
   ShowcaseAppointmentSettingsSaveInput,
   ShowcaseAppointmentsActions,
   ShowcaseAppointmentsUiState,
-  ShowcaseBottomBarUiState,
-  ShowcaseBottomNavigationActions,
+  ShowcaseCustomerBookingsActions,
+  ShowcaseCustomerBookingsUiState
+} from '@/contracts/showcase-ui/booking'
+import type {
+  ShowcaseAnnouncementEditActions,
+  ShowcaseAnnouncementEditUiState,
+  ShowcaseAnnouncementsActions,
+  ShowcaseAnnouncementsUiState
+} from '@/contracts/showcase-ui/announcement'
+import type {
   ShowcaseChatActions,
   ShowcaseChatMediaActions,
   ShowcaseChatThreadSummaryUi,
   ShowcaseChatUiState,
-  ShowcaseCloudStatusUi,
-  ShowcaseCustomerBookingsActions,
-  ShowcaseCustomerBookingsUiState,
+  ShowcaseMerchantChatListActions
+} from '@/contracts/showcase-ui/chat'
+import type {
   ShowcaseDetailActions,
   ShowcaseDetailUiState,
   ShowcaseEditDishActions,
@@ -31,16 +48,11 @@ import type {
   ShowcaseHomeActions,
   ShowcaseHomeDish,
   ShowcaseHomeSortMode,
-  ShowcaseHomeUiState,
-  ShowcaseLoginActions,
-  ShowcaseMerchantChatListActions,
-  ShowcaseRetryOp,
-  ShowcaseScreen,
-  ShowcaseStoreProfileActions,
-  ShowcaseStoreProfileUiState,
-  ShowcaseSyncOverviewState,
+  ShowcaseHomeUiState
+} from '@/contracts/showcase-ui/catalog'
+import type {
   ShowcaseUiState
-} from '../showcaseUiContract'
+} from '../showcaseUiInternalContract'
 import type {
   ShowcaseCloudServiceStatus,
   ShowcaseCloudStatus

@@ -2,10 +2,14 @@ import type {
   ShowcaseDetailUiState,
   ShowcaseFavoriteCard,
   ShowcaseFavoritesUiState,
-  ShowcaseHomeUiState,
-  ShowcaseStoreProfileUiState,
+  ShowcaseHomeUiState
+} from '@/contracts/showcase-ui/catalog'
+import type {
+  ShowcaseStoreProfileUiState
+} from '@/contracts/showcase-ui/admin'
+import type {
   ShowcaseUiState
-} from '../showcaseUiContract'
+} from '../showcaseUiInternalContract'
 
 import {
   DEFAULT_PAGINATION,

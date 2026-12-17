@@ -63,11 +63,11 @@ import {
   readRememberMe as readRememberMeFromPreferences,
   writeMerchantSession as writeMerchantSessionToPreferences,
   writeRememberMe as writeRememberMeToPreferences
-} from '../showcaseMerchantAuthPreferences'
+} from '../auth/showcaseMerchantAuthPreferences'
 import {
   loadShowcaseBusinessCache,
   saveShowcaseBusinessCache
-} from '../showcaseBusinessIndexedDb'
+} from '../storage/showcaseBusinessIndexedDb'
 import {
   buildPendingDishSyncOperations as buildPendingDishSyncOperationsInDomain,
   mergePendingSyncOperations as mergePendingSyncOperationsInDomain,
@@ -1440,7 +1440,7 @@ export {
   loadLegacyPendingSyncOperationsFromStorage,
   clearLegacyPendingSyncOperationsFromStorage,
   savePendingSyncOperationsToIndexedDb
-} from '../showcasePendingSyncIndexedDb'
+} from '../sync/showcasePendingSyncIndexedDb'
 
 export function normalizePendingSyncOperation<T extends PendingSyncOperation>(operation: T): T {
   return normalizePendingSyncOperationInDomain(operation, nowMillis)

@@ -2,7 +2,7 @@ import {
   currentStoreId as currentStoreIdFromSession,
   requireMerchantAccessToken,
   requireStoreId as requireStoreIdFromSession
-} from './showcaseStoreSession'
+} from './auth/showcaseStoreSession'
 
 export enum ShowcaseCloudAuthActor {
   PUBLIC = 'PUBLIC',

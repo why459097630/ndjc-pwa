@@ -1,5 +1,4 @@
 import type { DemoDish } from './showcaseModels'
-import type { ShowcaseUiWiring } from './showcaseUiWiring'
 import type {
   ExtraContact,
   ExtraContactDraft,
@@ -7,60 +6,26 @@ import type {
   ShowcasePaginationUiState,
   ShowcaseRetryOp,
   ShowcaseScreen,
-  ShowcaseScreenName,
-  ShowcaseStoreUnavailableUiState,
   StoreProfile,
   SyncOverviewState
 } from '@/contracts/showcase-ui/common'
 import type {
-  ShowcaseDetailActions,
-  ShowcaseDetailUiState,
-  ShowcaseEditDishActions,
-  ShowcaseEditDishUiState,
-  ShowcaseFavoritesActions,
-  ShowcaseFavoritesUiState,
-  ShowcaseHomeActions,
-  ShowcaseHomeSortMode,
-  ShowcaseHomeUiState
+  ShowcaseHomeSortMode
 } from '@/contracts/showcase-ui/catalog'
 import type {
-  ShowcaseAdminAppointmentsActions,
-  ShowcaseAdminAppointmentsUiState,
   ShowcaseAppointment,
-  ShowcaseAppointmentProductCard,
-  ShowcaseAppointmentsActions,
-  ShowcaseAppointmentsUiState,
-  ShowcaseCustomerBookingsActions,
-  ShowcaseCustomerBookingsUiState
+  ShowcaseAppointmentProductCard
 } from '@/contracts/showcase-ui/booking'
 import type {
-  ShowcaseChatActions,
-  ShowcaseChatMediaActions,
   ShowcaseChatThreadSummaryUi,
-  ShowcaseChatUiState,
-  ShowcaseMerchantChatListActions
+  ShowcaseChatUiState
 } from '@/contracts/showcase-ui/chat'
 import type {
-  ShowcaseAnnouncementCard,
-  ShowcaseAnnouncementEditActions,
-  ShowcaseAnnouncementEditUiState,
-  ShowcaseAnnouncementsActions,
-  ShowcaseAnnouncementsUiState
+  ShowcaseAnnouncementCard
 } from '@/contracts/showcase-ui/announcement'
 import type {
-  AdminEntryMode,
-  ShowcaseAdminActions,
-  ShowcaseAdminUiState,
-  ShowcaseChangePasswordActions,
-  ShowcaseChangePasswordUiState,
-  ShowcaseLoginActions,
-  ShowcaseLoginUiState,
-  ShowcaseStoreProfileActions,
-  ShowcaseStoreProfileUiState
+  AdminEntryMode
 } from '@/contracts/showcase-ui/admin'
-import type {
-  ShowcaseOfflineStatusUi
-} from '@/contracts/showcase-ui/pwa'
 
 export type ShowcaseUiState = {
   dishes: DemoDish[]
@@ -223,58 +188,4 @@ export type ShowcaseUiState = {
   appointmentCustomerDateFilter: string
   appointmentCustomerStatusFilter: string
   appointmentCustomerServiceFilter: string
-}
-
-export type ShowcaseUiModel = {
-  screen: ShowcaseScreenName
-  showcaseWiring: ShowcaseUiWiring
-  offlineStatus: ShowcaseOfflineStatusUi
-  storeUnavailableState: ShowcaseStoreUnavailableUiState
-  handleShowcaseBack: () => boolean
-
-  homeState: ShowcaseHomeUiState
-  homeActions: ShowcaseHomeActions
-
-  loginState: ShowcaseLoginUiState
-  loginActions: ShowcaseLoginActions
-
-  adminState: ShowcaseAdminUiState
-  adminActions: ShowcaseAdminActions
-
-  editDishState: ShowcaseEditDishUiState
-  editDishActions: ShowcaseEditDishActions
-
-  detailState: ShowcaseDetailUiState
-  detailActions: ShowcaseDetailActions
-
-  storeProfileState: ShowcaseStoreProfileUiState
-  storeProfileActions: ShowcaseStoreProfileActions
-
-  changePasswordState: ShowcaseChangePasswordUiState
-  changePasswordActions: ShowcaseChangePasswordActions
-
-  favoritesState: ShowcaseFavoritesUiState
-  favoritesActions: ShowcaseFavoritesActions
-
-  appointmentsState: ShowcaseAppointmentsUiState
-  appointmentsActions: ShowcaseAppointmentsActions
-
-  customerBookingsState: ShowcaseCustomerBookingsUiState
-  customerBookingsActions: ShowcaseCustomerBookingsActions
-
-  adminAppointmentsState: ShowcaseAdminAppointmentsUiState
-  adminAppointmentsActions: ShowcaseAdminAppointmentsActions
-
-  announcementsState: ShowcaseAnnouncementsUiState
-  announcementsActions: ShowcaseAnnouncementsActions
-
-  announcementEditState: ShowcaseAnnouncementEditUiState
-  announcementEditActions: ShowcaseAnnouncementEditActions
-
-  chatState: ShowcaseChatUiState
-  chatActions: ShowcaseChatActions
-
-  chatMediaActions: ShowcaseChatMediaActions
-
-  merchantChatListActions: ShowcaseMerchantChatListActions
 }

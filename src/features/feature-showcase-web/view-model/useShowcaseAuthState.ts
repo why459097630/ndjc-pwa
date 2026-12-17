@@ -17,7 +17,7 @@ import {
   readLastMerchantLoginName,
   restoreMerchantSessionFromStorage,
   updateMerchantLoginName as updateMerchantLoginNameInSession
-} from '../showcaseMerchantAuthPreferences'
+} from '../auth/showcaseMerchantAuthPreferences'
 import {
   bindMerchantSessionToRepository,
   clearMerchantSession as clearStoreMerchantSession,
@@ -25,13 +25,13 @@ import {
   setCurrentStoreId,
   setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession,
   updateMerchantLoginName as updateMerchantLoginNameInStoreSession
-} from '../showcaseStoreSession'
+} from '../auth/showcaseStoreSession'
 import {
   getFreshShowcaseAuthSession,
   onShowcaseAuthStateChange,
   restoreShowcaseAuthSession,
   type ShowcaseAuthSessionSnapshot
-} from '../showcaseAuthSessionManager'
+} from '../auth/showcaseAuthSessionManager'
 import { ShowcaseScreens, SyncOverviewStates } from '../showcaseUiState'
 import type { ShowcaseScreenName, ShowcaseSyncOverviewState, ShowcaseUiState } from '../showcaseUiContract'
 import {

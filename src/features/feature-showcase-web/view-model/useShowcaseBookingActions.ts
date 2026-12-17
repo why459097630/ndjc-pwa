@@ -51,8 +51,8 @@ type ShowcaseBookingActionsContext = {
   SHOWCASE_PAGE_SIZE: typeof import('../showcaseCloudConfig').SHOWCASE_PAGE_SIZE
   ensureValidMerchantSessionLoadedForCloud: () => Promise<import('../showcaseCloudRepository').MerchantAuthSession | null>
   merchantSessionEnsureFailureMessage: () => string
-  setStoreMerchantSessionFromAuthSession: typeof import('../showcaseStoreSession').setMerchantSessionFromAuthSession
-  bindMerchantSessionToRepository: typeof import('../showcaseStoreSession').bindMerchantSessionToRepository
+  setStoreMerchantSessionFromAuthSession: typeof import('../auth/showcaseStoreSession').setMerchantSessionFromAuthSession
+  bindMerchantSessionToRepository: typeof import('../auth/showcaseStoreSession').bindMerchantSessionToRepository
   hydrateAppointmentLinkedDishesFromRequests: (requests: CloudAppointmentRequest[]) => Promise<void>
   hasLoadedInitialCloudRef: { current: boolean }
   ensureLoaded: () => Promise<void>

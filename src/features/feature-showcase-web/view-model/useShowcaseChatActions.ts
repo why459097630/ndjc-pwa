@@ -1,6 +1,6 @@
 'use client'
 
-import { setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../showcaseStoreSession'
+import { setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaInDomain, cloudThreadSummaryToLegacyChatThread, mergeMerchantThreadSummariesByConversationId, removeMerchantThread, buildMerchantThreadDeleteResetPlan, buildMerchantThreadPinOperationResult, buildMerchantThreadAliasOperationResult, buildMerchantThreadsFromCloudSummaries } from '../chat/showcaseChatListDomain'
 import { ShowcaseScreens } from '../showcaseUiState'

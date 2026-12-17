@@ -28,7 +28,7 @@ import {
   clearLegacyPendingSyncOperationsFromStorage,
   legacyPendingSyncStorageKey,
   loadLegacyPendingSyncOperationsFromStorage
-} from '../../../src/features/feature-showcase-web/showcasePendingSyncIndexedDb'
+} from '../../../src/features/feature-showcase-web/sync/showcasePendingSyncIndexedDb'
 import { createDefaultDemoDish, hasUnsyncedDishChanges } from '../../../src/features/feature-showcase-web/showcaseModels'
 import { mergeRemoteAndLocal } from '../../../src/features/feature-showcase-web/catalog/showcaseCatalogDomain'
 

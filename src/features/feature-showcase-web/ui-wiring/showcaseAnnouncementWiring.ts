@@ -1,9 +1,11 @@
 import type {
   ShowcaseAnnouncementCard,
   ShowcaseAnnouncementEditUiState,
-  ShowcaseAnnouncementsUiState,
+  ShowcaseAnnouncementsUiState
+} from '@/contracts/showcase-ui/announcement'
+import type {
   ShowcaseUiState
-} from '../showcaseUiContract'
+} from '../showcaseUiInternalContract'
 
 import { selectAnnouncementCoverUrl } from '../showcaseImageVariants'
 

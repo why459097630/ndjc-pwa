@@ -1,11 +1,17 @@
 import { buildCatalogCardDisplay } from '../catalog/showcaseCatalogDomain'
 import type {
-  ShowcaseAdminUiState,
+  ShowcaseAdminUiState
+} from '@/contracts/showcase-ui/admin'
+import type {
   ShowcaseEditDishUiState,
-  ShowcaseHomeSortMode,
-  ShowcaseStoreProfileDraft,
+  ShowcaseHomeSortMode
+} from '@/contracts/showcase-ui/catalog'
+import type {
+  ShowcaseStoreProfileDraft
+} from '@/contracts/showcase-ui/common'
+import type {
   ShowcaseUiState
-} from '../showcaseUiContract'
+} from '../showcaseUiInternalContract'
 
 import {
   DEFAULT_PAGINATION,
