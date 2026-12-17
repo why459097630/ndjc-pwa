@@ -2,7 +2,7 @@
 
 import { isMerchantLoggedIn as isMerchantLoggedInInStoreSession, setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../showcaseStoreSession'
 import { setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush } from '../showcaseRuntimeState'
-import { adminAppointmentStatusFilterForPushType, customerAppointmentStatusFilterForPush } from '../booking/showcaseBookingDomain'
+import { adminAppointmentStatusFilterForPushType, customerAppointmentStatusFilterForPush, sortedAppointmentsForStorage } from '../booking/showcaseBookingDomain'
 import type {
   ShowcaseChatProductShare,
   ShowcaseChatAppointmentShare,
@@ -28,6 +28,10 @@ import {
   type DishCloudQueryFilters,
   type UploadedShowcaseImage,
   loadAppointmentsFromStorage,
+  loadDishesFromIndexedDb,
+  loadStoreProfileFromIndexedDb,
+  loadPublishedAnnouncementsFromIndexedDb,
+  loadAppointmentsFromIndexedDb,
   readChatDraft,
   loadPublishedAnnouncementsLocally,
   persistDishesLocally,
@@ -3480,4 +3484,170 @@ export async function runShowcaseCloudImageUploadWithVariants(
   }
 
   return pickAndUploadImageWithVariants(input)
+}
+
+type ShowcaseBusinessCacheHydrationContext = Pick<ShowcaseCloudLifecycleContext,
+  | 'isAdminLoggedIn'
+  | 'storeId'
+  | 'sortedDishesForStorage'
+  | 'sortedHomeDishesForDisplay'
+  | 'mergeDishEntities'
+  | 'setDishes'
+  | 'refreshFavoritesList'
+  | 'setHomeDishIds'
+  | 'dishIdsFromItems'
+  | 'setAdminItemIds'
+  | 'setCategories'
+  | 'setStoreProfile'
+  | 'setStoreProfileServices'
+  | 'setStoreProfileExtraContacts'
+  | 'setStoreProfileCoverUrl'
+  | 'setStoreProfileLogoUrl'
+  | 'setStoreProfileDraft'
+  | 'setDraftStoreProfileServices'
+  | 'setDraftStoreProfileExtraContacts'
+  | 'setDraftStoreProfileCoverUrl'
+  | 'setDraftStoreProfileLogoUrl'
+  | 'setDraftStoreProfileDescription'
+  | 'setDraftBusinessStatus'
+  | 'setAnnouncements'
+  | 'setAppointmentRequests'
+> & {
+  previewMode: boolean | undefined
+  isEditingStoreProfile: boolean
+  setAnnouncementsEntryDotVisible: Dispatch<SetStateAction<boolean>>
+  computeAnnouncementsEntryDot: (items: CloudAnnouncement[]) => boolean
+  hydrateAppointmentLinkedDishesFromRequests: (requests: CloudAppointmentRequest[]) => Promise<void>
+}
+
+export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCacheHydrationContext): void {
+  const {
+    previewMode,
+    isAdminLoggedIn,
+    isEditingStoreProfile,
+    storeId,
+    sortedDishesForStorage,
+    sortedHomeDishesForDisplay,
+    mergeDishEntities,
+    setDishes,
+    refreshFavoritesList,
+    setHomeDishIds,
+    dishIdsFromItems,
+    setAdminItemIds,
+    setCategories,
+    setStoreProfile,
+    setStoreProfileServices,
+    setStoreProfileExtraContacts,
+    setStoreProfileCoverUrl,
+    setStoreProfileLogoUrl,
+    setStoreProfileDraft,
+    setDraftStoreProfileServices,
+    setDraftStoreProfileExtraContacts,
+    setDraftStoreProfileCoverUrl,
+    setDraftStoreProfileLogoUrl,
+    setDraftStoreProfileDescription,
+    setDraftBusinessStatus,
+    setAnnouncements,
+    setAnnouncementsEntryDotVisible,
+    computeAnnouncementsEntryDot,
+    setAppointmentRequests,
+    hydrateAppointmentLinkedDishesFromRequests,
+  } = context
+
+  useEffect(() => {
+    if (previewMode === false) return
+
+    let cancelled = false
+
+    async function hydrateBusinessCacheFromIndexedDb(): Promise<void> {
+      await cleanupShowcaseBusinessCache(storeId)
+
+      const [
+        cachedDishes,
+        cachedProfile,
+        cachedAnnouncements,
+        cachedAppointments
+      ] = await Promise.all([
+        loadDishesFromIndexedDb(storeId),
+        loadStoreProfileFromIndexedDb(storeId),
+        loadPublishedAnnouncementsFromIndexedDb(storeId),
+        loadAppointmentsFromIndexedDb(storeId)
+      ])
+
+      if (cancelled) return
+
+      if (cachedDishes.length) {
+        const effectiveDishes = cachedDishes.filter(item => isAdminLoggedIn || !item.isHidden)
+        const manualCategories = loadManualCategoriesFromStorage(storeId)
+        const categoryNames = deriveCategoriesFromModels(effectiveDishes, manualCategories)
+
+        const sortedEffectiveDishes = sortedDishesForStorage(effectiveDishes)
+        const sortedCachedDishes = sortedDishesForStorage(cachedDishes)
+
+        mergeDishEntities(sortedEffectiveDishes)
+        setDishes(sortedEffectiveDishes)
+        refreshFavoritesList(sortedEffectiveDishes)
+        setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveDishes.filter(item => !item.isHidden))))
+        setAdminItemIds(dishIdsFromItems(sortedCachedDishes))
+        setCategories(manualCategoryNamesToCloudCategories(categoryNames))
+      }
+
+      if (cachedProfile) {
+        const profileForUi = storeProfileFromCachedProfile(cachedProfile)
+
+        setStoreProfile(profileForUi)
+        setStoreProfileServices(cachedProfile.services)
+        setStoreProfileExtraContacts(cachedProfile.extraContacts.map((item, index) => ({
+          id: `indexed_extra_contact_${index + 1}`,
+          name: item.name,
+          value: item.value
+        })))
+        setStoreProfileCoverUrl(cachedProfile.coverUrl || '')
+        setStoreProfileLogoUrl(cachedProfile.logoUrl || '')
+
+        if (!isEditingStoreProfile) {
+          setStoreProfileDraft(storeProfileDraftFromProfile(profileForUi))
+          setDraftStoreProfileServices(cachedProfile.services)
+          setDraftStoreProfileExtraContacts(cachedProfile.extraContacts.map((item, index) => ({
+            id: `indexed_draft_extra_contact_${index + 1}`,
+            name: item.name,
+            value: item.value
+          })))
+          setDraftStoreProfileCoverUrl(cachedProfile.coverUrl || '')
+          setDraftStoreProfileLogoUrl(cachedProfile.logoUrl || '')
+          setDraftStoreProfileDescription(cachedProfile.description || '')
+          setDraftBusinessStatus(cachedProfile.businessStatus || '')
+        }
+      }
+
+      if (cachedAnnouncements.length) {
+        const published = cachedAnnouncements
+          .filter(item => item.status === 'published')
+          .sort((left, right) => {
+            return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
+          })
+
+        setAnnouncements(published)
+        setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
+      }
+
+      if (cachedAppointments.length) {
+        const sortedAppointments = sortedAppointmentsForStorage(cachedAppointments)
+
+        setAppointmentRequests(sortedAppointments)
+        void hydrateAppointmentLinkedDishesFromRequests(sortedAppointments)
+      }
+    }
+
+    void hydrateBusinessCacheFromIndexedDb()
+
+    return () => {
+      cancelled = true
+    }
+  }, [
+    previewMode,
+    isAdminLoggedIn,
+    isEditingStoreProfile,
+    storeId
+  ])
 }

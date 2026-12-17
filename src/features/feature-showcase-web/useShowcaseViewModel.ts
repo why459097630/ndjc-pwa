@@ -11,7 +11,7 @@ import {
   upsertShowcasePushDevice
 } from './showcasePushRegistrationService'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { deriveCategories as deriveCategoriesFromModels, getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
+import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
 import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudAppointmentRequest, type CloudStoreServiceStatus, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
   SHOWCASE_PAGE_SIZE
@@ -19,9 +19,6 @@ import {
 import {
   runShowcaseLocalCacheMaintenance
 } from './showcaseLocalCacheMaintenance'
-import {
-  cleanupShowcaseBusinessCache
-} from './showcaseBusinessIndexedDb'
 import { formatSyncNoticeLabel } from './sync/showcaseSyncDomain';
 import {
   bindMerchantSessionToRepository,
@@ -146,10 +143,6 @@ import {
   loadCountedAnnouncementClickIdsLocally,
   saveCountedAnnouncementClickIdsLocally,
   loadPublishedAnnouncementsLocally,
-  loadDishesFromIndexedDb,
-  loadStoreProfileFromIndexedDb,
-  loadPublishedAnnouncementsFromIndexedDb,
-  loadAppointmentsFromIndexedDb,
   persistDishesLocally,
   persistStoreProfileLocally,
   persistAppointmentsLocally,
@@ -249,7 +242,7 @@ import {
   missingFavoriteIds
 } from './favorites/showcaseFavoritesDomain'
 import { runShowcaseCloudImageUploadWithVariants, type ShowcaseCloudLifecycleContext, runShowcaseLoadFromCloud, runShowcaseRefreshHomeMainData, runShowcaseRetryPendingSync } from './view-model/useShowcaseBootstrapModule'
-import { useShowcasePushRegistration, handleShowcaseBackInBootstrap, consumePendingPushRouteAfterAuthRestoreInBootstrap, handleShowcasePushRouteInBootstrap, installShowcaseBootstrapStartup, installShowcaseBootstrapRecovery, installShowcaseBootstrapPushRoutes, type PendingShowcasePushRoute, recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule } from './view-model/useShowcaseBootstrapModule'
+import { useShowcasePushRegistration, handleShowcaseBackInBootstrap, consumePendingPushRouteAfterAuthRestoreInBootstrap, handleShowcasePushRouteInBootstrap, installShowcaseBootstrapStartup, installShowcaseBootstrapRecovery, installShowcaseBootstrapPushRoutes, type PendingShowcasePushRoute, recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule, useShowcaseBusinessCacheHydration } from './view-model/useShowcaseBootstrapModule'
 import { buildShowcaseLoginUiState, buildShowcaseChangePasswordUiState, useShowcaseAuthState } from './view-model/useShowcaseAuthState'
 import { buildShowcaseHomeUiState, buildShowcaseDetailUiState, buildShowcaseFavoritesUiState, buildShowcaseEditDishUiState, useShowcaseCatalogState } from './view-model/useShowcaseCatalogState'
 import { buildShowcaseStoreProfileUiState, useShowcaseStoreProfileState } from './view-model/useShowcaseStoreProfileState'
@@ -1634,103 +1627,38 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setDishEntitiesById(current => removeCatalogEntityById(current, dishId))
   }
 
-  useEffect(() => {
-    if (input.previewMode === false) return
-
-    let cancelled = false
-
-    async function hydrateBusinessCacheFromIndexedDb(): Promise<void> {
-      await cleanupShowcaseBusinessCache(storeId)
-
-      const [
-        cachedDishes,
-        cachedProfile,
-        cachedAnnouncements,
-        cachedAppointments
-      ] = await Promise.all([
-        loadDishesFromIndexedDb(storeId),
-        loadStoreProfileFromIndexedDb(storeId),
-        loadPublishedAnnouncementsFromIndexedDb(storeId),
-        loadAppointmentsFromIndexedDb(storeId)
-      ])
-
-      if (cancelled) return
-
-      if (cachedDishes.length) {
-        const effectiveDishes = cachedDishes.filter(item => isAdminLoggedIn || !item.isHidden)
-        const manualCategories = loadManualCategoriesFromStorage(storeId)
-        const categoryNames = deriveCategoriesFromModels(effectiveDishes, manualCategories)
-
-        const sortedEffectiveDishes = sortedDishesForStorage(effectiveDishes)
-        const sortedCachedDishes = sortedDishesForStorage(cachedDishes)
-
-        mergeDishEntities(sortedEffectiveDishes)
-        setDishes(sortedEffectiveDishes)
-        refreshFavoritesList(sortedEffectiveDishes)
-        setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveDishes.filter(item => !item.isHidden))))
-        setAdminItemIds(dishIdsFromItems(sortedCachedDishes))
-        setCategories(manualCategoryNamesToCloudCategories(categoryNames))
-      }
-
-      if (cachedProfile) {
-        const profileForUi = storeProfileFromCachedProfile(cachedProfile)
-
-        setStoreProfile(profileForUi)
-        setStoreProfileServices(cachedProfile.services)
-        setStoreProfileExtraContacts(cachedProfile.extraContacts.map((item, index) => ({
-          id: `indexed_extra_contact_${index + 1}`,
-          name: item.name,
-          value: item.value
-        })))
-        setStoreProfileCoverUrl(cachedProfile.coverUrl || '')
-        setStoreProfileLogoUrl(cachedProfile.logoUrl || '')
-
-        if (!isEditingStoreProfile) {
-          setStoreProfileDraft(storeProfileDraftFromProfile(profileForUi))
-          setDraftStoreProfileServices(cachedProfile.services)
-          setDraftStoreProfileExtraContacts(cachedProfile.extraContacts.map((item, index) => ({
-            id: `indexed_draft_extra_contact_${index + 1}`,
-            name: item.name,
-            value: item.value
-          })))
-          setDraftStoreProfileCoverUrl(cachedProfile.coverUrl || '')
-          setDraftStoreProfileLogoUrl(cachedProfile.logoUrl || '')
-          setDraftStoreProfileDescription(cachedProfile.description || '')
-          setDraftBusinessStatus(cachedProfile.businessStatus || '')
-        }
-      }
-
-      if (cachedAnnouncements.length) {
-        const published = cachedAnnouncements
-          .filter(item => item.status === 'published')
-          .sort((left, right) => {
-            return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
-          })
-
-        setAnnouncements(published)
-        setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
-      }
-
-      if (cachedAppointments.length) {
-        const sortedAppointments = sortedAppointmentsForStorage(cachedAppointments)
-
-        setAppointmentRequests(sortedAppointments)
-        void hydrateAppointmentLinkedDishesFromRequests(sortedAppointments)
-      }
-    }
-
-    void hydrateBusinessCacheFromIndexedDb()
-
-    return () => {
-      cancelled = true
-    }
-  }, [
-    input.previewMode,
+  useShowcaseBusinessCacheHydration({
+    previewMode: input.previewMode,
     isAdminLoggedIn,
     isEditingStoreProfile,
-    storeId
-  ])
-
+    storeId,
+    sortedDishesForStorage,
+    sortedHomeDishesForDisplay,
+    mergeDishEntities,
+    setDishes,
+    refreshFavoritesList,
+    setHomeDishIds,
+    dishIdsFromItems,
+    setAdminItemIds,
+    setCategories,
+    setStoreProfile,
+    setStoreProfileServices,
+    setStoreProfileExtraContacts,
+    setStoreProfileCoverUrl,
+    setStoreProfileLogoUrl,
+    setStoreProfileDraft,
+    setDraftStoreProfileServices,
+    setDraftStoreProfileExtraContacts,
+    setDraftStoreProfileCoverUrl,
+    setDraftStoreProfileLogoUrl,
+    setDraftStoreProfileDescription,
+    setDraftBusinessStatus,
+    setAnnouncements,
+    setAnnouncementsEntryDotVisible,
+    setAppointmentRequests,
+    hydrateAppointmentLinkedDishesFromRequests,
+    computeAnnouncementsEntryDot: items => computeAnnouncementsEntryDot(items)
+  })
 
   function getAdminEditableDishById(dishIdInput: string | null | undefined): DemoDish | null {
     return getAdminEditableCatalogItemById(dishIdInput, adminItemIds, dishes, dishEntitiesById)
