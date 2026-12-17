@@ -24,7 +24,7 @@ test('booking reminder leases, cancellation, retries and access', async () => {
       );
       create table public.push_devices(id uuid primary key, store_id text, client_id text, audience text, token text);
     `)
-    const migration = readFileSync('supabase/migrations/20261219_booking_reminders.sql', 'utf8')
+    const migration = readFileSync('supabase/migrations/20261217162235_booking_reminders.sql', 'utf8')
       .replace(/^create extension if not exists (pg_cron|pg_net).*;$/gm, '')
     await db.exec(migration)
     const query = async (sql, params = []) => (await db.query(sql, params)).rows
