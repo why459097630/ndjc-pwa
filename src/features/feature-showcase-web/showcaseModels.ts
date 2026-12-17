@@ -211,6 +211,7 @@ export type CachedItemEditorDraft = {
   name: string
   price: string
   discountPrice: string
+  bookingDuration?: string
   description: string
   category: string | null
 }
@@ -922,6 +923,7 @@ export function loadItemEditorDraftFromStorage(storeId: string): CachedItemEdito
   const name = String(raw.name || '').trim()
   const price = String(raw.price || '').trim()
   const discountPrice = String(raw.discountPrice || '').trim()
+  const bookingDuration = String(raw.bookingDuration || '').trim()
   const description = String(raw.description || '').trim()
   const category = normalizeStorageNullableString(raw.category)
 
@@ -930,6 +932,7 @@ export function loadItemEditorDraftFromStorage(storeId: string): CachedItemEdito
     !name &&
     !price &&
     !discountPrice &&
+    !bookingDuration &&
     !description &&
     !category
   ) {
@@ -942,6 +945,7 @@ export function loadItemEditorDraftFromStorage(storeId: string): CachedItemEdito
     name,
     price,
     discountPrice,
+    ...(typeof raw.bookingDuration === 'string' ? { bookingDuration } : {}),
     description,
     category
   }
@@ -957,6 +961,7 @@ export function saveItemEditorDraftToStorage(
     name: draft.name,
     price: draft.price,
     discountPrice: draft.discountPrice,
+    bookingDuration: draft.bookingDuration || '',
     description: draft.description,
     category: draft.category ?? null
   })

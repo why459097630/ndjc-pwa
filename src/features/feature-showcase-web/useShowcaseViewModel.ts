@@ -466,6 +466,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setEditDishOriginalPrice,
     editDishDiscountPrice,
     setEditDishDiscountPrice,
+    editDishBookingDuration,
+    setEditDishBookingDuration,
     editDishRecommended,
     setEditDishRecommended,
     editDishHidden,
@@ -2385,6 +2387,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       editDishCategory ||
       editDishOriginalPrice.trim() ||
       editDishDiscountPrice.trim() ||
+      editDishBookingDuration.trim() ||
       editDishImageUrls.length
     )
   }
@@ -2459,6 +2462,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     editDishCategory,
     editDishDescription,
     editDishDiscountPrice,
+    editDishBookingDuration,
     editDishId,
     editDishImageUrls,
     editDishName,
@@ -2542,6 +2546,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setEditDishCategory,
     setEditDishDescription,
     setEditDishDiscountPrice,
+    setEditDishBookingDuration,
     setEditDishHidden,
     setEditDishId,
     setEditDishImageUrls,
@@ -4070,6 +4075,7 @@ const editDishState = buildShowcaseEditDishUiState({
     editDishId,
     manualCategories,
     editDishDiscountPrice,
+    editDishBookingDuration,
     editDishRecommended,
     editDishHidden,
     getDishEntityById,

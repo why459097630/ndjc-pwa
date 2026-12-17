@@ -306,6 +306,23 @@ export function ShowcaseEditDish({
                   </section>
                 </EditItemFieldBlock>
 
+                <EditItemFieldBlock>
+                  <NdjcTextField
+                    value={state.bookingDuration}
+                    onChange={actions.onBookingDurationChange}
+                    label="Service duration (minutes)"
+                    placeholder="Store default"
+                    type="text"
+                    inputMode="numeric"
+                    singleLine
+                    isError={state.bookingDurationError}
+                  />
+                  <EditItemBodySmallText>Leave empty to use the store's default duration.</EditItemBodySmallText>
+                  {state.bookingDurationError ? (
+                    <EditItemErrorText>Enter a whole number from 1 to 1440.</EditItemErrorText>
+                  ) : null}
+                </EditItemFieldBlock>
+
                 <EditItemSpacer height={Math.max(0, APK_EDIT_ITEM_UI.midGap - APK_EDIT_ITEM_UI.fieldGap)} />
 
                 <EditItemFieldBlock ref={descriptionFieldRef}>

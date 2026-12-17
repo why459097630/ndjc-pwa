@@ -150,6 +150,8 @@ export type ShowcaseEditDishUiState = {
   availableCategories: string[]
   originalPrice: string
   discountPrice: string
+  bookingDuration: string
+  bookingDurationError: boolean
   isRecommended: boolean
   isHidden: boolean
   imageUrls: string[]
@@ -186,6 +188,7 @@ export type ShowcaseEditDishActions = {
   onNameChange: (value: string) => void
   onPriceChange: (value: string) => void
   onDiscountPriceChange: (value: string) => void
+  onBookingDurationChange: (value: string) => void
   onDescriptionChange: (value: string) => void
   onCategorySelected: (value: string | null) => void
   onToggleRecommended: (value: boolean) => void

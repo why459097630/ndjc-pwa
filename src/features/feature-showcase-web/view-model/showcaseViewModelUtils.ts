@@ -627,6 +627,7 @@ export function persistItemEditorDraftLocally(
   const name = draft.name.trim()
   const price = draft.price.trim()
   const discountPrice = draft.discountPrice.trim()
+  const bookingDuration = (draft.bookingDuration || '').trim()
   const description = draft.description.trim()
   const category = draft.category?.trim() || null
 
@@ -635,6 +636,7 @@ export function persistItemEditorDraftLocally(
     !name &&
     !price &&
     !discountPrice &&
+    !bookingDuration &&
     !description &&
     !category
   ) {
@@ -648,6 +650,7 @@ export function persistItemEditorDraftLocally(
     name,
     price,
     discountPrice,
+    bookingDuration,
     description,
     category
   })

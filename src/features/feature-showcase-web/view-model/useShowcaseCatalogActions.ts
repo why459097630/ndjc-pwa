@@ -4,7 +4,7 @@ import { buildPendingDishSyncOperations, type PendingSyncOperation } from '../sy
 import { buildCatalogFirstPagePaginationState, buildCatalogNextPagePaginationState, filterLocalAdminItems as filterCatalogLocalAdminItems, filterLocalHomeDishes as filterCatalogLocalHomeDishes, mergeCatalogItemsById, sortedHomeDishesForDisplay } from '../catalog/showcaseCatalogDomain'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { ndjcTrace, ndjcTraceError, normalizeText, normalizeNullableText, normalizeNumber, createUuidLikeId, loadItemEditorDraftLocally, clearItemEditorDraftLocally, formatPlainNumber, manualCategoryNamesToCloudCategories } from './showcaseViewModelUtils'
-import { loadManualCategoriesFromStorage, mergeUniqueById, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
+import { loadManualCategoriesFromStorage, mergeUniqueById, normalizeDishBookingDurationMinutes, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
 import type { ShowcaseEditDishUiState, ShowcaseHomeSortMode, ShowcaseScreenName } from '../showcaseUiContract'
 import type { CloudStoreServiceStatus, MerchantAuthSession, ShowcaseCloudRepository } from '../showcaseCloudRepository'
 import type { useShowcaseCatalogState } from './useShowcaseCatalogState'
@@ -43,6 +43,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   editDishName: string
   editDishOriginalPrice: string
   editDishDiscountPrice: string
+  editDishBookingDuration: string
   editDishDescription: string
   editDishCategory: string | null
   isSavingEditDish: boolean
@@ -114,6 +115,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   setEditDishCategory: StateSetter
   setEditDishDescription: StateSetter
   setEditDishDiscountPrice: StateSetter
+  setEditDishBookingDuration: StateSetter
   setEditDishHidden: StateSetter
   setEditDishId: StateSetter
   setEditDishImageUrls: (value: string[] | ((current: string[]) => string[])) => void
@@ -264,6 +266,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     editDishCategory,
     editDishDescription,
     editDishDiscountPrice,
+    editDishBookingDuration,
     editDishId,
     editDishImageUrls,
     editDishName,
@@ -345,6 +348,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishCategory,
     setEditDishDescription,
     setEditDishDiscountPrice,
+    setEditDishBookingDuration,
     setEditDishHidden,
     setEditDishId,
     setEditDishImageUrls: setEditDishImageUrlsState,
@@ -427,6 +431,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       category: editDishCategory?.trim() || '',
       originalPrice,
       discountPrice,
+      bookingDurationMinutes: normalizeDishBookingDurationMinutes(Number(editDishBookingDuration.trim())),
       isRecommended: editDishRecommended,
       isSoldOut: existing?.isSoldOut || false,
       isHidden: editDishHidden,
@@ -466,6 +471,11 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       .filter(Boolean)
 
     if (!imageUrls.length) return 'Please add at least 1 image.'
+
+    const durationText = editDishBookingDuration.trim()
+    if (durationText && (!/^\d+$/.test(durationText) || normalizeDishBookingDurationMinutes(Number(durationText)) === null)) {
+      return 'Enter a whole service duration from 1 to 1440 minutes.'
+    }
 
     const discountText = editDishDiscountPrice.trim()
     if (discountText) {
@@ -535,6 +545,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishCategory(normalizeNullableText(draft?.category))
     setEditDishOriginalPrice(draft?.price || '')
     setEditDishDiscountPrice(draft?.discountPrice || '')
+    setEditDishBookingDuration(draft?.bookingDuration || '')
     setEditDishRecommended(false)
     setEditDishHidden(false)
     setEditDishImageUrlsState([])
@@ -555,6 +566,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishCategory(useCachedForEdit ? cached?.category || null : dish.category || null)
     setEditDishOriginalPrice(useCachedForEdit ? cached?.price || '' : formatPlainNumber(dish.originalPrice))
     setEditDishDiscountPrice(useCachedForEdit ? cached?.discountPrice || '' : dish.discountPrice ? formatPlainNumber(dish.discountPrice) : '')
+    setEditDishBookingDuration(useCachedForEdit ? cached?.bookingDuration ?? dish.bookingDurationMinutes?.toString() ?? '' : dish.bookingDurationMinutes?.toString() || '')
     setEditDishRecommended(Boolean(dish.isRecommended))
     setEditDishHidden(Boolean(dish.isHidden))
 
@@ -576,6 +588,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       name: editDishName.trim(),
       price: editDishOriginalPrice.trim(),
       discountPrice: editDishDiscountPrice.trim(),
+      bookingDuration: editDishBookingDuration.trim(),
       description: editDishDescription.trim(),
       category: editDishCategory?.trim() || null
     })
@@ -2192,6 +2205,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     category?: string | null
     originalPrice?: string
     discountPrice?: string
+    bookingDuration?: string
     isRecommended?: boolean
     isHidden?: boolean
     imageUrls?: string[]
@@ -2201,12 +2215,14 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const nextCategory = patch.category !== undefined ? patch.category : editDishCategory
     const nextOriginalPrice = patch.originalPrice !== undefined ? patch.originalPrice : editDishOriginalPrice
     const nextDiscountPrice = patch.discountPrice !== undefined ? patch.discountPrice : editDishDiscountPrice
+    const nextBookingDuration = patch.bookingDuration !== undefined ? patch.bookingDuration : editDishBookingDuration
 
     if (patch.name !== undefined) setEditDishName(patch.name)
     if (patch.description !== undefined) setEditDishDescription(patch.description)
     if (patch.category !== undefined) setEditDishCategory(patch.category)
     if (patch.originalPrice !== undefined) setEditDishOriginalPrice(patch.originalPrice)
     if (patch.discountPrice !== undefined) setEditDishDiscountPrice(patch.discountPrice)
+    if (patch.bookingDuration !== undefined) setEditDishBookingDuration(patch.bookingDuration)
     if (patch.isRecommended !== undefined) setEditDishRecommended(patch.isRecommended)
     if (patch.isHidden !== undefined) setEditDishHidden(patch.isHidden)
     if (patch.imageUrls !== undefined) setEditDishImageUrls(patch.imageUrls)
@@ -2217,6 +2233,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       name: nextName.trim(),
       price: nextOriginalPrice.trim(),
       discountPrice: nextDiscountPrice.trim(),
+      bookingDuration: nextBookingDuration.trim(),
       description: nextDescription.trim(),
       category: nextCategory?.trim() || null
     })
@@ -2240,6 +2257,10 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     updateEditDraft({
       discountPrice: value
     })
+  }
+
+  function onEditBookingDurationChange(value: string): void {
+    updateEditDraft({ bookingDuration: value })
   }
 
   function onEditDescriptionChange(value: string): void {
@@ -3179,6 +3200,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       onPriceChange: onEditPriceChange,
 
       onDiscountPriceChange: onEditDiscountPriceChange,
+      onBookingDurationChange: onEditBookingDurationChange,
 
       onDescriptionChange: onEditDescriptionChange,
 

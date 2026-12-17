@@ -202,6 +202,8 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
 
   const [editDishDiscountPrice, setEditDishDiscountPrice] = useState('')
 
+  const [editDishBookingDuration, setEditDishBookingDuration] = useState('')
+
   const [editDishRecommended, setEditDishRecommended] = useState(false)
 
   const [editDishHidden, setEditDishHidden] = useState(false)
@@ -483,6 +485,8 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     setEditDishOriginalPrice,
     editDishDiscountPrice,
     setEditDishDiscountPrice,
+    editDishBookingDuration,
+    setEditDishBookingDuration,
     editDishRecommended,
     setEditDishRecommended,
     editDishHidden,
@@ -769,6 +773,7 @@ type ShowcaseEditDishUiInput = {
   editDishId: string | null
   manualCategories: string[]
   editDishDiscountPrice: string
+  editDishBookingDuration: string
   editDishRecommended: boolean
   editDishHidden: boolean
   getDishEntityById: (dishIdInput: string | null | undefined) => DemoDish | null
@@ -794,6 +799,7 @@ export function buildShowcaseEditDishUiState(input: ShowcaseEditDishUiInput): Sh
     editDishId,
     manualCategories,
     editDishDiscountPrice,
+    editDishBookingDuration,
     editDishRecommended,
     editDishHidden,
     getDishEntityById,
@@ -853,11 +859,14 @@ export function buildShowcaseEditDishUiState(input: ShowcaseEditDishUiInput): Sh
     editDishDiscountValidationErrorMessages.has(editValidationError)
   )
 
+  const editDishBookingDurationError = editValidationError === 'Enter a whole service duration from 1 to 1440 minutes.'
+
   const editDishShowErrorDialog = Boolean(
     editValidationError &&
     !editDishShowsRequiredFieldErrors &&
     !editDishInlinePriceErrorText &&
-    !editDishDiscountValidationError
+    !editDishDiscountValidationError &&
+    !editDishBookingDurationError
   )
 
   return {
@@ -868,6 +877,8 @@ export function buildShowcaseEditDishUiState(input: ShowcaseEditDishUiInput): Sh
     availableCategories: manualCategories,
     originalPrice: editDishOriginalPrice,
     discountPrice: editDishDiscountPrice,
+    bookingDuration: editDishBookingDuration,
+    bookingDurationError: editDishBookingDurationError,
     isRecommended: editDishRecommended,
     isHidden: editDishHidden,
     imageUrls: editDishImageUrls,
