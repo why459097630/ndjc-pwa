@@ -56,6 +56,8 @@ export type {
   ShowcaseChatProductShare,
   ShowcaseChatAppointmentShare,
   ShowcaseChatMessage,
+  ShowcaseChatQuoteDisplay,
+  ShowcaseChatMessageMediaDisplay,
   ShowcaseChatSearchResultUi,
   ShowcaseChatMediaItemUi,
   ShowcaseChatThreadSummaryUi,

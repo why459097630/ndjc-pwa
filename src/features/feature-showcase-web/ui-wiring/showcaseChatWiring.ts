@@ -23,6 +23,7 @@ import type {
   ShowcaseChatMediaActions,
   ShowcaseChatMediaItemUi,
   ShowcaseChatMessage,
+  ShowcaseChatQuoteDisplay,
   ShowcaseChatProductShare,
   ShowcaseChatSearchResultUi,
   ShowcaseChatThreadSummaryUi,
@@ -51,6 +52,12 @@ import type {
   ShowcaseSyncOverviewState,
   ShowcaseUiState
 } from '../showcaseUiContract'
+
+import { quotePreviewTextFromMessage } from '../chat/showcaseChatDomain'
+import {
+  buildChatMessageMediaDisplay,
+  buildChatQuoteDisplay
+} from '../chat/showcaseChatMessageDomain'
 
 import {
   DEFAULT_PAGINATION,
@@ -277,11 +284,31 @@ function buildChatMediaItemsForWiring(
   return Array.from(byUrl.values())
 }
 
+function buildComposerQuoteDisplay(
+  quotedId: string | null | undefined,
+  messagesById: ReadonlyMap<string, ShowcaseChatMessage>
+): ShowcaseChatQuoteDisplay | null {
+  const id = quotedId?.trim()
+  if (!id) return null
+
+  const quoted = messagesById.get(id)
+  return {
+    text: quoted ? quotePreviewTextFromMessage(quoted) : 'Selected message',
+    product: quoted?.product || null
+  }
+}
+
 export function buildChatWiringState(uiState: ShowcaseUiState): ShowcaseChatUiState {
   const selectedIds = new Set(uiState.chat.selectedMessageIds)
-  const messages = uiState.chat.messages
+  const normalizedMessages = uiState.chat.messages
     .map(message => normalizeChatMessage(message, selectedIds))
     .filter(message => Boolean(message.id))
+  const messagesById = new Map(normalizedMessages.map(message => [message.id, message]))
+  const messages = normalizedMessages.map(message => ({
+    ...message,
+    quoteDisplay: buildChatQuoteDisplay(message, messagesById),
+    mediaDisplay: buildChatMessageMediaDisplay(message)
+  }))
 
   const mediaPreviewUrls = Array.from(
     new Set([
@@ -306,6 +333,7 @@ export function buildChatWiringState(uiState: ShowcaseUiState): ShowcaseChatUiSt
     pendingProduct: normalizeChatProductShare(uiState.chat.pendingProduct),
     pendingAppointment: normalizeChatAppointmentShare(uiState.chat.pendingAppointment),
     quotedMessageId: normalizeNullableText(uiState.chat.quotedMessageId),
+    composerQuoteDisplay: buildComposerQuoteDisplay(uiState.chat.quotedMessageId, messagesById),
     isSending: uiState.chat.isSending,
     statusMessage: uiState.chat.statusMessage || uiState.snackbarMessage,
     inputPlaceholder: uiState.chat.inputPlaceholder || 'Type a message',

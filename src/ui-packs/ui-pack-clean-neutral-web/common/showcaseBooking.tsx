@@ -210,46 +210,7 @@ export const apkAppointmentWarningBoxStyle: React.CSSProperties = {
   background: APK_APPOINTMENT_UI.warningSurface
 }
 
-export function appointmentDetailTimeText(preferredDate?: string | null, preferredTime?: string | null): string {
-  const rawDate = preferredDate?.trim() || ''
-  const rawTime = preferredTime?.trim() || ''
-  const parts = rawDate.split('-')
-  let displayDate = rawDate
-
-  if (parts.length === 3) {
-    const monthIndex = Number(parts[1])
-    const day = Number(parts[2])
-    const monthName = [
-      '',
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
-    ][monthIndex]
-
-    if (monthName && Number.isFinite(day)) {
-      displayDate = `${monthName} ${day}`
-    }
-  }
-
-  if (displayDate && rawTime) return `${displayDate}, ${rawTime}`
-  if (displayDate) return displayDate
-  if (rawTime) return rawTime
-  return 'Not selected'
-}
-
-export function appointmentListTimeText(preferredDate?: string | null, preferredTime?: string | null): string {
-  const value = appointmentDetailTimeText(preferredDate, preferredTime)
-  return value === 'Not selected' ? 'Time · Not selected' : `Time · ${value}`
-}
+export { appointmentDetailTimeText, appointmentListTimeText } from '@/features/feature-showcase-web/showcaseDateTime'
 
 export function AppointmentCatalogItemCard({
   title,

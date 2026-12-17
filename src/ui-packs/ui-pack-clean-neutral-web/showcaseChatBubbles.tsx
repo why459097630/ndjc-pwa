@@ -8,11 +8,6 @@ import type {
   ShowcaseChatProductShare
 } from '@/contracts/showcase-ui'
 import {
-  selectChatImageUrls,
-  selectShowcaseImageBlurDataUrl,
-  selectShowcaseImageVariantList
-} from '@/features/feature-showcase-web/showcaseImageVariants'
-import {
   cx,
   NDJC_GLOBAL_UI_TOKENS,
   APK_APPOINTMENT_UI,
@@ -1158,17 +1153,9 @@ export function ChatMessageBubble({
       ) : null}
 
       <NdjcChatImagesGridUi
-        urls={
-          selectShowcaseImageVariantList(message.imageVariants, 'chatThumb').length
-            ? selectShowcaseImageVariantList(message.imageVariants, 'chatThumb')
-            : selectChatImageUrls(message.imageUrls, 'chatThumb')
-        }
-        previewUrls={
-          selectShowcaseImageVariantList(message.imageVariants, 'chatPreview').length
-            ? selectShowcaseImageVariantList(message.imageVariants, 'chatPreview')
-            : selectChatImageUrls(message.imageUrls, 'chatPreview')
-        }
-        blurDataUrls={(message.imageVariants || []).map(item => selectShowcaseImageBlurDataUrl(item))}
+        urls={message.mediaDisplay?.thumbnailUrls ?? message.imageUrls}
+        previewUrls={message.mediaDisplay?.previewUrls ?? message.imageUrls}
+        blurDataUrls={message.mediaDisplay?.blurDataUrls ?? []}
         outgoing={message.outgoing}
         previewPool={imagePreviewPool}
         shouldSuppressClick={shouldSuppressClick}

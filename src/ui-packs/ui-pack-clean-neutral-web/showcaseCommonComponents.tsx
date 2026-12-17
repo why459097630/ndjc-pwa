@@ -942,10 +942,7 @@ import type {
   ShowcaseChangePasswordActions,
   ShowcaseChangePasswordUiState,
   ShowcaseChatActions,
-  ShowcaseChatAppointmentShare,
   ShowcaseChatMediaActions,
-  ShowcaseChatMessage,
-  ShowcaseChatProductShare,
   ShowcaseChatThreadSummaryUi,
   ShowcaseChatUiState,
   ShowcaseCustomerBookingsActions,
@@ -1383,232 +1380,20 @@ export function parseTimeMsFromTimeText(value: string): number {
   return Number.isFinite(time) ? time : 0
 }
 
-export type NdjcParsedChatPayloadUi = {
-  body: string
-  productBlock: string | null
-  quoteBlock: string | null
-  imageUrls: string[]
-}
-
-export type NdjcProductCardUi = {
-  dishId: string
-  title: string
-  price: string
-  originalPriceText: string | null
-  discountPriceText: string | null
-  imageUrl: string | null
-  isRecommended: boolean
-}
-
-export type NdjcParsedQuoteUi = {
-  quotedMessageId: string | null
-  quotedText: string | null
-}
-
-export const NDJC_QUOTE_START_UI = '⟪Q⟫'
-export const NDJC_QUOTE_END_UI = '⟪/Q⟫'
-export const NDJC_PRODUCT_START_UI = '⟪P⟫'
-export const NDJC_PRODUCT_END_UI = '⟪/P⟫'
-
-export function findBetween(text: string, start: string, end: string): string | null {
-  const startIndex = text.indexOf(start)
-  if (startIndex < 0) return null
-
-  const contentStart = startIndex + start.length
-  const endIndex = text.indexOf(end, contentStart)
-  if (endIndex < 0) return null
-
-  return text.slice(contentStart, endIndex)
-}
-
-export function parseNdjcProductBlock(block: string): NdjcProductCardUi | null {
-  const normalized = String(block || '').trim()
-  if (!normalized) return null
-
-  const unicodeProductBlock = normalized.includes(NDJC_PRODUCT_START_UI)
-    ? findBetween(normalized, NDJC_PRODUCT_START_UI, NDJC_PRODUCT_END_UI)
-    : null
-
-  const legacyProductBlock = normalized.includes('[product]')
-    ? findBetween(normalized, '[product]', '[/product]')
-    : null
-
-  const explicitProductBlock = unicodeProductBlock != null
-    ? unicodeProductBlock
-    : legacyProductBlock != null
-      ? legacyProductBlock
-      : normalized
-
-  const productLine = explicitProductBlock
-    .trim()
-    .split(/\r?\n/)
-    .find(item => item.trim()) || ''
-
-  const pipeParts = productLine.split('|')
-  const hasPipeProductShape = pipeParts.length >= 2 && (
-    Boolean(String(pipeParts[0] || '').trim()) ||
-    Boolean(String(pipeParts[1] || '').trim())
-  )
-
-  if (unicodeProductBlock != null || legacyProductBlock != null || hasPipeProductShape) {
-    if (!hasPipeProductShape) return null
-
-    const dishId = String(pipeParts[0] || '').trim()
-    const title = String(pipeParts[1] || '').trim()
-    const price = String(pipeParts[2] || '').trim()
-    const imageUrl = String(pipeParts[3] || '').trim() || null
-    const isRecommended = String(pipeParts[4] || '').trim() === '1'
-    const originalPriceText = String(pipeParts[5] || '').trim() || price || null
-    const discountPriceText = String(pipeParts[6] || '').trim() || null
-
-    if (!dishId && !title) return null
-
-    return {
-      dishId,
-      title: title || 'Shared item',
-      price,
-      originalPriceText,
-      discountPriceText,
-      imageUrl,
-      isRecommended
-    }
-  }
-
-  const hasLegacyFieldShape =
-    normalized.includes('dishId=') ||
-    normalized.includes('dishId:') ||
-    normalized.includes('title=') ||
-    normalized.includes('title:') ||
-    normalized.includes('price=') ||
-    normalized.includes('price:') ||
-    normalized.includes('imageUrl=') ||
-    normalized.includes('imageUrl:')
-
-  if (!hasLegacyFieldShape) return null
-
-  const dishId = findBetween(normalized, 'dishId=', ';') || findBetween(normalized, 'dishId:', '\n') || ''
-  const title = findBetween(normalized, 'title=', ';') || findBetween(normalized, 'title:', '\n') || ''
-  const price = findBetween(normalized, 'price=', ';') || findBetween(normalized, 'price:', '\n') || ''
-  const imageUrl = findBetween(normalized, 'imageUrl=', ';') || findBetween(normalized, 'imageUrl:', '\n')
-
-  if (!dishId && !title.trim()) return null
-
-  return {
-    dishId,
-    title: title.trim() || 'Shared item',
-    price,
-    originalPriceText: price || null,
-    discountPriceText: null,
-    imageUrl,
-    isRecommended: false
-  }
-}
-
-export function parseNdjcQuotePayloadUi(text: string): NdjcParsedQuoteUi {
-  const source = String(text || '')
-
-  if (source.startsWith(NDJC_QUOTE_START_UI)) {
-    const endIndex = source.indexOf(NDJC_QUOTE_END_UI)
-
-    if (endIndex > NDJC_QUOTE_START_UI.length) {
-      const quoteRaw = source.slice(NDJC_QUOTE_START_UI.length, endIndex).trim()
-      const firstNewLine = quoteRaw.indexOf('\n')
-      const quotedMessageId = firstNewLine > 0
-        ? quoteRaw.slice(0, firstNewLine).trim() || null
-        : null
-      const quotedText = firstNewLine > 0
-        ? quoteRaw.slice(firstNewLine + 1).replace(/^[\n ]+/, '').trim() || null
-        : quoteRaw.trim() || null
-
-      return {
-        quotedMessageId,
-        quotedText
-      }
-    }
-  }
-
-  return {
-    quotedMessageId: findBetween(source, '[quote:', ']'),
-    quotedText: findBetween(source, '[quoteText]', '[/quoteText]')
-  }
-}
-
-export function parseNdjcChatPayloadUi(text: string): NdjcParsedChatPayloadUi {
-  const source = String(text || '')
-  const productBlock = findBetween(source, NDJC_PRODUCT_START_UI, NDJC_PRODUCT_END_UI)
-    || findBetween(source, '[product]', '[/product]')
-  const quoteBlock = findBetween(source, NDJC_QUOTE_START_UI, NDJC_QUOTE_END_UI)
-    || findBetween(source, '[quote]', '[/quote]')
-  const imageUrls = Array.from(source.matchAll(/https?:\/\/\S+?\.(?:png|jpe?g|webp|gif)/gi)).map(match => match[0])
-  const body = source
-    .replace(/⟪P⟫[\s\S]*?⟪\/P⟫/g, '')
-    .replace(/⟪Q⟫[\s\S]*?⟪\/Q⟫/g, '')
-    .replace(/\[product\][\s\S]*?\[\/product\]/g, '')
-    .replace(/\[quote\][\s\S]*?\[\/quote\]/g, '')
-    .trim()
-
-  return { body, productBlock, quoteBlock, imageUrls }
-}
-
-export function fallbackFindQuotedMessageId(messages: ShowcaseChatMessage[], text: string): string | null {
-  const parsed = parseNdjcQuotePayloadUi(text)
-
-  if (parsed.quotedMessageId) return parsed.quotedMessageId
-
-  const quotedText = parsed.quotedText?.trim()
-  if (!quotedText) return null
-
-  return messages.find(message => message.body.includes(quotedText))?.id || null
-}
-
-export function chatProductShareFromParsedProduct(product: NdjcProductCardUi): ShowcaseChatProductShare {
-  return {
-    dishId: product.dishId,
-    title: product.title,
-    price: product.price,
-    originalPriceText: product.originalPriceText,
-    discountPriceText: product.discountPriceText,
-    imageUrl: product.imageUrl,
-    isRecommended: product.isRecommended
-  }
-}
-
-function appointmentShareStatusDisplayLabel(appointment: ShowcaseChatAppointmentShare): string {
-  const status = appointment.statusLabel?.trim()
-  if (!status) return 'Pending'
-
-  const normalizedStatus = status.toLowerCase()
-  if (normalizedStatus.includes('cancel')) return 'Cancelled'
-
-  if (
-    normalizedStatus === 'confirmed' ||
-    normalizedStatus === 'confirmed by merchant'
-  ) {
-    return 'Confirmed'
-  }
-
-  if (
-    normalizedStatus === 'pending' ||
-    normalizedStatus === 'pending confirmation'
-  ) {
-    return 'Pending'
-  }
-
-  return status
-}
-
-function appointmentShareSummaryText(appointment: ShowcaseChatAppointmentShare): string {
-  const status = appointmentShareStatusDisplayLabel(appointment)
-  const title = appointment.title?.trim() || 'General appointment'
-  const timeText = appointmentListTimeText(appointment.preferredDate, appointment.preferredTime)
-  const parts = [
-    status === 'Pending' ? '' : status,
-    title,
-    timeText
-  ].map(value => value.trim()).filter(Boolean)
-
-  return parts.join(' · ')
-}
+export type { NdjcParsedChatPayloadUi, NdjcProductCardUi, NdjcParsedQuoteUi } from '@/features/feature-showcase-web/chat/showcaseChatDomain'
+export {
+  NDJC_QUOTE_START_UI,
+  NDJC_QUOTE_END_UI,
+  NDJC_PRODUCT_START_UI,
+  NDJC_PRODUCT_END_UI,
+  findBetween,
+  parseNdjcProductBlock,
+  parseNdjcQuotePayloadUi,
+  parseNdjcChatPayloadUi,
+  fallbackFindQuotedMessageId,
+  chatProductShareFromParsedProduct,
+  quotePreviewTextFromMessage
+} from '@/features/feature-showcase-web/chat/showcaseChatDomain'
 
 export async function copyTextToClipboard(text: string): Promise<boolean> {
   const cleanText = text.trim()
@@ -1678,18 +1463,6 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 
   return false
-}
-
-export function quotePreviewTextFromMessage(message: ShowcaseChatMessage): string {
-  const directPreview = String(message.quotePreviewText || '').trim()
-  if (directPreview) return directPreview
-
-  if (message.body.trim()) return message.body.trim()
-  if (message.product) return message.product.title || 'Shared item'
-  if (message.appointment) return appointmentShareSummaryText(message.appointment)
-  if (message.imageUrls.length) return 'Photo'
-
-  return 'Quoted message'
 }
 
 export function resetDragState() {

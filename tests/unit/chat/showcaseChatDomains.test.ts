@@ -36,8 +36,16 @@ import {
   buildNdjcAppointmentSharePayload,
   buildNdjcChatPayload,
   buildNdjcProductSharePayload,
-  parseNdjcChatPayload
+  parseNdjcChatPayload,
+  parseNdjcChatPayloadUi,
+  parseNdjcProductBlock,
+  parseNdjcQuotePayloadUi,
+  quotePreviewTextFromMessage
 } from '../../../src/features/feature-showcase-web/chat/showcaseChatDomain'
+import {
+  buildChatMessageMediaDisplay,
+  buildChatQuoteDisplay
+} from '../../../src/features/feature-showcase-web/chat/showcaseChatMessageDomain'
 import {
   buildDefaultConversationId,
   extractClientIdFromConversationId,
@@ -53,12 +61,84 @@ import {
 import { formatShowcaseDateTime } from '../../../src/features/feature-showcase-web/showcaseDateTime'
 import type { ChatMessage, ChatThreadSummary } from '../../../src/features/feature-showcase-web/showcaseCloudRepository'
 import type { ChatMessageEntity, ChatThreadMetaEntity } from '../../../src/features/feature-showcase-web/chat/showcaseChatRepository'
-import type { ShowcaseChatAppointmentShare } from '../../../src/contracts/showcase-ui/chat'
+import type { ShowcaseChatAppointmentShare, ShowcaseChatMessage } from '../../../src/contracts/showcase-ui/chat'
 
 const latest: ChatMessageWindowRuntimeState = {
   mode: 'latest', anchorMessageId: null, hasOlder: false, hasNewer: false,
   isLoadingOlder: false, isLoadingNewer: false, oldestTimeMs: null, newestTimeMs: null
 }
+
+function displayMessage(id: string, overrides: Partial<ShowcaseChatMessage> = {}): ShowcaseChatMessage {
+  return {
+    id,
+    body: '',
+    createdAtText: 'Today',
+    outgoing: false,
+    statusText: null,
+    imageUrls: [],
+    product: null,
+    appointment: null,
+    ...overrides
+  }
+}
+
+test('legacy chat payload exports preserve tagged and older formats', () => {
+  assert.deepEqual(parseNdjcQuotePayloadUi('⟪Q⟫\nmessage-1\nHello\n⟪/Q⟫Body'), {
+    quotedMessageId: 'message-1',
+    quotedText: 'Hello'
+  })
+  assert.deepEqual(parseNdjcQuotePayloadUi('[quote:old-id][quoteText]Old text[/quoteText]'), {
+    quotedMessageId: 'old-id',
+    quotedText: 'Old text'
+  })
+  assert.equal(parseNdjcProductBlock('⟪P⟫\nitem-1|Tea|12||1\n⟪/P⟫')?.title, 'Tea')
+  assert.equal(parseNdjcProductBlock('[product]item-2|Cake|8[/product]')?.dishId, 'item-2')
+  assert.equal(parseNdjcProductBlock('dishId=old;title=Tea;price=12;')?.title, 'Tea')
+  assert.deepEqual(parseNdjcChatPayloadUi('Hello ⟪P⟫a|Tea⟪/P⟫'), {
+    body: 'Hello', productBlock: 'a|Tea', quoteBlock: null, imageUrls: []
+  })
+})
+
+test('chat quote display resolves direct products, message references and missing messages', () => {
+  const quoted = displayMessage('quoted', { body: '  Hello  ' })
+  const byId = new Map([[quoted.id, quoted]])
+  assert.deepEqual(buildChatQuoteDisplay(displayMessage('reply', { quotedMessageId: 'quoted' }), byId), {
+    text: 'Hello', product: null
+  })
+  assert.deepEqual(buildChatQuoteDisplay(displayMessage('reply', { quotedMessageId: 'missing' }), byId), {
+    text: '', product: null
+  })
+  const product = buildChatQuoteDisplay(displayMessage('reply', {
+    quotedMessageId: 'quoted',
+    quotePreviewText: '⟪P⟫\nitem-1|Tea|12||1\n⟪/P⟫'
+  }), byId)
+  assert.equal(product.text, 'Tea')
+  assert.equal(product.product?.dishId, 'item-1')
+  assert.equal(product.product?.isRecommended, true)
+  assert.equal(quotePreviewTextFromMessage(displayMessage('photo', { imageUrls: ['https://example.com/photo.png'] })), 'Photo')
+})
+
+test('chat media display uses variants and preserves URL fallback', () => {
+  const message = displayMessage('photo', {
+    imageUrls: ['https://example.com/fallback.png'],
+    imageVariants: [{
+      originalUrl: 'https://example.com/original.png',
+      largeUrl: 'https://example.com/large.png',
+      mediumUrl: 'https://example.com/medium.png',
+      thumbUrl: 'https://example.com/thumb.png',
+      blurDataUrl: 'data:image/png;base64,AAAA'
+    }]
+  })
+  const display = buildChatMessageMediaDisplay(message)
+  assert.deepEqual(display.thumbnailUrls, ['https://example.com/medium.png'])
+  assert.deepEqual(display.previewUrls, ['https://example.com/original.png'])
+  assert.deepEqual(display.blurDataUrls, ['data:image/png;base64,AAAA'])
+  const fallback = buildChatMessageMediaDisplay(displayMessage('fallback', {
+    imageUrls: [' https://example.com/fallback.png ', 'https://example.com/fallback.png']
+  }))
+  assert.deepEqual(fallback.thumbnailUrls, ['https://example.com/fallback.png'])
+  assert.deepEqual(fallback.previewUrls, ['https://example.com/fallback.png'])
+})
 
 function entity(id: string, timeMs: number, input: Partial<ChatMessageEntity> = {}): ChatMessageEntity {
   return {

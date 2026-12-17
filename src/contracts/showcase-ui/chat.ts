@@ -53,6 +53,17 @@ export type ShowcaseChatAppointmentShare = {
   createdAtText: string
 }
 
+export type ShowcaseChatQuoteDisplay = {
+  text: string
+  product: ShowcaseChatProductShare | null
+}
+
+export type ShowcaseChatMessageMediaDisplay = {
+  thumbnailUrls: string[]
+  previewUrls: string[]
+  blurDataUrls: Array<string | null>
+}
+
 export type ShowcaseChatMessage = {
   id: string
   body: string
@@ -65,6 +76,8 @@ export type ShowcaseChatMessage = {
   appointment: ShowcaseChatAppointmentShare | null
   quotedMessageId?: string | null
   quotePreviewText?: string | null
+  quoteDisplay?: ShowcaseChatQuoteDisplay
+  mediaDisplay?: ShowcaseChatMessageMediaDisplay
   failed?: boolean
   selected?: boolean
 }
@@ -105,6 +118,7 @@ export type ShowcaseChatUiState = {
   pendingProduct: ShowcaseChatProductShare | null
   pendingAppointment: ShowcaseChatAppointmentShare | null
   quotedMessageId: string | null
+  composerQuoteDisplay?: ShowcaseChatQuoteDisplay | null
   isSending: boolean
   statusMessage: string | null
   inputPlaceholder: string

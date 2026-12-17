@@ -5,14 +5,9 @@ import type {
   ShowcaseAppointmentCard,
   ShowcaseChatActions,
   ShowcaseChatAppointmentShare,
-  ShowcaseChatMessage,
   ShowcaseChatProductShare,
   ShowcaseChatUiState
 } from '@/contracts/showcase-ui'
-import {
-  selectChatImageUrls,
-  selectShowcaseImageVariantList
-} from '@/features/feature-showcase-web/showcaseImageVariants'
 import {
   cx,
   NDJC_GLOBAL_UI_TOKENS,
@@ -39,10 +34,7 @@ import {
   NdjcShimmerImage,
   NdjcFullscreenImageViewerScreen,
   NdjcLinkedCatalogItemCard,
-  NdjcChatToolButton,
-  parseNdjcProductBlock,
-  chatProductShareFromParsedProduct,
-  quotePreviewTextFromMessage
+  NdjcChatToolButton
 } from './showcaseCommonComponents'
 import { CustomerBookingDetailsBottomSheet } from './showcaseBookingScreens'
 import { NdjcPendingAppointmentBar, ChatMessageBubble } from './showcaseChatBubbles'
@@ -1093,20 +1085,11 @@ export function ShowcaseChatThread({
     return value.trim().replace(/\s+/g, ' ')
   }
 
-  const messageById = React.useMemo(() => {
-    const map = new Map<string, ShowcaseChatMessage>()
-    state.messages.forEach(message => {
-      map.set(message.id, message)
-    })
-    return map
-  }, [state.messages])
-
+  const composerQuoteProduct = state.composerQuoteDisplay?.product ?? null
+  const composerQuotePreviewText = state.composerQuoteDisplay?.text ?? ''
   const allThreadImageUrls = React.useMemo(() => {
     return Array.from(new Set(
-      state.messages.flatMap(message => {
-        const variantUrls = selectShowcaseImageVariantList(message.imageVariants, 'chatPreview')
-        return variantUrls.length ? variantUrls : selectChatImageUrls(message.imageUrls, 'chatPreview')
-      })
+      state.messages.flatMap(message => message.mediaDisplay?.previewUrls ?? message.imageUrls)
     ))
   }, [state.messages])
 
@@ -1267,63 +1250,6 @@ export function ShowcaseChatThread({
     state.scrollToMessageId
   ])
 
-  function quoteProductFor(message: ShowcaseChatMessage): ShowcaseChatProductShare | null {
-    const directQuotePreview = String(message.quotePreviewText || '').trim()
-    const parsedQuoteProduct = directQuotePreview
-      ? parseNdjcProductBlock(directQuotePreview)
-      : null
-
-    if (parsedQuoteProduct) {
-      return chatProductShareFromParsedProduct(parsedQuoteProduct)
-    }
-
-    const quotedId = message.quotedMessageId?.trim()
-    if (!quotedId) return null
-
-    const quotedMessage = messageById.get(quotedId)
-    if (!quotedMessage?.product) return null
-
-    return quotedMessage.product
-  }
-
-  function quotePreviewFor(message: ShowcaseChatMessage): string {
-    const directQuotePreview = String(message.quotePreviewText || '').trim()
-    const directQuoteProduct = directQuotePreview
-      ? parseNdjcProductBlock(directQuotePreview)
-      : null
-
-    if (directQuoteProduct) return directQuoteProduct.title || 'Shared item'
-    if (directQuotePreview) return directQuotePreview
-
-    const quotedId = message.quotedMessageId?.trim()
-    if (!quotedId) return ''
-
-    const quotedMessage = messageById.get(quotedId)
-    if (!quotedMessage) return ''
-
-    return quotePreviewTextFromMessage(quotedMessage)
-  }
-
-  function composerQuoteProduct(): ShowcaseChatProductShare | null {
-    const quotedId = state.quotedMessageId?.trim()
-    if (!quotedId) return null
-
-    const quotedMessage = messageById.get(quotedId)
-    if (!quotedMessage?.product) return null
-
-    return quotedMessage.product
-  }
-
-  function composerQuotePreviewText(): string {
-    const quotedId = state.quotedMessageId?.trim()
-    if (!quotedId) return ''
-
-    const quotedMessage = messageById.get(quotedId)
-    if (!quotedMessage) return 'Selected message'
-
-    return quotePreviewTextFromMessage(quotedMessage)
-  }
-
   return (
     <NdjcUnifiedBackground
       className="ndjc-chat-keyboard-shell"
@@ -1450,17 +1376,17 @@ export function ShowcaseChatThread({
           ) : (
             <>
               {state.quotedMessageId ? (
-                composerQuoteProduct() ? (
+                composerQuoteProduct ? (
                   <NdjcComposerProductQuoteBar
-                    product={composerQuoteProduct() as ShowcaseChatProductShare}
+                    product={composerQuoteProduct}
                     available={
                       actions.isProductAvailable
-                        ? actions.isProductAvailable((composerQuoteProduct() as ShowcaseChatProductShare).dishId)
+                        ? actions.isProductAvailable(composerQuoteProduct.dishId)
                         : true
                     }
                     onCancel={actions.onCancelQuote}
                     onClick={() => {
-                      const product = composerQuoteProduct()
+                      const product = composerQuoteProduct
                       if (product) {
                         actions.onOpenProductDetail(product.dishId)
                       }
@@ -1468,7 +1394,7 @@ export function ShowcaseChatThread({
                   />
                 ) : (
                   <NdjcComposerTextQuoteBar
-                    text={composerQuotePreviewText()}
+                    text={composerQuotePreviewText}
                     onCancel={actions.onCancelQuote}
                     onClick={() => actions.onJumpToMessage(state.quotedMessageId || '')}
                   />
@@ -1910,8 +1836,8 @@ export function ShowcaseChatThread({
               <ChatMessageBubble
                 message={message}
                 actions={actions}
-                quotePreviewText={quotePreviewFor(message)}
-                quoteProduct={quoteProductFor(message)}
+                quotePreviewText={message.quoteDisplay?.text ?? message.quotePreviewText ?? ''}
+                quoteProduct={message.quoteDisplay?.product ?? null}
                 imagePreviewPool={allThreadImageUrls}
                 selectionMode={state.selectionMode}
                 focused={state.focusedMessageId === message.id}

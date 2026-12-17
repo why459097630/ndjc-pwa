@@ -1,11 +1,28 @@
 import type { ChatMessage } from '../showcaseCloudRepository'
 import type { ChatMessageEntity, ChatMessagesAroundMessageResult } from './showcaseChatRepository'
-import type { ShowcaseChatMediaItemUi, ShowcaseChatMessage, ShowcaseChatProductShare } from '@/contracts/showcase-ui/chat'
+import type {
+  ShowcaseChatMediaItemUi,
+  ShowcaseChatMessage,
+  ShowcaseChatMessageMediaDisplay,
+  ShowcaseChatProductShare,
+  ShowcaseChatQuoteDisplay
+} from '@/contracts/showcase-ui/chat'
 import { getDishTitle, mergeUniqueById, type DemoDish } from '../showcaseModels'
 import { buildDishPriceTextSnapshot } from '../catalog/showcaseCatalogDomain'
-import { createRemoteOnlyShowcaseImageVariants, selectDishImageUrl } from '../showcaseImageVariants'
+import {
+  createRemoteOnlyShowcaseImageVariants,
+  selectChatImageUrls,
+  selectDishImageUrl,
+  selectShowcaseImageBlurDataUrl,
+  selectShowcaseImageVariantList
+} from '../showcaseImageVariants'
 import { formatShowcaseDateTime } from '../showcaseDateTime'
-import { parseNdjcChatPayload } from './showcaseChatDomain'
+import {
+  chatProductShareFromParsedProduct,
+  parseNdjcChatPayload,
+  parseNdjcProductBlock,
+  quotePreviewTextFromMessage
+} from './showcaseChatDomain'
 import type { ChatMediaItem, ChatMessageWindowRuntimeState } from './showcaseChatModels'
 
 export const CHAT_LATEST_WINDOW_MAX_MESSAGES = 180
@@ -396,3 +413,34 @@ export function chatMessageToUiMessage(message: ChatMessage, currentRole: 'merch
     selected: false
   }
 }
+
+export function buildChatMessageMediaDisplay(message: ShowcaseChatMessage): ShowcaseChatMessageMediaDisplay {
+  const thumbnails = selectShowcaseImageVariantList(message.imageVariants, 'chatThumb')
+  const previews = selectShowcaseImageVariantList(message.imageVariants, 'chatPreview')
+
+  return {
+    thumbnailUrls: thumbnails.length ? thumbnails : selectChatImageUrls(message.imageUrls, 'chatThumb'),
+    previewUrls: previews.length ? previews : selectChatImageUrls(message.imageUrls, 'chatPreview'),
+    blurDataUrls: (message.imageVariants || []).map(selectShowcaseImageBlurDataUrl)
+  }
+}
+
+export function buildChatQuoteDisplay(
+  message: ShowcaseChatMessage,
+  messagesById: ReadonlyMap<string, ShowcaseChatMessage>
+): ShowcaseChatQuoteDisplay {
+  const directPreview = String(message.quotePreviewText || '').trim()
+  const parsedProduct = directPreview ? parseNdjcProductBlock(directPreview) : null
+  const quotedId = message.quotedMessageId?.trim()
+  const quoted = quotedId ? messagesById.get(quotedId) : undefined
+
+  return {
+    text: parsedProduct
+      ? parsedProduct.title || 'Shared item'
+      : directPreview || (quoted ? quotePreviewTextFromMessage(quoted) : ''),
+    product: parsedProduct
+      ? chatProductShareFromParsedProduct(parsedProduct)
+      : quoted?.product || null
+  }
+}
+
