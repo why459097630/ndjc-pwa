@@ -14,8 +14,7 @@
 | `core-skeleton/Navigator.kt` | `src/core/routing/navigator.tsx` |
 | `core-skeleton/Routes.kt` | `src/core/routing/routes.tsx` |
 | `core-skeleton/ModuleRegistry.kt` | `src/core/runtime/moduleRegistry.ts` |
-| `core-skeleton/UiPackRegistry.kt` | `src/core/runtime/uiPackRegistry.ts` |
-| `core/ui/UiPack.kt` | `src/core/ui/UiPack.tsx` |
+| `core-skeleton/UiPackRegistry.kt` | `src/core/runtime/moduleScreenRegistry.tsx`、`src/app/pwa/ShowcasePwaComposition.tsx` |
 | `AndroidManifest.xml` | `src/app/manifest.ts`、`public/sw.js` |
 | Android push service | `public/sw.js`、`src/pwa/webPushRegistration.ts` |
 
