@@ -93,6 +93,17 @@ describe('booking', () => {
     discountPriceText: null, categoryText: 'Hair', isRecommended: false, itemAvailable: true
   }
 
+  test('only active bookings with a version can be rescheduled', () => {
+    const version = '2026-12-17T10:00:00.123456+00:00'
+    for (const status of ['pending', 'confirmed']) {
+      assert.equal(cloudAppointmentToUi({ ...request, status, updatedAt: version }).canReschedule, true)
+    }
+    for (const status of ['cancelled', 'completed', 'no_show']) {
+      assert.equal(cloudAppointmentToUi({ ...request, status, updatedAt: version }).canReschedule, undefined)
+    }
+    assert.equal(cloudAppointmentToUi(request).canReschedule, undefined)
+  })
+
   test('cloud statuses, aliases and unknown values keep their original mappings', () => {
     for (const [raw, label, stored] of [
       [' confirmed ', 'Confirmed', 'confirmed'], ['COMPLETED', 'Completed', 'completed'],

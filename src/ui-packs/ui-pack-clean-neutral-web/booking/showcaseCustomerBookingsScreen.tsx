@@ -5,6 +5,7 @@ import {
   CustomerBookingDetailInfoLine
 } from '../common/showcaseBooking'
 import React from 'react'
+import { ShowcaseRescheduleDialog } from './showcaseRescheduleDialog'
 import type {
   ShowcaseAppointmentCard,
   ShowcaseCustomerBookingsActions,
@@ -46,6 +47,7 @@ export function CustomerBookingDetailsBottomSheet({
   onClose,
   onOpenProduct,
   onCancelBooking,
+  onStartReschedule,
   onCopy,
   cancellationSubmittingId
 }: {
@@ -53,6 +55,7 @@ export function CustomerBookingDetailsBottomSheet({
   onClose: () => void
   onOpenProduct?: (dishId: string) => void
   onCancelBooking?: (id: string) => void | Promise<void | boolean>
+  onStartReschedule?: (id: string) => void
   onCopy?: (label: string, value: string) => void
   cancellationSubmittingId?: string | null
 }) {
@@ -210,6 +213,13 @@ const canCancelBooking = Boolean(item.canCancelByCustomer && onCancelBooking)
               </section>
             </section>
           </EditItemSectionCard>
+
+          {item.canReschedule && onStartReschedule ? (
+            <NdjcControlPillButton active tone="adminAction" fullWidth disabled={isCancelling}
+              onClick={() => { onStartReschedule(item.id); onClose() }}>
+              Reschedule booking
+            </NdjcControlPillButton>
+          ) : null}
 
           {canCancelBooking ? (
             <EditItemSectionCard className="ndjc-customer-booking-detail-action-card">
@@ -746,9 +756,11 @@ return (
           onClose={() => setDetailsItem(null)}
           onOpenProduct={actions.onOpenAppointmentProductDetail}
           onCancelBooking={actions.onCancelBooking}
+          onStartReschedule={actions.onStartReschedule}
           onCopy={actions.onCopy}
           cancellationSubmittingId={state.cancellationSubmittingId}
         />
+        <ShowcaseRescheduleDialog state={state.reschedule} actions={actions} />
       </section>
     </NdjcUnifiedBackground>
   )

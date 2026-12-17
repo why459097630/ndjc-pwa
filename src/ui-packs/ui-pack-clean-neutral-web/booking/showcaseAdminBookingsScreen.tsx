@@ -8,6 +8,7 @@ import {
   CustomerBookingDetailInfoLine
 } from '../common/showcaseBooking'
 import React from 'react'
+import { ShowcaseRescheduleDialog } from './showcaseRescheduleDialog'
 import type {
   ShowcaseAdminAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
@@ -58,7 +59,7 @@ function AppointmentDetailsBottomSheet({
   item: ShowcaseAppointmentCard | null
   onClose: () => void
   onOpenProduct?: (dishId: string) => void
-  adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer'>
+  adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onStartReschedule'>
   statusSubmittingId?: string | null
 }) {
   const [draftStatus, setDraftStatus] = React.useState(item?.statusLabel || 'Pending')
@@ -229,6 +230,12 @@ function AppointmentDetailsBottomSheet({
                 gap: APK_EDIT_ITEM_UI.sectionCardGap
               }}
             >
+              {item.canReschedule ? (
+                <NdjcControlPillButton active tone="adminAction" fullWidth disabled={statusSubmitting}
+                  onClick={() => { adminActions.onStartReschedule(item.id); onClose() }}>
+                  Reschedule booking
+                </NdjcControlPillButton>
+              ) : null}
               <EditItemSectionTitle
                 title="Appointment status"
                 subtitle="The number on Admin Appointments shows Pending bookings. Change a Pending booking to another status to clear it."
@@ -1042,6 +1049,7 @@ export function ShowcaseAdminAppointmentManager({
           adminActions={actions}
           statusSubmittingId={state.statusSubmittingId}
         />
+        <ShowcaseRescheduleDialog state={state.reschedule} actions={actions} />
 
         <AppointmentHistoryDatePickerSheet
           open={showHistoryDatePicker}
