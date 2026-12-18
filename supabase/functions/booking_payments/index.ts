@@ -59,7 +59,16 @@ async function stripe(path: string, fields?: URLSearchParams, account?: string, 
   const res = await fetch('https://api.stripe.com/v1/' + path, {
     method: fields ? 'POST' : 'GET', headers, ...(fields ? { body: fields } : {})
   })
-  if (!res.ok) throw new Failure(502, 'stripe_request_failed')
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    const safe = (value: unknown) => typeof value === 'string' && /^[a-zA-Z0-9_.\[\]-]{1,100}$/.test(value) ? value : undefined
+    console.error('stripe_api_error', JSON.stringify({
+      operation: path === 'checkout/sessions' ? 'checkout_create' : 'stripe_api',
+      status: res.status, type: safe(body?.error?.type), code: safe(body?.error?.code),
+      param: safe(body?.error?.param), requestId: safe(res.headers.get('request-id'))
+    }))
+    throw new Failure(502, 'stripe_request_failed')
+  }
   return await res.json()
 }
 async function accountRow(store: string) {
