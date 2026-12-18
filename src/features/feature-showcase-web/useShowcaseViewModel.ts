@@ -1824,6 +1824,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setScreen('Home')
   }
 
+  function backFromAdminEmployeeManager(): void {
+    setScreen('Admin')
+    void refreshAdminHomeCloudState(false)
+  }
+
   function backFromAdminAppointmentManager(): void {
     setAppointmentsRefreshing(false)
     setScreen('Admin')
@@ -1861,6 +1866,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       closeFavoritesPage,
       backFromCustomerBookings,
       backFromAnnouncements,
+      backFromAdminEmployeeManager,
       backFromAdminAppointmentManager,
       backFromMerchantChatList,
       chatCloseSearchResults,
@@ -3740,6 +3746,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       'StoreProfile',
       'ChangePassword',
       'AdminAppointmentManager',
+      'AdminEmployeeManager',
       'AdminAnnouncementEdit',
       'Chat',
       'Appointments'
@@ -4341,6 +4348,11 @@ const editDishState = buildShowcaseEditDishUiState({
     },
     save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => repository.saveEmployee(storeId, employee)
   }), [repository, storeId])
+  const employeeManagerActions = {
+    management: employeeManagement,
+    onBack: handleShowcaseBack,
+    onBackToHome: closeToHome
+  }
   const adminAppointmentsActions = {
     ...bookingAdminActions, employeeManagement,
     onAssignEmployee: async (id: string, employeeId: string, updatedAt: string) => {
@@ -4403,6 +4415,18 @@ const editDishState = buildShowcaseEditDishUiState({
       void openAdminAnnouncementPublisher()
     },
 
+    onOpenEmployeeManager: () => {
+      if (!isAdminLoggedIn) {
+        setPreviousScreen(screen)
+        prepareLoginScreen(null)
+        setScreen('Login')
+        return
+      }
+      setPreviousScreen(screen)
+      setStatusMessage(null)
+      setScreen('AdminEmployeeManager')
+    },
+
     onOpenAppointmentManager: () => {
       void openAdminAppointmentManager()
     }
@@ -4451,6 +4475,7 @@ const editDishState = buildShowcaseEditDishUiState({
     customerBookingsState,
     customerBookingsActions,
 
+    employeeManagerActions,
     adminAppointmentsState,
     adminAppointmentsActions,
 

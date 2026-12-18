@@ -42,6 +42,7 @@ import type {
   ShowcaseStoreProfileActions,
   ShowcaseStoreProfileUiState
 } from '@/contracts/showcase-ui/admin'
+import type { ShowcaseEmployeeManagerActions } from '@/contracts/showcase-ui/employees'
 import type {
   ShowcaseOfflineStatusUi
 } from '@/contracts/showcase-ui/pwa'
@@ -205,6 +206,7 @@ export type ShowcaseUiModel = {
   customerBookingsActions: ShowcaseCustomerBookingsActions
 
   adminAppointmentsState: ShowcaseAdminAppointmentsUiState
+  employeeManagerActions: ShowcaseEmployeeManagerActions
   adminAppointmentsActions: ShowcaseAdminAppointmentsActions
 
   announcementsState: ShowcaseAnnouncementsUiState

@@ -146,6 +146,7 @@ export type ShowcaseAdminActions = {
   onConfirmPendingDeleteCategory: () => void
 
   onOpenAnnouncementPublisher: () => void
+  onOpenEmployeeManager: () => void
   onOpenAppointmentManager: () => void
 }
 

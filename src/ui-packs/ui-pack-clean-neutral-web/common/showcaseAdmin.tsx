@@ -23,6 +23,7 @@ export type NdjcAdminEntryIconName =
   | 'messages'
   | 'announcements'
   | 'appointments'
+  | 'employees'
   | 'password'
   | 'signOut'
 
@@ -102,6 +103,16 @@ export function NdjcAdminEntryIcon({
       <svg {...iconProps}>
         <path d="M4 11v2a2 2 0 0 0 2 2h2l6 4V5l-6 4H6a2 2 0 0 0-2 2z" />
         <path d="M18 9a4 4 0 0 1 0 6" />
+      </svg>
+    )
+  }
+
+  if (name === 'employees') {
+    return (
+      <svg {...iconProps}>
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 19v-2a6 6 0 0 1 12 0v2" />
+        <path d="M16 5a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v1" />
       </svg>
     )
   }

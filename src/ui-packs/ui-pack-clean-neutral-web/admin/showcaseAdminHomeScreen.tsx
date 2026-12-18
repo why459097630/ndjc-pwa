@@ -374,6 +374,14 @@ export function ShowcaseAdmin({
                 </NdjcAdminEntryButton>
 
                 <NdjcAdminEntryButton
+                  iconName="employees"
+                  description="Manage employees and schedules"
+                  onClick={actions.onOpenEmployeeManager}
+                >
+                  Employees
+                </NdjcAdminEntryButton>
+
+                <NdjcAdminEntryButton
                   iconName="appointments"
                   description={
                     state.pendingAppointmentCount > 0

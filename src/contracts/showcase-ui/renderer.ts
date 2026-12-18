@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { ShowcaseEmployeeManagerActions } from './employees'
 import type {
   BackHomeActions,
   ShowcaseBottomNavigationActions,
@@ -120,6 +121,7 @@ export type ShowcaseUiRenderer = {
 
   Announcements: (input: { state: ShowcaseAnnouncementsUiState; actions: ShowcaseAnnouncementsActions }) => ReactNode
 
+  AdminEmployeeManager: (input: { actions: ShowcaseEmployeeManagerActions }) => ReactNode
   AdminAppointmentManager: (input: { state: ShowcaseAdminAppointmentsUiState; actions: ShowcaseAdminAppointmentsActions }) => ReactNode
   AdminAnnouncementEdit: (input: { state: ShowcaseAnnouncementEditUiState; actions: ShowcaseAnnouncementEditActions }) => ReactNode
 

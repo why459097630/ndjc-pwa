@@ -24,4 +24,10 @@ export type ShowcaseEmployeeManagement = {
   save: (employee: ShowcaseEmployee) => Promise<boolean>
 }
 
+export type ShowcaseEmployeeManagerActions = {
+  management: ShowcaseEmployeeManagement
+  onBack: () => void
+  onBackToHome: () => void
+}
+
 export type EmployeeOption = { id: string; name: string }

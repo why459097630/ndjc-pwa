@@ -1953,6 +1953,7 @@ type ShowcaseBackContext = {
   closeFavoritesPage: () => void
   backFromCustomerBookings: () => void
   backFromAnnouncements: () => void
+  backFromAdminEmployeeManager: () => void
   backFromAdminAppointmentManager: () => void
   backFromMerchantChatList: () => void
   chatCloseSearchResults: () => void
@@ -1973,6 +1974,7 @@ export function handleShowcaseBackInBootstrap(context: ShowcaseBackContext): boo
     closeFavoritesPage,
     backFromCustomerBookings,
     backFromAnnouncements,
+    backFromAdminEmployeeManager,
     backFromAdminAppointmentManager,
     backFromMerchantChatList,
     chatCloseSearchResults,
@@ -2023,6 +2025,11 @@ export function handleShowcaseBackInBootstrap(context: ShowcaseBackContext): boo
 
   if (screen === ShowcaseScreens.Announcements) {
     backFromAnnouncements()
+    return true
+  }
+
+  if (screen === ShowcaseScreens.AdminEmployeeManager) {
+    backFromAdminEmployeeManager()
     return true
   }
 
@@ -3193,6 +3200,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     const adminScreens: ShowcaseScreenName[] = [
       ShowcaseScreens.Admin,
       ShowcaseScreens.AdminAppointmentManager,
+      ShowcaseScreens.AdminEmployeeManager,
       ShowcaseScreens.AdminAnnouncementEdit,
       ShowcaseScreens.AdminItems,
       ShowcaseScreens.AdminCategories,

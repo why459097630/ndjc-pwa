@@ -158,6 +158,7 @@ export function routeToShowcaseScreen(routeIdInput?: string | null): ShowcaseScr
   if (compact === 'items') return 'AdminItems'
   if (compact === 'categories') return 'AdminCategories'
   if (compact === 'storeprofileedit') return 'StoreProfile'
+  if (compact === 'adminemployees' || compact === 'adminemployeemanager') return 'AdminEmployeeManager'
   if (compact === 'adminappointments') return 'AdminAppointmentManager'
   if (compact === 'adminannouncements') return 'AdminAnnouncementEdit'
   if (compact === 'saved') return 'Favorites'
@@ -304,6 +305,10 @@ export function renderShowcaseHostScreen(
       state: viewModel.chatState,
       actions: viewModel.chatMediaActions
     })
+  }
+
+  if (viewModel.screen === 'AdminEmployeeManager') {
+    return ui.AdminEmployeeManager({ actions: viewModel.employeeManagerActions })
   }
 
   if (viewModel.screen === 'AdminAppointmentManager') {

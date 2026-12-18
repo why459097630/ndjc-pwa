@@ -157,6 +157,7 @@ export function createNoopAdminActions(
     onDismissCategoryDeleteDialogs: noop,
     onConfirmPendingDeleteCategory: noop,
     onOpenAnnouncementPublisher: noop,
+    onOpenEmployeeManager: noop,
     onOpenAppointmentManager: noop,
     ...overrides
   }

@@ -1,6 +1,5 @@
 'use client'
 
-import { ShowcaseEmployeeManager } from '../employees/showcaseEmployeeManager'
 import type { ShowcaseEmployee } from '../../../contracts/showcase-ui/employees'
 
 import {
@@ -358,18 +357,17 @@ export function ShowcaseAdminAppointmentManager({
   state: ShowcaseAdminAppointmentsUiState
   actions: ShowcaseAdminAppointmentsActions
 }) {
-  const [showEmployees, setShowEmployees] = React.useState(false)
   const [employees, setEmployees] = React.useState<ShowcaseEmployee[]>([])
   const [employeeLoadError, setEmployeeLoadError] = React.useState(false)
   const management = actions.employeeManagement
   React.useEffect(() => {
-    if (!state.employeeBookingEnabled || !management || showEmployees) return
+    if (!state.employeeBookingEnabled || !management) return
     let active = true
     setEmployeeLoadError(false)
     void management.load().then(rows => { if (active) setEmployees(rows) })
       .catch(() => { if (active) setEmployeeLoadError(true) })
     return () => { active = false }
-  }, [state.employeeBookingEnabled, management, showEmployees])
+  }, [state.employeeBookingEnabled, management])
   const [detailsItem, setDetailsItem] = React.useState<ShowcaseAppointmentCard | null>(null)
   const [showBookingSettingsSheet, setShowBookingSettingsSheet] = React.useState(false)
   const [editingAvailableTimeTarget, setEditingAvailableTimeTarget] = React.useState<'start' | 'end' | null>(null)
@@ -540,8 +538,6 @@ export function ShowcaseAdminAppointmentManager({
           overflow: 'hidden'
         }}
       >
-        {showEmployees && actions.employeeManagement && <ShowcaseEmployeeManager management={actions.employeeManagement}
-          onClose={() => setShowEmployees(false)} />}
         <NdjcAdminPullRefreshContainer
           isRefreshing={state.isRefreshing}
           onRefresh={actions.onRefresh}
@@ -575,7 +571,6 @@ export function ShowcaseAdminAppointmentManager({
               )
             }}
           >
-            {actions.employeeManagement && <button type="button" onClick={() => setShowEmployees(true)}>Employees and schedules</button>}
             {state.items.length ? (
               <section
                 className="ndjc-admin-appointments-list-items"

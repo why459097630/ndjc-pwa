@@ -9,6 +9,7 @@ import {
   ShowcaseAdminAnnouncementEdit,
   ShowcaseAdminAppointmentManager,
   ShowcaseAdminCategories,
+  ShowcaseEmployeeManager,
   ShowcaseAdminItems,
   ShowcaseAnnouncementsScreen,
   ShowcaseAppointmentsScreen,
@@ -175,6 +176,10 @@ export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
 
   Announcements: ({ state, actions }) => (
     <ShowcaseAnnouncementsScreen state={state} actions={actions} />
+  ),
+
+  AdminEmployeeManager: ({ actions }) => (
+    <ShowcaseEmployeeManager actions={actions} />
   ),
 
   AdminAppointmentManager: ({ state, actions }) => (
