@@ -248,10 +248,10 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
       <div role="region" aria-label="Scrollable booking calendar" tabIndex={0}
         onPointerDown={mouseScroll.onPointerDown} onClickCapture={mouseScroll.onClickCapture}
         onDragStart={event => event.preventDefault()}
-        style={{ overflow: 'auto', maxHeight: 'min(70dvh, 760px)', border: `1px solid ${colors.border}`, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+        style={{ overflowX: 'auto', overflowY: 'hidden', border: `1px solid ${colors.border}`, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
           background: colors.surface, cursor: mouseScroll.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}>
         <div style={{ width: 56 + columns.length * columnWidth, minWidth: '100%' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: gridColumns, position: 'sticky', top: 0,
+          <div style={{ display: 'grid', gridTemplateColumns: gridColumns, position: 'relative',
             zIndex: 3, background: colors.surface, borderBottom: `1px solid ${colors.border}` }}>
             <span style={{ position: 'sticky', left: 0, zIndex: 4, background: colors.surface }} />
             {columns.map(c => <div key={c.key} style={{ padding: 10, borderLeft: `1px solid ${colors.border}`,

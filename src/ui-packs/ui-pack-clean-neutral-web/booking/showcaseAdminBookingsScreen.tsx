@@ -399,6 +399,10 @@ export function ShowcaseAdminAppointmentManager({
   } = useNdjcCollapsibleAdminHeader({
     headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
     collapsedHeaderBottomPadding: 8,
+    // Calendar mode has a compact, two-row header with stable dimensions.
+    // Keep the filter-dependent list header measured as before.
+    expandedHeaderContentHeight: calendarMode === 'list' ? undefined : 125,
+    collapsedHeaderContentHeight: calendarMode === 'list' ? undefined : 63,
     measureKey: [
       calendarMode,
       state.enabled,
@@ -480,6 +484,7 @@ export function ShowcaseAdminAppointmentManager({
               overflowY: 'auto',
               overflowX: 'hidden',
               WebkitOverflowScrolling: 'touch',
+              overflowAnchor: calendarMode === 'list' ? 'auto' : 'none',
               display: 'flex',
               flexDirection: 'column',
               gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
@@ -638,7 +643,9 @@ export function ShowcaseAdminAppointmentManager({
               boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
               padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${adminAppointmentsHeaderBottomPadding}px`,
               overflow: 'hidden',
-              transition: 'height 180ms cubic-bezier(0.2, 0, 0, 1), padding-bottom 180ms cubic-bezier(0.2, 0, 0, 1)'
+              transition: calendarMode === 'list'
+                ? 'height 180ms cubic-bezier(0.2, 0, 0, 1), padding-bottom 180ms cubic-bezier(0.2, 0, 0, 1)'
+                : 'none'
             }}
           >
             <section
