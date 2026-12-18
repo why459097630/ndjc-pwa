@@ -119,8 +119,8 @@ async function createDirectAccount(country: unknown, store: string, m: string) {
   const a = await stripe('accounts', new URLSearchParams({
     country, 'controller[stripe_dashboard][type]': 'full', 'controller[fees][payer]': 'account',
     'controller[losses][payments]': 'stripe',
-    'capabilities[card_payments][requested]': 'true'
-  }), undefined, 'ndjc-connect-full-v1-' + m + '-' + store + '-' + country)
+    'capabilities[card_payments][requested]': 'true', 'capabilities[transfers][requested]': 'true'
+  }), undefined, 'ndjc-connect-full-v2-' + m + '-' + store + '-' + country)
   if (!a.id || !supportsDirectCharges(a)) throw new Failure(409, 'unsupported_stripe_account')
   return a
 }

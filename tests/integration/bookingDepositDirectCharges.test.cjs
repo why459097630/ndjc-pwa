@@ -65,6 +65,8 @@ test('legacy account requires explicit reconnect and new account has merchant-pa
   assert.equal(opts.body.get('controller[stripe_dashboard][type]'),'full')
   assert.equal(opts.body.get('controller[fees][payer]'),'account')
   assert.equal(opts.body.get('controller[losses][payments]'),'stripe')
+  assert.equal(opts.body.get('capabilities[card_payments][requested]'),'true')
+  assert.equal(opts.body.get('capabilities[transfers][requested]'),'true')
   assert.ok(!s.calls.some(([url])=>url.includes('/booking_deposit_payments')))
 })
 test('legacy account cannot quote as available or reserve a checkout', async () => {
