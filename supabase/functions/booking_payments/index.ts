@@ -65,7 +65,12 @@ async function stripe(path: string, fields?: URLSearchParams, account?: string, 
     console.error('stripe_api_error', JSON.stringify({
       operation: path === 'checkout/sessions' ? 'checkout_create' : 'stripe_api',
       status: res.status, type: safe(body?.error?.type), code: safe(body?.error?.code),
-      param: safe(body?.error?.param), requestId: safe(res.headers.get('request-id'))
+      param: safe(body?.error?.param), requestId: safe(res.headers.get('request-id')),
+      message: typeof body?.error?.message === 'string' ? body.error.message
+        .replace(/https?:\/\/[^\s"'<>]+/gi, '[url]')
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')
+        .replace(/[a-zA-Z0-9_-]{16,}/g, '[redacted]')
+        .replace(/["'][^"'\n]{1,200}["']/g, '[value]').slice(0, 400) : undefined
     }))
     throw new Failure(502, 'stripe_request_failed')
   }
