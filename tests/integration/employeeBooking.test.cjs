@@ -1,0 +1,99 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { PGlite } = require('@electric-sql/pglite')
+const { btree_gist } = require('@electric-sql/pglite/contrib/btree_gist')
+const read = path => readFileSync(path, 'utf8')
+
+test('employee booking slots, assignment and legacy bookings', async () => {
+  const db = new PGlite({ extensions: { btree_gist } })
+  const query = async (sql, params = []) => (await db.query(sql, params)).rows
+  try {
+    await db.exec(`
+      create role anon; create role authenticated;
+      create schema extensions; create extension btree_gist with schema extensions;
+      create schema ndjc_private;
+      create table stores(store_id text primary key);
+      create table dishes(id uuid primary key, store_id text, hidden boolean, sold_out boolean, booking_duration_minutes integer);
+      create table appointment_settings(store_id text primary key, enabled boolean default true,
+        booking_window_days integer default 7, available_start_time text default '09:00',
+        available_end_time text default '17:00', slot_interval_minutes integer default 30,
+        closed_days jsonb default '[]', minimum_notice text default 'No notice',
+        default_duration_minutes integer default 30, store_time_zone text default 'UTC');
+      create table appointment_requests(id uuid primary key, store_id text not null, client_id text not null,
+        customer_name text, customer_contact text, service_title text, preferred_date text, preferred_time text,
+        note text, source_dish_id uuid, source_price_snapshot text, source_image_url_snapshot text,
+        source_category_snapshot text, source_recommended_snapshot boolean, status text, cancelled_by text,
+        cancelled_at timestamptz, updated_at timestamptz default now(), created_at timestamptz default now(),
+        booking_start_local timestamp not null, booking_end_local timestamp not null,
+        booking_duration_minutes integer not null, booking_time_zone text);
+      alter table appointment_requests add constraint appointment_requests_no_overlap exclude using gist
+        (store_id extensions.gist_text_ops with =, tsrange(booking_start_local,booking_end_local,'[)') with &&)
+        where (status in ('pending','confirmed'));
+      create function can_manage_store(text) returns boolean language sql as 'select $1 = ''a''';
+      create function can_write_store(text) returns boolean language sql as 'select true';
+      create function can_read_public_store(text) returns boolean language sql as 'select true';
+      create function can_chat_public_store(text,text) returns boolean language sql as 'select true';
+      create function ndjc_private.ndjc_booking_slots(text,uuid) returns jsonb language sql as 'select null::jsonb';
+      create function public.ndjc_booking_slots(text,uuid) returns jsonb language sql
+        as 'select ndjc_private.ndjc_booking_slots($1,$2)';
+      create function public.ndjc_prepare_booking_interval() returns trigger language plpgsql as 'begin return new; end';
+      create trigger trg_ndjc_prepare_booking_interval before insert or update on appointment_requests
+        for each row execute function ndjc_prepare_booking_interval();
+      create function touch_booking() returns trigger language plpgsql as
+        'begin new.updated_at := clock_timestamp(); return new; end';
+      create trigger trg_touch before update on appointment_requests for each row execute function touch_booking();
+      insert into stores values ('a'),('b');
+      insert into appointment_settings(store_id) values ('a'),('b');
+      insert into dishes values ('00000000-0000-0000-0000-000000000001','a',false,false,30);
+    `)
+    await db.exec(read('supabase/migrations/20261218_booking_reschedule.sql'))
+    await db.exec(read('supabase/migrations/20261219000000_merchant_employee_schedules.sql'))
+    await db.exec(read('supabase/migrations/20261219000001_employee_booking_assignment.sql'))
+    await db.exec("update appointment_settings set employee_booking_enabled = true where store_id = 'a'")
+    const shift = Array.from({ length: 7 }, (_, weekday) => ({ weekday, start: '09:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' }))
+    const [a] = await query('insert into store_employees(store_id,name,weekly_schedule) values ($1,$2,$3) returning id', ['a','Alex',JSON.stringify(shift)])
+    const [b] = await query('insert into store_employees(store_id,name,weekly_schedule) values ($1,$2,$3) returning id', ['a','Bo',JSON.stringify(shift)])
+    const [dateRow] = await query("select ((now() at time zone 'UTC')::date + 1)::text as day")
+    const date = dateRow.day
+    const dish = '00000000-0000-0000-0000-000000000001'
+    const slots = async employee => (await query('select ndjc_employee_booking_slots($1,$2,$3) as slots',['a',dish,employee]))[0].slots
+    const available = (s, time) => s.days.find(d => d.date === date).times.find(t => t.time === time)?.available
+    const book = async (id, employee, time = '10:00') => query('select * from ndjc_submit_booking($1,$2)', [id, JSON.stringify({
+      store_id: 'a', client_id: 'client', customer_name: 'Name', customer_contact: 'Contact',
+      service_title: 'Service', preferred_date: date, preferred_time: time, source_dish_id: dish, employee_id: employee
+    })])
+    const id = n => '10000000-0000-0000-0000-' + String(n).padStart(12,'0')
+    assert.equal(available(await slots(a.id), '12:00'), false)
+    assert.equal((await book(id(1),a.id))[0].employee_id,a.id)
+    assert.equal((await book(id(1),a.id))[0].employee_id,a.id)
+    await assert.rejects(book(id(2),a.id), /no longer available/)
+    assert.equal((await book(id(3),b.id))[0].employee_id,b.id)
+    assert.equal(available(await slots(null), '10:00'), false)
+    await assert.rejects(book(id(4),null), /no longer available/)
+    const stamp = async booking => (await query('select updated_at::text as stamp from appointment_requests where id=$1',[booking]))[0].stamp
+    const [moved] = await query('select * from ndjc_reschedule_booking($1,$2,$3,$4,$5)',
+      ['a',id(1),date,'10:30',await stamp(id(1))])
+    assert.equal(moved.employee_id,a.id)
+    const [assigned] = await query('select * from ndjc_assign_booking_employee($1,$2,$3,$4)',
+      ['a',id(1),b.id,await stamp(id(1))])
+    assert.equal(assigned.employee_id,b.id)
+    await assert.rejects(query('select * from ndjc_assign_booking_employee($1,$2,$3,$4)',
+      ['a',id(1),b.id,'2000-01-01T00:00:00Z']), /changed/)
+    const [auto] = await book(id(5),null,'11:00')
+    assert.ok([a.id,b.id].includes(auto.employee_id))
+    await db.exec("update store_employees set active = false where id = '" + b.id + "'")
+    await assert.rejects(book(id(6),b.id,'14:00'), /no longer available/)
+    await db.exec("update store_employees set date_exceptions = '[{\"date\":\"" + date + "\",\"kind\":\"off\"}]' where id = '" + a.id + "'")
+    assert.equal(available(await slots(a.id),'14:00'), false)
+    await assert.rejects(book(id(7),a.id,'14:00'), /no longer available/)
+    await assert.rejects(query('select * from ndjc_assign_booking_employee($1,$2,$3,now())',['b',id(1),a.id]))
+    await db.exec("update appointment_settings set employee_booking_enabled = false where store_id = 'a'")
+    await assert.rejects(query('select ndjc_employee_booking_slots($1,$2,$3)',['a',dish,a.id]))
+    const [legacy] = await book(id(8),null,'15:00')
+    assert.equal(legacy.employee_id,null)
+    await db.exec("update appointment_settings set employee_booking_enabled = true where store_id = 'a'; update store_employees set date_exceptions = '[]' where id = '" + a.id + "'")
+    assert.equal(available(await slots(a.id),'15:00'),false)
+    await assert.rejects(book(id(9),a.id,'15:00'), /no longer available/)
+  } finally { await db.close() }
+})
