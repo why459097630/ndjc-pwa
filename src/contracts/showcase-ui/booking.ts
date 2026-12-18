@@ -1,4 +1,5 @@
 import type { EmployeeOption, ShowcaseEmployeeManagement } from './employees'
+import type { BookingCalendarData, BookingCalendarRange } from './calendar'
 import type {
   ShowcaseBottomBarUiState,
   ShowcaseBottomNavigationActions,
@@ -186,6 +187,7 @@ export type ShowcaseCustomerBookingsUiState = {
 
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   employeeManagement?: ShowcaseEmployeeManagement
+  onLoadCalendar?: (range: BookingCalendarRange) => Promise<BookingCalendarData>
   onAssignEmployee?: (id: string, employeeId: string, updatedAt: string) => Promise<boolean>
   onBackToHome: () => void
   onBack: () => void

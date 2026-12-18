@@ -891,6 +891,10 @@ async renameCategoryById(input: {
     return this.bookingRepository.submitAppointmentRequest(input)
   }
 
+  async fetchMerchantCalendarRequests(storeId: string, startDate: string, endDate: string): Promise<CloudAppointmentRequest[]> {
+    return this.bookingRepository.fetchMerchantCalendarRequests(storeId, startDate, endDate)
+  }
+
   async fetchAppointmentRequests(input: {
     storeId?: string | null
     clientId?: string | null

@@ -373,6 +373,48 @@ export class BookingRepository {
     }, [])
   }
 
+  async fetchMerchantCalendarRequests(storeIdInput: string, startDate: string, endDate: string): Promise<CloudAppointmentRequest[]> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const dateValue = (date: string) => {
+      const value = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date + 'T00:00:00Z') : NaN
+      return Number.isFinite(value) && new Date(value).toISOString().slice(0, 10) === date ? value : NaN
+    }
+    const span = dateValue(endDate) - dateValue(startDate)
+    if (!Number.isFinite(span) || span <= 0 || span > 8 * 86_400_000) throw new Error('Invalid calendar range.')
+
+    const select = 'id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at,booking_start_local,booking_end_local,booking_duration_minutes,booking_time_zone,employee_id,updated_at'
+    const rows: CloudAppointmentRequest[] = []
+    const seen = new Set<string>()
+    for (let offset = 0; offset < 10000;) {
+      const query = [
+        `select=${select}`,
+        `store_id=${this.context.encodeEq(storeId)}`,
+        `preferred_date=gte.${this.context.urlEncode(startDate)}`,
+        `preferred_date=lt.${this.context.urlEncode(endDate)}`,
+        'order=preferred_date.asc,preferred_time.asc,id.asc',
+        'limit=200',
+        `offset=${offset}`
+      ].join('&')
+      const url = this.context.buildSelectUrl(this.context.appointmentRequestsTable(), query)
+      const [code, body] = await this.context.httpAuthGet(url, storeId)
+      if (code < 200 || code > 299 || !body) throw new Error('Unable to load booking calendar.')
+      let page: unknown
+      try { page = JSON.parse(body) } catch { throw new Error('Invalid calendar response.') }
+      if (!Array.isArray(page) || page.some(row => !row || typeof row !== 'object' || !row.id)) {
+        throw new Error('Invalid calendar response.')
+      }
+      if (!page.length) return rows
+      for (const raw of page as Record<string, unknown>[]) {
+        const row = this.parseAppointmentRequest(raw, storeId)
+        if (seen.has(row.id)) throw new Error('Calendar changed while loading. Please retry.')
+        seen.add(row.id)
+        rows.push(row)
+      }
+      offset += page.length
+    }
+    throw new Error('Calendar contains too many bookings. Select a shorter date range.')
+  }
+
   async fetchAppointmentFilterRows(input: {
     storeId?: string | null
     clientId?: string | null

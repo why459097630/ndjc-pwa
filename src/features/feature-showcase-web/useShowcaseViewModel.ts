@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
-import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type ShowcaseCloudRepository } from './showcaseCloudRepository';
+import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type CloudAppointmentRequest, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
   SHOWCASE_PAGE_SIZE
 } from './showcaseCloudConfig'
 import { formatSyncNoticeLabel } from './sync/showcaseSyncDomain';
+import { addCalendarDays, buildCalendarEntries } from './booking/showcaseBookingCalendarDomain'
+import type { BookingCalendarRange } from '../../contracts/showcase-ui/calendar'
 import {
   bindMerchantSessionToRepository,
   isMerchantLoggedIn as isMerchantLoggedInInStoreSession,
@@ -181,6 +183,7 @@ import { createShowcaseBookingActions } from './view-model/useShowcaseBookingAct
 import {
   activeDishForAppointment,
   appointmentProductFromDish,
+  appointmentToCard,
   buildPendingAppointmentFromCard,
   customerAppointmentAlertKeys,
   defaultAppointmentSettings,
@@ -898,6 +901,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const changePasswordBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Admin)
   const storeProfileBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const announcementsBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
+  const calendarRequestsRef = useRef<{ storeId: string; rows: Map<string, CloudAppointmentRequest> }>({
+    storeId, rows: new Map()
+  })
+  if (calendarRequestsRef.current.storeId !== storeId) {
+    calendarRequestsRef.current = { storeId, rows: new Map() }
+  }
   const bookingMutationRef = useRef<symbol | null>(null)
   const bookingMutationStoreRef = useRef(storeId)
   if (bookingMutationStoreRef.current !== storeId) {
@@ -2845,6 +2854,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
     employeeBookingId: employeeBooking.employeeId,
+    calendarRequestsRef,
     bookingMutationRef,
     bookingMutationStoreRef,
     isMountedRef,
@@ -4353,8 +4363,21 @@ const editDishState = buildShowcaseEditDishUiState({
     onBack: handleShowcaseBack,
     onBackToHome: closeToHome
   }
+  const loadBookingCalendar = useCallback(async (range: BookingCalendarRange) => {
+    if (!isAdminLoggedIn) throw new Error('Merchant login required.')
+    const [requests, employees] = await Promise.all([
+      repository.fetchMerchantCalendarRequests(storeId, addCalendarDays(range.startDate, -1), range.endDate),
+      appointmentSettings.employeeBookingEnabled ? repository.loadEmployees(storeId) : Promise.resolve([])
+    ])
+    if (calendarRequestsRef.current.storeId !== storeId) throw new Error('Store changed.')
+    for (const request of requests) calendarRequestsRef.current.rows.set(request.id, request)
+    const calendar = buildCalendarEntries(requests, range, request => appointmentToCard(
+      request, request.sourceDishId ? dishEntitiesById[request.sourceDishId] || null : null
+    ))
+    return { ...calendar, employees }
+  }, [isAdminLoggedIn, repository, storeId, appointmentSettings.employeeBookingEnabled, dishEntitiesById])
   const adminAppointmentsActions = {
-    ...bookingAdminActions, employeeManagement,
+    ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar,
     onAssignEmployee: async (id: string, employeeId: string, updatedAt: string) => {
       const saved = await repository.assignBookingEmployee(storeId, id, employeeId, updatedAt)
       if (saved) await refreshAdminAppointmentsFromCloud()

@@ -49,6 +49,7 @@ type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
   employeeBookingId?: string | null
+  calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
   rescheduleDraft: ShowcaseRescheduleDraft | null
   setRescheduleDraft: Dispatch<SetStateAction<ShowcaseRescheduleDraft | null>>
   setRescheduleError: Dispatch<SetStateAction<string | null>>
@@ -158,6 +159,7 @@ const {
     setRescheduleError,
     refreshReschedule,
     rescheduleUi,
+    calendarRequestsRef,
     bookingMutationRef,
     bookingMutationStoreRef,
     isMountedRef,
@@ -416,9 +418,20 @@ const {
       setScreen('Appointments')
     }
 
+    function merchantBookingById(id: string): CloudAppointmentRequest | undefined {
+      const listed = appointmentRequests.find(item => item.id === id)
+      const calendar = calendarRequestsRef.current.storeId === storeId
+        ? calendarRequestsRef.current.rows.get(id) : undefined
+      if (!calendar) return listed
+      if (!listed) return calendar
+      const calendarTime = Date.parse(calendar.updatedAt || '')
+      const listedTime = Date.parse(listed.updatedAt || '')
+      return !Number.isFinite(listedTime) || calendarTime >= listedTime ? calendar : listed
+    }
+
     function startReschedule(id: string, role: 'customer' | 'merchant'): void {
       if (bookingMutationRef.current || guardOfflineWriteOperation()) return
-      const target = appointmentRequests.find(item => item.id === id)
+      const target = role === 'merchant' ? merchantBookingById(id) : appointmentRequests.find(item => item.id === id)
       if (!target || !target.updatedAt || !['pending', 'confirmed'].includes(target.status.toLowerCase()) ||
           (role === 'customer' && (!clientId || target.clientId !== clientId)) ||
           (role === 'merchant' && !isAdminLoggedIn)) {
@@ -739,7 +752,7 @@ const {
       const appointmentId = appointmentIdInput.trim()
       const statusLabel = appointmentsStatusFromCloud(statusInput)
       const status = appointmentsStatusToCloud(statusLabel)
-      const target = appointmentRequests.find(item => item.id === appointmentId)
+      const target = merchantBookingById(appointmentId)
       if (!appointmentId || !status || !target) return false
       if (target.status === status) return true
       if (!target.updatedAt || (target.status === 'cancelled' && target.cancelledBy === 'customer')) {
