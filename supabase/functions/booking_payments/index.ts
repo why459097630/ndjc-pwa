@@ -83,7 +83,7 @@ async function merchantAction(req: Request, input: any, store: string) {
   await requireMerchant(req, store)
   let account = await accountRow(store)
   if (input.action === 'status') {
-    const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY'))
+    const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
     if (account && configured) account = await syncAccount(store, account)
     const settings = await db('booking_deposit_settings?store_id=eq.' + encodeURIComponent(store) + '&select=*')
     const services = await db('booking_deposit_services?store_id=eq.' + encodeURIComponent(store) + '&select=dish_id,amount_minor')
@@ -124,13 +124,136 @@ async function merchantAction(req: Request, input: any, store: string) {
   }
   throw new Failure(400, 'unknown_action')
 }
+function scopedHeaders(store: string, client: string) {
+  return { 'x-ndjc-store-id': store, 'x-ndjc-client-id': client }
+}
+async function requireGuest(req: Request, store: string) {
+  const client = (req.headers.get('x-ndjc-client-id') || '').trim()
+  if (!client || client.length > 200 ||
+      await db('rpc/can_chat_public_store', { p_store_id: store, p_client_id: client }, anonKey(), scopedHeaders(store, client)) !== true) {
+    throw new Failure(403, 'customer_access_denied')
+  }
+  return client
+}
+function validId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+}
+async function patchPayment(id: string, patch: Record<string,unknown>) {
+  const res = await fetch(url() + '/rest/v1/booking_deposit_payments?booking_id=eq.' + encodeURIComponent(id), {
+    method: 'PATCH', headers: { apikey: serviceKey(), Authorization: 'Bearer ' + serviceKey(),
+      'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(patch)
+  })
+  if (!res.ok) throw new Failure(409, 'payment_update_failed')
+}
+async function guestAction(req: Request, input: any, store: string) {
+  const client = await requireGuest(req, store)
+  if (input.action === 'quote') {
+    if (!validId(input.dishId)) throw new Failure(400, 'invalid_dish')
+    return await db('rpc/ndjc_booking_deposit_quote', { p_store_id: store, p_dish_id: input.dishId },
+      anonKey(), scopedHeaders(store, client))
+  }
+  if (input.action === 'cancel_checkout') {
+    if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
+    const bookings = await db('appointment_requests?id=eq.' + input.bookingId + '&store_id=eq.' +
+      encodeURIComponent(store) + '&client_id=eq.' + encodeURIComponent(client) + '&select=id')
+    if (!bookings.length) throw new Failure(404, 'booking_not_found')
+    const payments = await db('booking_deposit_payments?booking_id=eq.' + input.bookingId + '&select=*')
+    const p = payments[0]
+    if (!p) throw new Failure(404, 'payment_not_found')
+    if (p.state !== 'awaiting') return { state: p.state }
+    if (!p.stripe_session_id || p.stripe_mode !== mode()) throw new Failure(409, 'session_not_ready')
+    const session = await stripe('checkout/sessions/' + encodeURIComponent(p.stripe_session_id), undefined, p.stripe_account_id)
+    if (session.payment_status === 'paid' || session.status === 'complete') return { state: 'awaiting' }
+    if (session.status === 'open') await stripe('checkout/sessions/' + encodeURIComponent(p.stripe_session_id) + '/expire',
+      new URLSearchParams(), p.stripe_account_id, 'ndjc-booking-' + input.bookingId + '-expire')
+    return { state: await db('rpc/ndjc_deposit_cancel_unpaid', { p_booking_id: input.bookingId }) }
+  }
+  if (input.action === 'payment_status') {
+    if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
+    const bookings = await db('appointment_requests?id=eq.' + input.bookingId + '&store_id=eq.' +
+      encodeURIComponent(store) + '&client_id=eq.' + encodeURIComponent(client) + '&select=id,status')
+    if (!bookings.length) throw new Failure(404, 'booking_not_found')
+    const rows = await db('booking_deposit_payments?booking_id=eq.' + input.bookingId + '&store_id=eq.' +
+      encodeURIComponent(store) + '&select=state,amount_minor,currency')
+    return { bookingStatus: bookings[0].status, payment: rows[0] || null }
+  }
+  if (input.action !== 'checkout' || !validId(input.requestId) || !validId(input.dishId) ||
+      (input.employeeId && !validId(input.employeeId))) throw new Failure(400, 'invalid_booking')
+  const m = mode()
+  if (!env('STRIPE_CONNECT_WEBHOOK_SECRET') || !Number.isSafeInteger(input.expectedAmountMinor) ||
+      !['usd','eur','gbp','jpy','cad','aud'].includes(input.expectedCurrency)) throw new Failure(503, 'payments_not_ready')
+  const base = origin() + '/pwa/' + encodeURIComponent(store)
+  const field = (key: string, max: number) => typeof input[key] === 'string' ? input[key].trim().slice(0,max) : ''
+  const dishRows = await db('dishes?id=eq.' + input.dishId + '&store_id=eq.' + encodeURIComponent(store) + '&select=id,name')
+  if (!dishRows.length) throw new Failure(404, 'service_not_found')
+  const payload = { store_id: store, client_id: client, customer_name: field('customerName',200),
+    customer_contact: field('customerContact',300), service_title: dishRows[0].name,
+    preferred_date: field('date',10), preferred_time: field('time',5), note: field('note',2000),
+    source_dish_id: input.dishId, employee_id: input.employeeId || null,
+    deposit_expected_minor: input.expectedAmountMinor, deposit_expected_currency: input.expectedCurrency }
+  const p = await db('rpc/ndjc_deposit_reserve', { p_request_id: input.requestId, p_payload: payload, p_mode: m },
+    serviceKey(), scopedHeaders(store, client))
+  if (p.state === 'paid') return { state: 'paid', bookingId: input.requestId }
+  if (p.state !== 'awaiting' || Date.parse(p.expires_at) <= Date.now()) throw new Failure(409, 'reservation_expired')
+  const fields = new URLSearchParams({
+    mode: 'payment', 'payment_method_types[0]': 'card',
+    'line_items[0][price_data][currency]': p.currency,
+    'line_items[0][price_data][unit_amount]': String(p.amount_minor),
+    'line_items[0][price_data][product_data][name]': 'Booking deposit',
+    'line_items[0][quantity]': '1',
+    'metadata[ndjc_booking_id]': input.requestId,
+    'payment_intent_data[metadata][ndjc_booking_id]': input.requestId,
+    expires_at: String(Math.floor(Date.parse(p.expires_at) / 1000) - 60),
+    success_url: base + '?ndjc_checkout=success&booking_id=' + input.requestId,
+    cancel_url: base + '?ndjc_checkout=cancel&booking_id=' + input.requestId
+  })
+  const session = await stripe('checkout/sessions', fields, p.stripe_account_id, 'ndjc-booking-' + input.requestId + '-checkout')
+  if (!session.url || !session.id) throw new Failure(502, 'checkout_unavailable')
+  await patchPayment(input.requestId, { stripe_session_id: session.id, updated_at: new Date().toISOString() })
+  return { state: 'awaiting', bookingId: input.requestId, url: session.url }
+}
+async function verifyStripeSignature(body: string, signature: string) {
+  const secret = env('STRIPE_CONNECT_WEBHOOK_SECRET')
+  if (!secret) throw new Failure(503, 'webhook_not_configured')
+  const parts = signature.split(',').map(x => x.split('='))
+  const t = parts.find(x => x[0] === 't')?.[1] || ''
+  if (!/^\d+$/.test(t) || Math.abs(Date.now()/1000 - Number(t)) > 300) throw new Failure(400, 'invalid_signature')
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
+  const data = new TextEncoder().encode(t + '.' + body)
+  for (const [version, hex] of parts) {
+    if (version !== 'v1' || !/^[0-9a-f]{64}$/i.test(hex || '')) continue
+    const bytes = Uint8Array.from(hex.match(/../g)!, x => parseInt(x,16))
+    if (await crypto.subtle.verify('HMAC', key, bytes, data)) return
+  }
+  throw new Failure(400, 'invalid_signature')
+}
+async function webhook(req: Request) {
+  const body = await req.text()
+  await verifyStripeSignature(body, req.headers.get('stripe-signature') || '')
+  const event = JSON.parse(body)
+  if (event.livemode !== (mode() === 'live')) throw new Failure(400, 'stripe_mode_mismatch')
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
+    const session = event.data?.object
+    const id = session?.metadata?.ndjc_booking_id
+    if (!validId(id) || session.payment_status !== 'paid') return reply({ received: true })
+    if (!event.account || typeof session.payment_intent !== 'string' || !Number.isInteger(session.amount_total)) {
+      throw new Failure(400, 'invalid_payment_event')
+    }
+    await db('rpc/ndjc_deposit_apply_payment', { p_booking_id: id, p_account: event.account,
+      p_session: session.id, p_intent: session.payment_intent, p_amount: session.amount_total, p_currency: session.currency })
+  }
+  return reply({ received: true })
+}
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method !== 'POST') return reply({ error: 'method_not_allowed' }, 405)
   try {
+    if (new URL(req.url).pathname.endsWith('/webhook')) return await webhook(req)
     const input = await req.json()
     const store = typeof input.storeId === 'string' ? input.storeId.trim() : ''
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(store)) throw new Failure(400, 'invalid_store')
+    if (['quote','checkout','payment_status','cancel_checkout'].includes(input.action)) return reply(await guestAction(req, input, store))
     return reply(await merchantAction(req, input, store))
   } catch (e) {
     return reply({ error: e instanceof Failure ? e.code : 'request_failed' }, e instanceof Failure ? e.status : 500)

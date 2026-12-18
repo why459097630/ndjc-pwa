@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
 import { utf8ByteLength, trimToUtf8Bytes } from '@/lib/text/utf8'
 import type {
   ShowcaseAppointmentsActions,
@@ -427,6 +428,10 @@ export function ShowcaseAppointmentsScreen({
                   gap: APK_EDIT_ITEM_UI.fieldGap
                 }}
               >
+                {state.depositQuote?.required && <AppointmentSubmitConfirmInfo label="Deposit due now"
+                  value={formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency) + ' ' +
+                    state.depositQuote.currency.toUpperCase() + ' · Full refund with ' +
+                    state.depositQuote.cancel_notice_hours + 'h notice'} />}
                 <AppointmentSubmitConfirmInfo
                   label="Booking for"
                   value={confirmProductTitle}
@@ -670,6 +675,13 @@ export function ShowcaseAppointmentsScreen({
                 </NdjcPillButton>
               ) : null}
 
+              {state.depositQuote?.required && <MutedText>
+                Deposit · {formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency)} {state.depositQuote.currency.toUpperCase()}
+                {state.depositQuote.available ? ' · Payment required to reserve.' : ' · Online payments are currently unavailable.'}
+              </MutedText>}
+              {state.depositQuoteFailed && actions.onRetryDepositQuote && <NdjcPillButton onClick={actions.onRetryDepositQuote}>
+                Retry deposit details
+              </NdjcPillButton>}
               {state.errorMessage ? (
                 <p
                   style={{

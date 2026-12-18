@@ -180,6 +180,7 @@ import {
 import { createShowcaseStoreProfileActions } from './view-model/useShowcaseStoreProfileActions'
 import { createShowcaseCatalogActions } from './view-model/useShowcaseCatalogActions'
 import { createShowcaseBookingActions } from './view-model/useShowcaseBookingActions'
+import { useShowcaseBookingDeposit } from './view-model/useShowcaseBookingDeposit'
 import {
   activeDishForAppointment,
   appointmentProductFromDish,
@@ -2831,6 +2832,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     closeFavorites()
   }
 
+  const bookingDeposit = useShowcaseBookingDeposit(repository, storeId, clientId, appointmentSourceDishId, screen === 'Appointments')
   const {
     buildShowcaseBookingUiActions,
     openAdminAppointmentManager,
@@ -2853,6 +2855,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
+    depositQuote: bookingDeposit.quote,
     employeeBookingId: employeeBooking.employeeId,
     calendarRequestsRef,
     bookingMutationRef,
@@ -3898,10 +3901,15 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
   const appointmentsState = {
     ...baseAppointmentsState,
+    depositQuote: bookingDeposit.quote,
+    depositQuoteFailed: bookingDeposit.failed,
+    canSubmit: baseAppointmentsState.canSubmit && Boolean(bookingDeposit.quote) &&
+      (!bookingDeposit.quote?.required || bookingDeposit.quote.available),
     ...(appointmentSettings.employeeBookingEnabled ? {
       employeeOptions: employeeBooking.options, employeeId: employeeBooking.employeeId,
       employeeOptionsFailed: employeeBooking.failed,
-      canSubmit: baseAppointmentsState.canSubmit && Boolean(employeeBooking.options?.length) && !employeeBooking.failed
+      canSubmit: baseAppointmentsState.canSubmit && Boolean(bookingDeposit.quote) &&
+        (!bookingDeposit.quote?.required || bookingDeposit.quote.available) && Boolean(employeeBooking.options?.length) && !employeeBooking.failed
     } : {})
   }
 
@@ -4360,6 +4368,45 @@ const editDishState = buildShowcaseEditDishUiState({
     },
     save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => repository.saveEmployee(storeId, employee)
   }), [repository, storeId])
+  const paymentReturnHandled = useRef('')
+  useEffect(() => {
+    if (typeof window === 'undefined' || !clientId) return
+    const url = new URL(window.location.href)
+    const outcome = url.searchParams.get('ndjc_checkout')
+    const bookingId = url.searchParams.get('booking_id')
+    if (!outcome || !bookingId || paymentReturnHandled.current === bookingId) return
+    paymentReturnHandled.current = bookingId
+    url.searchParams.delete('ndjc_checkout')
+    url.searchParams.delete('booking_id')
+    window.history.replaceState(window.history.state, '', url.toString())
+    let active = true
+    void (async () => {
+      try {
+        if (outcome === 'cancel') {
+          await repository.bookingPaymentAction(storeId, 'cancel_checkout', { bookingId }, clientId)
+          if (active) setStatusMessage('Checkout cancelled. Check your bookings for the latest status.')
+        } else if (outcome === 'success') {
+          let paid = false
+          for (let attempt = 0; attempt < 15 && active; attempt++) {
+            const result = await repository.bookingPaymentAction(storeId, 'payment_status', { bookingId }, clientId) as
+              { payment?: { state?: string } }
+            if (result.payment?.state === 'paid') { paid = true; break }
+            if (result.payment?.state !== 'awaiting') break
+            await new Promise(resolve => window.setTimeout(resolve, 2000))
+          }
+          if (active) setStatusMessage(paid ? 'Deposit paid. Booking request sent.' : 'Payment is being checked. Refresh your bookings shortly.')
+        }
+        if (active) {
+          await refreshCustomerAppointmentsFromCloud()
+          if (active) setScreen('CustomerBookings')
+        }
+      } catch {
+        if (active) setStatusMessage('Unable to verify payment. Please check your bookings before paying again.')
+      }
+    })()
+    return () => { active = false }
+  }, [repository, storeId, clientId])
+
   const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) =>
     repository.bookingPaymentAction(storeId, action, payload), [repository, storeId])
   useEffect(() => {
@@ -4398,7 +4445,7 @@ const editDishState = buildShowcaseEditDishUiState({
       return saved
     }
   }
-  const customerAppointmentActions = { ...appointmentsActions, onEmployeeChange: employeeBooking.change }
+  const customerAppointmentActions = { ...appointmentsActions, onEmployeeChange: employeeBooking.change, onRetryDepositQuote: bookingDeposit.retry }
 
   const { announcementsActions, announcementEditActions } = buildShowcaseAnnouncementUiActions({
     bottomNavigationActions,

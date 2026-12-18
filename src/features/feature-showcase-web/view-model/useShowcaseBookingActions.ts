@@ -5,6 +5,7 @@ import { type Dispatch, type SetStateAction } from 'react'
 import { saveSeenAppointmentStatusAlertKeys, appointmentStatusPushTitle } from './showcaseViewModelUtils'
 import { customerAppointmentAlertKeys } from '../booking/showcaseBookingDomain'
 import type { DemoDish } from '../showcaseModels'
+import { redirectToBookingCheckout, type BookingDepositQuote } from './useShowcaseBookingDeposit'
 import type { ShowcaseRescheduleDraft } from './useShowcaseBookingState'
 import type { ShowcaseRescheduleUiState } from '../showcaseUiContract'
 
@@ -48,6 +49,7 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  depositQuote: BookingDepositQuote | null
   employeeBookingId?: string | null
   calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
   rescheduleDraft: ShowcaseRescheduleDraft | null
@@ -153,6 +155,7 @@ type ShowcaseBookingUiActionsInput = {
 
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
+    depositQuote,
     employeeBookingId,
     rescheduleDraft,
     setRescheduleDraft,
@@ -594,6 +597,19 @@ const {
           ? previousAttempt.requestId
           : crypto.randomUUID()
         bookingSubmissionRef.current = { fingerprint, requestId, inFlight: true }
+
+        if (!depositQuote || (depositQuote.required && !depositQuote.available)) {
+          throw new Error('Deposit quote unavailable')
+        }
+        if (depositQuote.required) {
+          const checkout = await repository.bookingPaymentAction(storeId, 'checkout', {
+            requestId, dishId: sourceDish.id, employeeId: employeeBookingId || null,
+            customerName, customerContact, date: preferredDate, time: preferredTime, note,
+            expectedAmountMinor: depositQuote.amount_minor, expectedCurrency: depositQuote.currency
+          }, clientId)
+          redirectToBookingCheckout(checkout)
+          return
+        }
 
         bookingSubmitStage = 'submitAppointmentRequest'
 

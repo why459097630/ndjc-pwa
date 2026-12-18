@@ -69,6 +69,8 @@ export type ShowcaseAppointmentsUiState = {
   errorMessage: string | null
   successMessage: string | null
   canSubmit: boolean
+  depositQuote?: import('../../features/feature-showcase-web/view-model/useShowcaseBookingDeposit').BookingDepositQuote | null
+  depositQuoteFailed?: boolean
   isSubmitting: boolean
 
   employeeOptions?: EmployeeOption[] | null
@@ -82,6 +84,7 @@ export type ShowcaseAppointmentsUiState = {
 }
 
 export type ShowcaseAppointmentsActions = {
+  onRetryDepositQuote?: () => void
   onEmployeeChange?: (id: string | null) => void
   onBackToHome: () => void
   onBack: () => void
