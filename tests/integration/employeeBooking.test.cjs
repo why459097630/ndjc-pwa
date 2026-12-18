@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { readFileSync } = require('node:fs')
+const { readFileSync, readdirSync } = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 const { btree_gist } = require('@electric-sql/pglite/contrib/btree_gist')
 const read = path => readFileSync(path, 'utf8')
@@ -111,5 +111,30 @@ test('employee booking slots, assignment and legacy bookings', async () => {
     await db.exec("update appointment_settings set employee_booking_enabled = true where store_id = 'a'; update store_employees set date_exceptions = '[]' where id = '" + a.id + "'")
     assert.equal(available(await slots(a.id),'15:00'),false)
     await assert.rejects(book(id(9),a.id,'15:00'), /no longer available/)
+
+    // The deposit checkout inserts bookings as service_role, which cannot use the private schema.
+    await db.exec(`
+      create role service_role bypassrls;
+      grant usage on schema public to service_role;
+      revoke all on schema ndjc_private from service_role;
+      set role service_role;
+    `)
+    await assert.rejects(query('select public.ndjc_booking_slots($1,$2)', ['a',dish]), /permission denied for schema ndjc_private/)
+    await db.exec('reset role')
+    const permissionMigration = readdirSync('supabase/migrations')
+      .find(name => name.endsWith('_fix_booking_slots_service_role.sql'))
+    assert.ok(permissionMigration)
+    await db.exec(read('supabase/migrations/' + permissionMigration))
+    await db.exec(`
+      create or replace function public.can_read_public_store(text) returns boolean
+        language sql as 'select $1 in (''a'',''b'')';
+      set role service_role;
+    `)
+    const [serviceSlots] = await query('select public.ndjc_booking_slots($1,$2) as slots', ['a',dish])
+    assert.ok(Array.isArray(serviceSlots.slots.days))
+    await assert.rejects(query('select public.ndjc_booking_slots($1,$2)', ['blocked',dish]), /Booking access denied/)
+    const [privateAccess] = await query("select has_schema_privilege(current_user, 'ndjc_private', 'USAGE') as allowed")
+    assert.equal(privateAccess.allowed,false)
+    await db.exec('reset role')
   } finally { await db.close() }
 })
