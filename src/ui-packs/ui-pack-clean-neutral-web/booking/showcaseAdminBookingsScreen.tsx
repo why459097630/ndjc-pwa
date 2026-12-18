@@ -12,6 +12,7 @@ import {
 } from '../common/showcaseBooking'
 import React from 'react'
 import { ShowcaseRescheduleDialog } from './showcaseRescheduleDialog'
+import { ShowcaseBookingCalendar, type BookingCalendarMode } from './showcaseBookingCalendar'
 import type {
   ShowcaseAdminAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
@@ -57,13 +58,15 @@ function AppointmentDetailsBottomSheet({
   onClose,
   onOpenProduct,
   adminActions,
-  statusSubmittingId = null
+  statusSubmittingId = null,
+  assignment
 }: {
   item: ShowcaseAppointmentCard | null
   onClose: () => void
   onOpenProduct?: (dishId: string) => void
   adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onStartReschedule'>
   statusSubmittingId?: string | null
+  assignment?: { employees: ShowcaseEmployee[]; onAssign: (id: string, employeeId: string, updatedAt: string) => Promise<boolean> }
 }) {
   const [draftStatus, setDraftStatus] = React.useState(item?.statusLabel || 'Pending')
 
@@ -233,6 +236,8 @@ function AppointmentDetailsBottomSheet({
                 gap: APK_EDIT_ITEM_UI.sectionCardGap
               }}
             >
+              {assignment && <BookingEmployeeAssignment item={item} employees={assignment.employees}
+                onAssign={assignment.onAssign} />}
               {item.canReschedule ? (
                 <NdjcControlPillButton active tone="adminAction" fullWidth disabled={statusSubmitting}
                   onClick={() => { adminActions.onStartReschedule(item.id); onClose() }}>
@@ -362,6 +367,14 @@ export function ShowcaseAdminAppointmentManager({
   state: ShowcaseAdminAppointmentsUiState
   actions: ShowcaseAdminAppointmentsActions
 }) {
+  const [calendarMode, setCalendarMode] = React.useState<BookingCalendarMode>('list')
+  const [calendarRevision, setCalendarRevision] = React.useState(0)
+  const refreshCalendar = React.useCallback(() => setCalendarRevision(n => n + 1), [])
+  const wasRescheduling = React.useRef(Boolean(state.reschedule))
+  React.useEffect(() => {
+    if (wasRescheduling.current && !state.reschedule) refreshCalendar()
+    wasRescheduling.current = Boolean(state.reschedule)
+  }, [state.reschedule, refreshCalendar])
   const [employees, setEmployees] = React.useState<ShowcaseEmployee[]>([])
   const [employeeLoadError, setEmployeeLoadError] = React.useState(false)
   const management = actions.employeeManagement
@@ -391,8 +404,8 @@ export function ShowcaseAdminAppointmentManager({
     reminderMode: state.reminderMode ?? 'off'
   }))
   const adminAppointmentsListPaddingX = '25px'
-  const adminAppointmentsExpandedHeaderContentHeight = 350
-  const adminAppointmentsCollapsedHeaderContentHeight = 250
+  const adminAppointmentsExpandedHeaderContentHeight = 398
+  const adminAppointmentsCollapsedHeaderContentHeight = 298
   const {
     collapsed: adminAppointmentsHeaderCollapsed,
     headerRef,
@@ -403,9 +416,10 @@ export function ShowcaseAdminAppointmentManager({
   } = useNdjcCollapsibleAdminHeader({
     headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
     collapsedHeaderBottomPadding: 8,
-    expandedHeaderContentHeight: adminAppointmentsExpandedHeaderContentHeight,
-    collapsedHeaderContentHeight: adminAppointmentsCollapsedHeaderContentHeight,
+    expandedHeaderContentHeight: calendarMode === 'list' ? adminAppointmentsExpandedHeaderContentHeight : undefined,
+    collapsedHeaderContentHeight: calendarMode === 'list' ? adminAppointmentsCollapsedHeaderContentHeight : undefined,
     measureKey: [
+      calendarMode,
       state.enabled,
       state.bookingWindowDays,
       state.availableHoursText,
@@ -526,6 +540,15 @@ export function ShowcaseAdminAppointmentManager({
   )
   const bookingSettingsSheetTitlePaddingX = APK_EDIT_ITEM_UI.screenPadding
 
+  const calendarActions: ShowcaseAdminAppointmentsActions = {
+    ...actions,
+    onPending: async id => { const result = await actions.onPending(id); if (result !== false) refreshCalendar(); return result },
+    onConfirm: async id => { const result = await actions.onConfirm(id); if (result !== false) refreshCalendar(); return result },
+    onCancel: async id => { const result = await actions.onCancel(id); if (result !== false) refreshCalendar(); return result },
+    onComplete: async id => { const result = await actions.onComplete(id); if (result !== false) refreshCalendar(); return result },
+    onNoShow: async id => { const result = await actions.onNoShow(id); if (result !== false) refreshCalendar(); return result }
+  }
+
   return (
     <NdjcUnifiedBackground
       topNav={{
@@ -545,7 +568,7 @@ export function ShowcaseAdminAppointmentManager({
       >
         <NdjcAdminPullRefreshContainer
           isRefreshing={state.isRefreshing}
-          onRefresh={actions.onRefresh}
+          onRefresh={() => { actions.onRefresh(); refreshCalendar() }}
         >
           <section
             className="ndjc-admin-appointments-list-layer"
@@ -569,14 +592,20 @@ export function ShowcaseAdminAppointmentManager({
             onScroll={event => {
               handleCollapseScroll(event)
 
-              ndjcHandleLoadMoreScroll(
+              if (calendarMode === 'list') ndjcHandleLoadMoreScroll(
                 event,
                 state.pagination,
                 actions.onLoadMore
               )
             }}
           >
-            {state.items.length ? (
+            {calendarMode !== 'list' ? (
+              actions.onLoadCalendar ? <ShowcaseBookingCalendar mode={calendarMode} onModeChange={setCalendarMode}
+                timeZone={state.storeTimeZone} employeeBookingEnabled={state.employeeBookingEnabled}
+                availableHours={state.availableHoursText} closedDays={state.closedDays}
+                load={actions.onLoadCalendar} onOpen={setDetailsItem} revision={calendarRevision} />
+                : <NdjcInlineEmptyState title="Calendar unavailable" message="Refresh and try again." verticalPadding={0} />
+            ) : state.items.length ? (
               <section
                 className="ndjc-admin-appointments-list-items"
                 style={{
@@ -1056,7 +1085,13 @@ export function ShowcaseAdminAppointmentManager({
                   />
                 </section>
 
-                <section
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {(['list', 'day', 'week'] as const).map(mode => <NdjcPillButton key={mode}
+                    selected={calendarMode === mode} onClick={() => setCalendarMode(mode)}>
+                    {mode === 'list' ? 'List' : mode === 'day' ? 'Day' : 'Week'}
+                  </NdjcPillButton>)}
+                </div>
+                {calendarMode === 'list' && <section
                   className="ndjc-admin-appointments-filter-column"
                   style={{
                     width: '100%',
@@ -1097,7 +1132,7 @@ export function ShowcaseAdminAppointmentManager({
                     selected={state.selectedServiceFilter}
                     onSelected={actions.onServiceFilterChange}
                   />
-                </section>
+                </section>}
               </section>
             </section>
         </NdjcAdminPullRefreshContainer>
@@ -1112,8 +1147,14 @@ export function ShowcaseAdminAppointmentManager({
           item={detailsItem}
           onClose={() => setDetailsItem(null)}
           onOpenProduct={actions.onOpenAppointmentProductDetail}
-          adminActions={actions}
+          adminActions={calendarMode === 'list' ? actions : calendarActions}
           statusSubmittingId={state.statusSubmittingId}
+          assignment={calendarMode !== 'list' && state.employeeBookingEnabled && actions.onAssignEmployee
+            ? { employees, onAssign: async (id, employeeId, updatedAt) => {
+                const saved = await actions.onAssignEmployee!(id, employeeId, updatedAt)
+                if (saved) { refreshCalendar(); setDetailsItem(null) }
+                return saved
+              } } : undefined}
         />
         <ShowcaseRescheduleDialog state={state.reschedule} actions={actions} />
 
