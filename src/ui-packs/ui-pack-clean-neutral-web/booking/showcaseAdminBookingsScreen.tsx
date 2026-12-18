@@ -1,6 +1,7 @@
 'use client'
 
 import type { ShowcaseEmployee } from '../../../contracts/showcase-ui/employees'
+import { canAssignEmployeeToService } from '../../../features/feature-showcase-web/employees/showcaseEmployeeServiceDomain'
 
 import {
   AppointmentFilterRow,
@@ -324,28 +325,32 @@ function BookingEmployeeAssignment({ item, employees, onAssign }: {
   const [selected, setSelected] = React.useState(item.employeeId || '')
   const [message, setMessage] = React.useState('')
   const [busy, setBusy] = React.useState(false)
-  React.useEffect(() => { setSelected(item.employeeId || '') }, [item.employeeId])
+  React.useEffect(() => {
+    setSelected(item.employeeId || '')
+    setMessage('')
+  }, [item.id, item.employeeId, item.sourceDishId])
   const current = employees.find(e => e.id === item.employeeId)
-  const active = employees.filter(e => e.active)
+  const eligible = employees.filter(e => canAssignEmployeeToService(e, item.sourceDishId))
+  const selectedEligible = eligible.some(e => e.id === selected) ? selected : ''
   async function assign() {
-    if (!onAssign || !item.updatedAt || !selected || busy) return
+    if (!onAssign || !item.updatedAt || !selectedEligible || busy) return
     setBusy(true)
     try {
-      setMessage(await onAssign(item.id, selected, item.updatedAt)
+      setMessage(await onAssign(item.id, selectedEligible, item.updatedAt)
         ? 'Employee assigned.' : 'Unable to assign. Refresh and check availability.')
     } catch { setMessage('Unable to assign employee.') }
     finally { setBusy(false) }
   }
   return <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '4px 12px' }}>
     <span>{current?.name || (item.employeeId ? 'Employee unavailable' : 'Unassigned')}</span>
-    {item.canReschedule && onAssign && <><select aria-label="Assign employee" value={selected}
-      disabled={busy} onChange={e => { setSelected(e.target.value); setMessage('') }}>
+    {item.canReschedule && onAssign && <><select aria-label="Assign employee" value={selectedEligible}
+      disabled={busy || !eligible.length} onChange={e => { setSelected(e.target.value); setMessage('') }}>
       <option value="">Select employee</option>
-      {current && !current.active && <option value={current.id}>{current.name} (inactive)</option>}
-      {active.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+      {eligible.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
     </select>
-    <button type="button" disabled={busy || !selected || selected === item.employeeId}
+    <button type="button" disabled={busy || !selectedEligible || selectedEligible === item.employeeId || !item.updatedAt}
       onClick={() => void assign()}>Assign</button></>}
+    {item.canReschedule && onAssign && !eligible.length && <span>No eligible employees for this service.</span>}
     {message && <span role="status">{message}</span>}
   </div>
 }

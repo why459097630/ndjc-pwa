@@ -65,6 +65,7 @@ test('employee booking slots, assignment and legacy bookings', async () => {
       service_title: 'Service', preferred_date: date, preferred_time: time, source_dish_id: dish, employee_id: employee
     })])
     const id = n => '10000000-0000-0000-0000-' + String(n).padStart(12,'0')
+    const stamp = async booking => (await query('select updated_at::text as stamp from appointment_requests where id=$1',[booking]))[0].stamp
     await db.exec("update store_employees set service_ids = '{}' where id = '" + a.id + "'")
     assert.equal(available(await slots(a.id), '10:00'), false)
     const eligible = await query('select * from ndjc_booking_employees($1,$2)', ['a',dish])
@@ -77,10 +78,13 @@ test('employee booking slots, assignment and legacy bookings', async () => {
     assert.equal((await book(id(1),a.id))[0].employee_id,a.id)
     assert.equal((await book(id(1),a.id))[0].employee_id,a.id)
     await assert.rejects(book(id(2),a.id), /no longer available/)
+    await query('update store_employees set service_ids = $1 where id = $2',[[],b.id])
+    await assert.rejects(query('select * from ndjc_assign_booking_employee($1,$2,$3,$4)',
+      ['a',id(1),b.id,await stamp(id(1))]), /no longer available/)
+    await query('update store_employees set service_ids = null where id = $1',[b.id])
     assert.equal((await book(id(3),b.id))[0].employee_id,b.id)
     assert.equal(available(await slots(null), '10:00'), false)
     await assert.rejects(book(id(4),null), /no longer available/)
-    const stamp = async booking => (await query('select updated_at::text as stamp from appointment_requests where id=$1',[booking]))[0].stamp
     const [moved] = await query('select * from ndjc_reschedule_booking($1,$2,$3,$4,$5)',
       ['a',id(1),date,'10:30',await stamp(id(1))])
     assert.equal(moved.employee_id,a.id)
