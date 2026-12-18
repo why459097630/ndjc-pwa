@@ -851,8 +851,16 @@ async renameCategoryById(input: {
     return this.bookingRepository.rescheduleBooking(input)
   }
 
-  async fetchBookingAvailability(storeId: string, dishId: string): Promise<CloudBookingAvailability | null> {
-    return this.bookingRepository.fetchBookingAvailability(storeId, dishId)
+  async fetchBookingAvailability(storeId: string, dishId: string, employeeId?: string | null, employeeMode = false): Promise<CloudBookingAvailability | null> {
+    return this.bookingRepository.fetchBookingAvailability(storeId, dishId, employeeId, employeeMode)
+  }
+
+  async fetchBookingEmployees(storeId: string, dishId?: string) {
+    return this.bookingRepository.fetchBookingEmployees(storeId, dishId)
+  }
+
+  async assignBookingEmployee(storeId: string, bookingId: string, employeeId: string, updatedAt: string) {
+    return this.bookingRepository.assignBookingEmployee(storeId, bookingId, employeeId, updatedAt)
   }
 
   async fetchAppointmentSettings(storeIdInput?: string | null): Promise<CloudAppointmentSettings | null> {
@@ -865,6 +873,7 @@ async renameCategoryById(input: {
 
   async submitAppointmentRequest(input: {
     requestId: string
+    employeeId?: string | null
     storeId?: string | null
     clientId: string
     customerName: string

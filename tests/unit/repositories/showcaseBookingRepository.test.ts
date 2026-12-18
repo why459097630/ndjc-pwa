@@ -119,11 +119,12 @@ test('booking writes retain payloads, validation and shared diagnostics', async 
     return new Response('saved', { status: 200 })
   })
   const repository = createRepository()
-  assert.equal(await repository.upsertAppointmentSettings({ ...settings, reminderMode: 'both' }), true)
+  assert.equal(await repository.upsertAppointmentSettings({ ...settings, reminderMode: 'both', employeeBookingEnabled: true }), true)
   assert.equal(repository.lastUpsertCode, 200)
   assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
   assert.match(String(requests[0].body), /"closed_days":\["Sunday"\]/)
   assert.match(String(requests[0].body), /"reminder_mode":"both"/)
+  assert.match(String(requests[0].body), /"employee_booking_enabled":true/)
   const created = await repository.submitAppointmentRequest({
     requestId: '00000000-0000-4000-8000-000000000001',
     storeId: 'store-1', clientId: 'client-1', customerName: 'Customer',
@@ -280,4 +281,31 @@ test('rescheduling scopes availability and preserves the exact version token', a
   assert.equal(await repository.rescheduleBooking({ ...change, clientId: '' }), 'failed')
   assert.equal(await repository.rescheduleBooking({ ...change, time: '25:00' }), 'failed')
   assert.equal(requests.length, count)
+})
+
+test('employee booking sends scoped slot, submission and assignment requests', async t => {
+  mockMerchantSession(t)
+  const requests: { path: string; body: Record<string, any> }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const path = new URL(String(input)).pathname
+    const body = init?.body ? JSON.parse(String(init.body)) : {}
+    requests.push({ path, body })
+    if (path.endsWith('/ndjc_booking_employees')) return Response.json([{ id: 'employee-1', name: 'Alex' }])
+    if (path.endsWith('/ndjc_employee_booking_slots')) return Response.json({ time_zone: 'UTC', duration_minutes: 30, days: [] })
+    if (path.endsWith('/ndjc_assign_booking_employee')) return Response.json([{ id: 'booking-1', employee_id: 'employee-1' }])
+    if (path.endsWith('/ndjc_submit_booking')) return Response.json([{ id: 'booking-1', employee_id: 'employee-1' }])
+    throw new Error('Unexpected request: ' + path)
+  })
+  const repository = createRepository()
+  assert.deepEqual(await repository.fetchBookingEmployees('store-1', 'dish-1'), [{ id: 'employee-1', name: 'Alex' }])
+  assert.equal((await repository.fetchBookingAvailability('store-1', 'dish-1', 'employee-1', true))?.durationMinutes, 30)
+  const booking = await repository.submitAppointmentRequest({ requestId: 'request-1', storeId: 'store-1',
+    clientId: 'client-1', customerName: 'A', customerContact: 'B', serviceTitle: 'C',
+    preferredDate: '2027-01-01', preferredTime: '10:00', employeeId: 'employee-1' })
+  assert.equal(booking?.employeeId, 'employee-1')
+  assert.equal(await repository.assignBookingEmployee('store-1', 'booking-1', 'employee-1', '2027-01-01T00:00:00Z'), true)
+  assert.equal(requests[0].body.p_dish_id, 'dish-1')
+  assert.equal(requests[1].body.p_employee_id, 'employee-1')
+  assert.equal(requests[2].body.p_payload.employee_id, 'employee-1')
+  assert.equal(requests[3].body.p_store_id, 'store-1')
 })

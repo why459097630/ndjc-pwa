@@ -179,6 +179,7 @@ export type CloudAppointmentSettings = {
   minimumNotice: string
   defaultDurationMinutes?: number
   storeTimeZone?: string | null
+  employeeBookingEnabled?: boolean
   reminderMode?: ShowcaseBookingReminderMode
   updatedAt: number | null
 }
@@ -195,6 +196,7 @@ export type CloudAppointmentRequest = {
   bookingStartLocal?: string | null
   bookingEndLocal?: string | null
   bookingDurationMinutes?: number
+  employeeId?: string | null
   bookingTimeZone?: string | null
   updatedAt?: string | null
   note: string

@@ -622,6 +622,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   } = useShowcaseStoreProfileState(storeId, defaultUiState, screen, currentScreenRef)
 
   const {
+    employeeBooking,
     appointmentSettings,
     setAppointmentSettings,
     bookingDateChoices,
@@ -2837,6 +2838,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
+    employeeBookingId: employeeBooking.employeeId,
     bookingMutationRef,
     bookingMutationStoreRef,
     isMountedRef,
@@ -3856,7 +3858,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     snackbarMessage,
   })
 
-  const appointmentsState = buildShowcaseAppointmentsUiState({
+  const baseAppointmentsState = buildShowcaseAppointmentsUiState({
     appointmentsEnabled,
     activeProductForAppointment,
     appointmentServiceDraft,
@@ -3875,6 +3877,14 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     availabilityMessage,
     availabilityFailed,
   })
+  const appointmentsState = {
+    ...baseAppointmentsState,
+    ...(appointmentSettings.employeeBookingEnabled ? {
+      employeeOptions: employeeBooking.options, employeeId: employeeBooking.employeeId,
+      employeeOptionsFailed: employeeBooking.failed,
+      canSubmit: baseAppointmentsState.canSubmit && Boolean(employeeBooking.options?.length) && !employeeBooking.failed
+    } : {})
+  }
 
   const customerBookingsState = { ...buildShowcaseCustomerBookingsUiState({
     bottomBarState,
@@ -4321,9 +4331,25 @@ const editDishState = buildShowcaseEditDishUiState({
 
   const employeeManagement = useMemo(() => ({
     load: () => repository.loadEmployees(storeId),
+    loadServices: async () => {
+      const services: { id: string; name: string }[] = []
+      for (let offset = 0; ; offset += 200) {
+        const page = await repository.fetchDishesPaged({ storeId, limit: 200, offset })
+        services.push(...page.map(dish => ({ id: dish.id, name: dish.title || dish.name })))
+        if (page.length < 200) return services
+      }
+    },
     save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => repository.saveEmployee(storeId, employee)
   }), [repository, storeId])
-  const adminAppointmentsActions = { ...bookingAdminActions, employeeManagement }
+  const adminAppointmentsActions = {
+    ...bookingAdminActions, employeeManagement,
+    onAssignEmployee: async (id: string, employeeId: string, updatedAt: string) => {
+      const saved = await repository.assignBookingEmployee(storeId, id, employeeId, updatedAt)
+      if (saved) await refreshAdminAppointmentsFromCloud()
+      return saved
+    }
+  }
+  const customerAppointmentActions = { ...appointmentsActions, onEmployeeChange: employeeBooking.change }
 
   const { announcementsActions, announcementEditActions } = buildShowcaseAnnouncementUiActions({
     bottomNavigationActions,
@@ -4420,7 +4446,7 @@ const editDishState = buildShowcaseEditDishUiState({
     favoritesActions,
 
     appointmentsState,
-    appointmentsActions,
+    appointmentsActions: customerAppointmentActions,
 
     customerBookingsState,
     customerBookingsActions,

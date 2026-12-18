@@ -13,11 +13,15 @@ export type ShowcaseEmployee = {
   id: string
   name: string
   active: boolean
+  serviceIds?: string[] | null
   weeklySchedule: EmployeeWeekShift[]
   dateExceptions: EmployeeException[]
 }
 
 export type ShowcaseEmployeeManagement = {
   load: () => Promise<ShowcaseEmployee[]>
+  loadServices: () => Promise<EmployeeOption[]>
   save: (employee: ShowcaseEmployee) => Promise<boolean>
 }
+
+export type EmployeeOption = { id: string; name: string }

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import type { EmployeeShift, ShowcaseEmployee, ShowcaseEmployeeManagement } from '../../../contracts/showcase-ui/employees'
+import type { EmployeeOption, EmployeeShift, ShowcaseEmployee, ShowcaseEmployeeManagement } from '../../../contracts/showcase-ui/employees'
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const defaultShift = (): EmployeeShift => ({ start: '09:00', end: '17:00' })
@@ -26,6 +26,8 @@ function ShiftFields({ value, onChange }: { value: EmployeeShift; onChange: (val
 
 export function ShowcaseEmployeeManager({ management, onClose }: { management: ShowcaseEmployeeManagement; onClose: () => void }) {
   const [employees, setEmployees] = React.useState<ShowcaseEmployee[]>([])
+  const [services, setServices] = React.useState<EmployeeOption[]>([])
+  const [servicesFailed, setServicesFailed] = React.useState(false)
   const [draft, setDraft] = React.useState<ShowcaseEmployee | null>(null)
   const [message, setMessage] = React.useState('')
   const [busy, setBusy] = React.useState(true)
@@ -38,6 +40,14 @@ export function ShowcaseEmployeeManager({ management, onClose }: { management: S
       .finally(() => { if (active) setBusy(false) })
     return () => { active = false }
   }, [management.load, reload])
+
+  React.useEffect(() => {
+    let active = true
+    setServicesFailed(false)
+    void management.loadServices().then(rows => { if (active) setServices(rows) })
+      .catch(() => { if (active) setServicesFailed(true) })
+    return () => { active = false }
+  }, [management.loadServices])
 
   async function save() {
     if (!draft || busy) return
@@ -69,6 +79,20 @@ export function ShowcaseEmployeeManager({ management, onClose }: { management: S
       </> : <>
         <label>Name <input value={draft.name} maxLength={100} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
         <label><input type="checkbox" checked={draft.active} onChange={e => setDraft({ ...draft, active: e.target.checked })} /> Active</label>
+        <h3>Services</h3>
+        <label><input type="checkbox" checked={draft.serviceIds == null}
+          onChange={e => setDraft({ ...draft, serviceIds: e.target.checked ? null : [] })} /> All services</label>
+        {draft.serviceIds != null && <>
+          {servicesFailed && <p>Unable to load services.</p>}
+          {services.map(service => <label key={service.id}><input type="checkbox"
+            checked={draft.serviceIds?.includes(service.id) || false}
+            onChange={e => setDraft({ ...draft, serviceIds: e.target.checked
+              ? [...(draft.serviceIds || []), service.id]
+              : (draft.serviceIds || []).filter(id => id !== service.id) })} /> {service.name}</label>)}
+          {(draft.serviceIds || []).filter(id => !services.some(service => service.id === id)).map(id =>
+            <button key={id} type="button" onClick={() => setDraft({ ...draft,
+              serviceIds: (draft.serviceIds || []).filter(value => value !== id) })}>Remove unavailable service {id}</button>)}
+        </>}
         <h3>Weekly schedule</h3>
         {days.map((day, weekday) => {
           const shift = draft.weeklySchedule.find(s => s.weekday === weekday)

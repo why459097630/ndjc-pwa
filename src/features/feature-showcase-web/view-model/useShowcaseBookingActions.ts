@@ -48,6 +48,7 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  employeeBookingId?: string | null
   rescheduleDraft: ShowcaseRescheduleDraft | null
   setRescheduleDraft: Dispatch<SetStateAction<ShowcaseRescheduleDraft | null>>
   setRescheduleError: Dispatch<SetStateAction<string | null>>
@@ -151,6 +152,7 @@ type ShowcaseBookingUiActionsInput = {
 
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
+    employeeBookingId,
     rescheduleDraft,
     setRescheduleDraft,
     setRescheduleError,
@@ -572,7 +574,7 @@ const {
       try {
         const fingerprint = JSON.stringify([
           storeId, clientId, sourceDish.id, serviceTitle, customerName,
-          customerContact, preferredDate, preferredTime, note
+          customerContact, preferredDate, preferredTime, note, employeeBookingId || null
         ])
         const previousAttempt = bookingSubmissionRef.current
         const requestId = previousAttempt?.fingerprint === fingerprint
@@ -584,6 +586,7 @@ const {
 
         const created = await repository.submitAppointmentRequest({
           requestId,
+          employeeId: employeeBookingId || null,
           storeId,
           clientId,
           customerName,
@@ -713,6 +716,7 @@ const {
         minimumNotice: value.minimumNotice,
         ...(duration === undefined ? {} : { defaultDurationMinutes: duration }),
         ...(zone ? { storeTimeZone: zone } : {}),
+        ...(value.employeeBookingEnabled === undefined ? {} : { employeeBookingEnabled: value.employeeBookingEnabled }),
         ...(value.reminderMode === undefined ? {} : { reminderMode: value.reminderMode })
       })
 

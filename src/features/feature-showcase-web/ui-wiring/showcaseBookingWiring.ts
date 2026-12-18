@@ -47,6 +47,8 @@ function normalizeAppointmentCard(item: ShowcaseAppointmentCard): ShowcaseAppoin
 
   return {
     id: normalizeText(item.id),
+    ...(item.employeeId ? { employeeId: item.employeeId } : {}),
+    ...(item.updatedAt ? { updatedAt: item.updatedAt } : {}),
     customerName: normalizeText(item.customerName),
     customerContact: normalizeText(item.customerContact),
     serviceTitle: normalizeText(item.serviceTitle),

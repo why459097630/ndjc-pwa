@@ -424,3 +424,13 @@ test('booking settings persist edited duration and time zone without losing othe
   assert.equal(unchanged.storeTimeZone, 'Asia/Shanghai')
   assert.equal(unchanged.reminderMode, 'both')
 })
+
+
+test('employee booking settings can be enabled and disabled without changing other settings', () => {
+  const initial = defaultAppointmentSettings('store-1')
+  const enabled = buildCloudAppointmentSettings(initial, '09:00 - 17:00', { employeeBookingEnabled: true }, 1)
+  assert.equal(enabled.employeeBookingEnabled, true)
+  assert.equal(enabled.storeId, initial.storeId)
+  const disabled = buildCloudAppointmentSettings(enabled, '09:00 - 17:00', { employeeBookingEnabled: false }, 2)
+  assert.equal(disabled.employeeBookingEnabled, false)
+})

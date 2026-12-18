@@ -1,4 +1,4 @@
-import type { ShowcaseEmployeeManagement } from './employees'
+import type { EmployeeOption, ShowcaseEmployeeManagement } from './employees'
 import type {
   ShowcaseBottomBarUiState,
   ShowcaseBottomNavigationActions,
@@ -25,6 +25,8 @@ export type ShowcaseAppointmentCard = {
   serviceTitle: string
   preferredDate: string
   preferredTime: string
+  employeeId?: string | null
+  updatedAt?: string | null
   timeRangeText?: string
   note: string
   statusLabel: string
@@ -68,6 +70,9 @@ export type ShowcaseAppointmentsUiState = {
   canSubmit: boolean
   isSubmitting: boolean
 
+  employeeOptions?: EmployeeOption[] | null
+  employeeId?: string | null
+  employeeOptionsFailed?: boolean
   bookingRuleSummary: string
   dateOptions: ShowcaseAppointmentDateOption[]
   timeOptions: string[]
@@ -76,6 +81,7 @@ export type ShowcaseAppointmentsUiState = {
 }
 
 export type ShowcaseAppointmentsActions = {
+  onEmployeeChange?: (id: string | null) => void
   onBackToHome: () => void
   onBack: () => void
   onServiceChange: (value: string) => void
@@ -128,6 +134,7 @@ export type ShowcaseAdminAppointmentsUiState = {
   minimumNotice: string
   defaultDurationMinutes?: number
   storeTimeZone?: string
+  employeeBookingEnabled?: boolean
   reminderMode?: ShowcaseBookingReminderMode
 
   dateFilterOptions: string[]
@@ -151,6 +158,7 @@ export type ShowcaseAppointmentSettingsSaveInput = {
   minimumNotice: string
   defaultDurationMinutes?: number
   storeTimeZone?: string | null
+  employeeBookingEnabled?: boolean
   reminderMode?: ShowcaseBookingReminderMode
 }
 
@@ -178,6 +186,7 @@ export type ShowcaseCustomerBookingsUiState = {
 
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   employeeManagement?: ShowcaseEmployeeManagement
+  onAssignEmployee?: (id: string, employeeId: string, updatedAt: string) => Promise<boolean>
   onBackToHome: () => void
   onBack: () => void
   onRefresh: () => void

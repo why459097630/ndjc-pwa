@@ -1,6 +1,7 @@
 'use client'
 
 import { ShowcaseEmployeeManager } from '../employees/showcaseEmployeeManager'
+import type { ShowcaseEmployee } from '../../../contracts/showcase-ui/employees'
 
 import {
   AppointmentFilterRow,
@@ -316,6 +317,40 @@ function AppointmentDetailsBottomSheet({
   )
 }
 
+function BookingEmployeeAssignment({ item, employees, onAssign }: {
+  item: ShowcaseAppointmentCard
+  employees: ShowcaseEmployee[]
+  onAssign?: (id: string, employeeId: string, updatedAt: string) => Promise<boolean>
+}) {
+  const [selected, setSelected] = React.useState(item.employeeId || '')
+  const [message, setMessage] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+  React.useEffect(() => { setSelected(item.employeeId || '') }, [item.employeeId])
+  const current = employees.find(e => e.id === item.employeeId)
+  const active = employees.filter(e => e.active)
+  async function assign() {
+    if (!onAssign || !item.updatedAt || !selected || busy) return
+    setBusy(true)
+    try {
+      setMessage(await onAssign(item.id, selected, item.updatedAt)
+        ? 'Employee assigned.' : 'Unable to assign. Refresh and check availability.')
+    } catch { setMessage('Unable to assign employee.') }
+    finally { setBusy(false) }
+  }
+  return <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '4px 12px' }}>
+    <span>{current?.name || (item.employeeId ? 'Employee unavailable' : 'Unassigned')}</span>
+    {item.canReschedule && onAssign && <><select aria-label="Assign employee" value={selected}
+      disabled={busy} onChange={e => { setSelected(e.target.value); setMessage('') }}>
+      <option value="">Select employee</option>
+      {current && !current.active && <option value={current.id}>{current.name} (inactive)</option>}
+      {active.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+    </select>
+    <button type="button" disabled={busy || !selected || selected === item.employeeId}
+      onClick={() => void assign()}>Assign</button></>}
+    {message && <span role="status">{message}</span>}
+  </div>
+}
+
 export function ShowcaseAdminAppointmentManager({
   state,
   actions
@@ -324,6 +359,17 @@ export function ShowcaseAdminAppointmentManager({
   actions: ShowcaseAdminAppointmentsActions
 }) {
   const [showEmployees, setShowEmployees] = React.useState(false)
+  const [employees, setEmployees] = React.useState<ShowcaseEmployee[]>([])
+  const [employeeLoadError, setEmployeeLoadError] = React.useState(false)
+  const management = actions.employeeManagement
+  React.useEffect(() => {
+    if (!state.employeeBookingEnabled || !management || showEmployees) return
+    let active = true
+    setEmployeeLoadError(false)
+    void management.load().then(rows => { if (active) setEmployees(rows) })
+      .catch(() => { if (active) setEmployeeLoadError(true) })
+    return () => { active = false }
+  }, [state.employeeBookingEnabled, management, showEmployees])
   const [detailsItem, setDetailsItem] = React.useState<ShowcaseAppointmentCard | null>(null)
   const [showBookingSettingsSheet, setShowBookingSettingsSheet] = React.useState(false)
   const [editingAvailableTimeTarget, setEditingAvailableTimeTarget] = React.useState<'start' | 'end' | null>(null)
@@ -338,6 +384,7 @@ export function ShowcaseAdminAppointmentManager({
     minimumNotice: state.minimumNotice,
     defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
     storeTimeZone: state.storeTimeZone || 'UTC',
+    employeeBookingEnabled: state.employeeBookingEnabled ?? false,
     reminderMode: state.reminderMode ?? 'off'
   }))
   const adminAppointmentsListPaddingX = '25px'
@@ -385,7 +432,8 @@ export function ShowcaseAdminAppointmentManager({
       minimumNotice: state.minimumNotice,
       defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
       storeTimeZone: state.storeTimeZone || 'UTC',
-      reminderMode: state.reminderMode ?? 'off'
+      employeeBookingEnabled: state.employeeBookingEnabled ?? false,
+    reminderMode: state.reminderMode ?? 'off'
     })
   }
 
@@ -400,7 +448,8 @@ export function ShowcaseAdminAppointmentManager({
       minimumNotice: state.minimumNotice,
       defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
       storeTimeZone: state.storeTimeZone || 'UTC',
-      reminderMode: state.reminderMode ?? 'off'
+      employeeBookingEnabled: state.employeeBookingEnabled ?? false,
+    reminderMode: state.reminderMode ?? 'off'
     })
     setShowBookingSettingsSheet(true)
   }
@@ -548,8 +597,8 @@ export function ShowcaseAdminAppointmentManager({
 )
 
                   return (
+                    <div key={item.id}>
                     <AppointmentCatalogItemCard
-                      key={item.id}
                       title={item.serviceTitle || 'General appointment'}
                       imageUrl={item.imageUrl}
                       priceTextValue={null}
@@ -607,6 +656,12 @@ export function ShowcaseAdminAppointmentManager({
                         ) : null
                       }
                     />
+                    {state.employeeBookingEnabled && <>
+                      {employeeLoadError ? <p>Unable to load employees.</p> :
+                        <BookingEmployeeAssignment item={item} employees={employees}
+                          onAssign={actions.onAssignEmployee} />}
+                    </>}
+                    </div>
                   )
                 })}
 
@@ -1100,6 +1155,7 @@ export function ShowcaseAdminAppointmentManager({
               minimumNotice: bookingSettingsDraft.minimumNotice,
               defaultDurationMinutes: bookingSettingsDraft.defaultDurationMinutes,
               storeTimeZone: bookingSettingsDraft.storeTimeZone,
+              employeeBookingEnabled: bookingSettingsDraft.employeeBookingEnabled,
               reminderMode: bookingSettingsDraft.reminderMode
             })).then(saved => {
               if (saved !== false) setShowBookingSettingsSheet(false)
@@ -1160,6 +1216,14 @@ export function ShowcaseAdminAppointmentManager({
                     }}
                   />
                 </section>
+
+                <NdjcToggleRow
+                  label="Employee booking"
+                  labelNode={<EditItemSectionTitle title="Employee booking" />}
+                  checked={bookingSettingsDraft.employeeBookingEnabled}
+                  enabled={!state.settingsSubmitting}
+                  onCheckedChange={value => updateBookingSettingsDraft({ employeeBookingEnabled: value })}
+                />
 
                 <section
                   className="ndjc-admin-booking-settings-section"
@@ -1546,6 +1610,7 @@ export function ShowcaseAdminAppointmentManager({
                       minimumNotice: bookingSettingsDraft.minimumNotice,
                       defaultDurationMinutes: bookingSettingsDraft.defaultDurationMinutes,
                       storeTimeZone: bookingSettingsDraft.storeTimeZone,
+                      employeeBookingEnabled: bookingSettingsDraft.employeeBookingEnabled,
                       reminderMode: bookingSettingsDraft.reminderMode
                     })).then(saved => {
                       if (saved !== false) setShowBookingSettingsSheet(false)

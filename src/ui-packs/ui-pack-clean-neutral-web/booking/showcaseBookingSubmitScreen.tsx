@@ -631,6 +631,17 @@ export function ShowcaseAppointmentsScreen({
                 subtitle="Choose an available date and time."
               />
 
+              {state.employeeOptions !== undefined && <label>
+                Employee
+                <select value={state.employeeId || ''} disabled={!state.employeeOptions?.length}
+                  onChange={event => actions.onEmployeeChange?.(event.target.value || null)}>
+                  <option value="">{state.employeeOptions === null ? 'Loading…' : 'Any available employee'}</option>
+                  {state.employeeOptions?.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
+                </select>
+                {state.employeeOptionsFailed && <MutedText>Unable to load employees. Please reopen booking to retry.</MutedText>}
+                {state.employeeOptions?.length === 0 && <MutedText>No employees available for booking.</MutedText>}
+              </label>}
+
               <AppointmentCustomerDateRow
                 title="Date"
                 options={state.dateOptions}

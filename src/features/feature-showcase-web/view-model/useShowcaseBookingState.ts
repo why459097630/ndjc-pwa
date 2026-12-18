@@ -45,6 +45,7 @@ import {
   pendingAppointmentCount
 } from '../booking/showcaseBookingDomain'
 import { bookingAvailabilityDateOptions } from '../showcaseDateTime'
+import { useShowcaseEmployeeBooking } from './useShowcaseEmployeeBooking'
 import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 import type { ShowcaseRescheduleUiState } from '../showcaseUiContract'
 
@@ -235,13 +236,16 @@ export function useShowcaseBookingState(
     submitting: appointmentStatusSubmittingId === activeReschedule.bookingId
   } : null
 
+  const employeeBooking = useShowcaseEmployeeBooking(storeId, appointmentSourceDishId, bookingScreenOpen,
+    appointmentSettings.employeeBookingEnabled === true, repository, () => setAppointmentTimeDraft(''))
+
   const [availabilityRevision, setAvailabilityRevision] = useState(0)
   const [availabilityResult, setAvailabilityResult] = useState<{
     key: string
     revision: number
     data: CloudBookingAvailability | null
   } | null>(null)
-  const availabilityKey = JSON.stringify([storeId, appointmentSourceDishId])
+  const availabilityKey = JSON.stringify([storeId, appointmentSourceDishId, appointmentSettings.employeeBookingEnabled === true, employeeBooking.employeeId])
   const refreshBookingAvailability = useCallback(() => {
     setAvailabilityRevision(value => value + 1)
   }, [])
@@ -253,7 +257,7 @@ export function useShowcaseBookingState(
     }
     setAvailabilityResult(null)
     let active = true
-    void repository.fetchBookingAvailability(storeId, appointmentSourceDishId)
+    void repository.fetchBookingAvailability(storeId, appointmentSourceDishId, employeeBooking.employeeId, appointmentSettings.employeeBookingEnabled === true)
       .then(data => {
         if (active) setAvailabilityResult({ key: availabilityKey, revision: availabilityRevision, data })
       })
@@ -261,7 +265,7 @@ export function useShowcaseBookingState(
         if (active) setAvailabilityResult({ key: availabilityKey, revision: availabilityRevision, data: null })
       })
     return () => { active = false }
-  }, [bookingScreenOpen, appointmentSourceDishId, storeId, repository, availabilityKey, availabilityRevision])
+  }, [bookingScreenOpen, appointmentSourceDishId, storeId, repository, availabilityKey, availabilityRevision, employeeBooking.employeeId, appointmentSettings.employeeBookingEnabled])
 
   const currentAvailability = bookingScreenOpen && availabilityResult?.key === availabilityKey &&
     availabilityResult.revision === availabilityRevision ? availabilityResult : null
@@ -334,6 +338,7 @@ export function useShowcaseBookingState(
   }
 
   return {
+    employeeBooking,
     appointmentSettings,
     setAppointmentSettings,
     appointmentsEnabled,
@@ -624,6 +629,7 @@ export function buildShowcaseAdminAppointmentsUiState(input: ShowcaseAdminAppoin
     defaultDurationMinutes: input.appointmentSettings.defaultDurationMinutes ?? 30,
     storeTimeZone: input.appointmentSettings.storeTimeZone || 'UTC',
     reminderMode: input.appointmentSettings.reminderMode ?? 'off',
+    employeeBookingEnabled: input.appointmentSettings.employeeBookingEnabled ?? false,
 
     dateFilterOptions,
     statusFilterOptions,

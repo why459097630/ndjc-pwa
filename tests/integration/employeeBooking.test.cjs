@@ -50,6 +50,7 @@ test('employee booking slots, assignment and legacy bookings', async () => {
     await db.exec(read('supabase/migrations/20261218_booking_reschedule.sql'))
     await db.exec(read('supabase/migrations/20261219000000_merchant_employee_schedules.sql'))
     await db.exec(read('supabase/migrations/20261219000001_employee_booking_assignment.sql'))
+    await db.exec(read('supabase/migrations/20261219000002_employee_services_and_legacy_reschedule.sql'))
     await db.exec("update appointment_settings set employee_booking_enabled = true where store_id = 'a'")
     const shift = Array.from({ length: 7 }, (_, weekday) => ({ weekday, start: '09:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' }))
     const [a] = await query('insert into store_employees(store_id,name,weekly_schedule) values ($1,$2,$3) returning id', ['a','Alex',JSON.stringify(shift)])
@@ -64,6 +65,14 @@ test('employee booking slots, assignment and legacy bookings', async () => {
       service_title: 'Service', preferred_date: date, preferred_time: time, source_dish_id: dish, employee_id: employee
     })])
     const id = n => '10000000-0000-0000-0000-' + String(n).padStart(12,'0')
+    await db.exec("update store_employees set service_ids = '{}' where id = '" + a.id + "'")
+    assert.equal(available(await slots(a.id), '10:00'), false)
+    const eligible = await query('select * from ndjc_booking_employees($1,$2)', ['a',dish])
+    assert.deepEqual(eligible.map(e => e.id),[b.id])
+    await assert.rejects(book(id(10),a.id), /no longer available/)
+    await assert.rejects(query('update store_employees set service_ids = $1 where id = $2',
+      [['00000000-0000-0000-0000-000000000099'],a.id]), /Invalid employee services/)
+    await query('update store_employees set service_ids = $1 where id = $2',[[dish],a.id])
     assert.equal(available(await slots(a.id), '12:00'), false)
     assert.equal((await book(id(1),a.id))[0].employee_id,a.id)
     assert.equal((await book(id(1),a.id))[0].employee_id,a.id)
@@ -90,6 +99,9 @@ test('employee booking slots, assignment and legacy bookings', async () => {
     await assert.rejects(query('select * from ndjc_assign_booking_employee($1,$2,$3,now())',['b',id(1),a.id]))
     await db.exec("update appointment_settings set employee_booking_enabled = false where store_id = 'a'")
     await assert.rejects(query('select ndjc_employee_booking_slots($1,$2,$3)',['a',dish,a.id]))
+    const [legacyMove] = await query('select * from ndjc_reschedule_booking($1,$2,$3,$4,$5)',
+      ['a',id(1),date,'16:00',await stamp(id(1))])
+    assert.equal(legacyMove.employee_id,b.id)
     const [legacy] = await book(id(8),null,'15:00')
     assert.equal(legacy.employee_id,null)
     await db.exec("update appointment_settings set employee_booking_enabled = true where store_id = 'a'; update store_employees set date_exceptions = '[]' where id = '" + a.id + "'")

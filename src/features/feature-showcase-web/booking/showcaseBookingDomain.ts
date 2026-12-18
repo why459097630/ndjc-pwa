@@ -437,6 +437,8 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
 
   return {
     id: item.id,
+    ...(item.employeeId ? { employeeId: item.employeeId } : {}),
+    ...(item.updatedAt ? { updatedAt: item.updatedAt } : {}),
     customerName: item.customerName,
     customerContact: item.customerContact,
     serviceTitle: item.serviceTitle,
@@ -496,6 +498,7 @@ export function buildCloudAppointmentSettings(
     minimumNotice: normalizeAppointmentMinimumNotice(String(overrides.minimumNotice ?? current.minimumNotice)),
     ...(overrides.defaultDurationMinutes === undefined ? {} : { defaultDurationMinutes: overrides.defaultDurationMinutes }),
     ...(overrides.storeTimeZone === undefined ? {} : { storeTimeZone: overrides.storeTimeZone }),
+    ...(overrides.employeeBookingEnabled === undefined ? {} : { employeeBookingEnabled: overrides.employeeBookingEnabled }),
     ...(overrides.reminderMode === undefined ? {} : { reminderMode: overrides.reminderMode }),
     updatedAt
   }

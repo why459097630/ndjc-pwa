@@ -39,6 +39,7 @@ export class BookingRepository {
       minimumNotice: jsonString(raw, 'minimum_notice', 'No notice'),
       defaultDurationMinutes: jsonNumber(raw, 'default_duration_minutes', 30),
       storeTimeZone: jsonNullableString(raw, 'store_time_zone'),
+      employeeBookingEnabled: raw.employee_booking_enabled === true,
       reminderMode: raw.reminder_mode === '24h' || raw.reminder_mode === '1h' || raw.reminder_mode === 'both'
         ? raw.reminder_mode : 'off',
       updatedAt: parseIsoMillis(raw.updated_at)
@@ -57,6 +58,7 @@ export class BookingRepository {
       minimum_notice: settings.minimumNotice,
       ...(settings.defaultDurationMinutes === undefined ? {} : { default_duration_minutes: settings.defaultDurationMinutes }),
       ...(settings.storeTimeZone === undefined ? {} : { store_time_zone: settings.storeTimeZone }),
+      ...(settings.employeeBookingEnabled === undefined ? {} : { employee_booking_enabled: settings.employeeBookingEnabled }),
       ...(settings.reminderMode === undefined ? {} : { reminder_mode: settings.reminderMode }),
       updated_at: new Date().toISOString()
     }
@@ -75,6 +77,7 @@ export class BookingRepository {
       ...(raw.booking_start_local === undefined ? {} : { bookingStartLocal: jsonNullableString(raw, 'booking_start_local') }),
       ...(raw.booking_end_local === undefined ? {} : { bookingEndLocal: jsonNullableString(raw, 'booking_end_local') }),
       ...(raw.booking_duration_minutes === undefined ? {} : { bookingDurationMinutes: jsonNumber(raw, 'booking_duration_minutes', 30) }),
+      ...(raw.employee_id === undefined ? {} : { employeeId: jsonNullableString(raw, 'employee_id') }),
       ...(raw.booking_time_zone === undefined ? {} : { bookingTimeZone: jsonNullableString(raw, 'booking_time_zone') }),
       updatedAt: jsonNullableString(raw, 'updated_at'),
       note: jsonString(raw, 'note'),
@@ -124,18 +127,36 @@ export class BookingRepository {
     }
   }
 
-  async fetchBookingAvailability(storeIdInput: string, dishId: string): Promise<CloudBookingAvailability | null> {
+  async fetchBookingAvailability(storeIdInput: string, dishId: string, employeeId?: string | null, employeeMode = false): Promise<CloudBookingAvailability | null> {
     const storeId = this.context.requireStoreId(storeIdInput)
     if (!dishId) return null
 
     return this.context.executeOnce('fetchBookingAvailability', async () => {
       const [code, body] = await this.context.httpPost(
-        this.context.restUrl('rpc/ndjc_booking_slots'),
-        { p_store_id: storeId, p_dish_id: dishId }, null, storeId
+        this.context.restUrl(employeeMode ? 'rpc/ndjc_employee_booking_slots' : 'rpc/ndjc_booking_slots'),
+        { p_store_id: storeId, p_dish_id: dishId, ...(employeeMode ? { p_employee_id: employeeId || null } : {}) }, null, storeId
       )
       if (code < 200 || code > 299) return null
       return this.parseBookingAvailability(body)
     }, null)
+  }
+
+  async fetchBookingEmployees(storeIdInput: string, dishId?: string): Promise<{ id: string; name: string }[] | null> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const [code, body] = await this.context.httpPost(this.context.restUrl('rpc/ndjc_booking_employees'),
+      { p_store_id: storeId, ...(dishId ? { p_dish_id: dishId } : {}) }, null, storeId)
+    if (code < 200 || code >= 300) return null
+    return this.context.parseObjectArray(body).filter(row => typeof row.id === 'string' && typeof row.name === 'string')
+      .map(row => ({ id: String(row.id), name: String(row.name) }))
+  }
+
+  async assignBookingEmployee(storeIdInput: string, bookingId: string, employeeId: string, updatedAt: string): Promise<boolean> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    if (!bookingId || !employeeId || !updatedAt) return false
+    const [code, body] = await this.context.httpAuthPost(this.context.restUrl('rpc/ndjc_assign_booking_employee'),
+      JSON.stringify({ p_store_id: storeId, p_booking_id: bookingId, p_employee_id: employeeId,
+        p_expected_updated_at: updatedAt }), 'return=representation', storeId)
+    return code >= 200 && code < 300 && this.context.parseFirstObject(body)?.employee_id === employeeId
   }
 
   private parseBookingAvailability(body: string | null): CloudBookingAvailability | null {
@@ -237,6 +258,7 @@ export class BookingRepository {
 
   async submitAppointmentRequest(input: {
     requestId: string
+    employeeId?: string | null
     storeId?: string | null
     clientId: string
     customerName: string
@@ -276,7 +298,7 @@ export class BookingRepository {
     const url = this.context.restUrl('rpc/ndjc_submit_booking')
     const [code, body] = await this.context.httpPost(
       url,
-      { p_request_id: input.requestId, p_payload: payload },
+      { p_request_id: input.requestId, p_payload: { ...payload, ...(input.employeeId ? { employee_id: input.employeeId } : {}) } },
       'return=representation',
       storeId,
       clientId
@@ -323,7 +345,7 @@ export class BookingRepository {
     const offset = Math.max(0, Number(input.offset || 0))
 
     const query = [
-      'select=id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at,booking_start_local,booking_end_local,booking_duration_minutes,booking_time_zone,updated_at',
+      'select=id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at,booking_start_local,booking_end_local,booking_duration_minutes,booking_time_zone,employee_id,updated_at',
       `store_id=${this.context.encodeEq(storeId)}`,
       clientId ? `client_id=${this.context.encodeEq(clientId)}` : '',
       status ? `status=${this.context.encodeEq(status)}` : '',
