@@ -26,7 +26,7 @@ export function BookingDepositSettings({ action }: { action: BookingPaymentActio
     }, () => { if (active) setMessage('Unable to load deposit settings.') })
     return () => { active = false }
   }, [action])
-  const ready = status?.configured && status.chargesEnabled && status.payoutsEnabled && status.detailsSubmitted
+  const ready = status?.configured && !status.needsReconnect && status.chargesEnabled && status.payoutsEnabled && status.detailsSubmitted
   async function save() {
     const notice = Number(hours)
     const services = Object.entries(amounts).filter(([, v]) => v.trim()).map(([dish_id, v]) =>

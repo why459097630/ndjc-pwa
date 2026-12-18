@@ -3,7 +3,7 @@ export type BookingPaymentSettings = { enabled: boolean; currency: BookingPaymen
 export type BookingPaymentService = { dish_id: string; amount_minor: number }
 export type BookingPaymentStatus = {
   configured: boolean; connected: boolean; chargesEnabled?: boolean; payoutsEnabled?: boolean
-  detailsSubmitted?: boolean; mode?: 'test' | 'live'
+  detailsSubmitted?: boolean; mode?: 'test' | 'live'; needsReconnect?: boolean; country?: string
   tooManyDishes?: boolean
   settings?: BookingPaymentSettings | null
   services?: BookingPaymentService[]

@@ -20,7 +20,7 @@ function mode(): 'test' | 'live' {
   if (key.startsWith('sk_live_')) return 'live'
   throw new Failure(503, 'stripe_not_configured')
 }
-function origin(): string {
+function pwaOrigin(): string {
   const raw = env('NDJC_PWA_ORIGIN')
   try {
     const u = new URL(raw)
@@ -80,18 +80,49 @@ async function accountRow(store: string) {
   const rows = await db('store_payment_accounts?store_id=eq.' + encodeURIComponent(store) + '&select=*')
   return rows[0] || null
 }
+// Direct charges with merchant-paid processing fees require a full Stripe Dashboard account.
+function supportsDirectCharges(account: any): boolean {
+  const controller = account?.controller
+  return controller?.stripe_dashboard?.type === 'full' &&
+    controller?.fees?.payer === 'account' && controller?.losses?.payments === 'stripe'
+}
+function accountReady(account: any): boolean {
+  return supportsDirectCharges(account) && account.charges_enabled === true &&
+    account.payouts_enabled === true && account.details_submitted === true
+}
+async function updateAccount(store: string, accountId: string, patch: Record<string,unknown>) {
+  const res = await fetch(url() + '/rest/v1/store_payment_accounts?store_id=eq.' + encodeURIComponent(store) +
+    '&stripe_account_id=eq.' + encodeURIComponent(accountId), {
+    method: 'PATCH', headers: { apikey: serviceKey(), Authorization: 'Bearer ' + serviceKey(),
+      'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(patch)
+  })
+  if (!res.ok) throw new Failure(409, 'account_update_failed')
+  const rows = await res.json()
+  if (!Array.isArray(rows) || !rows.length) throw new Failure(409, 'account_changed')
+  return rows[0]
+}
 async function syncAccount(store: string, row: any) {
   if (row.stripe_mode !== mode()) throw new Failure(409, 'stripe_mode_mismatch')
   const a = await stripe('accounts/' + encodeURIComponent(row.stripe_account_id))
   const patch = { charges_enabled: a.charges_enabled === true, payouts_enabled: a.payouts_enabled === true,
     details_submitted: a.details_submitted === true, updated_at: new Date().toISOString() }
-  await db('store_payment_accounts?on_conflict=store_id', { ...row, ...patch }, serviceKey(),
-    { Prefer: 'resolution=merge-duplicates,return=representation' })
-  return { ...row, ...patch }
+  const updated = await updateAccount(store, row.stripe_account_id, patch)
+  return { ...updated, needs_reconnect: !supportsDirectCharges(a), country: a.country }
 }
 function publicAccount(row: any) {
-  return row ? { connected: true, chargesEnabled: row.charges_enabled, payoutsEnabled: row.payouts_enabled,
-    detailsSubmitted: row.details_submitted, mode: row.stripe_mode } : { connected: false }
+  return row ? { connected: true, chargesEnabled: !row.needs_reconnect && row.charges_enabled, payoutsEnabled: !row.needs_reconnect && row.payouts_enabled,
+    detailsSubmitted: !row.needs_reconnect && row.details_submitted, mode: row.stripe_mode, needsReconnect: row.needs_reconnect === true,
+    country: row.country } : { connected: false }
+}
+async function createDirectAccount(country: unknown, store: string, m: string) {
+  if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) throw new Failure(400, 'invalid_country')
+  const a = await stripe('accounts', new URLSearchParams({
+    country, 'controller[stripe_dashboard][type]': 'full', 'controller[fees][payer]': 'account',
+    'controller[losses][payments]': 'stripe',
+    'capabilities[card_payments][requested]': 'true'
+  }), undefined, 'ndjc-connect-full-v1-' + m + '-' + store + '-' + country)
+  if (!a.id || !supportsDirectCharges(a)) throw new Failure(409, 'unsupported_stripe_account')
+  return a
 }
 async function merchantAction(req: Request, input: any, store: string) {
   await requireMerchant(req, store)
@@ -100,19 +131,18 @@ async function merchantAction(req: Request, input: any, store: string) {
     const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
     if (account && configured) account = await syncAccount(store, account)
     const settings = await db('booking_deposit_settings?store_id=eq.' + encodeURIComponent(store) + '&select=*')
-    const services = await db('booking_deposit_services?store_id=eq.' + encodeURIComponent(store) + '&select=dish_id,amount_minor')
+    const services = await db('booking_deposit_services?store_id=eq.' + encodeURIComponent(store) + '&select=*')
     const dishes = await db('dishes?store_id=eq.' + encodeURIComponent(store) + '&select=id,name&order=name.asc,id.asc&limit=501')
     return { configured, ...publicAccount(account), settings: settings[0] || null, services,
       dishes: dishes.slice(0, 500), tooManyDishes: dishes.length > 500 }
   }
-  if (input.action === 'connect') {
+  if (input.action === 'connect' || input.action === 'reconnect') {
     const m = mode()
-    const base = origin() + '/pwa/' + encodeURIComponent(store) + '?ndjc_payments=1'
+    const base = pwaOrigin() + '/pwa/' + encodeURIComponent(store) + '?ndjc_payments=1'
+    if (account && account.stripe_mode !== m) throw new Failure(409, 'stripe_mode_mismatch')
     if (!account) {
-      if (typeof input.country !== 'string' || !/^[A-Z]{2}$/.test(input.country)) throw new Failure(400, 'invalid_country')
-      const a = await stripe('accounts', new URLSearchParams({ type: 'express', country: input.country,
-        'capabilities[card_payments][requested]': 'true', 'capabilities[transfers][requested]': 'true' }),
-        undefined, 'ndjc-connect-' + m + '-' + store)
+      if (input.action === 'reconnect') throw new Failure(409, 'account_not_connected')
+      const a = await createDirectAccount(input.country, store, m)
       const row = { store_id: store, stripe_account_id: a.id, stripe_mode: m,
         charges_enabled: a.charges_enabled === true, payouts_enabled: a.payouts_enabled === true,
         details_submitted: a.details_submitted === true }
@@ -120,22 +150,38 @@ async function merchantAction(req: Request, input: any, store: string) {
       account = await accountRow(store)
     }
     if (!account || account.stripe_mode !== m) throw new Failure(409, 'stripe_mode_mismatch')
+    const current = await stripe('accounts/' + encodeURIComponent(account.stripe_account_id))
+    if (!supportsDirectCharges(current)) {
+      if (input.action !== 'reconnect') throw new Failure(409, 'account_reconnect_required')
+      const replacement = await createDirectAccount(input.country, store, m)
+      // Old payments retain their original account ID for refunds and webhooks.
+      account = await updateAccount(store, account.stripe_account_id, {
+        stripe_account_id: replacement.id, charges_enabled: replacement.charges_enabled === true,
+        payouts_enabled: replacement.payouts_enabled === true, details_submitted: replacement.details_submitted === true,
+        updated_at: new Date().toISOString()
+      })
+    }
     const link = await stripe('account_links', new URLSearchParams({ account: account.stripe_account_id,
       type: 'account_onboarding', refresh_url: base, return_url: base }))
     return { url: link.url }
   }
   if (input.action === 'manage') {
     if (!account || account.stripe_mode !== mode()) throw new Failure(409, 'account_not_connected')
+    const current = await stripe('accounts/' + encodeURIComponent(account.stripe_account_id))
+    if (supportsDirectCharges(current)) return { url: 'https://dashboard.stripe.com/' }
     const link = await stripe('accounts/' + encodeURIComponent(account.stripe_account_id) + '/login_links', new URLSearchParams())
     return { url: link.url }
   }
   if (input.action === 'save_settings') {
     if (input.enabled) {
       if (!env('STRIPE_CONNECT_WEBHOOK_SECRET')) throw new Failure(503, 'payments_not_ready')
-      origin()
+      pwaOrigin()
     }
     if (input.enabled && (!account || account.stripe_mode !== mode())) throw new Failure(409, 'account_not_ready')
-    if (input.enabled && account) await syncAccount(store, account)
+    if (input.enabled && account) {
+      account = await syncAccount(store, account)
+      if (account.needs_reconnect) throw new Failure(409, 'account_reconnect_required')
+    }
     await db('rpc/ndjc_save_deposit_settings', { p_store_id: store, p_enabled: input.enabled,
       p_currency: input.currency, p_notice: input.cancelNoticeHours, p_services: input.services })
     return { ok: true }
@@ -173,8 +219,13 @@ async function guestAction(req: Request, input: any, store: string) {
   const client = await requireGuest(req, store)
   if (input.action === 'quote') {
     if (!validId(input.dishId)) throw new Failure(400, 'invalid_dish')
-    return await db('rpc/ndjc_booking_deposit_quote', { p_store_id: store, p_dish_id: input.dishId },
+    const quote = await db('rpc/ndjc_booking_deposit_quote', { p_store_id: store, p_dish_id: input.dishId },
       anonKey(), scopedHeaders(store, client))
+    if (!quote.required || !quote.available) return quote
+    const row = await accountRow(store)
+    if (!row || row.stripe_mode !== mode()) return { ...quote, available: false }
+    const current = await stripe('accounts/' + encodeURIComponent(row.stripe_account_id))
+    return { ...quote, available: accountReady(current) }
   }
   if (input.action === 'cancel_checkout') {
     if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
@@ -206,7 +257,11 @@ async function guestAction(req: Request, input: any, store: string) {
   const m = mode()
   if (!env('STRIPE_CONNECT_WEBHOOK_SECRET') || !Number.isSafeInteger(input.expectedAmountMinor) ||
       !['usd','eur','gbp','jpy','cad','aud'].includes(input.expectedCurrency)) throw new Failure(503, 'payments_not_ready')
-  const base = origin() + '/pwa/' + encodeURIComponent(store)
+  const base = pwaOrigin() + '/pwa/' + encodeURIComponent(store)
+  const account = await accountRow(store)
+  if (!account || account.stripe_mode !== m) throw new Failure(409, 'account_not_ready')
+  const current = await stripe('accounts/' + encodeURIComponent(account.stripe_account_id))
+  if (!accountReady(current)) throw new Failure(409, 'account_not_ready')
   const field = (key: string, max: number) => typeof input[key] === 'string' ? input[key].trim().slice(0,max) : ''
   const dishRows = await db('dishes?id=eq.' + input.dishId + '&store_id=eq.' + encodeURIComponent(store) + '&select=id,name')
   if (!dishRows.length) throw new Failure(404, 'service_not_found')
@@ -217,6 +272,7 @@ async function guestAction(req: Request, input: any, store: string) {
     deposit_expected_minor: input.expectedAmountMinor, deposit_expected_currency: input.expectedCurrency }
   const p = await db('rpc/ndjc_deposit_reserve', { p_request_id: input.requestId, p_payload: payload, p_mode: m },
     serviceKey(), scopedHeaders(store, client))
+  if (p.stripe_account_id !== account.stripe_account_id) throw new Failure(409, 'account_changed')
   if (p.state === 'paid') return { state: 'paid', bookingId: input.requestId }
   if (p.state !== 'awaiting' || Date.parse(p.expires_at) <= Date.now()) throw new Failure(409, 'reservation_expired')
   const fields = new URLSearchParams({
@@ -280,10 +336,10 @@ async function webhook(req: Request) {
       const rows = await db('store_payment_accounts?stripe_account_id=eq.' + encodeURIComponent(account.id) +
         '&stripe_mode=eq.' + mode() + '&select=*')
       if (rows[0]) {
-        await db('store_payment_accounts?on_conflict=store_id', { ...rows[0],
+        await updateAccount(rows[0].store_id, account.id, {
           charges_enabled: account.charges_enabled === true, payouts_enabled: account.payouts_enabled === true,
           details_submitted: account.details_submitted === true, updated_at: new Date().toISOString()
-        }, serviceKey(), { Prefer: 'resolution=merge-duplicates,return=representation' })
+        })
       }
     }
   }
