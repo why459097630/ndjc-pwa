@@ -4307,7 +4307,7 @@ const editDishState = buildShowcaseEditDishUiState({
     handleShowcaseBack,
   })
 
-  const { appointmentsActions, customerBookingsActions, adminAppointmentsActions } = buildShowcaseBookingUiActions({
+  const { appointmentsActions, customerBookingsActions, adminAppointmentsActions: bookingAdminActions } = buildShowcaseBookingUiActions({
     closeToHome,
     handleShowcaseBack,
     openDetail,
@@ -4318,6 +4318,12 @@ const editDishState = buildShowcaseEditDishUiState({
     setFocusedAdminAppointmentId,
     openChatFromAppointment,
   })
+
+  const employeeManagement = useMemo(() => ({
+    load: () => repository.loadEmployees(storeId),
+    save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => repository.saveEmployee(storeId, employee)
+  }), [repository, storeId])
+  const adminAppointmentsActions = { ...bookingAdminActions, employeeManagement }
 
   const { announcementsActions, announcementEditActions } = buildShowcaseAnnouncementUiActions({
     bottomNavigationActions,

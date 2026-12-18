@@ -1,5 +1,7 @@
 'use client'
 
+import { ShowcaseEmployeeManager } from '../employees/showcaseEmployeeManager'
+
 import {
   AppointmentFilterRow,
   isAppointmentCancelledByCustomer,
@@ -321,6 +323,7 @@ export function ShowcaseAdminAppointmentManager({
   state: ShowcaseAdminAppointmentsUiState
   actions: ShowcaseAdminAppointmentsActions
 }) {
+  const [showEmployees, setShowEmployees] = React.useState(false)
   const [detailsItem, setDetailsItem] = React.useState<ShowcaseAppointmentCard | null>(null)
   const [showBookingSettingsSheet, setShowBookingSettingsSheet] = React.useState(false)
   const [editingAvailableTimeTarget, setEditingAvailableTimeTarget] = React.useState<'start' | 'end' | null>(null)
@@ -488,6 +491,8 @@ export function ShowcaseAdminAppointmentManager({
           overflow: 'hidden'
         }}
       >
+        {showEmployees && actions.employeeManagement && <ShowcaseEmployeeManager management={actions.employeeManagement}
+          onClose={() => setShowEmployees(false)} />}
         <NdjcAdminPullRefreshContainer
           isRefreshing={state.isRefreshing}
           onRefresh={actions.onRefresh}
@@ -521,6 +526,7 @@ export function ShowcaseAdminAppointmentManager({
               )
             }}
           >
+            {actions.employeeManagement && <button type="button" onClick={() => setShowEmployees(true)}>Employees and schedules</button>}
             {state.items.length ? (
               <section
                 className="ndjc-admin-appointments-list-items"

@@ -1,3 +1,4 @@
+import type { ShowcaseEmployeeManagement } from './employees'
 import type {
   ShowcaseBottomBarUiState,
   ShowcaseBottomNavigationActions,
@@ -176,6 +177,7 @@ export type ShowcaseCustomerBookingsUiState = {
 }
 
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
+  employeeManagement?: ShowcaseEmployeeManagement
   onBackToHome: () => void
   onBack: () => void
   onRefresh: () => void

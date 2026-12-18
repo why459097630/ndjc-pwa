@@ -3,6 +3,8 @@ import { PushDeviceRepository } from './domains/pushDeviceRepository'
 import { AccountRepository } from './domains/accountRepository'
 import { AnnouncementRepository } from './domains/announcementRepository'
 import { BookingRepository } from './domains/bookingRepository'
+import { EmployeeRepository } from './domains/employeeRepository'
+import type { ShowcaseEmployee } from '../../../contracts/showcase-ui/employees'
 import { StoreProfileRepository } from './domains/storeProfileRepository'
 import { CatalogRepository } from './domains/catalogRepository'
 import { isMerchantAuthExpiredResponse, requestWithMerchantAuth } from './shared/authHelpers'
@@ -65,6 +67,7 @@ export class ShowcaseCloudRepository {
   private readonly pushDeviceRepository: PushDeviceRepository
   private readonly accountRepository: AccountRepository
   private readonly announcementRepository: AnnouncementRepository
+  private readonly employeeRepository: EmployeeRepository
   private readonly bookingRepository: BookingRepository
   private readonly storeProfileRepository: StoreProfileRepository
 
@@ -155,6 +158,14 @@ export class ShowcaseCloudRepository {
         this.lastStoreImageUploadCode = code
         this.lastStoreImageUploadBody = body
       }
+    })
+    this.employeeRepository = new EmployeeRepository({
+      requireStoreId: (...args) => this.requireStoreId(...args),
+      restUrl: (...args) => this.restUrl(...args),
+      encodeEq: (...args) => this.encodeEq(...args),
+      httpAuthGet: (...args) => this.httpAuthGet(...args),
+      httpAuthPost: (...args) => this.httpAuthPost(...args),
+      parseObjectArray: (...args) => this.parseObjectArray(...args)
     })
     this.bookingRepository = new BookingRepository({
       appointmentRequestsTable: (...args) => this.appointmentRequestsTable(...args),
@@ -824,6 +835,14 @@ async renameCategoryById(input: {
   async upsertStoreProfile(profileInput: CloudStoreProfile): Promise<boolean> {
     return this.storeProfileRepository.upsertStoreProfile(profileInput)
   }
+  async loadEmployees(storeId: string): Promise<ShowcaseEmployee[]> {
+    return this.employeeRepository.load(storeId)
+  }
+
+  async saveEmployee(storeId: string, employee: ShowcaseEmployee): Promise<boolean> {
+    return this.employeeRepository.save(storeId, employee)
+  }
+
   async fetchRescheduleSlots(input: Parameters<BookingRepository['fetchRescheduleSlots']>[0]): ReturnType<BookingRepository['fetchRescheduleSlots']> {
     return this.bookingRepository.fetchRescheduleSlots(input)
   }

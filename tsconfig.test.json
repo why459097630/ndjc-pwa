@@ -6,11 +6,16 @@
     "module": "Node16",
     "moduleResolution": "Node16",
     "paths": {
-      "@/*": ["./src/*", "./src/*.ts"]
+      "@/*": [
+        "./src/*",
+        "./src/*.ts"
+      ]
     },
     "rootDir": ".",
     "outDir": ".cache/ndjc-catalog-tests",
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "plugins": []
   },
   "include": [
@@ -26,7 +31,8 @@
     "tests/unit/repositories/showcaseBookingRepository.test.ts",
     "tests/unit/repositories/showcaseAnnouncementRepository.test.ts",
     "tests/unit/repositories/showcaseAccountRepository.test.ts",
-    "tests/unit/repositories/showcasePushDeviceRepository.test.ts"
+    "tests/unit/repositories/showcasePushDeviceRepository.test.ts",
+    "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts"
   ],
   "exclude": [
     "node_modules",
