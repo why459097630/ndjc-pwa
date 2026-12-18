@@ -17,7 +17,7 @@ test('employee schedules validate and isolate merchant data', async () => {
       create function public.can_write_store(text) returns boolean language sql
         as 'select $1 = current_setting(''test.store'', true)';
     `)
-    await db.exec(readFileSync('supabase/migrations/20261219000000_merchant_employee_schedules.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/20261218034301_merchant_employee_schedules.sql', 'utf8'))
     await db.exec("set role authenticated; set test.store = 'a'")
     const query = async (sql, params = []) => (await db.query(sql, params)).rows
     const insert = (store, weekly, exceptions = []) => query(

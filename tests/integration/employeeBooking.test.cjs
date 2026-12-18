@@ -48,9 +48,9 @@ test('employee booking slots, assignment and legacy bookings', async () => {
       insert into dishes values ('00000000-0000-0000-0000-000000000001','a',false,false,30);
     `)
     await db.exec(read('supabase/migrations/20261218_booking_reschedule.sql'))
-    await db.exec(read('supabase/migrations/20261219000000_merchant_employee_schedules.sql'))
-    await db.exec(read('supabase/migrations/20261219000001_employee_booking_assignment.sql'))
-    await db.exec(read('supabase/migrations/20261219000002_employee_services_and_legacy_reschedule.sql'))
+    await db.exec(read('supabase/migrations/20261218034301_merchant_employee_schedules.sql'))
+    await db.exec(read('supabase/migrations/20261218034319_employee_booking_assignment.sql'))
+    await db.exec(read('supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql'))
     await db.exec("update appointment_settings set employee_booking_enabled = true where store_id = 'a'")
     const shift = Array.from({ length: 7 }, (_, weekday) => ({ weekday, start: '09:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' }))
     const [a] = await query('insert into store_employees(store_id,name,weekly_schedule) values ($1,$2,$3) returning id', ['a','Alex',JSON.stringify(shift)])
