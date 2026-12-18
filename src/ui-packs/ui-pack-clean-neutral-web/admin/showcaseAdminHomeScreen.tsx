@@ -99,9 +99,20 @@ export function ShowcaseAdmin({
     <AdminSpacer height={10} />
 
     <section
+      role="button"
+      tabIndex={0}
+      aria-label="Cloud status and renewal"
+      onClick={actions.onOpenCloudRenewal}
+      onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          actions.onOpenCloudRenewal()
+        }
+      }}
       className="ndjc-apk-admin-section ndjc-apk-admin-cloud-section"
       style={{
         width: '100%',
+        cursor: 'pointer',
         position: 'relative',
         overflow: 'hidden',
         borderRadius: NDJC_GLOBAL_UI_TOKENS.components.card.radius,
@@ -114,6 +125,7 @@ export function ShowcaseAdmin({
         gap: NDJC_GLOBAL_UI_TOKENS.spacing.lg
       }}
     >
+      <span aria-hidden="true" style={{ position: 'absolute', right: 14, top: '50%', opacity: 0.55 }}>›</span>
       <div
         aria-hidden="true"
         style={{

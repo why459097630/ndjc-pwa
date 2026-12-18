@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCloudRenewal } from './view-model/useCloudRenewal'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
 import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type CloudAppointmentRequest, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
@@ -1866,6 +1867,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function handleShowcaseBack(): boolean {
+    if (screen === 'AdminCloudRenewal') {
+      setScreen('Admin')
+      void refreshAdminHomeCloudState(false)
+      return true
+    }
     return handleShowcaseBackInBootstrap({
       screen,
       backFromDetail,
@@ -3761,6 +3767,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       'AdminAppointmentManager',
       'AdminBookingSettings',
       'AdminPaymentSettings',
+      'AdminCloudRenewal',
       'AdminEmployeeManager',
       'AdminAnnouncementEdit',
       'Chat',
@@ -4452,6 +4459,11 @@ const editDishState = buildShowcaseEditDishUiState({
     handleShowcaseBack,
   })
 
+  const cloudRenewal = useCloudRenewal({
+    storeId, enabled: screen === 'AdminCloudRenewal' && isAdminLoggedIn,
+    refresh: () => refreshAdminHomeCloudState(false)
+  })
+
   const adminActions: ShowcaseAdminActions = {
     ...adminCatalogActions,
 
@@ -4511,6 +4523,13 @@ const editDishState = buildShowcaseEditDishUiState({
       setScreen('AdminEmployeeManager')
     },
 
+    onOpenCloudRenewal: () => {
+      if (!isAdminLoggedIn) return
+      setPreviousScreen(screen)
+      setStatusMessage(null)
+      setScreen('AdminCloudRenewal')
+    },
+
     onOpenPaymentSettings: () => {
       if (!isAdminLoggedIn) {
         setPreviousScreen(screen)
@@ -4550,6 +4569,15 @@ const editDishState = buildShowcaseEditDishUiState({
     screen,
     showcaseWiring,
     offlineStatus,
+    cloudRenewal: {
+      state: cloudRenewal.state,
+      actions: {
+        onBack: handleShowcaseBack, onBackToHome: closeToHome,
+        onSelect: cloudRenewal.select, onCheckout: cloudRenewal.checkout,
+        onCheck: cloudRenewal.check, onResume: cloudRenewal.resume, onDiscard: cloudRenewal.discard,
+        onRetry: cloudRenewal.retry
+      }
+    },
     storeUnavailableState,
     handleShowcaseBack,
 

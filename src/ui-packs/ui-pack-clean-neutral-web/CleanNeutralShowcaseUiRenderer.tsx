@@ -1,5 +1,6 @@
 'use client'
 
+import { ShowcaseCloudRenewal } from './admin/showcaseCloudRenewalScreen'
 import { ShowcaseAdminPaymentSettings } from './booking/showcaseAdminPaymentSettingsScreen'
 
 
@@ -125,6 +126,7 @@ export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
     <LoginScreen state={state} actions={actions} />
   ),
 
+  AdminCloudRenewal: ({ state, actions }) => <ShowcaseCloudRenewal state={state} actions={actions} />,
   Admin: ({ state, actions }) => (
     <ShowcaseAdmin state={state} actions={actions} />
   ),

@@ -181,6 +181,10 @@ export type ShowcaseUiModel = {
   loginState: ShowcaseLoginUiState
   loginActions: ShowcaseLoginActions
 
+  cloudRenewal: {
+    state: import('@/contracts/showcase-ui/cloudRenewal').CloudRenewalUiState
+    actions: import('@/contracts/showcase-ui/cloudRenewal').CloudRenewalActions
+  }
   adminState: ShowcaseAdminUiState
   adminActions: ShowcaseAdminActions
 

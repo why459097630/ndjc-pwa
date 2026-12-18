@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { CloudRenewalActions, CloudRenewalUiState } from './cloudRenewal'
 import type { ShowcaseEmployeeManagerActions } from './employees'
 import type {
   BackHomeActions,
@@ -99,6 +100,7 @@ export type ShowcaseUiRenderer = {
 
   Login: (input: { state: ShowcaseLoginUiState; actions: ShowcaseLoginActions }) => ReactNode
 
+  AdminCloudRenewal: (input: { state: CloudRenewalUiState; actions: CloudRenewalActions }) => ReactNode
   Admin: (input: { state: ShowcaseAdminUiState; actions: ShowcaseAdminActions }) => ReactNode
   AdminItems: (input: { state: ShowcaseAdminUiState; actions: ShowcaseAdminActions }) => ReactNode
   AdminCategories: (input: { state: ShowcaseAdminUiState; actions: ShowcaseAdminActions }) => ReactNode

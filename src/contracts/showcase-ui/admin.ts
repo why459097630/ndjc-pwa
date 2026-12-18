@@ -150,6 +150,7 @@ export type ShowcaseAdminActions = {
   onOpenAppointmentManager: () => void
   onOpenBookingSettings: () => void
   onOpenPaymentSettings: () => void
+  onOpenCloudRenewal: () => void
 }
 
 export type ShowcaseActions = {

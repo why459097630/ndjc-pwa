@@ -161,6 +161,7 @@ export function createNoopAdminActions(
     onOpenAppointmentManager: noop,
     onOpenBookingSettings: noop,
     onOpenPaymentSettings: noop,
+    onOpenCloudRenewal: noop,
     ...overrides
   }
 }

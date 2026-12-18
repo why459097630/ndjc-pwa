@@ -313,6 +313,9 @@ export function renderShowcaseHostScreen(
     return ui.AdminEmployeeManager({ actions: viewModel.employeeManagerActions })
   }
 
+  if (viewModel.screen === 'AdminCloudRenewal') {
+    return ui.AdminCloudRenewal({ state: viewModel.cloudRenewal.state, actions: viewModel.cloudRenewal.actions })
+  }
   if (viewModel.screen === 'AdminPaymentSettings') {
     return ui.AdminPaymentSettings({ actions: viewModel.paymentSettingsActions })
   }
