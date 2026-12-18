@@ -3756,6 +3756,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       'StoreProfile',
       'ChangePassword',
       'AdminAppointmentManager',
+      'AdminBookingSettings',
       'AdminEmployeeManager',
       'AdminAnnouncementEdit',
       'Chat',
@@ -4448,6 +4449,18 @@ const editDishState = buildShowcaseEditDishUiState({
       setPreviousScreen(screen)
       setStatusMessage(null)
       setScreen('AdminEmployeeManager')
+    },
+
+    onOpenBookingSettings: () => {
+      if (!isAdminLoggedIn) {
+        setPreviousScreen(screen)
+        prepareLoginScreen(null)
+        setScreen('Login')
+        return
+      }
+      setPreviousScreen(screen)
+      setStatusMessage(null)
+      setScreen('AdminBookingSettings')
     },
 
     onOpenAppointmentManager: () => {

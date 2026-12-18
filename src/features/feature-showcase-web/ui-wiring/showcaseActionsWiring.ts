@@ -159,6 +159,7 @@ export function createNoopAdminActions(
     onOpenAnnouncementPublisher: noop,
     onOpenEmployeeManager: noop,
     onOpenAppointmentManager: noop,
+    onOpenBookingSettings: noop,
     ...overrides
   }
 }

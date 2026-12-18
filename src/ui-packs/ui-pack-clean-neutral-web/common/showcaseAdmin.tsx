@@ -23,6 +23,7 @@ export type NdjcAdminEntryIconName =
   | 'messages'
   | 'announcements'
   | 'appointments'
+  | 'settings'
   | 'employees'
   | 'password'
   | 'signOut'
@@ -42,6 +43,14 @@ export function NdjcAdminEntryIcon({
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': 'true' as const
+  }
+
+  if (name === 'settings') {
+    return <svg {...iconProps}>
+      <path d="M4 7h16M4 17h16" />
+      <circle cx="9" cy="7" r="2.5" fill="currentColor" />
+      <circle cx="15" cy="17" r="2.5" fill="currentColor" />
+    </svg>
   }
 
   if (name === 'add') {

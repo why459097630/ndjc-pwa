@@ -56,6 +56,7 @@ export const ShowcaseScreens = {
   Announcements: 'Announcements',
   AdminEmployeeManager: 'AdminEmployeeManager',
   AdminAppointmentManager: 'AdminAppointmentManager',
+  AdminBookingSettings: 'AdminBookingSettings',
   AdminAnnouncementEdit: 'AdminAnnouncementEdit'
 } as const satisfies Record<ShowcaseScreen, ShowcaseScreen>
 

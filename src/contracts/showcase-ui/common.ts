@@ -39,6 +39,7 @@ export type ShowcaseScreenName =
   | 'Announcements'
   | 'AdminEmployeeManager'
   | 'AdminAppointmentManager'
+  | 'AdminBookingSettings'
   | 'AdminAnnouncementEdit'
 
 export type ShowcaseScreen = ShowcaseScreenName

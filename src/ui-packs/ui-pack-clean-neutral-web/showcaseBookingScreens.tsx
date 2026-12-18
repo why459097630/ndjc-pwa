@@ -1,5 +1,6 @@
 'use client'
 
+export { ShowcaseAdminBookingSettings } from './booking/showcaseAdminBookingSettingsScreen'
 export { ShowcaseAdminAppointmentManager } from './booking/showcaseAdminBookingsScreen'
 
 export { CustomerBookingDetailsBottomSheet, ShowcaseCustomerBookingsScreen } from './booking/showcaseCustomerBookingsScreen'

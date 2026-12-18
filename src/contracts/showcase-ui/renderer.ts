@@ -123,6 +123,7 @@ export type ShowcaseUiRenderer = {
 
   AdminEmployeeManager: (input: { actions: ShowcaseEmployeeManagerActions }) => ReactNode
   AdminAppointmentManager: (input: { state: ShowcaseAdminAppointmentsUiState; actions: ShowcaseAdminAppointmentsActions }) => ReactNode
+  AdminBookingSettings: (input: { state: ShowcaseAdminAppointmentsUiState; actions: ShowcaseAdminAppointmentsActions }) => ReactNode
   AdminAnnouncementEdit: (input: { state: ShowcaseAnnouncementEditUiState; actions: ShowcaseAnnouncementEditActions }) => ReactNode
 
   MerchantChatList: (input: {

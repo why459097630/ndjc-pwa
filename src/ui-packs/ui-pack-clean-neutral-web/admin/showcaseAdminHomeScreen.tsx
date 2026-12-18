@@ -382,6 +382,14 @@ export function ShowcaseAdmin({
                 </NdjcAdminEntryButton>
 
                 <NdjcAdminEntryButton
+                  iconName="settings"
+                  description="Configure booking rules and reminders"
+                  onClick={actions.onOpenBookingSettings}
+                >
+                  Booking settings
+                </NdjcAdminEntryButton>
+
+                <NdjcAdminEntryButton
                   iconName="appointments"
                   description={
                     state.pendingAppointmentCount > 0
