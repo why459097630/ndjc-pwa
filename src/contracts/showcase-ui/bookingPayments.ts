@@ -1,0 +1,27 @@
+export type BookingPaymentCurrency = 'usd' | 'eur' | 'gbp' | 'jpy' | 'cad' | 'aud'
+export type BookingPaymentSettings = { enabled: boolean; currency: BookingPaymentCurrency; cancel_notice_hours: number }
+export type BookingPaymentService = { dish_id: string; amount_minor: number }
+export type BookingPaymentStatus = {
+  configured: boolean; connected: boolean; chargesEnabled?: boolean; payoutsEnabled?: boolean
+  detailsSubmitted?: boolean; mode?: 'test' | 'live'
+  tooManyDishes?: boolean
+  settings?: BookingPaymentSettings | null
+  services?: BookingPaymentService[]
+  dishes?: { id: string; name: string }[]
+}
+export type BookingPaymentAction = (action: string, payload?: Record<string, unknown>) => Promise<unknown>
+export type PaymentSettingsActions = {
+  paymentAction: BookingPaymentAction
+  onBack: () => void
+  onBackToHome: () => void
+}
+export function currencyScale(currency: string) { return currency === 'jpy' ? 1 : 100 }
+export function parseDepositAmount(input: string, currency: string): number | null {
+  const value = input.trim()
+  if (!(currencyScale(currency) === 1 ? /^\d+$/ : /^\d+(?:\.\d{1,2})?$/).test(value)) return null
+  const amount = Math.round(Number(value) * currencyScale(currency))
+  return Number.isSafeInteger(amount) && amount > 0 && amount <= 99999999 ? amount : null
+}
+export function formatDepositAmount(amount: number, currency: string) {
+  return (amount / currencyScale(currency)).toFixed(currencyScale(currency) === 1 ? 0 : 2)
+}

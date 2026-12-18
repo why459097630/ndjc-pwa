@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { BookingDepositSettings } from './showcaseBookingDepositSettings'
 import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
 import {
   APK_EDIT_ITEM_UI, APK_FILTER_UI, NDJC_GLOBAL_UI_TOKENS,
@@ -72,6 +73,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
           fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight }}>Booking settings</h1>
         <section className="ndjc-admin-booking-settings-content" style={{ width: '100%', display: 'grid',
           gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
+          {actions.paymentAction && <BookingDepositSettings action={actions.paymentAction} />}
           <SettingsGroup title="Basic settings">
                 <section
                   className="ndjc-admin-booking-settings-section"

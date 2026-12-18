@@ -206,6 +206,7 @@ export type ShowcaseUiModel = {
   customerBookingsActions: ShowcaseCustomerBookingsActions
 
   adminAppointmentsState: ShowcaseAdminAppointmentsUiState
+  paymentSettingsActions: import('@/contracts/showcase-ui/bookingPayments').PaymentSettingsActions
   employeeManagerActions: ShowcaseEmployeeManagerActions
   adminAppointmentsActions: ShowcaseAdminAppointmentsActions
 

@@ -186,6 +186,7 @@ export type ShowcaseCustomerBookingsUiState = {
 }
 
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
+  paymentAction?: import('./bookingPayments').BookingPaymentAction
   employeeManagement?: ShowcaseEmployeeManagement
   onLoadCalendar?: (range: BookingCalendarRange) => Promise<BookingCalendarData>
   onAssignEmployee?: (id: string, employeeId: string, updatedAt: string) => Promise<boolean>

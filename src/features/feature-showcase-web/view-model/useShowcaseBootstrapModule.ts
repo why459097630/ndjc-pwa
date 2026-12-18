@@ -2033,7 +2033,7 @@ export function handleShowcaseBackInBootstrap(context: ShowcaseBackContext): boo
     return true
   }
 
-  if (screen === ShowcaseScreens.AdminBookingSettings || screen === ShowcaseScreens.AdminAppointmentManager) {
+  if (screen === ShowcaseScreens.AdminPaymentSettings || screen === ShowcaseScreens.AdminBookingSettings || screen === ShowcaseScreens.AdminAppointmentManager) {
     backFromAdminAppointmentManager()
     return true
   }
@@ -3201,6 +3201,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
       ShowcaseScreens.Admin,
       ShowcaseScreens.AdminAppointmentManager,
       ShowcaseScreens.AdminBookingSettings,
+      ShowcaseScreens.AdminPaymentSettings,
       ShowcaseScreens.AdminEmployeeManager,
       ShowcaseScreens.AdminAnnouncementEdit,
       ShowcaseScreens.AdminItems,

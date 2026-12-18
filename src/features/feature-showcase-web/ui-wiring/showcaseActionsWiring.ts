@@ -160,6 +160,7 @@ export function createNoopAdminActions(
     onOpenEmployeeManager: noop,
     onOpenAppointmentManager: noop,
     onOpenBookingSettings: noop,
+    onOpenPaymentSettings: noop,
     ...overrides
   }
 }

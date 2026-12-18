@@ -843,6 +843,16 @@ async renameCategoryById(input: {
     return this.employeeRepository.save(storeId, employee)
   }
 
+  async bookingPaymentAction(storeId: string, action: string, payload: Record<string, unknown> = {}, clientId?: string): Promise<unknown> {
+    const url = this.functionUrl('booking_payments')
+    const body = { ...payload, storeId, action }
+    const [code, text] = clientId
+      ? await this.httpPost(url, body as ShowcaseRepositoryJson, null, storeId, clientId)
+      : await this.httpAuthPost(url, body as ShowcaseRepositoryJson, null, storeId)
+    if (code < 200 || code >= 300 || !text) throw new Error('Payment service unavailable or access denied.')
+    return JSON.parse(text) as unknown
+  }
+
   async fetchRescheduleSlots(input: Parameters<BookingRepository['fetchRescheduleSlots']>[0]): ReturnType<BookingRepository['fetchRescheduleSlots']> {
     return this.bookingRepository.fetchRescheduleSlots(input)
   }

@@ -3757,6 +3757,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       'ChangePassword',
       'AdminAppointmentManager',
       'AdminBookingSettings',
+      'AdminPaymentSettings',
       'AdminEmployeeManager',
       'AdminAnnouncementEdit',
       'Chat',
@@ -4359,6 +4360,17 @@ const editDishState = buildShowcaseEditDishUiState({
     },
     save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => repository.saveEmployee(storeId, employee)
   }), [repository, storeId])
+  const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) =>
+    repository.bookingPaymentAction(storeId, action, payload), [repository, storeId])
+  useEffect(() => {
+    if (!isAdminLoggedIn || typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('ndjc_payments') !== '1') return
+    url.searchParams.delete('ndjc_payments')
+    window.history.replaceState(window.history.state, '', url.toString())
+    setScreen('AdminPaymentSettings')
+  }, [isAdminLoggedIn])
+  const paymentSettingsActions = { paymentAction, onBack: handleShowcaseBack, onBackToHome: closeToHome }
   const employeeManagerActions = {
     management: employeeManagement,
     onBack: handleShowcaseBack,
@@ -4378,6 +4390,7 @@ const editDishState = buildShowcaseEditDishUiState({
     return { ...calendar, employees }
   }, [isAdminLoggedIn, repository, storeId, appointmentSettings.employeeBookingEnabled, dishEntitiesById])
   const adminAppointmentsActions = {
+    paymentAction,
     ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar,
     onAssignEmployee: async (id: string, employeeId: string, updatedAt: string) => {
       const saved = await repository.assignBookingEmployee(storeId, id, employeeId, updatedAt)
@@ -4451,6 +4464,18 @@ const editDishState = buildShowcaseEditDishUiState({
       setScreen('AdminEmployeeManager')
     },
 
+    onOpenPaymentSettings: () => {
+      if (!isAdminLoggedIn) {
+        setPreviousScreen(screen)
+        prepareLoginScreen(null)
+        setScreen('Login')
+        return
+      }
+      setPreviousScreen(screen)
+      setStatusMessage(null)
+      setScreen('AdminPaymentSettings')
+    },
+
     onOpenBookingSettings: () => {
       if (!isAdminLoggedIn) {
         setPreviousScreen(screen)
@@ -4512,6 +4537,7 @@ const editDishState = buildShowcaseEditDishUiState({
     customerBookingsActions,
 
     employeeManagerActions,
+    paymentSettingsActions,
     adminAppointmentsState,
     adminAppointmentsActions,
 

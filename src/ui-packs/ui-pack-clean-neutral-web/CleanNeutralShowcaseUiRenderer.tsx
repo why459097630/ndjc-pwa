@@ -1,5 +1,7 @@
 'use client'
 
+import { ShowcaseAdminPaymentSettings } from './booking/showcaseAdminPaymentSettingsScreen'
+
 
 import {
   DetailScreen,
@@ -182,6 +184,8 @@ export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
   AdminEmployeeManager: ({ actions }) => (
     <ShowcaseEmployeeManager actions={actions} />
   ),
+
+  AdminPaymentSettings: ({ actions }) => <ShowcaseAdminPaymentSettings actions={actions} />,
 
   AdminBookingSettings: ({ state, actions }) => (
     <ShowcaseAdminBookingSettings state={state} actions={actions} />

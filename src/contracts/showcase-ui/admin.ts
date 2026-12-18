@@ -149,6 +149,7 @@ export type ShowcaseAdminActions = {
   onOpenEmployeeManager: () => void
   onOpenAppointmentManager: () => void
   onOpenBookingSettings: () => void
+  onOpenPaymentSettings: () => void
 }
 
 export type ShowcaseActions = {

@@ -83,12 +83,13 @@ async function merchantAction(req: Request, input: any, store: string) {
   await requireMerchant(req, store)
   let account = await accountRow(store)
   if (input.action === 'status') {
-    if (!env('STRIPE_SECRET_KEY')) return { configured: false, ...publicAccount(account) }
-    if (account) account = await syncAccount(store, account)
+    const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY'))
+    if (account && configured) account = await syncAccount(store, account)
     const settings = await db('booking_deposit_settings?store_id=eq.' + encodeURIComponent(store) + '&select=*')
     const services = await db('booking_deposit_services?store_id=eq.' + encodeURIComponent(store) + '&select=dish_id,amount_minor')
-    const dishes = await db('dishes?store_id=eq.' + encodeURIComponent(store) + '&select=id,name&order=name.asc&limit=500')
-    return { configured: true, ...publicAccount(account), settings: settings[0] || null, services, dishes }
+    const dishes = await db('dishes?store_id=eq.' + encodeURIComponent(store) + '&select=id,name&order=name.asc,id.asc&limit=501')
+    return { configured, ...publicAccount(account), settings: settings[0] || null, services,
+      dishes: dishes.slice(0, 500), tooManyDishes: dishes.length > 500 }
   }
   if (input.action === 'connect') {
     const m = mode()
