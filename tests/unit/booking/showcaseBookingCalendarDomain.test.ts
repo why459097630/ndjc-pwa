@@ -64,3 +64,34 @@ test('calendar reads every page and rejects partial or malformed responses', asy
   await assert.rejects(repo.fetchMerchantCalendarRequests('a', '2026-12-20', '2026-12-22'), /Invalid/)
   await assert.rejects(repo.fetchMerchantCalendarRequests('a', '2026-02-30', '2026-03-02'), /Invalid/)
 })
+
+test('legacy null duration is not converted to a fictitious 30 minute booking', async () => {
+  let page = 0
+  const context = {
+    requireStoreId: (id: string) => id, encodeEq: (id: string) => 'eq.' + id,
+    urlEncode: encodeURIComponent, appointmentRequestsTable: () => 'appointment_requests',
+    buildSelectUrl: (table: string, query: string) => table + '?' + query,
+    httpAuthGet: async () => [200, JSON.stringify(page++ ? [] : [{
+      id: 'legacy', store_id: 'a', preferred_date: '2026-12-21', preferred_time: '10:00',
+      booking_start_local: null, booking_end_local: null, booking_duration_minutes: null, status: 'pending'
+    }])]
+  } as unknown as ConstructorParameters<typeof BookingRepository>[0]
+  const rows = await new BookingRepository(context).fetchMerchantCalendarRequests('a', '2026-12-21', '2026-12-22')
+  assert.equal(rows[0].bookingDurationMinutes, undefined)
+  const calendar = buildCalendarEntries(rows, { startDate: '2026-12-21', endDate: '2026-12-22' },
+    r => ({ id: r.id } as ShowcaseAppointmentCard))
+  assert.equal(calendar.entries.length, 0)
+  assert.equal(calendar.untimed.length, 1)
+})
+
+test('closed days and invalid shifts never become working intervals', () => {
+  const employee = { id: 'a', name: 'Alex', active: true,
+    weeklySchedule: [{ weekday: 0, start: '09:00', end: '17:00' }],
+    dateExceptions: [{ date: '2026-12-21', kind: 'off' as const }] }
+  assert.deepEqual(calendarEmployeeIntervals(employee, '2026-12-21'), [])
+  assert.equal(calendarEmployeeIntervals({ ...employee, dateExceptions: [],
+    weeklySchedule: [{ weekday: 0, start: '09:00', end: '17:00', breakStart: '08:00', breakEnd: '10:00' }]
+  }, '2026-12-21'), null)
+  assert.equal(calendarStoreIntervals('2026-12-21', 'invalid', []), null)
+  assert.deepEqual(calendarStoreIntervals('2026-12-21', 'invalid', ['Mon']), [])
+})

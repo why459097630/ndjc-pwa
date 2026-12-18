@@ -406,6 +406,8 @@ export class BookingRepository {
       if (!page.length) return rows
       for (const raw of page as Record<string, unknown>[]) {
         const row = this.parseAppointmentRequest(raw, storeId)
+        // Legacy rows may have no duration. Calendar must not invent a time block.
+        if (raw.booking_duration_minutes == null) delete row.bookingDurationMinutes
         if (seen.has(row.id)) throw new Error('Calendar changed while loading. Please retry.')
         seen.add(row.id)
         rows.push(row)

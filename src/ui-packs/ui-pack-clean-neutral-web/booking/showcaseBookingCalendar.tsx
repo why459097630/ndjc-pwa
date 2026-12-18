@@ -56,10 +56,15 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
   const [employee, setEmployee] = React.useState('all')
   const [now, setNow] = React.useState(() => new Date())
   const [retry, setRetry] = React.useState(0)
-  const [result, setResult] = React.useState<{ key: string; data?: BookingCalendarData; error?: boolean } | null>(null)
+  const [result, setResult] = React.useState<{ key: string; loader: typeof load; data?: BookingCalendarData; error?: boolean } | null>(null)
   const start = mode === 'week' ? calendarWeekStart(date) : date
   const end = addCalendarDays(start, mode === 'week' ? 7 : 1)
   const key = [start, end, revision, retry].join('|')
+
+  React.useEffect(() => {
+    setDate(calendarToday(zone))
+    setEmployee('all')
+  }, [zone])
 
   React.useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
@@ -68,14 +73,14 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
   React.useEffect(() => {
     let active = true
     void load({ startDate: start, endDate: end }).then(
-      data => { if (active) setResult({ key, data }) },
-      () => { if (active) setResult({ key, error: true }) }
+      data => { if (active) setResult({ key, loader: load, data }) },
+      () => { if (active) setResult({ key, loader: load, error: true }) }
     )
     return () => { active = false }
   }, [load, start, end, key])
 
-  const data = result?.key === key ? result.data : undefined
-  const error = result?.key === key && result.error
+  const data = result?.key === key && result.loader === load ? result.data : undefined
+  const error = result?.key === key && result.loader === load && result.error
   const employees = data?.employees || []
   const selectedEmployee = employees.some(e => e.id === employee) ? employee : 'all'
   const dates = Array.from({ length: mode === 'week' ? 7 : 1 }, (_, i) => addCalendarDays(start, i))

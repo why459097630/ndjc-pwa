@@ -368,6 +368,10 @@ export function ShowcaseAdminAppointmentManager({
   actions: ShowcaseAdminAppointmentsActions
 }) {
   const [calendarMode, setCalendarMode] = React.useState<BookingCalendarMode>('list')
+  const listScrollRef = React.useRef<HTMLElement | null>(null)
+  React.useEffect(() => {
+    if (listScrollRef.current) listScrollRef.current.scrollTop = 0
+  }, [calendarMode])
   const [calendarRevision, setCalendarRevision] = React.useState(0)
   const refreshCalendar = React.useCallback(() => setCalendarRevision(n => n + 1), [])
   const wasRescheduling = React.useRef(Boolean(state.reschedule))
@@ -571,6 +575,7 @@ export function ShowcaseAdminAppointmentManager({
           onRefresh={() => { actions.onRefresh(); refreshCalendar() }}
         >
           <section
+            ref={listScrollRef}
             className="ndjc-admin-appointments-list-layer"
             style={{
               position: 'absolute',
