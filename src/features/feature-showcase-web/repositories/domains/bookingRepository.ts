@@ -27,6 +27,35 @@ type BookingRepositoryContext = {
 export class BookingRepository {
   constructor(private readonly context: BookingRepositoryContext) {}
 
+  async fetchDepositQuote(storeId: string, clientId: string, dishId: string): Promise<unknown> {
+    const [code, body] = await this.context.httpPost(this.context.restUrl('rpc/ndjc_booking_deposit_quote'),
+      { p_store_id: storeId, p_dish_id: dishId }, null, storeId, clientId)
+    if (code < 200 || code >= 300 || !body) throw new Error('Deposit quote unavailable.')
+    return JSON.parse(body) as unknown
+  }
+
+  private async attachDepositSummaries(rows: CloudAppointmentRequest[], storeId: string, merchant: boolean, clientId?: string) {
+    for (let offset = 0; offset < rows.length; offset += 200) {
+      const page = rows.slice(offset, offset + 200)
+      try {
+        const url = this.context.restUrl('rpc/ndjc_booking_deposit_summary')
+        const payload = { p_store_id: storeId, p_ids: page.map(row => row.id) }
+        const [code, body] = merchant
+          ? await this.context.httpAuthPost(url, payload, null, storeId)
+          : await this.context.httpPost(url, payload, null, storeId, clientId)
+        if (code < 200 || code >= 300) continue
+        const summaries = new Map(this.context.parseObjectArray(body).map(s => [String(s.booking_id), s]))
+        for (const row of page) {
+          const s = summaries.get(row.id)
+          if (!s) continue
+          row.deposit = { state: String(s.state) as NonNullable<CloudAppointmentRequest['deposit']>['state'],
+            amountMinor: Number(s.amount_minor), refundedMinor: Number(s.refunded_minor), currency: String(s.currency) }
+        }
+      } catch { /* Keep ordinary booking lists available if payment summaries cannot be loaded. */ }
+    }
+    return rows
+  }
+
   private parseAppointmentSettings(raw: Record<string, unknown>, storeIdFallback: string): CloudAppointmentSettings {
     return {
       storeId: jsonString(raw, 'store_id', storeIdFallback),
@@ -369,7 +398,8 @@ export class BookingRepository {
 
       if (code < 200 || code > 299) return []
 
-      return this.context.parseObjectArray(body).map(row => this.parseAppointmentRequest(row, storeId))
+      const rows = this.context.parseObjectArray(body).map(row => this.parseAppointmentRequest(row, storeId))
+      return this.attachDepositSummaries(rows, storeId, merchant, clientId)
     }, [])
   }
 
@@ -403,7 +433,7 @@ export class BookingRepository {
       if (!Array.isArray(page) || page.some(row => !row || typeof row !== 'object' || !row.id)) {
         throw new Error('Invalid calendar response.')
       }
-      if (!page.length) return rows
+      if (!page.length) return this.attachDepositSummaries(rows, storeId, true)
       for (const raw of page as Record<string, unknown>[]) {
         const row = this.parseAppointmentRequest(raw, storeId)
         // Legacy rows may have no duration. Calendar must not invent a time block.

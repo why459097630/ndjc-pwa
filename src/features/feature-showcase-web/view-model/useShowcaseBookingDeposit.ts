@@ -17,7 +17,7 @@ export function useShowcaseBookingDeposit(repository: ShowcaseCloudRepository, s
   useEffect(() => {
     if (!open || !dishId || !clientId) return
     let active = true
-    void repository.bookingPaymentAction(storeId, 'quote', { dishId }, clientId).then(value => {
+    void repository.fetchDepositQuote(storeId, clientId, dishId).then(value => {
       if (!active) return
       const q = value as BookingDepositQuote
       if (!q || typeof q.required !== 'boolean' || (q.required &&

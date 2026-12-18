@@ -843,6 +843,10 @@ async renameCategoryById(input: {
     return this.employeeRepository.save(storeId, employee)
   }
 
+  async fetchDepositQuote(storeId: string, clientId: string, dishId: string): Promise<unknown> {
+    return this.bookingRepository.fetchDepositQuote(storeId, clientId, dishId)
+  }
+
   async bookingPaymentAction(storeId: string, action: string, payload: Record<string, unknown> = {}, clientId?: string): Promise<unknown> {
     const url = this.functionUrl('booking_payments')
     const body = { ...payload, storeId, action }

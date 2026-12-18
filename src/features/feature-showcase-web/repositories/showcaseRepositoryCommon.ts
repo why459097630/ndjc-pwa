@@ -186,6 +186,7 @@ export type CloudAppointmentSettings = {
 
 export type CloudAppointmentRequest = {
   id: string
+  deposit?: import('@/contracts/showcase-ui/bookingPayments').BookingDepositSummary
   storeId: string
   clientId: string
   customerName: string

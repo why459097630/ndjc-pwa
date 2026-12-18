@@ -437,6 +437,7 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
 
   return {
     id: item.id,
+    ...(item.deposit ? { deposit: item.deposit } : {}),
     ...(item.employeeId ? { employeeId: item.employeeId } : {}),
     ...(item.updatedAt ? { updatedAt: item.updatedAt } : {}),
     customerName: item.customerName,
@@ -450,7 +451,8 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
     cancelledBy: item.cancelledBy,
     cancelledAt: item.cancelledAt,
     canCancelByCustomer: canCustomerCancelAppointmentStatus(item.status) && item.cancelledBy !== 'customer',
-    ...(['pending', 'confirmed'].includes(item.status.toLowerCase()) && item.updatedAt ? { canReschedule: true } : {}),
+    ...(['pending', 'confirmed'].includes(item.status.toLowerCase()) && item.updatedAt &&
+      (!item.deposit || item.deposit.state === 'paid') ? { canReschedule: true } : {}),
     createdAtText: formatShowcaseDateTime(item.createdAt) || 'Just now',
     imageUrl: dish ? selectDishImageUrl(dish, 'list') || snapshotImageUrl || null : snapshotImageUrl || null,
     imageVariants: dish?.imageVariants ?? createRemoteOnlyShowcaseImageVariants(snapshotImageUrl),

@@ -116,10 +116,20 @@ async function merchantAction(req: Request, input: any, store: string) {
     return { url: link.url }
   }
   if (input.action === 'save_settings') {
+    if (input.enabled) {
+      if (!env('STRIPE_CONNECT_WEBHOOK_SECRET')) throw new Failure(503, 'payments_not_ready')
+      origin()
+    }
     if (input.enabled && (!account || account.stripe_mode !== mode())) throw new Failure(409, 'account_not_ready')
     if (input.enabled && account) await syncAccount(store, account)
     await db('rpc/ndjc_save_deposit_settings', { p_store_id: store, p_enabled: input.enabled,
       p_currency: input.currency, p_notice: input.cancelNoticeHours, p_services: input.services })
+    return { ok: true }
+  }
+  if (input.action === 'retry_refund') {
+    if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
+    const ok = await db('rpc/ndjc_retry_deposit_refund', { p_store: store, p_id: input.bookingId })
+    if (!ok) throw new Failure(409, 'refund_not_retryable')
     return { ok: true }
   }
   throw new Failure(400, 'unknown_action')
@@ -243,13 +253,82 @@ async function webhook(req: Request) {
     await db('rpc/ndjc_deposit_apply_payment', { p_booking_id: id, p_account: event.account,
       p_session: session.id, p_intent: session.payment_intent, p_amount: session.amount_total, p_currency: session.currency })
   }
+  if (event.type === 'charge.refunded') {
+    const charge = event.data?.object
+    if (event.account && typeof charge?.payment_intent === 'string' && Number.isSafeInteger(charge.amount_refunded)) {
+      await db('rpc/ndjc_deposit_sync_refund', { p_account: event.account,
+        p_intent: charge.payment_intent, p_amount: charge.amount_refunded })
+    }
+  }
+  if (event.type === 'account.updated') {
+    const account = event.data?.object
+    if (typeof account?.id === 'string') {
+      const rows = await db('store_payment_accounts?stripe_account_id=eq.' + encodeURIComponent(account.id) +
+        '&stripe_mode=eq.' + mode() + '&select=*')
+      if (rows[0]) {
+        await db('store_payment_accounts?on_conflict=store_id', { ...rows[0],
+          charges_enabled: account.charges_enabled === true, payouts_enabled: account.payouts_enabled === true,
+          details_submitted: account.details_submitted === true, updated_at: new Date().toISOString()
+        }, serviceKey(), { Prefer: 'resolution=merge-duplicates,return=representation' })
+      }
+    }
+  }
   return reply({ received: true })
+}
+async function processRefund(p: any) {
+  if (p.stripe_mode !== mode() || !p.stripe_payment_intent_id) return
+  try {
+    const refund = p.stripe_refund_id
+      ? await stripe('refunds/' + encodeURIComponent(p.stripe_refund_id), undefined, p.stripe_account_id)
+      : await stripe('refunds', new URLSearchParams({
+          payment_intent: p.stripe_payment_intent_id,
+          amount: String(p.amount_minor - p.refunded_minor),
+          'metadata[ndjc_booking_id]': p.booking_id
+        }), p.stripe_account_id, 'ndjc-refund-' + p.booking_id + '-' + p.refund_generation + '-' + p.refunded_minor)
+    const result = refund.status === 'succeeded' ? 'succeeded'
+      : ['failed','canceled'].includes(refund.status) ? 'failed' : 'pending'
+    await db('rpc/ndjc_deposit_refund_result', { p_id: p.booking_id, p_refund: refund.id, p_result: result })
+  } catch {
+    await db('rpc/ndjc_deposit_refund_result', { p_id: p.booking_id,
+      p_refund: p.stripe_refund_id || null, p_result: 'transport_error' })
+  }
+}
+async function sendBookingNotification(p: any) {
+  const res = await fetch(url() + '/functions/v1/send_push', {
+    method: 'POST', headers: { apikey: anonKey(), Authorization: 'Bearer ' + anonKey(),
+      'Content-Type': 'application/json', ...scopedHeaders(p.store_id, p.client_id) },
+    body: JSON.stringify({ type: 'appointment_created', push_type: 'appointment_created',
+      audience: 'appointment_merchant', target_audience: 'appointment_merchant',
+      store_id: p.store_id, appointment_id: p.booking_id, open_as: 'merchant',
+      target_client_id: p.client_id, scope_client_id: p.client_id, actor: 'public',
+      title: 'New booking request', body: 'A booking deposit has been paid.',
+      data: { store_id: p.store_id, appointment_id: p.booking_id, open_as: 'merchant' } })
+  })
+  if (!res.ok) throw new Failure(502, 'notification_failed')
+  await db('rpc/ndjc_finish_deposit_notification', { p_id: p.booking_id })
+}
+async function worker(req: Request) {
+  const token = req.headers.get('x-ndjc-worker-token') || ''
+  if (!token || await db('rpc/ndjc_verify_deposit_worker', { p_token: token }) !== true) {
+    throw new Failure(403, 'worker_access_denied')
+  }
+  if (!/^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY'))) return reply({ idle: true })
+  const refunds = await db('rpc/ndjc_claim_deposit_refunds', {})
+  const notifications = await db('rpc/ndjc_claim_deposit_notifications', {})
+  // Bound concurrency to keep the scheduled invocation within the Edge runtime limits.
+  for (const [rows, run] of [[refunds, processRefund], [notifications, sendBookingNotification]] as const) {
+    for (let i = 0; i < rows.length; i += 5) {
+      await Promise.allSettled(rows.slice(i, i + 5).map(run))
+    }
+  }
+  return reply({ processed: true })
 }
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method !== 'POST') return reply({ error: 'method_not_allowed' }, 405)
   try {
     if (new URL(req.url).pathname.endsWith('/webhook')) return await webhook(req)
+    if (new URL(req.url).pathname.endsWith('/worker')) return await worker(req)
     const input = await req.json()
     const store = typeof input.storeId === 'string' ? input.storeId.trim() : ''
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(store)) throw new Failure(400, 'invalid_store')

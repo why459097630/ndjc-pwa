@@ -13,6 +13,7 @@ import {
 import React from 'react'
 import { ShowcaseRescheduleDialog } from './showcaseRescheduleDialog'
 import { ShowcaseBookingCalendar, type BookingCalendarMode } from './showcaseBookingCalendar'
+import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 import type {
   ShowcaseAdminAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
@@ -60,11 +61,13 @@ function AppointmentDetailsBottomSheet({
   item: ShowcaseAppointmentCard | null
   onClose: () => void
   onOpenProduct?: (dishId: string) => void
-  adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onStartReschedule'>
+  adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onStartReschedule' | 'paymentAction'>
   statusSubmittingId?: string | null
   assignment?: { employees: ShowcaseEmployee[]; onAssign: (id: string, employeeId: string, updatedAt: string) => Promise<boolean> }
 }) {
   const [draftStatus, setDraftStatus] = React.useState(item?.statusLabel || 'Pending')
+  const [refundMessage, setRefundMessage] = React.useState('')
+  React.useEffect(() => { setRefundMessage('') }, [item?.id])
 
   React.useEffect(() => {
     setDraftStatus(item?.statusLabel || 'Pending')
@@ -181,6 +184,18 @@ function AppointmentDetailsBottomSheet({
                 label="Time"
                 value={item.timeRangeText || appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
               />
+              <BookingDepositInfo deposit={item.deposit} />
+              {item.deposit?.state === 'refund_failed' && adminActions?.paymentAction && (
+                <NdjcControlPillButton fullWidth disabled={Boolean(refundMessage)}
+                  onClick={() => {
+                    setRefundMessage('Requesting refund retry…')
+                    void adminActions.paymentAction!('retry_refund', { bookingId: item.id }).then(
+                      () => setRefundMessage('Refund queued. Refresh to see the result.'),
+                      () => setRefundMessage('Unable to retry refund. Close and reopen to try again.')
+                    )
+                  }}>Retry refund</NdjcControlPillButton>
+              )}
+              {refundMessage && <CustomerBookingDetailInfoLine label="Refund" value={refundMessage} />}
 
               {item.createdAtText ? (
                 <CustomerBookingDetailInfoLine

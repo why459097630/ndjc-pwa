@@ -1,4 +1,5 @@
 'use client'
+import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 
 import {
   AppointmentCatalogItemCard,
@@ -176,6 +177,7 @@ const canCancelBooking = Boolean(item.canCancelByCustomer && onCancelBooking)
   label="Time"
   value={item.timeRangeText || appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
 />
+<BookingDepositInfo deposit={item.deposit} />
 
 {item.createdAtText ? (
   <CustomerBookingDetailInfoLine

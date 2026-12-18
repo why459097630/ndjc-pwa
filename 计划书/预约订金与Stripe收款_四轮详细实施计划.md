@@ -26,3 +26,23 @@
 
 ## 上线条件
 需由平台管理员在 Stripe 启用 Connect，并在 Supabase 服务端设置 Stripe 密钥、Connect Webhook 签名密钥及可信 PWA 回跳地址。未配置时不能启用在线收款。真实资金测试需使用 Stripe 测试模式完成。
+
+## 实施与验收记录
+
+四轮已完成代码、数据库迁移及 Edge Function 部署。类型检查、生产构建、日历测试与订金测试通过。云端定时任务已启用，退款工作器已完成身份验证调用。真实 Stripe 交易需要平台管理员配置后在测试模式验收。
+
+### 平台配置
+
+1. 在 Stripe 平台账户启用 Connect，配置 Express 账户和直接收款所需能力。
+2. 在 Supabase 的 Edge Function Secrets 设置 `STRIPE_SECRET_KEY`、`STRIPE_CONNECT_WEBHOOK_SECRET` 和 `NDJC_PWA_ORIGIN`。最后一项为 PWA 实际 HTTPS 域名，例如 `https://example.com`，不带路径。不要将密钥提交到 Git。
+3. 在 Stripe 创建接收关联账户事件的 Webhook，地址为 `https://zcqsbepgztabcoykufoc.supabase.co/functions/v1/booking_payments/webhook`。订阅 `checkout.session.completed`、`checkout.session.async_payment_succeeded`、`account.updated`、`charge.refunded`。将该端点签名密钥放入上述 Secrets。
+4. 建议在独立测试环境使用测试密钥和测试关联账户。测试及正式账户相互独立，已绑定的账户不可直接混用不同模式的密钥。其他 Supabase 项目需更新 Vault 中的 `ndjc_booking_payments_worker_url` 为其自身工作器地址。
+5. 确认 PWA 已从 main 部署，域名与回跳地址一致。
+
+### 商家与顾客验收
+
+1. 商家进入 Admin 的 Payment settings，连接 Stripe 并完成验证。账户具备收款和打款能力后，进入预约设置，开启订金，选择币种、服务金额和取消期限并保存。
+2. 顾客选择该服务，应看到金额及取消规则。通过 Stripe 测试付款后，预约应显示待确认并在详情显示订金已支付。未设置订金的服务继续走原预约流程。
+3. 同一员工同一时段重复预约应被拒绝。取消付款或超时后应释放时段。重复发送同一 Stripe 通知不应重复创建预约或扣款。
+4. 商家取消应退回剩余订金。顾客在期限内取消应退款，超过期限保留订金。检查预约详情中的退款状态及 Stripe 的支付记录。退款失败时商家可在详情重试。
+5. 检查未授权商家无法操作其他门店的账户与退款。账户管理按钮进入 Stripe 查看完整记录。
