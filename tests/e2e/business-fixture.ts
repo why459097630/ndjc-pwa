@@ -66,6 +66,10 @@ export async function installBusinessFixture(context: BrowserContext) {
   const base = await installCloudFixture(context)
   const passwords = new Map(identities.map((a) => [a.id, a.password]))
   const data: Record<string, Row[]> = base.data
+  for (const dish of data.dishes) {
+    dish.description = 'Test service description'
+    dish.image_url = fixtureOrigin + '/fixture-image.png'
+  }
   data.store_memberships = identities.map((a) => ({ store_id: a.store, auth_user_id: a.id, login_name: a.email }))
   data.stores.push({ store_id: otherStore, service_status: 'active', is_write_allowed: true })
   data.store_pwa_profiles.push({ store_id: otherStore, app_name: 'Other Studio', short_name: 'Other Studio' })
@@ -80,10 +84,16 @@ export async function installBusinessFixture(context: BrowserContext) {
   await context.route(fixtureOrigin + '/**', async (route) => {
     const req = route.request(), url = new URL(req.url()), method = req.method(), path = url.pathname
     if (method === 'OPTIONS') return reply(route, {})
+    if (path === '/fixture-image.png' && method === 'GET') return route.fulfill({
+      contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
+    })
     let body: any = null
     try { body = req.postDataJSON() } catch { body = null }
     const authorization = req.headers()['authorization'] || ''
     const actor = identities.find((a) => authorization === 'Bearer ' + token(a.id)) || null
+    if (path.startsWith('/storage/v1/object/') && method === 'PUT') {
+      return actor ? reply(route, {}) : reply(route, { message: 'Forbidden' }, 403)
+    }
     requests.push({ method, path, body, actor: actor?.id ?? null })
     const failKey = method + ' ' + path
     const delay = delays.get(failKey) || 0
@@ -122,8 +132,14 @@ export async function installBusinessFixture(context: BrowserContext) {
       if (method === 'POST') {
         const values: Row[] = Array.isArray(body) ? body : [body]
         if (values.some((v) => !v || v.store_id !== actor.store)) return reply(route, { message: 'Invalid store' }, 403)
-        const inserted = values.map((v) => ({ ...v, id: v.id || crypto.randomUUID() }))
-        data[table].push(...inserted)
+        const inserted = values.map((v) => {
+          const existing = req.headers()['prefer']?.includes('resolution=merge-duplicates')
+            ? data[table].find((r) => r.id === v.id && r.store_id === actor.store) : undefined
+          if (existing) return Object.assign(existing, v)
+          const row = { ...v, id: v.id || crypto.randomUUID() }
+          data[table].push(row)
+          return row
+        })
         return reply(route, inserted)
       }
       const matched = filterRows(data[table].filter((r) => r.store_id === actor.store), url.searchParams)

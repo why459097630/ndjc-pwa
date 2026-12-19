@@ -2,7 +2,7 @@
 
 本文件由 `tests/acceptance/catalog.json` 生成。修改清单后运行 `npm run acceptance:generate`，并提交生成结果。
 
-共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 53 项，其余 81 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
+共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 64 项，其余 70 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
 
 优先级 P0 为权限、资金或关键写入风险，P1 为常规功能。实际验收须同时检查预期和测试结果。
 
@@ -18,7 +18,7 @@
 | HOME-04 分页浏览 | 顾客 / Home | 滚动至下一页并切换分类 | 继续加载无重复，分类查询包含未加载商品 | P1 | unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts` |
 | HOME-05 排序 | 顾客 / Home | 切换名称和价格排序 | 顺序符合所选规则且分页结果一致 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts`，unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts` |
 | HOME-06 打开商品 | 顾客 / Home | 点击商品后返回首页 | 详情对应所点商品且返回位置合理 | P1 | e2e `tests/e2e/showcase.spec.ts` |
-| HOME-07 云端返回空列表 | 顾客 / Home | 清空测试商户商品后刷新 | 显示空状态且不回退展示过期商品 | P1 | 待自动化或人工验收 |
+| HOME-07 云端返回空列表 | 顾客 / Home | 清空测试商户商品后刷新 | 显示空状态且不回退展示过期商品 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 
 ## 商家登录
 
@@ -50,9 +50,9 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| ITEM-01 新增商品 | 商家 / AdminItems | 填写有效名称价格并保存 | 列表与顾客端显示同一商品 | P1 | 待自动化或人工验收 |
-| ITEM-02 必填校验 | 商家 / AdminItems | 留空名称并保存 | 提示缺失字段且不写入 | P1 | 待自动化或人工验收 |
-| ITEM-03 编辑商品 | 商家 / AdminItems | 修改名称价格后保存 | 详情及列表显示新值 | P1 | 待自动化或人工验收 |
+| ITEM-01 新增商品 | 商家 / AdminItems | 填写有效名称价格并保存 | 列表与顾客端显示同一商品 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
+| ITEM-02 必填校验 | 商家 / AdminItems | 留空名称并保存 | 提示缺失字段且不写入 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
+| ITEM-03 编辑商品 | 商家 / AdminItems | 修改名称价格后保存 | 详情及列表显示新值 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | ITEM-04 删除商品 | 商家 / AdminItems | 确认删除测试商品 | 后台和顾客端不再展示该商品 | P1 | 待自动化或人工验收 |
 | ITEM-05 取消删除 | 商家 / AdminItems | 打开删除确认后取消 | 商品保留 | P1 | 待自动化或人工验收 |
 | ITEM-06 翻页搜索 | 商家 / AdminItems | 搜索尚未加载的商品 | 查询完整数据且分页状态正确 | P1 | 待自动化或人工验收 |
@@ -63,11 +63,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| CAT-01 新增分类 | 商家 / AdminCategories | 输入有效名称并保存 | 新分类可供商品选择 | P1 | 待自动化或人工验收 |
-| CAT-02 重复名称 | 商家 / AdminCategories | 添加同名分类 | 按现有规则提示或阻止重复 | P1 | 待自动化或人工验收 |
-| CAT-03 重命名 | 商家 / AdminCategories | 修改分类名称 | 相关商品显示新分类名称 | P1 | 待自动化或人工验收 |
-| CAT-04 删除使用中的分类 | 商家 / AdminCategories | 删除仍有关联商品的分类 | 提示关联影响并按现有规则处理 | P1 | 待自动化或人工验收 |
-| CAT-05 取消编辑 | 商家 / AdminCategories | 修改名称后取消 | 原分类保持不变 | P1 | 待自动化或人工验收 |
+| CAT-01 新增分类 | 商家 / AdminCategories | 输入有效名称并保存 | 新分类可供商品选择 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts` |
+| CAT-02 重复名称 | 商家 / AdminCategories | 添加同名分类 | 按现有规则提示或阻止重复 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
+| CAT-03 重命名 | 商家 / AdminCategories | 修改分类名称 | 相关商品显示新分类名称 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts` |
+| CAT-04 删除使用中的分类 | 商家 / AdminCategories | 删除仍有关联商品的分类 | 提示关联影响并按现有规则处理 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
+| CAT-05 取消编辑 | 商家 / AdminCategories | 修改名称后取消 | 原分类保持不变 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 
 ## 商品详情
 
@@ -87,10 +87,10 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| EDIT-01 填写编辑表单 | 商家 / Edit | 打开现有商品并修改字段 | 初始值正确且保存后可见 | P1 | 待自动化或人工验收 |
+| EDIT-01 填写编辑表单 | 商家 / Edit | 打开现有商品并修改字段 | 初始值正确且保存后可见 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | EDIT-02 图片上传 | 商家 / Edit | 选择合法图片并保存 | 图片显示在对应商品 | P1 | 待自动化或人工验收 |
 | EDIT-03 上传失败 | 商家 / Edit | 模拟上传失败再重试 | 提示失败且保留可重试表单 | P1 | 待自动化或人工验收 |
-| EDIT-04 取消编辑 | 商家 / Edit | 修改后取消返回 | 未保存内容不生效 | P1 | 待自动化或人工验收 |
+| EDIT-04 取消编辑 | 商家 / Edit | 修改后取消返回 | 未保存内容不生效 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | EDIT-05 保存重复点击 | 商家 / Edit | 连续点击保存 | 只产生一次有效写入 | P1 | 待自动化或人工验收 |
 
 ## 商家详情

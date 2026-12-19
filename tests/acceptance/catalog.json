@@ -139,8 +139,13 @@
     "action": "清空测试商户商品后刷新",
     "expected": "显示空状态且不回退展示过期商品",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -322,8 +327,13 @@
     "action": "填写有效名称价格并保存",
     "expected": "列表与顾客端显示同一商品",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseCatalogRepository.test.ts"
     ]
@@ -337,8 +347,13 @@
     "action": "留空名称并保存",
     "expected": "提示缺失字段且不写入",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseCatalogRepository.test.ts"
     ]
@@ -352,8 +367,13 @@
     "action": "修改名称价格后保存",
     "expected": "详情及列表显示新值",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseCatalogRepository.test.ts"
     ]
@@ -412,8 +432,14 @@
     "action": "输入有效名称并保存",
     "expected": "新分类可供商品选择",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -427,8 +453,13 @@
     "action": "添加同名分类",
     "expected": "按现有规则提示或阻止重复",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -442,8 +473,14 @@
     "action": "修改分类名称",
     "expected": "相关商品显示新分类名称",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -457,8 +494,13 @@
     "action": "删除仍有关联商品的分类",
     "expected": "提示关联影响并按现有规则处理",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -472,8 +514,13 @@
     "action": "修改名称后取消",
     "expected": "原分类保持不变",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -558,8 +605,13 @@
     "action": "打开现有商品并修改字段",
     "expected": "初始值正确且保存后可见",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -597,8 +649,13 @@
     "action": "修改后取消返回",
     "expected": "未保存内容不生效",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": []
   },
   {
