@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('announcement transaction, isolation and delivery leases', async () => {
+test('announcement transaction, isolation and delivery leases @EDITNEWS-04 @EDITNEWS-05', async () => {
   const db = new PGlite()
   try {
     await db.exec(`

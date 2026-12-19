@@ -1646,8 +1646,14 @@
     "action": "从测试通知打开公告",
     "expected": "定位正确商户和公告",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/announcementNavigation.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/announcementNavigation.test.cjs"
     ]
@@ -2188,8 +2194,13 @@
     "action": "填写标题内容并发布",
     "expected": "顾客可看到该商户活动",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/integration/announcementPush.test.cjs"
     ]
@@ -2203,8 +2214,13 @@
     "action": "缺少标题时提交",
     "expected": "提示错误且不发布",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/integration/announcementPush.test.cjs"
     ]
@@ -2233,12 +2249,11 @@
     "action": "在隔离环境发布并选择通知",
     "expected": "仅目标测试订阅收到对应通知",
     "priority": "P1",
-    "method": "integration",
+    "method": "db",
     "tests": [
       {
-        "kind": "integration",
+        "kind": "db",
         "file": "tests/integration/announcementPush.test.cjs",
-        "selector": "announcement transaction, isolation and delivery leases",
         "scope": "partial"
       }
     ],
@@ -2255,8 +2270,14 @@
     "action": "连续点击发布或重试",
     "expected": "不重复创建活动或发送通知",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/announcementPush.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/announcementPush.test.cjs"
     ]

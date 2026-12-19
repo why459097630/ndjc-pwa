@@ -2,7 +2,7 @@
 
 本文件由 `tests/acceptance/catalog.json` 生成。修改清单后运行 `npm run acceptance:generate`，并提交生成结果。
 
-共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 80 项，其余 54 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
+共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 84 项，其余 50 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
 
 优先级 P0 为权限、资金或关键写入风险，P1 为常规功能。实际验收须同时检查预期和测试结果。
 
@@ -218,7 +218,7 @@
 | NEWS-01 查看公告 | 顾客 / Announcements | 打开活动公告列表 | 显示当前商户已发布公告 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | NEWS-02 打开公告 | 顾客 / Announcements | 点击公告后返回 | 显示对应内容且已读状态正确 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts` |
 | NEWS-03 分页公告 | 顾客 / Announcements | 加载更多公告 | 无重复并保持顺序 | P1 | 待自动化或人工验收 |
-| NEWS-04 推送进入 | 顾客 / Announcements | 从测试通知打开公告 | 定位正确商户和公告 | P1 | 待自动化或人工验收 |
+| NEWS-04 推送进入 | 顾客 / Announcements | 从测试通知打开公告 | 定位正确商户和公告 | P1 | integration 部分验证 `tests/integration/announcementNavigation.test.cjs` |
 | NEWS-05 公告已删除 | 顾客 / Announcements | 打开旧通知中的已删除公告 | 显示不可用并能返回 | P1 | 待自动化或人工验收 |
 
 ## 员工管理
@@ -287,11 +287,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| EDITNEWS-01 发布活动 | 商家 / AdminAnnouncementEdit | 填写标题内容并发布 | 顾客可看到该商户活动 | P0 | 待自动化或人工验收 |
-| EDITNEWS-02 必填校验 | 商家 / AdminAnnouncementEdit | 缺少标题时提交 | 提示错误且不发布 | P1 | 待自动化或人工验收 |
+| EDITNEWS-01 发布活动 | 商家 / AdminAnnouncementEdit | 填写标题内容并发布 | 顾客可看到该商户活动 | P0 | e2e `tests/e2e/announcement-workflows.spec.ts` |
+| EDITNEWS-02 必填校验 | 商家 / AdminAnnouncementEdit | 缺少标题时提交 | 提示错误且不发布 | P1 | e2e `tests/e2e/announcement-workflows.spec.ts` |
 | EDITNEWS-03 编辑活动 | 商家 / AdminAnnouncementEdit | 修改已发布活动 | 顾客看到更新内容 | P1 | 待自动化或人工验收 |
-| EDITNEWS-04 发送通知 | 商家 / AdminAnnouncementEdit | 在隔离环境发布并选择通知 | 仅目标测试订阅收到对应通知 | P1 | integration 部分验证 `tests/integration/announcementPush.test.cjs` |
-| EDITNEWS-05 重复发布 | 商家 / AdminAnnouncementEdit | 连续点击发布或重试 | 不重复创建活动或发送通知 | P0 | 待自动化或人工验收 |
+| EDITNEWS-04 发送通知 | 商家 / AdminAnnouncementEdit | 在隔离环境发布并选择通知 | 仅目标测试订阅收到对应通知 | P1 | db 部分验证 `tests/integration/announcementPush.test.cjs` |
+| EDITNEWS-05 重复发布 | 商家 / AdminAnnouncementEdit | 连续点击发布或重试 | 不重复创建活动或发送通知 | P0 | db 部分验证 `tests/integration/announcementPush.test.cjs` |
 | EDITNEWS-06 删除活动 | 商家 / AdminAnnouncementEdit | 删除测试活动后打开旧链接 | 提示已不可用 | P1 | 待自动化或人工验收 |
 
 ## 安装与离线

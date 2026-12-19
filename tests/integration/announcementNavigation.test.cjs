@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const { MessageChannel } = require('node:worker_threads')
 
-test('announcement click acknowledges a ready client and navigates an unready one', async () => {
+test('announcement click acknowledges a ready client and navigates an unready one @NEWS-04', async () => {
   const source = fs.readFileSync('public/sw.js', 'utf8')
   const part = source.slice(source.indexOf('function ndjcFocusAnnouncementClient('),
     source.indexOf('function ndjcFocusPushClient('))

@@ -118,6 +118,16 @@ export async function installBusinessFixture(context: BrowserContext) {
     }
     if (path === '/auth/v1/logout' && method === 'POST') return reply(route, {})
     if (path === '/auth/v1/signup') return route.fallback()
+    if (path === '/rest/v1/rpc/ndjc_publish_announcement' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store_id || !body?.p_id || !body?.p_cover_url)
+        return reply(route, { message: 'Forbidden' }, 403)
+      const old = data.announcements.find((r) => r.id === body.p_id && r.store_id === actor.store)
+      const row = { id: body.p_id, store_id: actor.store, cover_url: body.p_cover_url,
+        body: body.p_body || '', status: 'published', updated_at: new Date().toISOString() }
+      if (old) Object.assign(old, row)
+      else data.announcements.push(row)
+      return reply(route, { announcement: row, total: 0 })
+    }
     if (path === '/rest/v1/rpc/ndjc_refresh_archived_chat_threads' && method === 'POST') return reply(route, 0)
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
