@@ -1,6 +1,7 @@
 
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { authorizedChatPushPreview } from "../_shared/chatPushPolicy.ts";
 import { sendToPushDevice, type PushSendResult } from "../_shared/webPush.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -37,6 +38,7 @@ type PushRequest = {
   targetEnvironment?: string | null;
   device_install_id?: string | null;
   conversation_id?: string | null;
+  message_id?: string | null;
   appointment_id?: string | null;
   open_as?: string | null;
   client_id?: string | null;
@@ -149,7 +151,7 @@ function normalizePushType(payload: PushRequest): string {
   if (raw === "appointment_created") return "appointment_created";
   if (raw === "appointment_cancelled") return "appointment_cancelled";
 
-  return raw || "generic";
+  return raw;
 }
 
 function normalizeConversationScope(conversationIdInput?: string | null): string {
@@ -1157,88 +1159,26 @@ async function resolveTargetDevices(req: Request, payload: PushRequest): Promise
     };
   }
 
-  if (requestedAudience) {
-    if (requestedAudience === "announcement_subscriber" && actor !== "merchant") {
-      throw new Error("Public actor cannot send announcement push");
-    }
-
-    if (requestedAudience === "chat_client") {
-      if (!conversationId) {
-        throw new Error("conversation_id is required for chat_client push");
-      }
-
-      const conversation = await readConversation(storeId, conversationId);
-      const conversationClientId = String(conversation.client_id || "").trim();
-
-      const devices = await selectDevices({
-        storeId,
-        audiences: ["chat_client"],
-        conversationId,
-        clientId: conversationClientId,
-        appOrigin: targetAppOrigin,
-        appEnvironment: targetEnvironment,
-      });
-
-      return {
-        storeId,
-        pushType,
-        actor,
-        devices,
-        data: {
-          store_id: storeId,
-          storeId,
-          type: pushType,
-          push_type: pushType,
-          audience: "chat_client",
-          target_audience: "chat_client",
-          conversation_id: conversationId,
-          conversationId,
-          open_as: openAs || "client",
-          openAs: openAs || "client",
-          target_client_id: conversationClientId,
-          targetClientId: conversationClientId,
-          url: String(payload.data?.url || ""),
-        },
-      };
-    }
-
-    if (requestedAudience === "appointment_client" || requestedAudience === "appointment_merchant") {
-      throw new Error("Appointment push requires an appointment push type");
-    }
-
-    const devices = await selectDevices({
-      storeId,
-      audiences: [requestedAudience],
-      appOrigin: targetAppOrigin,
-      appEnvironment: targetEnvironment,
-    });
-
-    return {
-      storeId,
-      pushType,
-      actor,
-      devices,
-      data: {
-        store_id: storeId,
-        storeId,
-        type: pushType,
-        push_type: pushType,
-        audience: requestedAudience,
-        target_audience: requestedAudience,
-        conversation_id: conversationId,
-        conversationId,
-        appointment_id: appointmentId,
-        appointmentId,
-        open_as: openAs,
-        openAs,
-        target_client_id: targetClientId,
-        targetClientId,
-        url: String(payload.data?.url || ""),
-      },
-    };
-  }
-
   throw new Error("Unable to resolve target push devices");
+}
+
+async function readAuthorizedChatMessage(payload: PushRequest, resolved: {
+  storeId: string; actor: PushActor; data: Record<string, string>
+}): Promise<{ id: string; body: string; title: string }> {
+  const id = cleanText(payload.message_id);
+  const conversationId = cleanText(resolved.data.conversation_id);
+  if (!id || !conversationId) throw new Error("Chat message reference is required");
+  const { data: message, error } = await supabase.from("chat_messages")
+    .select("id,store_id,conversation_id,client_id,role,plain_text,has_images")
+    .eq("id", id).eq("store_id", resolved.storeId)
+    .eq("conversation_id", conversationId).maybeSingle();
+  if (error || !message) throw new Error("Chat message not found");
+  const conversation = await readConversation(resolved.storeId, conversationId);
+  const body = authorizedChatPushPreview(message, conversation.client_id, resolved.actor);
+  const title = resolved.actor === "public"
+    ? await resolveMerchantChatPushTitle(resolved.storeId, conversationId, "Customer")
+    : "New message from your merchant";
+  return { id, body, title };
 }
 
 async function dispatchPush(req: Request, payload: PushRequest): Promise<Response> {
@@ -1290,15 +1230,23 @@ async function dispatchPush(req: Request, payload: PushRequest): Promise<Respons
     });
   }
 
-  const finalTitle = await resolveFinalPushTitle(payload, resolved);
-  const finalBody = String(payload.body || "Open the app to view details.");
+  const chatMessage = resolved.pushType === "chat_message"
+    ? await readAuthorizedChatMessage(payload, resolved) : null;
+  if (chatMessage) {
+    const { error } = await supabase.from("chat_push_deliveries").insert({ message_id: chatMessage.id });
+    if (error?.code === "23505") return responseJson({ ok: true, sent: 0, duplicate: true });
+    if (error) throw new Error("Unable to claim chat notification");
+  }
+  const finalTitle = chatMessage?.title ?? await resolveFinalPushTitle(payload, resolved);
+  const finalBody = chatMessage?.body ?? String(payload.body || "Open the app to view details.");
 
   const results = [];
 
   for (const device of resolved.devices) {
     const pushData: Record<string, string> = {
-      ...(payload.data ?? {}),
+      ...(chatMessage ? {} : (payload.data ?? {})),
       ...resolved.data,
+      ...(chatMessage ? { url: "" } : {}),
     };
 
     pushData.title = finalTitle;
@@ -1329,7 +1277,7 @@ async function dispatchPush(req: Request, payload: PushRequest): Promise<Respons
       platform: result.platform,
       app_origin: device.app_origin || null,
       app_environment: device.app_environment || null,
-      token_prefix: device.token.slice(0, 20),
+
       ok: result.ok,
       status: result.status,
       response: result.text,
@@ -1343,7 +1291,7 @@ async function dispatchPush(req: Request, payload: PushRequest): Promise<Respons
       platform: result.platform,
       app_origin: device.app_origin || null,
       app_environment: device.app_environment || null,
-      token_prefix: device.token.slice(0, 20),
+
       ok: result.ok,
       status: result.status,
       response: result.text,
@@ -1355,6 +1303,9 @@ async function dispatchPush(req: Request, payload: PushRequest): Promise<Respons
   const sent = results.filter((r) => r.ok).length;
   const failed = results.filter((r) => !r.ok).length;
   const cleaned = results.filter((r) => r.invalid_token_deleted).length;
+  if (chatMessage && sent === 0) {
+    await supabase.from("chat_push_deliveries").delete().eq("message_id", chatMessage.id);
+  }
 
   console.log("NDJC_SEND_PUSH_RESULT", JSON.stringify({
     type: resolved.pushType,
@@ -1397,7 +1348,7 @@ Deno.serve(async (req) => {
 
     const payload = (await req.json()) as PushRequest;
 
-    console.log("NDJC_SEND_PUSH_PAYLOAD", JSON.stringify(payload));
+
 
     const action = String(payload.action || "").trim().toLowerCase();
 

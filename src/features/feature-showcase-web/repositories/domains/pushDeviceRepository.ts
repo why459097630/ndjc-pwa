@@ -372,6 +372,7 @@ export class PushDeviceRepository {
   async dispatchChatPush(input: {
     storeId?: string | null
     conversationId: string
+    messageId: string
     title: string
     body: string
     senderRole: string
@@ -405,6 +406,7 @@ export class PushDeviceRepository {
       target_audience: targetAudience,
       store_id: storeId,
       conversation_id: input.conversationId,
+      message_id: input.messageId,
       title: input.title,
       body: input.body,
       actor,
@@ -418,6 +420,7 @@ export class PushDeviceRepository {
         store_id: storeId,
         storeId,
         conversation_id: input.conversationId,
+      message_id: input.messageId,
         conversationId: input.conversationId,
         audience: targetAudience,
         target_audience: targetAudience,

@@ -2079,6 +2079,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const chatPushOk = await repository.dispatchChatPush({
       storeId,
       conversationId: conversation.id,
+      messageId: sendPlan.entities[results.findIndex(Boolean)].id,
       title: await resolveChatPushSenderName(senderRole, conversation.id),
       body: operationResult.pushBody,
       senderRole,
@@ -2520,6 +2521,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const chatPushOk = await repository.dispatchChatPush({
         storeId,
         conversationId: conversation.id,
+        messageId: sendPlan.entities[results.findIndex(Boolean)].id,
         title: await resolveChatPushSenderName(senderRole, conversation.id),
         body: operationResult.pushBody,
         senderRole,
@@ -2670,6 +2672,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const chatPushOk = await repository.dispatchChatPush({
         storeId,
         conversationId: conversation.id,
+        messageId: sendPlan.entities[results.findIndex(Boolean)].id,
         title: await resolveChatPushSenderName(senderRole, conversation.id),
         body: operationResult.pushBody,
         senderRole,

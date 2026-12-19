@@ -1118,6 +1118,7 @@ async cancelAppointmentByCustomer(input: {
   async dispatchChatPush(input: {
     storeId?: string | null
     conversationId: string
+    messageId: string
     title: string
     body: string
     senderRole: string
