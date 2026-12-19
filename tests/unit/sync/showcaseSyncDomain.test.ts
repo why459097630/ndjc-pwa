@@ -276,3 +276,17 @@ test('legacy queue storage retains exact keys, store isolation, parse fallback a
     else Reflect.deleteProperty(globalThis, 'window')
   }
 })
+test('G-X64 G-X74 restored interrupted operations retry only when due', () => {
+  const a = operation('a', { status: 'syncing', retryCount: 1 })
+  const b = operation('b', { status: 'failed', retryCount: 2, nextRetryAt: 9000 })
+  const restored = normalizePendingSyncOperationsForRestore([a, b], clock)
+  assert.equal(restored[0].status, 'pending')
+  assert.deepEqual(selectRetryablePendingSyncOperations(restored, 1000, clock).map(x => x.id), ['a'])
+  const failed = markPendingSyncOperationFailed(restored, 'a', 'offline', clock)
+  const next = Number(failed[0].nextRetryAt)
+  assert.equal(failed[0].retryCount, 2)
+  assert.deepEqual(selectRetryablePendingSyncOperations(failed, next - 1, clock).map(x => x.id), [])
+  assert.deepEqual(selectRetryablePendingSyncOperations(failed, next, clock).map(x => x.id), ['a'])
+  assert.deepEqual(selectRetryablePendingSyncOperations(failed, 9000, clock).map(x => x.id), ['a', 'b'])
+  assert.deepEqual(removePendingSyncOperation(failed, 'a').map(x => x.id), ['b'])
+})

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('booking reminder leases, cancellation, retries and access', async () => {
+test('booking reminder leases, cancellation, retries and access @X52', async () => {
   const db = new PGlite()
   try {
     await db.exec(`

@@ -35,6 +35,9 @@ import {
 } from '../../../src/features/feature-showcase-web/chat/showcaseChatListDomain'
 import {
   extractPlainTextFromChatText,
+  enterSelection, toggleSelection, deleteSelectedMessagesFromState,
+  buildPendingProductShareSendPlan,
+  onFindQueryChange, findNext, findPrev, closeFind,
   buildNdjcAppointmentSharePayload,
   buildNdjcChatPayload,
   buildNdjcProductSharePayload,
@@ -464,4 +467,45 @@ test('history pages retain the requested end of a bounded window', () => {
   assert.equal(newPage.trimmed, true)
   assert.equal(newPage.messages[newPage.messages.length - 1]?.createdAt, 279)
   assert.equal(newPage.messages.length, 240)
+})
+
+
+test('G-X38 selected messages are removed only from the local view', () => {
+  const messages = ['a', 'b', 'c'].map(id => chatMessageToUiMessage(message(id, 100), 'user', null))
+  const initial = { messages, isSelectionMode: false, selectedIds: [], quote: null } as unknown as
+    import('../../../src/features/feature-showcase-web/chat/showcaseChatModels').ShowcaseChatUiStateDomain
+  const selected = toggleSelection(enterSelection(initial, 'a'), 'c')
+  const next = deleteSelectedMessagesFromState(selected)
+  assert.deepEqual(next.messages.map(m => m.id), ['b'])
+  assert.deepEqual(initial.messages.map(m => m.id), ['a', 'b', 'c'])
+  assert.equal(next.isSelectionMode, false)
+  assert.deepEqual(next.selectedIds, [])
+})
+
+test('G-X40 find navigation wraps within the current conversation', () => {
+  const messages = ['one match', 'other', 'two match'].map((body, i) =>
+    chatMessageToUiMessage(message(String(i), 100, { body }), 'user', null))
+  const initial = { messages: messages.map(m => ({ ...m, text: m.body })), findMatchIds: [], findFocusedId: null } as unknown as
+    import('../../../src/features/feature-showcase-web/chat/showcaseChatModels').ShowcaseChatUiStateDomain
+  const found = onFindQueryChange(initial, 'MATCH')
+  assert.deepEqual(found.findMatchIds, ['0', '2'])
+  assert.equal(found.scrollToMessageId, '0')
+  assert.equal(findPrev(found).scrollToMessageId, '2')
+  assert.equal(findNext(findPrev(found)).scrollToMessageId, '0')
+  assert.deepEqual(closeFind(found).findMatchIds, [])
+})
+
+
+test('G-X32 product share preserves the selected item and recipient', () => {
+  const input = { product, conversationId: 'cloud:shop:guest', storeId: 'shop', clientId: 'guest',
+    senderRole: 'merchant' as const, now: 123, createMessageId: () => 'message-id' }
+  assert.equal(buildPendingProductShareSendPlan({ ...input, product: null }), null)
+  const plan = buildPendingProductShareSendPlan(input)
+  assert.ok(plan)
+  assert.equal(plan.hasProduct, true)
+  assert.equal(plan.entities[0].conversationId, input.conversationId)
+  assert.equal(plan.entities[0].clientId, input.clientId)
+  const rendered = chatMessageToUiMessage(message('message-id', 123, { body: plan.bodies[0] }), 'user', null)
+  assert.equal(rendered.product?.dishId, product.dishId)
+  assert.equal(rendered.product?.title, product.title)
 })

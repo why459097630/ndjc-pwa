@@ -32,6 +32,7 @@ export default defineConfig({
       NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL: 'https://ndjc-test.invalid',
       NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY: 'ndjc-test-anon',
       NEXT_PUBLIC_NDJC_WEB_URL: 'https://ndjc-test.invalid',
+      NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY: Buffer.from([4, ...Array(64).fill(1)]).toString('base64url'),
       NEXT_TELEMETRY_DISABLED: '1'
     }
   }

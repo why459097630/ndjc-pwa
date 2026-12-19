@@ -200,7 +200,47 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
     if (path === '/functions/v1/booking_payments' && method === 'POST') {
+      if (['checkout', 'payment_status', 'cancel_checkout'].includes(body?.action)) {
+        if (!guest || body.storeId !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
+        if (body.action === 'checkout') {
+          const settings = data.fixture_deposit_settings?.[0]
+          const service = data.fixture_deposit_services?.find(r => r.dish_id === body.dishId)
+          if (!settings?.enabled || !service || service.amount_minor !== body.expectedAmountMinor)
+            return reply(route, { message: 'Invalid quote' }, 409)
+          const id = String(body.requestId)
+          if (!data.appointment_requests.some(r => r.id === id)) {
+            data.appointment_requests.push({ id, store_id: fixtureStore, client_id: guest,
+              source_dish_id: body.dishId, service_title: 'Test Haircut', customer_name: body.customerName,
+              customer_contact: body.customerContact, preferred_date: body.date, preferred_time: body.time,
+              booking_start_local: body.date + 'T' + body.time + ':00', booking_time_zone: 'UTC',
+              status: 'pending', created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+            data.fixture_deposits ||= []
+            data.fixture_deposits.push({ booking_id: id, state: 'awaiting', amount_minor: service.amount_minor,
+              currency: settings.currency, cancel_notice_hours: settings.cancel_notice_hours })
+          }
+          return reply(route, { bookingId: id, state: 'awaiting', url: 'https://checkout.stripe.com/test/' + id })
+        }
+        const booking = data.appointment_requests.find(r => r.id === body.bookingId && r.client_id === guest)
+        const deposit = data.fixture_deposits?.find(r => r.booking_id === body.bookingId)
+        if (!booking || !deposit) return reply(route, { message: 'Not found' }, 404)
+        if (body.action === 'cancel_checkout') {
+          if (deposit.state === 'awaiting') {
+            deposit.state = 'expired'
+            booking.status = 'cancelled'
+            booking.cancelled_by = 'system'
+          }
+          return reply(route, { state: deposit.state })
+        }
+        return reply(route, { bookingStatus: booking.status, payment: deposit })
+      }
       if (!actor || actor.store !== body?.storeId) return reply(route, { message: 'Forbidden' }, 403)
+      if (body.action === 'retry_refund') {
+        const deposit = data.fixture_deposits?.find(r => r.booking_id === body.bookingId && r.state === 'refund_failed')
+        if (!deposit || !data.appointment_requests.some(r => r.id === body.bookingId && r.store_id === actor.store))
+          return reply(route, { message: 'Not retryable' }, 409)
+        deposit.state = 'refund_pending'
+        return reply(route, { ok: true })
+      }
       if (body.action === 'status') return reply(route, { configured: true, connected: true,
         chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true, mode: 'test',
         settings: data.fixture_deposit_settings?.[0] || { enabled: false, currency: 'usd', cancel_notice_hours: 24 },
