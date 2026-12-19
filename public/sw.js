@@ -535,6 +535,41 @@ self.addEventListener('message', event => {
   ndjcRememberChatVisibility(event.source && event.source.id, payload)
 })
 
+// Private merchant notifications require a local grant for the same store.
+function ndjcNeedsMerchantPushAccess(payload) {
+  const audience = ndjcNormalizeText(payload && (payload.target_audience || payload.targetAudience || payload.audience)).toLowerCase()
+  const role = ndjcPushOpenAsRole(payload)
+  if (role === 'merchant' || audience === 'chat_merchant' || audience === 'appointment_merchant') return true
+  const type = ndjcPushTypeForRoute(payload)
+  const privateType = ['chat', 'message', 'chat_message', 'appointment', 'booking', 'bookings',
+    'appointment_created', 'appointment_status', 'appointment_reminder', 'appointment_cancelled'].includes(type)
+  return privateType && !role && audience !== 'chat_client' && audience !== 'appointment_client'
+}
+
+function ndjcHasMerchantPushAccess(payload) {
+  if (!ndjcNeedsMerchantPushAccess(payload)) return Promise.resolve(true)
+  const storeId = ndjcPayloadStoreId(payload)
+  if (!storeId || typeof indexedDB === 'undefined') return Promise.resolve(false)
+  return new Promise(resolve => {
+    let request
+    try { request = indexedDB.open('ndjc-merchant-push-access', 1) } catch { resolve(false); return }
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('stores')) request.result.createObjectStore('stores')
+    }
+    request.onerror = request.onblocked = () => resolve(false)
+    request.onsuccess = () => {
+      const db = request.result
+      try {
+        const transaction = db.transaction('stores', 'readonly')
+        const read = transaction.objectStore('stores').get(storeId)
+        read.onsuccess = () => resolve(read.result === true)
+        read.onerror = () => resolve(false)
+        transaction.oncomplete = transaction.onerror = transaction.onabort = () => db.close()
+      } catch { db.close(); resolve(false) }
+    }
+  })
+}
+
 self.addEventListener('push', event => {
   let rawData = {}
   let rawText = ''
@@ -666,12 +701,6 @@ self.addEventListener('push', event => {
     ]
   }
 
-  console.log('[NDJC_SW_PUSH_RECEIVED]', {
-    title,
-    body,
-    payload: notificationPayload
-  })
-
   const isChatPush = ndjcIsChatPushPayload(notificationPayload)
   const shouldSuppressVisibleChatNotification = ndjcShouldSuppressVisibleChatNotification(notificationPayload)
   const chatPushMessage = isChatPush
@@ -679,8 +708,9 @@ self.addEventListener('push', event => {
     : null
 
   event.waitUntil(
-    Promise.resolve()
-      .then(() => {
+    ndjcHasMerchantPushAccess(notificationPayload)
+      .then(allowed => {
+        if (!allowed) return false
         if (!chatPushMessage) {
           return 0
         }
@@ -695,10 +725,11 @@ self.addEventListener('push', event => {
             target_audience: chatPushMessage.target_audience
           })
 
-          return count
+          return true
         })
       })
-      .then(() => {
+      .then(allowed => {
+        if (allowed === false) return null
         if (shouldSuppressVisibleChatNotification) {
           console.log('[NDJC_SW_SUPPRESS_VISIBLE_CHAT_NOTIFICATION]', {
             reason: 'visible_chat_conversation',
@@ -1028,18 +1059,21 @@ self.addEventListener('notificationclick', event => {
   const routeWithPayload = appendPushPayloadToRoute(route, payload)
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
-      const existing = ndjcFindBestWindowClientForPush(clients, payload)
+    ndjcHasMerchantPushAccess(payload).then(allowed => {
+      if (!allowed) return null
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+        const existing = ndjcFindBestWindowClientForPush(clients, payload)
 
-      if (existing) {
-        const type = ndjcPushTypeForRoute(payload)
-        if (type === 'announcement' || type === 'announcements') {
-          return ndjcFocusAnnouncementClient(existing, routeWithPayload, payload)
+        if (existing) {
+          const type = ndjcPushTypeForRoute(payload)
+          if (type === 'announcement' || type === 'announcements') {
+            return ndjcFocusAnnouncementClient(existing, routeWithPayload, payload)
+          }
+          return ndjcFocusPushClient(existing, routeWithPayload, payload)
         }
-        return ndjcFocusPushClient(existing, routeWithPayload, payload)
-      }
 
-      return self.clients.openWindow(routeWithPayload)
+        return self.clients.openWindow(routeWithPayload)
+      })
     })
   )
 })

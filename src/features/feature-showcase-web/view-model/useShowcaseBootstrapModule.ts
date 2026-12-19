@@ -1,5 +1,7 @@
 'use client'
 
+import { setMerchantPushAccess } from '../push/merchantPushAccess'
+
 import { isMerchantLoggedIn as isMerchantLoggedInInStoreSession, setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
 import { setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush } from '../chat/showcaseRuntimeState'
 import { adminAppointmentStatusFilterForPushType, customerAppointmentStatusFilterForPush, sortedAppointmentsForStorage } from '../booking/showcaseBookingDomain'
@@ -3079,6 +3081,10 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
         hasMerchantRuntimeSession
       })
       return
+    }
+
+    if (isAdminLoggedIn && merchantSession?.accessToken) {
+      await setMerchantPushAccess(storeId, 'initialize')
     }
 
     const merchantKey = [

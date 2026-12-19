@@ -202,3 +202,29 @@ test('缺少可选商家资料时仍显示详情页 @PROFILEVIEW-03', async ({ c
   await expect(page.getByText('Test Studio', { exact: true }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: /Address.*10 Test Street/ })).toHaveCount(0)
 })
+
+test('退出商家后即使云端解绑失败也撤销本机通知授权 @PWA-05', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  const readAccess = () => page.evaluate(async store => {
+    const request = indexedDB.open('ndjc-merchant-push-access', 1)
+    return new Promise<unknown>((resolve, reject) => {
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const read = db.transaction('stores').objectStore('stores').get(store)
+        read.onsuccess = () => { resolve(read.result); db.close() }
+        read.onerror = () => reject(read.error)
+      }
+    })
+  }, fixtureStore)
+  await expect.poll(readAccess).toBe(true)
+  f.failAlways('DELETE', '/rest/v1/push_devices')
+  await page.getByRole('button', { name: /^Sign out/ }).click()
+  await expect.poll(readAccess).toBe(false)
+  await page.getByPlaceholder('Enter email').fill('merchant-a@example.test')
+  await page.getByPlaceholder('Enter password').fill(merchantPassword)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect.poll(readAccess).toBe(true)
+})

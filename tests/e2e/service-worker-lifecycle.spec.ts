@@ -82,3 +82,32 @@ test('新工作线程等待确认后激活并清理旧缓存 @PWA-03', async ({ 
   await expect.poll(async () => (await page.evaluate(() => caches.keys())).some(key => key.startsWith('ndjc-pwa-test-1'))).toBe(false)
   expect((await page.evaluate(() => caches.keys())).some(key => key.startsWith('ndjc-pwa-test-2'))).toBeTruthy()
 })
+
+test('商家退出后工作线程拒绝私密通知且其他商户不受影响 @PWA-05', async ({ page, context }) => {
+  const ts = await import('typescript')
+  const source = readFileSync('src/features/feature-showcase-web/push/merchantPushAccess.ts', 'utf8')
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  await install(page)
+  await page.addScriptTag({ content: `(() => { const exports = {}; ${compiled}; window.ndjcTestAccess = exports; })()` })
+  const setAccess = (store: string, mode: string) => page.evaluate(async ({ store, mode }) => {
+    const access = (window as unknown as { ndjcTestAccess: {
+      setMerchantPushAccess: (id: string, mode: string) => Promise<boolean>
+    } }).ndjcTestAccess
+    return access.setMerchantPushAccess(store, mode)
+  }, { store, mode })
+  const worker = context.serviceWorkers()[0]
+  const allowed = (store: string) => worker.evaluate(async id => {
+    const scope = globalThis as unknown as { ndjcHasMerchantPushAccess: (p: object) => Promise<boolean> }
+    return scope.ndjcHasMerchantPushAccess({ type: 'chat_message', store_id: id, open_as: 'merchant' })
+  }, store)
+  expect(await allowed('store-a')).toBe(false)
+  expect(await setAccess('store-a', 'initialize')).toBe(true)
+  expect(await setAccess('store-b', 'enable')).toBe(true)
+  expect(await allowed('store-a')).toBe(true)
+  expect(await setAccess('store-a', 'disable')).toBe(true)
+  expect(await setAccess('store-a', 'initialize')).toBe(true)
+  expect(await allowed('store-a')).toBe(false)
+  expect(await allowed('store-b')).toBe(true)
+  expect(await setAccess('store-a', 'enable')).toBe(true)
+  expect(await allowed('store-a')).toBe(true)
+})

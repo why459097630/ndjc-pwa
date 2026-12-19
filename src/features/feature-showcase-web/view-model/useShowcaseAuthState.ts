@@ -3,6 +3,7 @@
 import { type ShowcaseLoginActions, type ShowcaseChangePasswordActions } from '../showcaseUiContract'
 import { type ShowcaseLoginUiState, type ShowcaseChangePasswordUiState } from '../showcaseUiContract'
 import { useRef, useState } from 'react'
+import { disableMerchantPushAccess, setMerchantPushAccess } from '../push/merchantPushAccess'
 import {
   NDJC_SHOWCASE_APP_LIFECYCLE_EVENT,
   type ShowcaseAppLifecycleDetail
@@ -392,6 +393,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
       }
       const routeAfterLogin = getPendingPushRoute()
 
+      await setMerchantPushAccess(storeId, 'enable')
       writeMerchantSession(storeId, effectiveSession)
       setMerchantSessionAndPersist(effectiveSession, loginRememberMeDraft)
       setMerchantBindings([binding])
@@ -427,6 +429,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   }
 
   async function signOutMerchant(): Promise<void> {
+    await disableMerchantPushAccess(storeId)
     await clearMerchantChatCache()
     const preservedLoginName = getPreferredLoginNameForLoginScreen()
 
@@ -526,6 +529,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
         return
       }
 
+      await disableMerchantPushAccess(storeId)
       try {
         await unregisterMerchantPushDevice('merchant-password-updated')
       } catch {
@@ -713,6 +717,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
         storeId
       }
 
+      await setMerchantPushAccess(storeId, 'enable')
       writeMerchantSession(storeId, effectiveSession)
       setStoreMerchantSessionFromAuthSession(effectiveSession)
       bindMerchantSessionToRepository(repository)

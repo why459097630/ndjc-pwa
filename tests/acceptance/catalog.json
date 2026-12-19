@@ -2767,6 +2767,16 @@
         "kind": "unit",
         "file": "tests/unit/repositories/showcasePushDeviceRepository.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/service-worker-lifecycle.spec.ts",
+        "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": []

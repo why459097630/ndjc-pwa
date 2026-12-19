@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 
 function worker() {
-  const listeners = new Map(), stores = new Map(), opened = [], deleted = []
+  const listeners = new Map(), stores = new Map(), opened = [], deleted = [], shown = [], grants = new Map()
   const key = request => typeof request === 'string' ? request : request.url
   const caches = {
     async open(name) {
@@ -19,12 +19,26 @@ function worker() {
   const clients = { claim: async () => {}, matchAll: async () => [],
     openWindow: async url => { opened.push(url) } }
   const self = { location: { origin: 'https://app.example' }, clients,
-    addEventListener: (name, fn) => listeners.set(name, fn), registration: { unregister: async () => {} } }
+    addEventListener: (name, fn) => listeners.set(name, fn), registration: { unregister: async () => {}, showNotification: async (title, options) => { shown.push({ title, options }) } } }
   let network = async () => { throw new Error('offline') }
+  const indexedDB = { open() {
+    const request = {}
+    queueMicrotask(() => {
+      request.result = { close() {}, transaction() { return {
+        objectStore() { return { get(key) {
+          const read = {}
+          queueMicrotask(() => { read.result = grants.get(key); read.onsuccess() })
+          return read
+        } } }
+      } } }
+      request.onsuccess()
+    })
+    return request
+  } }
   vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), {
-    self, caches, URL, Response, fetch: (...args) => network(...args), setTimeout, clearTimeout
+    self, caches, indexedDB, URL, Response, fetch: (...args) => network(...args), setTimeout, clearTimeout
   })
-  return { listeners, caches, stores, opened, deleted, setNetwork(fn) { network = fn } }
+  return { listeners, caches, stores, opened, deleted, shown, grants, setNetwork(fn) { network = fn } }
 }
 
 test('offline navigation uses cached page or offline shell and excludes API @PWA-02', async () => {
@@ -88,6 +102,20 @@ test('update callback waits for user activation and sends the activation message
     addEventListener(name, fn) { events[name] = fn }
   }
   const exports = {}
+  const indexedDB = { open() {
+    const request = {}
+    queueMicrotask(() => {
+      request.result = { close() {}, transaction() { return {
+        objectStore() { return { get(key) {
+          const read = {}
+          queueMicrotask(() => { read.result = grants.get(key); read.onsuccess() })
+          return read
+        } } }
+      } } }
+      request.onsuccess()
+    })
+    return request
+  } }
   vm.runInNewContext(js, { exports, window: {}, navigator: { serviceWorker: {
     controller: {}, register: async () => registration, getRegistration: async () => registration
   } } })
@@ -101,6 +129,7 @@ test('update callback waits for user activation and sends the activation message
 
 test('private notification routes retain audience and reject external destinations @PWA-06', async () => {
   const w = worker()
+  w.grants.set('store-a', true)
   let work
   w.listeners.get('notificationclick')({ notification: { data: {
     type: 'chat_message', store_id: 'store-a', conversation_id: 'conversation-a',
@@ -112,4 +141,36 @@ test('private notification routes retain audience and reject external destinatio
   assert.equal(url.pathname, '/pwa/store-a')
   assert.equal(url.searchParams.get('open_as'), 'merchant')
   assert.equal(url.searchParams.get('conversation_id'), 'conversation-a')
+})
+
+test('private pushes and clicks respect store-specific local access after logout @PWA-05 @PWA-06', async () => {
+  const w = worker()
+  const payload = { type: 'chat_message', store_id: 'store-a', open_as: 'merchant', target_audience: 'chat_merchant' }
+  async function push(data) {
+    let work
+    w.listeners.get('push')({ data: { text: () => JSON.stringify(data) }, waitUntil(p) { work = p } })
+    await work
+  }
+  async function click(data) {
+    let work
+    w.listeners.get('notificationclick')({ notification: { data, close() {} }, waitUntil(p) { work = p } })
+    await work
+  }
+  w.grants.set('store-a', true)
+  await push(payload)
+  assert.equal(w.shown.length, 1)
+  w.grants.set('store-a', false)
+  w.grants.set('store-b', true)
+  await push(payload)
+  await click(payload)
+  await push({ type: 'appointment_status', store_id: 'store-a', open_as: 'merchant' })
+  await push({ type: 'chat_message', store_id: 'store-a' })
+  assert.equal(w.shown.length, 1)
+  assert.equal(w.opened.length, 0)
+  await push({ type: 'announcement', store_id: 'store-a', open_as: 'client' })
+  await push({ type: 'chat_message', store_id: 'store-a', open_as: 'client', target_audience: 'chat_client' })
+  assert.equal(w.shown.length, 3)
+  w.grants.set('store-a', true)
+  await click(payload)
+  assert.equal(w.opened.length, 1)
 })
