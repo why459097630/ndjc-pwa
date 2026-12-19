@@ -256,7 +256,7 @@
 | BOOKSET-01 修改营业预约规则 | 商家 / AdminBookingSettings | 修改允许预约时间后保存 | 顾客可选时段按新规则变化 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts`，db `tests/integration/employeeBooking.test.cjs` |
 | BOOKSET-02 无效时间 | 商家 / AdminBookingSettings | 设置结束早于开始 | 提示错误且不保存 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
 | BOOKSET-03 预约开关 | 商家 / AdminBookingSettings | 关闭后从顾客端尝试预约 | 不允许创建新预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-workflows.spec.ts` |
-| BOOKSET-04 取消规则 | 商家 / AdminBookingSettings | 修改取消期限后测试取消 | 按保存的期限判断 | P1 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
+| BOOKSET-04 取消规则 | 商家 / AdminBookingSettings | 修改取消期限后测试取消 | 按保存的期限判断 | P1 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，e2e `tests/e2e/boundary-acceptance.spec.ts`，db `tests/integration/bookingDepositFoundation.test.cjs` |
 
 ## 收款设置
 
@@ -279,7 +279,7 @@
 | CLOUD-02 选择期限 | 商家 / AdminCloudRenewal | 切换续费期限 | 显示对应金额与到期时间 | P1 | unit 部分验证 `tests/integration/cloudRenewalDomain.test.cjs`，e2e `tests/e2e/cloud-renewal.spec.ts` |
 | CLOUD-03 付款取消 | 商家 / AdminCloudRenewal | 在测试支付页取消返回 | 不延长服务期且允许重试 | P1 | e2e 部分验证 `tests/e2e/cloud-renewal.spec.ts`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
 | CLOUD-04 付款完成 | 商家 / AdminCloudRenewal | 完成测试付款并刷新 | 服务期按规则更新一次 | P1 | db `tests/integration/cloudRenewal.test.cjs` |
-| CLOUD-05 服务到期 | 商家 / AdminCloudRenewal | 使用到期测试商户进入后台 | 写入权限与状态提示符合规则 | P1 | db 部分验证 `tests/integration/freeCloudLifecycle.test.cjs`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
+| CLOUD-05 服务到期 | 商家 / AdminCloudRenewal | 使用到期测试商户进入后台 | 写入权限与状态提示符合规则 | P1 | db 部分验证 `tests/integration/freeCloudLifecycle.test.cjs`，e2e `tests/e2e/boundary-acceptance.spec.ts` |
 
 ## 活动发布
 

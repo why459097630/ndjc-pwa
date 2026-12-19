@@ -60,6 +60,13 @@ test('deposit cancellation, refund retries and external refunds stay isolated @P
     assert.equal(await state(3),'refund_failed')
     assert.equal((await q("select ndjc_retry_deposit_refund('a',$1) as ok",[id(3)]))[0].ok,true)
     assert.equal(await state(3),'refund_pending')
+    // The saved notice is a refund threshold, not a prohibition on cancellation.
+    for (const [n, seconds, expected] of [[5, 86401, 'refund_pending'], [6, 86399, 'retained']]) {
+      await q("insert into appointment_requests(id,store_id,client_id,status,booking_start_local,booking_time_zone) values ($1,'a','c','pending',(now() at time zone 'UTC') + ($2::int || ' seconds')::interval,'UTC')", [id(n), seconds])
+      await q("insert into booking_deposit_payments(booking_id,store_id,stripe_account_id,stripe_mode,amount_minor,currency,cancel_notice_hours,state,expires_at,stripe_payment_intent_id) values ($1,'a','acct','test',1000,'usd',24,'paid',now(),$2)", [id(n), 'pi_' + n])
+      await q("update appointment_requests set status='cancelled',cancelled_by='customer' where id=$1", [id(n)])
+      assert.equal(await state(n), expected)
+    }
     await db.exec('grant usage on schema public to anon; set role anon')
     await assert.rejects(q('select * from ndjc_claim_deposit_refunds()'),/permission denied/)
     assert.equal((await q("select * from ndjc_booking_deposit_summary('a',$1::uuid[])",[[id(1)]] )).length,0)

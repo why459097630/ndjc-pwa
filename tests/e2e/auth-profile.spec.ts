@@ -221,9 +221,11 @@ test('退出商家后即使云端解绑失败也撤销本机通知授权 @PWA-05
     })
   }, fixtureStore)
   await expect.poll(readAccess).toBe(true)
-  f.failAlways('DELETE', '/rest/v1/push_devices')
+  f.failAlways('POST', '/functions/v1/send_push')
   await page.getByRole('button', { name: /^Sign out/ }).click()
   await expect.poll(readAccess).toBe(false)
+  await expect.poll(() => f.requests.some(r => r.path === '/functions/v1/send_push' &&
+    (r.body as { action?: string })?.action === 'unregister_push_device')).toBe(true)
   await page.getByPlaceholder('Enter email').fill('merchant-a@example.test')
   await page.getByPlaceholder('Enter password').fill(merchantPassword)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()

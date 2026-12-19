@@ -2373,7 +2373,12 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/boundary-acceptance.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositFoundation.test.cjs",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2590,7 +2595,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/boundary-acceptance.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
