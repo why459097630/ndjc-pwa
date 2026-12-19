@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('free generation, renewal, cleanup and permissions follow the cloud lifecycle', async () => {
+test('free generation, renewal, cleanup and permissions follow the cloud lifecycle @CLOUD-05', async () => {
   const db = new PGlite()
   const query = async (sql, args = []) => (await db.query(sql, args)).rows
   try {

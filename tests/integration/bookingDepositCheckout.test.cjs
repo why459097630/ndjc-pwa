@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 const migrations = fs.readdirSync('supabase/migrations')
 const migration = suffix => fs.readFileSync('supabase/migrations/' + migrations.find(n => n.endsWith(suffix)), 'utf8')
-test('checkout requires a matching quote and protects unpaid bookings', async () => {
+test('checkout requires a matching quote and protects unpaid bookings @APPT-06 @APPT-07 @PAY-02', async () => {
   const db = new PGlite()
   try {
     await db.exec(`

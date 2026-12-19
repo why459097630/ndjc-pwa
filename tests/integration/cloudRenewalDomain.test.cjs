@@ -11,7 +11,7 @@ const moduleObject = { exports: {} }
 vm.runInNewContext(code, { module: moduleObject, exports: moduleObject.exports, URL, Date })
 const { isPayPalApprovalUrl, estimateRenewalEnd } = moduleObject.exports
 
-test('renewal estimates use the later of expiry and now', () => {
+test('renewal estimates use the later of expiry and now @CLOUD-02', () => {
   const now = Date.parse('2026-12-18T00:00:00Z')
   assert.equal(estimateRenewalEnd(null, 30, now), '2027-01-17T00:00:00.000Z')
   assert.equal(estimateRenewalEnd('2026-12-17T00:00:00Z', 30, now), '2027-01-17T00:00:00.000Z')

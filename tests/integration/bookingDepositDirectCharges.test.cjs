@@ -55,7 +55,7 @@ function setup(initial = legacy) {
     body:JSON.stringify({storeId:'store', ...body}) }))
   return {call, calls, getRow:()=>row}
 }
-test('legacy account requires explicit reconnect and new account has merchant-paid fees', async () => {
+test('legacy account requires explicit reconnect and new account has merchant-paid fees @PAY-01', async () => {
   const s = setup()
   const status = await (await s.call({action:'status'},true)).json()
   assert.equal(status.needsReconnect,true); assert.equal(status.chargesEnabled,false)

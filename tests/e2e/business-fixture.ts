@@ -118,6 +118,17 @@ export async function installBusinessFixture(context: BrowserContext) {
     }
     if (path === '/auth/v1/logout' && method === 'POST') return reply(route, {})
     if (path === '/auth/v1/signup') return route.fallback()
+    if (path === '/api/merchant-cloud-renewal' && method === 'POST') {
+      if (!actor || actor.store !== body?.storeId) return reply(route, { ok: false, error: 'Forbidden' }, 403)
+      if (body.action === 'quote') return reply(route, { ok: true,
+        store: { store_id: actor.store, service_end_at: '2027-06-01T00:00:00Z',
+          delete_at: '2027-07-01T00:00:00Z', service_status: 'active' },
+        periods: [{ id: '30d', days: 30, amountCents: 3900 }, { id: '90d', days: 90, amountCents: 9900 },
+          { id: '180d', days: 180, amountCents: 17900 }], currency: 'USD' })
+      if (body.action === 'checkout') return reply(route, { ok: true, orderId: 'test-order', url: 'https://www.sandbox.paypal.com/checkout/test' })
+      if (body.action === 'status') return reply(route, { ok: true, status: 'checkout_created' })
+      return reply(route, { ok: false }, 400)
+    }
     if (path === '/rest/v1/rpc/ndjc_publish_announcement' && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id || !body?.p_id || !body?.p_cover_url)
         return reply(route, { message: 'Forbidden' }, 403)

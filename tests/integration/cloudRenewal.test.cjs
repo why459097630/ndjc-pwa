@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('renewals are atomic, idempotent and restricted', async () => {
+test('renewals are atomic, idempotent and restricted @CLOUD-04', async () => {
   const db = new PGlite()
   try {
     await db.exec(`

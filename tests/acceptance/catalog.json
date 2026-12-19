@@ -1466,8 +1466,14 @@
     "action": "在要求订金的服务完成测试支付",
     "expected": "支付状态与预约状态一致",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositCheckout.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingDomain.test.ts"
     ]
@@ -1481,8 +1487,14 @@
     "action": "中断测试支付返回预约页",
     "expected": "不把未支付订单标为已支付",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositCheckout.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingDomain.test.ts"
     ]
@@ -2032,8 +2044,14 @@
     "action": "打开收款设置",
     "expected": "显示当前商户连接状态",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/bookingDepositDirectCharges.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/bookingDepositDirectCharges.test.cjs"
     ]
@@ -2047,8 +2065,14 @@
     "action": "在已连接测试收款账户启用订金",
     "expected": "有效服务按设置要求支付",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositCheckout.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/bookingDepositDirectCharges.test.cjs"
     ]
@@ -2082,7 +2106,6 @@
       {
         "kind": "integration",
         "file": "tests/integration/bookingDepositWebhook.test.cjs",
-        "selector": "Stripe webhook rejects forged and stale signatures and applies signed payments",
         "scope": "partial"
       }
     ],
@@ -2105,6 +2128,10 @@
         "kind": "e2e",
         "file": "tests/e2e/auth-profile.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/cloud-renewal.spec.ts"
       }
     ],
     "related": [
@@ -2120,13 +2147,16 @@
     "action": "切换续费期限",
     "expected": "显示对应金额与到期时间",
     "priority": "P1",
-    "method": "integration",
+    "method": "e2e",
     "tests": [
       {
-        "kind": "integration",
+        "kind": "unit",
         "file": "tests/integration/cloudRenewalDomain.test.cjs",
-        "selector": "renewal estimates use the later of expiry and now",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/cloud-renewal.spec.ts"
       }
     ],
     "related": [
@@ -2142,8 +2172,14 @@
     "action": "在测试支付页取消返回",
     "expected": "不延长服务期且允许重试",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/cloud-renewal.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/cloudRenewal.test.cjs"
     ]
@@ -2157,12 +2193,11 @@
     "action": "完成测试付款并刷新",
     "expected": "服务期按规则更新一次",
     "priority": "P1",
-    "method": "integration",
+    "method": "db",
     "tests": [
       {
-        "kind": "integration",
+        "kind": "db",
         "file": "tests/integration/cloudRenewal.test.cjs",
-        "selector": "renewals are atomic, idempotent and restricted",
         "scope": "partial"
       }
     ],
@@ -2179,8 +2214,14 @@
     "action": "使用到期测试商户进入后台",
     "expected": "写入权限与状态提示符合规则",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/freeCloudLifecycle.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/cloudRenewal.test.cjs"
     ]

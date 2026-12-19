@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const ts = require('typescript')
 const { webcrypto, createHmac } = require('node:crypto')
-test('Stripe webhook rejects forged and stale signatures and applies signed payments', async () => {
+test('Stripe webhook rejects forged and stale signatures and applies signed payments @PAY-04', async () => {
   let handler, calls = []
   const env = { STRIPE_SECRET_KEY:'sk_test_example', STRIPE_CONNECT_WEBHOOK_SECRET:'whsec_example',
     SUPABASE_URL:'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY:'service', SUPABASE_ANON_KEY:'anon' }

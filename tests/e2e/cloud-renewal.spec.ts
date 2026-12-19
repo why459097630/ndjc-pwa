@@ -1,0 +1,41 @@
+import { test, expect } from '@playwright/test'
+import { fixtureStore } from './cloud-fixture'
+import { installBusinessFixture, signIn } from './business-fixture'
+
+test('续费期限切换更新预计到期时间 @CLOUD-01 @CLOUD-02', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
+  await expect(page.getByText(fixtureStore, { exact: true })).toBeVisible()
+  const radios = page.getByRole('radio')
+  await expect(radios).toHaveCount(3)
+  const expiry = page.getByText(/Estimated new expiry/)
+  const before = await expiry.innerText()
+  await radios.nth(1).check()
+  await expect(radios.nth(1)).toBeChecked()
+  await expect(expiry).not.toHaveText(before)
+  expect(f.requests.some((r) => r.path.includes('/functions/v1/') && r.method === 'POST')).toBeFalsy()
+})
+
+test('清除未完成续费不延长服务期 @CLOUD-03', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.addInitScript(() => {
+    window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window
+  })
+  page.on('dialog', (dialog) => void dialog.accept())
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
+  await expect(page.getByRole('radio').first()).toBeVisible()
+  const before = await page.getByText(/Current expiry/).innerText()
+  await page.getByRole('button', { name: 'Continue with PayPal' }).click()
+  await expect(page.getByText(/Complete payment in PayPal/)).toBeVisible()
+  await page.getByRole('button', { name: 'Check payment' }).click()
+  await expect(page.getByText(/Payment has not been confirmed/)).toBeVisible()
+  await page.getByRole('button', { name: 'Clear saved checkout' }).click()
+  await expect(page.getByRole('button', { name: 'Continue with PayPal' })).toBeEnabled()
+  await expect(page.getByText(/Current expiry/)).toHaveText(before)
+  expect(f.requests.filter((r) => r.path === '/api/merchant-cloud-renewal' &&
+    (r.body as { action?: string })?.action === 'checkout')).toHaveLength(1)
+})
