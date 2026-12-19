@@ -1,0 +1,1927 @@
+[
+  {
+    "id": "HOME-01",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "首页与商品浏览",
+    "title": "打开首页",
+    "action": "从有效商户入口打开首页",
+    "expected": "显示该商户已发布商品和正确品牌信息",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "HOME-02",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "首页与商品浏览",
+    "title": "切换分类",
+    "action": "选择分类再返回 All",
+    "expected": "只显示对应分类且可恢复全部",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "HOME-03",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "首页与商品浏览",
+    "title": "按名称搜索",
+    "action": "输入完整名称、部分名称和不存在的名称",
+    "expected": "结果按名称匹配且无结果时显示空状态",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "HOME-04",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "首页与商品浏览",
+    "title": "分页浏览",
+    "action": "滚动至下一页并切换分类",
+    "expected": "继续加载无重复，分类查询包含未加载商品",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "HOME-05",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "首页与商品浏览",
+    "title": "排序",
+    "action": "切换名称和价格排序",
+    "expected": "顺序符合所选规则且分页结果一致",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "HOME-06",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "首页与商品浏览",
+    "title": "打开商品",
+    "action": "点击商品后返回首页",
+    "expected": "详情对应所点商品且返回位置合理",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "HOME-07",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "首页与商品浏览",
+    "title": "云端返回空列表",
+    "action": "清空测试商户商品后刷新",
+    "expected": "显示空状态且不回退展示过期商品",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "AUTH-01",
+    "screen": "Login",
+    "role": "商家",
+    "area": "商家登录",
+    "title": "正确凭据登录",
+    "action": "输入有效测试账号并登录",
+    "expected": "进入所属商户后台",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseAccountRepository.test.ts"
+    ]
+  },
+  {
+    "id": "AUTH-02",
+    "screen": "Login",
+    "role": "商家",
+    "area": "商家登录",
+    "title": "错误凭据登录",
+    "action": "输入错误密码并提交",
+    "expected": "显示可理解的错误且不进入后台",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseAccountRepository.test.ts"
+    ]
+  },
+  {
+    "id": "AUTH-03",
+    "screen": "Login",
+    "role": "商家",
+    "area": "商家登录",
+    "title": "重复提交",
+    "action": "连续点击登录",
+    "expected": "请求期间防重复提交",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseAccountRepository.test.ts"
+    ]
+  },
+  {
+    "id": "AUTH-04",
+    "screen": "Login",
+    "role": "商家",
+    "area": "商家登录",
+    "title": "会话失效",
+    "action": "使用过期会话进入后台",
+    "expected": "要求重新登录且不显示私有数据",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseAccountRepository.test.ts"
+    ]
+  },
+  {
+    "id": "AUTH-05",
+    "screen": "Login",
+    "role": "商家",
+    "area": "商家登录",
+    "title": "切换账号",
+    "action": "退出后登录另一商户",
+    "expected": "只显示新商户数据",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseAccountRepository.test.ts"
+    ]
+  },
+  {
+    "id": "ADMIN-01",
+    "screen": "Admin",
+    "role": "商家",
+    "area": "后台入口",
+    "title": "打开后台",
+    "action": "登录后进入后台",
+    "expected": "显示当前商户管理入口",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "ADMIN-02",
+    "screen": "Admin",
+    "role": "商家",
+    "area": "后台入口",
+    "title": "退出登录",
+    "action": "从后台退出并返回",
+    "expected": "受保护页面不可继续访问",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "ADMIN-03",
+    "screen": "Admin",
+    "role": "商家",
+    "area": "后台入口",
+    "title": "检查云端状态",
+    "action": "打开云端状态入口",
+    "expected": "显示当前商户的状态和续费入口",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "ADMIN-04",
+    "screen": "Admin",
+    "role": "商家",
+    "area": "后台入口",
+    "title": "入口导航",
+    "action": "依次进入管理页后返回",
+    "expected": "返回正确层级且不丢失登录状态",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "ITEM-01",
+    "screen": "AdminItems",
+    "role": "商家",
+    "area": "商品管理",
+    "title": "新增商品",
+    "action": "填写有效名称价格并保存",
+    "expected": "列表与顾客端显示同一商品",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseCatalogRepository.test.ts"
+    ]
+  },
+  {
+    "id": "ITEM-02",
+    "screen": "AdminItems",
+    "role": "商家",
+    "area": "商品管理",
+    "title": "必填校验",
+    "action": "留空名称并保存",
+    "expected": "提示缺失字段且不写入",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseCatalogRepository.test.ts"
+    ]
+  },
+  {
+    "id": "ITEM-03",
+    "screen": "AdminItems",
+    "role": "商家",
+    "area": "商品管理",
+    "title": "编辑商品",
+    "action": "修改名称价格后保存",
+    "expected": "详情及列表显示新值",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseCatalogRepository.test.ts"
+    ]
+  },
+  {
+    "id": "ITEM-04",
+    "screen": "AdminItems",
+    "role": "商家",
+    "area": "商品管理",
+    "title": "删除商品",
+    "action": "确认删除测试商品",
+    "expected": "后台和顾客端不再展示该商品",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseCatalogRepository.test.ts"
+    ]
+  },
+  {
+    "id": "ITEM-05",
+    "screen": "AdminItems",
+    "role": "商家",
+    "area": "商品管理",
+    "title": "取消删除",
+    "action": "打开删除确认后取消",
+    "expected": "商品保留",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseCatalogRepository.test.ts"
+    ]
+  },
+  {
+    "id": "ITEM-06",
+    "screen": "AdminItems",
+    "role": "商家",
+    "area": "商品管理",
+    "title": "翻页搜索",
+    "action": "搜索尚未加载的商品",
+    "expected": "查询完整数据且分页状态正确",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseCatalogRepository.test.ts"
+    ]
+  },
+  {
+    "id": "CAT-01",
+    "screen": "AdminCategories",
+    "role": "商家",
+    "area": "分类管理",
+    "title": "新增分类",
+    "action": "输入有效名称并保存",
+    "expected": "新分类可供商品选择",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "CAT-02",
+    "screen": "AdminCategories",
+    "role": "商家",
+    "area": "分类管理",
+    "title": "重复名称",
+    "action": "添加同名分类",
+    "expected": "按现有规则提示或阻止重复",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "CAT-03",
+    "screen": "AdminCategories",
+    "role": "商家",
+    "area": "分类管理",
+    "title": "重命名",
+    "action": "修改分类名称",
+    "expected": "相关商品显示新分类名称",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "CAT-04",
+    "screen": "AdminCategories",
+    "role": "商家",
+    "area": "分类管理",
+    "title": "删除使用中的分类",
+    "action": "删除仍有关联商品的分类",
+    "expected": "提示关联影响并按现有规则处理",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "CAT-05",
+    "screen": "AdminCategories",
+    "role": "商家",
+    "area": "分类管理",
+    "title": "取消编辑",
+    "action": "修改名称后取消",
+    "expected": "原分类保持不变",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/catalog/showcaseCatalogDomain.test.ts"
+    ]
+  },
+  {
+    "id": "DETAIL-01",
+    "screen": "Detail",
+    "role": "顾客",
+    "area": "商品详情",
+    "title": "查看详情",
+    "action": "从商品列表打开详情",
+    "expected": "名称图片价格与所选商品一致",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "DETAIL-02",
+    "screen": "Detail",
+    "role": "顾客",
+    "area": "商品详情",
+    "title": "收藏切换",
+    "action": "收藏并再次取消",
+    "expected": "按钮状态及收藏列表同步",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "DETAIL-03",
+    "screen": "Detail",
+    "role": "顾客",
+    "area": "商品详情",
+    "title": "发起预约",
+    "action": "从可预约商品打开预约",
+    "expected": "预约预选正确服务",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "DETAIL-04",
+    "screen": "Detail",
+    "role": "顾客",
+    "area": "商品详情",
+    "title": "返回列表",
+    "action": "从详情返回来源页",
+    "expected": "返回来源与原筛选状态合理",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "DETAIL-05",
+    "screen": "Detail",
+    "role": "顾客",
+    "area": "商品详情",
+    "title": "商品失效",
+    "action": "打开已删除商品的旧入口",
+    "expected": "显示不可用且不能继续预约",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "EDIT-01",
+    "screen": "Edit",
+    "role": "商家",
+    "area": "商品编辑",
+    "title": "填写编辑表单",
+    "action": "打开现有商品并修改字段",
+    "expected": "初始值正确且保存后可见",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "EDIT-02",
+    "screen": "Edit",
+    "role": "商家",
+    "area": "商品编辑",
+    "title": "图片上传",
+    "action": "选择合法图片并保存",
+    "expected": "图片显示在对应商品",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "EDIT-03",
+    "screen": "Edit",
+    "role": "商家",
+    "area": "商品编辑",
+    "title": "上传失败",
+    "action": "模拟上传失败再重试",
+    "expected": "提示失败且保留可重试表单",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "EDIT-04",
+    "screen": "Edit",
+    "role": "商家",
+    "area": "商品编辑",
+    "title": "取消编辑",
+    "action": "修改后取消返回",
+    "expected": "未保存内容不生效",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "EDIT-05",
+    "screen": "Edit",
+    "role": "商家",
+    "area": "商品编辑",
+    "title": "保存重复点击",
+    "action": "连续点击保存",
+    "expected": "只产生一次有效写入",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PROFILEVIEW-01",
+    "screen": "StoreProfileView",
+    "role": "顾客",
+    "area": "商家详情",
+    "title": "查看商户信息",
+    "action": "打开商家详情",
+    "expected": "名称地址营业时间对应当前商户",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PROFILEVIEW-02",
+    "screen": "StoreProfileView",
+    "role": "顾客",
+    "area": "商家详情",
+    "title": "打开地图",
+    "action": "点击有效地图入口",
+    "expected": "打开正确地址的地图链接",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PROFILEVIEW-03",
+    "screen": "StoreProfileView",
+    "role": "顾客",
+    "area": "商家详情",
+    "title": "缺少可选信息",
+    "action": "查看未填写可选信息的商户",
+    "expected": "无空白错误链接或多余占位",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PROFILE-01",
+    "screen": "StoreProfile",
+    "role": "商家",
+    "area": "商户资料编辑",
+    "title": "修改资料",
+    "action": "更改名称地址营业时间后保存",
+    "expected": "顾客详情显示新资料",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
+    ]
+  },
+  {
+    "id": "PROFILE-02",
+    "screen": "StoreProfile",
+    "role": "商家",
+    "area": "商户资料编辑",
+    "title": "无效地图地址",
+    "action": "输入无效地图地址并保存",
+    "expected": "提示或安全处理无效链接",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
+    ]
+  },
+  {
+    "id": "PROFILE-03",
+    "screen": "StoreProfile",
+    "role": "商家",
+    "area": "商户资料编辑",
+    "title": "取消修改",
+    "action": "编辑后取消",
+    "expected": "已保存资料保持不变",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
+    ]
+  },
+  {
+    "id": "PROFILE-04",
+    "screen": "StoreProfile",
+    "role": "商家",
+    "area": "商户资料编辑",
+    "title": "保存失败",
+    "action": "模拟网络失败后保存",
+    "expected": "提示失败且保留输入",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
+    ]
+  },
+  {
+    "id": "PASSWORD-01",
+    "screen": "ChangePassword",
+    "role": "商家",
+    "area": "修改密码",
+    "title": "修改成功",
+    "action": "输入符合要求的密码并确认",
+    "expected": "提示成功且新密码可用于登录",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PASSWORD-02",
+    "screen": "ChangePassword",
+    "role": "商家",
+    "area": "修改密码",
+    "title": "密码不一致",
+    "action": "输入不同的确认密码",
+    "expected": "提示不一致且不提交",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PASSWORD-03",
+    "screen": "ChangePassword",
+    "role": "商家",
+    "area": "修改密码",
+    "title": "密码过短",
+    "action": "输入不符合规则的密码",
+    "expected": "显示校验错误",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PASSWORD-04",
+    "screen": "ChangePassword",
+    "role": "商家",
+    "area": "修改密码",
+    "title": "会话过期",
+    "action": "会话过期时提交修改",
+    "expected": "要求重新登录",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "THREADS-01",
+    "screen": "MerchantChatList",
+    "role": "商家",
+    "area": "会话列表",
+    "title": "加载会话",
+    "action": "打开商家聊天列表",
+    "expected": "显示当前商户会话及最近消息",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatThreadQueries.test.cjs"
+    ]
+  },
+  {
+    "id": "THREADS-02",
+    "screen": "MerchantChatList",
+    "role": "商家",
+    "area": "会话列表",
+    "title": "搜索会话",
+    "action": "输入尚未加载会话的对象名称",
+    "expected": "找到匹配会话",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatThreadQueries.test.cjs"
+    ]
+  },
+  {
+    "id": "THREADS-03",
+    "screen": "MerchantChatList",
+    "role": "商家",
+    "area": "会话列表",
+    "title": "重命名会话",
+    "action": "修改会话显示名称后收到新消息",
+    "expected": "后续显示沿用修改后的名称",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatThreadQueries.test.cjs"
+    ]
+  },
+  {
+    "id": "THREADS-04",
+    "screen": "MerchantChatList",
+    "role": "商家",
+    "area": "会话列表",
+    "title": "分页与返回",
+    "action": "加载下一页打开会话后返回",
+    "expected": "列表无重复且保留合理位置",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatThreadQueries.test.cjs"
+    ]
+  },
+  {
+    "id": "THREADS-05",
+    "screen": "MerchantChatList",
+    "role": "商家",
+    "area": "会话列表",
+    "title": "未读状态",
+    "action": "打开有未读消息的会话",
+    "expected": "未读状态随读取更新",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatThreadQueries.test.cjs"
+    ]
+  },
+  {
+    "id": "CHAT-01",
+    "screen": "Chat",
+    "role": "顾客与商家",
+    "area": "聊天会话",
+    "title": "发送文字",
+    "action": "在会话输入文字并发送",
+    "expected": "双方看到一条内容一致的消息",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/chat/showcaseChatDomains.test.ts"
+    ]
+  },
+  {
+    "id": "CHAT-02",
+    "screen": "Chat",
+    "role": "顾客与商家",
+    "area": "聊天会话",
+    "title": "空白消息",
+    "action": "仅输入空格并发送",
+    "expected": "不产生空消息",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/chat/showcaseChatDomains.test.ts"
+    ]
+  },
+  {
+    "id": "CHAT-03",
+    "screen": "Chat",
+    "role": "顾客与商家",
+    "area": "聊天会话",
+    "title": "发送图片",
+    "action": "选择有效图片并发送",
+    "expected": "双方可查看对应图片",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/chat/showcaseChatDomains.test.ts"
+    ]
+  },
+  {
+    "id": "CHAT-04",
+    "screen": "Chat",
+    "role": "顾客与商家",
+    "area": "聊天会话",
+    "title": "发送失败",
+    "action": "断网时发送再恢复网络",
+    "expected": "明确提示状态且重试无重复",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/chat/showcaseChatDomains.test.ts"
+    ]
+  },
+  {
+    "id": "CHAT-05",
+    "screen": "Chat",
+    "role": "顾客与商家",
+    "area": "聊天会话",
+    "title": "打开搜索",
+    "action": "进入会话搜索并选择结果",
+    "expected": "定位到对应会话消息",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/chat/showcaseChatDomains.test.ts"
+    ]
+  },
+  {
+    "id": "CHAT-06",
+    "screen": "Chat",
+    "role": "顾客与商家",
+    "area": "聊天会话",
+    "title": "角色隔离",
+    "action": "切换商户或顾客后打开旧会话",
+    "expected": "无法读取他人私有消息",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/chat/showcaseChatDomains.test.ts"
+    ]
+  },
+  {
+    "id": "SEARCH-01",
+    "screen": "ChatSearchResults",
+    "role": "顾客与商家",
+    "area": "聊天记录搜索",
+    "title": "搜索消息",
+    "action": "输入存在的消息内容",
+    "expected": "显示当前会话匹配结果",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatTimeCursor.test.cjs"
+    ]
+  },
+  {
+    "id": "SEARCH-02",
+    "screen": "ChatSearchResults",
+    "role": "顾客与商家",
+    "area": "聊天记录搜索",
+    "title": "无结果",
+    "action": "输入不存在的关键词",
+    "expected": "显示空状态",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatTimeCursor.test.cjs"
+    ]
+  },
+  {
+    "id": "SEARCH-03",
+    "screen": "ChatSearchResults",
+    "role": "顾客与商家",
+    "area": "聊天记录搜索",
+    "title": "查看更多",
+    "action": "滚动加载更多匹配结果",
+    "expected": "无重复且按既定顺序显示",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatTimeCursor.test.cjs"
+    ]
+  },
+  {
+    "id": "SEARCH-04",
+    "screen": "ChatSearchResults",
+    "role": "顾客与商家",
+    "area": "聊天记录搜索",
+    "title": "返回搜索结果",
+    "action": "点开结果再返回",
+    "expected": "保留搜索词及结果列表",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/chatTimeCursor.test.cjs"
+    ]
+  },
+  {
+    "id": "MEDIA-01",
+    "screen": "ChatMedia",
+    "role": "顾客与商家",
+    "area": "聊天媒体",
+    "title": "查看图片",
+    "action": "打开聊天图片",
+    "expected": "显示对应图片并可返回会话",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/privateChatBucket.test.cjs"
+    ]
+  },
+  {
+    "id": "MEDIA-02",
+    "screen": "ChatMedia",
+    "role": "顾客与商家",
+    "area": "聊天媒体",
+    "title": "图片失效",
+    "action": "打开不可访问图片",
+    "expected": "显示失败状态且可退出",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/privateChatBucket.test.cjs"
+    ]
+  },
+  {
+    "id": "MEDIA-03",
+    "screen": "ChatMedia",
+    "role": "顾客与商家",
+    "area": "聊天媒体",
+    "title": "跨会话访问",
+    "action": "尝试访问其他商户图片",
+    "expected": "拒绝访问",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/privateChatBucket.test.cjs"
+    ]
+  },
+  {
+    "id": "FAV-01",
+    "screen": "Favorites",
+    "role": "顾客",
+    "area": "收藏",
+    "title": "查看收藏",
+    "action": "收藏两个商品后打开收藏页",
+    "expected": "显示已收藏商品",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
+    ]
+  },
+  {
+    "id": "FAV-02",
+    "screen": "Favorites",
+    "role": "顾客",
+    "area": "收藏",
+    "title": "取消收藏",
+    "action": "从收藏页取消一个商品",
+    "expected": "列表与详情收藏状态一致",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
+    ]
+  },
+  {
+    "id": "FAV-03",
+    "screen": "Favorites",
+    "role": "顾客",
+    "area": "收藏",
+    "title": "空收藏",
+    "action": "取消全部收藏",
+    "expected": "显示空状态",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
+    ]
+  },
+  {
+    "id": "FAV-04",
+    "screen": "Favorites",
+    "role": "顾客",
+    "area": "收藏",
+    "title": "商品已删除",
+    "action": "打开包含已删除商品的收藏列表",
+    "expected": "不展示可操作的失效商品",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
+    ]
+  },
+  {
+    "id": "FAV-05",
+    "screen": "Favorites",
+    "role": "顾客",
+    "area": "收藏",
+    "title": "切换商户",
+    "action": "访问另一商户的收藏页",
+    "expected": "不混入前一商户商品",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
+    ]
+  },
+  {
+    "id": "APPT-01",
+    "screen": "Appointments",
+    "role": "顾客",
+    "area": "预约提交",
+    "title": "正常预约",
+    "action": "选服务日期时间并提交",
+    "expected": "生成一条预约并显示结果",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingDomain.test.ts"
+    ]
+  },
+  {
+    "id": "APPT-02",
+    "screen": "Appointments",
+    "role": "顾客",
+    "area": "预约提交",
+    "title": "必填缺失",
+    "action": "不选时间直接提交",
+    "expected": "提示补全且不创建预约",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingDomain.test.ts"
+    ]
+  },
+  {
+    "id": "APPT-03",
+    "screen": "Appointments",
+    "role": "顾客",
+    "area": "预约提交",
+    "title": "员工筛选",
+    "action": "选择限定员工的服务",
+    "expected": "只显示能提供该服务的员工",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingDomain.test.ts"
+    ]
+  },
+  {
+    "id": "APPT-04",
+    "screen": "Appointments",
+    "role": "顾客",
+    "area": "预约提交",
+    "title": "不可用时段",
+    "action": "选择已占用或休息时段",
+    "expected": "无法成功预约该时段",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingDomain.test.ts"
+    ]
+  },
+  {
+    "id": "APPT-05",
+    "screen": "Appointments",
+    "role": "顾客",
+    "area": "预约提交",
+    "title": "重复提交",
+    "action": "连续点击预约提交",
+    "expected": "只创建一条预约",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingDomain.test.ts"
+    ]
+  },
+  {
+    "id": "APPT-06",
+    "screen": "Appointments",
+    "role": "顾客",
+    "area": "预约提交",
+    "title": "订金支付",
+    "action": "在要求订金的服务完成测试支付",
+    "expected": "支付状态与预约状态一致",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingDomain.test.ts"
+    ]
+  },
+  {
+    "id": "APPT-07",
+    "screen": "Appointments",
+    "role": "顾客",
+    "area": "预约提交",
+    "title": "支付取消",
+    "action": "中断测试支付返回预约页",
+    "expected": "不把未支付订单标为已支付",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingDomain.test.ts"
+    ]
+  },
+  {
+    "id": "MYBOOK-01",
+    "screen": "CustomerBookings",
+    "role": "顾客",
+    "area": "顾客预约管理",
+    "title": "查看预约",
+    "action": "打开本人预约列表",
+    "expected": "只显示本人预约",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeBooking.test.cjs"
+    ]
+  },
+  {
+    "id": "MYBOOK-02",
+    "screen": "CustomerBookings",
+    "role": "顾客",
+    "area": "顾客预约管理",
+    "title": "取消预约",
+    "action": "在允许时间内取消预约",
+    "expected": "状态更新且商家可见",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeBooking.test.cjs"
+    ]
+  },
+  {
+    "id": "MYBOOK-03",
+    "screen": "CustomerBookings",
+    "role": "顾客",
+    "area": "顾客预约管理",
+    "title": "超时取消",
+    "action": "超过取消期限后尝试取消",
+    "expected": "按规则阻止并提示原因",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeBooking.test.cjs"
+    ]
+  },
+  {
+    "id": "MYBOOK-04",
+    "screen": "CustomerBookings",
+    "role": "顾客",
+    "area": "顾客预约管理",
+    "title": "改期",
+    "action": "选择可用时段完成改期",
+    "expected": "旧时段释放且新时段正确",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeBooking.test.cjs"
+    ]
+  },
+  {
+    "id": "MYBOOK-05",
+    "screen": "CustomerBookings",
+    "role": "顾客",
+    "area": "顾客预约管理",
+    "title": "退款状态",
+    "action": "取消已付订金的测试预约",
+    "expected": "退款状态和实际结果一致",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeBooking.test.cjs"
+    ]
+  },
+  {
+    "id": "NEWS-01",
+    "screen": "Announcements",
+    "role": "顾客",
+    "area": "活动公告",
+    "title": "查看公告",
+    "action": "打开活动公告列表",
+    "expected": "显示当前商户已发布公告",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementNavigation.test.cjs"
+    ]
+  },
+  {
+    "id": "NEWS-02",
+    "screen": "Announcements",
+    "role": "顾客",
+    "area": "活动公告",
+    "title": "打开公告",
+    "action": "点击公告后返回",
+    "expected": "显示对应内容且已读状态正确",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementNavigation.test.cjs"
+    ]
+  },
+  {
+    "id": "NEWS-03",
+    "screen": "Announcements",
+    "role": "顾客",
+    "area": "活动公告",
+    "title": "分页公告",
+    "action": "加载更多公告",
+    "expected": "无重复并保持顺序",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementNavigation.test.cjs"
+    ]
+  },
+  {
+    "id": "NEWS-04",
+    "screen": "Announcements",
+    "role": "顾客",
+    "area": "活动公告",
+    "title": "推送进入",
+    "action": "从测试通知打开公告",
+    "expected": "定位正确商户和公告",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementNavigation.test.cjs"
+    ]
+  },
+  {
+    "id": "NEWS-05",
+    "screen": "Announcements",
+    "role": "顾客",
+    "area": "活动公告",
+    "title": "公告已删除",
+    "action": "打开旧通知中的已删除公告",
+    "expected": "显示不可用并能返回",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementNavigation.test.cjs"
+    ]
+  },
+  {
+    "id": "EMP-01",
+    "screen": "AdminEmployeeManager",
+    "role": "商家",
+    "area": "员工管理",
+    "title": "添加员工",
+    "action": "填写姓名和可提供服务后保存",
+    "expected": "列表显示员工与正确服务",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeSchedules.test.cjs"
+    ]
+  },
+  {
+    "id": "EMP-02",
+    "screen": "AdminEmployeeManager",
+    "role": "商家",
+    "area": "员工管理",
+    "title": "编辑服务",
+    "action": "调整员工服务后保存",
+    "expected": "预约可选员工随之更新",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeSchedules.test.cjs"
+    ]
+  },
+  {
+    "id": "EMP-03",
+    "screen": "AdminEmployeeManager",
+    "role": "商家",
+    "area": "员工管理",
+    "title": "停用员工",
+    "action": "停用有排班的员工",
+    "expected": "新预约不可选择该员工",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeSchedules.test.cjs"
+    ]
+  },
+  {
+    "id": "EMP-04",
+    "screen": "AdminEmployeeManager",
+    "role": "商家",
+    "area": "员工管理",
+    "title": "设置排班",
+    "action": "配置工作时间与休息日",
+    "expected": "可预约时间符合排班",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeSchedules.test.cjs"
+    ]
+  },
+  {
+    "id": "EMP-05",
+    "screen": "AdminEmployeeManager",
+    "role": "商家",
+    "area": "员工管理",
+    "title": "冲突校验",
+    "action": "输入重叠或无效工作时间",
+    "expected": "提示错误且不保存无效排班",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeSchedules.test.cjs"
+    ]
+  },
+  {
+    "id": "EMP-06",
+    "screen": "AdminEmployeeManager",
+    "role": "商家",
+    "area": "员工管理",
+    "title": "保存失败重试",
+    "action": "模拟保存失败后重试",
+    "expected": "保留输入并避免重复员工",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/employeeSchedules.test.cjs"
+    ]
+  },
+  {
+    "id": "BOOKADMIN-01",
+    "screen": "AdminAppointmentManager",
+    "role": "商家",
+    "area": "商家预约管理",
+    "title": "日周切换",
+    "action": "切换日历日视图和周视图",
+    "expected": "显示对应日期预约",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingCalendar.test.cjs"
+    ]
+  },
+  {
+    "id": "BOOKADMIN-02",
+    "screen": "AdminAppointmentManager",
+    "role": "商家",
+    "area": "商家预约管理",
+    "title": "横向滑动",
+    "action": "在日历中横向拖动并纵向滚动页面",
+    "expected": "切换日期且页面滚动不冲突",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingCalendar.test.cjs"
+    ]
+  },
+  {
+    "id": "BOOKADMIN-03",
+    "screen": "AdminAppointmentManager",
+    "role": "商家",
+    "area": "商家预约管理",
+    "title": "分配员工",
+    "action": "打开预约并选择可提供服务的员工",
+    "expected": "仅允许合适员工且保存后显示一致",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingCalendar.test.cjs"
+    ]
+  },
+  {
+    "id": "BOOKADMIN-04",
+    "screen": "AdminAppointmentManager",
+    "role": "商家",
+    "area": "商家预约管理",
+    "title": "取消预约",
+    "action": "取消测试预约",
+    "expected": "状态同步到顾客端并按规则处理订金",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingCalendar.test.cjs"
+    ]
+  },
+  {
+    "id": "BOOKADMIN-05",
+    "screen": "AdminAppointmentManager",
+    "role": "商家",
+    "area": "商家预约管理",
+    "title": "查看详情",
+    "action": "打开预约后关闭详情",
+    "expected": "返回原日期与视图",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingCalendar.test.cjs"
+    ]
+  },
+  {
+    "id": "BOOKADMIN-06",
+    "screen": "AdminAppointmentManager",
+    "role": "商家",
+    "area": "商家预约管理",
+    "title": "分页筛选",
+    "action": "筛选未加载日期的预约",
+    "expected": "显示该时间范围全部匹配记录",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingCalendar.test.cjs"
+    ]
+  },
+  {
+    "id": "BOOKSET-01",
+    "screen": "AdminBookingSettings",
+    "role": "商家",
+    "area": "预约设置",
+    "title": "修改营业预约规则",
+    "action": "修改允许预约时间后保存",
+    "expected": "顾客可选时段按新规则变化",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingCalendarDomain.test.ts"
+    ]
+  },
+  {
+    "id": "BOOKSET-02",
+    "screen": "AdminBookingSettings",
+    "role": "商家",
+    "area": "预约设置",
+    "title": "无效时间",
+    "action": "设置结束早于开始",
+    "expected": "提示错误且不保存",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingCalendarDomain.test.ts"
+    ]
+  },
+  {
+    "id": "BOOKSET-03",
+    "screen": "AdminBookingSettings",
+    "role": "商家",
+    "area": "预约设置",
+    "title": "预约开关",
+    "action": "关闭后从顾客端尝试预约",
+    "expected": "不允许创建新预约",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingCalendarDomain.test.ts"
+    ]
+  },
+  {
+    "id": "BOOKSET-04",
+    "screen": "AdminBookingSettings",
+    "role": "商家",
+    "area": "预约设置",
+    "title": "取消规则",
+    "action": "修改取消期限后测试取消",
+    "expected": "按保存的期限判断",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/unit/booking/showcaseBookingCalendarDomain.test.ts"
+    ]
+  },
+  {
+    "id": "PAY-01",
+    "screen": "AdminPaymentSettings",
+    "role": "商家",
+    "area": "收款设置",
+    "title": "查看收款状态",
+    "action": "打开收款设置",
+    "expected": "显示当前商户连接状态",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingDepositDirectCharges.test.cjs"
+    ]
+  },
+  {
+    "id": "PAY-02",
+    "screen": "AdminPaymentSettings",
+    "role": "商家",
+    "area": "收款设置",
+    "title": "启用订金",
+    "action": "在已连接测试收款账户启用订金",
+    "expected": "有效服务按设置要求支付",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingDepositDirectCharges.test.cjs"
+    ]
+  },
+  {
+    "id": "PAY-03",
+    "screen": "AdminPaymentSettings",
+    "role": "商家",
+    "area": "收款设置",
+    "title": "未连接账户",
+    "action": "未完成连接时启用订金",
+    "expected": "提示先完成收款设置",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingDepositDirectCharges.test.cjs"
+    ]
+  },
+  {
+    "id": "PAY-04",
+    "screen": "AdminPaymentSettings",
+    "role": "商家",
+    "area": "收款设置",
+    "title": "支付回调重复",
+    "action": "重放相同测试事件",
+    "expected": "不重复记录付款或退款",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/bookingDepositDirectCharges.test.cjs"
+    ]
+  },
+  {
+    "id": "CLOUD-01",
+    "screen": "AdminCloudRenewal",
+    "role": "商家",
+    "area": "云端续费",
+    "title": "打开续费",
+    "action": "从后台云端状态进入续费",
+    "expected": "显示所属商户和可选续费内容",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/cloudRenewal.test.cjs"
+    ]
+  },
+  {
+    "id": "CLOUD-02",
+    "screen": "AdminCloudRenewal",
+    "role": "商家",
+    "area": "云端续费",
+    "title": "选择期限",
+    "action": "切换续费期限",
+    "expected": "显示对应金额与到期时间",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/cloudRenewal.test.cjs"
+    ]
+  },
+  {
+    "id": "CLOUD-03",
+    "screen": "AdminCloudRenewal",
+    "role": "商家",
+    "area": "云端续费",
+    "title": "付款取消",
+    "action": "在测试支付页取消返回",
+    "expected": "不延长服务期且允许重试",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/cloudRenewal.test.cjs"
+    ]
+  },
+  {
+    "id": "CLOUD-04",
+    "screen": "AdminCloudRenewal",
+    "role": "商家",
+    "area": "云端续费",
+    "title": "付款完成",
+    "action": "完成测试付款并刷新",
+    "expected": "服务期按规则更新一次",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/cloudRenewal.test.cjs"
+    ]
+  },
+  {
+    "id": "CLOUD-05",
+    "screen": "AdminCloudRenewal",
+    "role": "商家",
+    "area": "云端续费",
+    "title": "服务到期",
+    "action": "使用到期测试商户进入后台",
+    "expected": "写入权限与状态提示符合规则",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/cloudRenewal.test.cjs"
+    ]
+  },
+  {
+    "id": "EDITNEWS-01",
+    "screen": "AdminAnnouncementEdit",
+    "role": "商家",
+    "area": "活动发布",
+    "title": "发布活动",
+    "action": "填写标题内容并发布",
+    "expected": "顾客可看到该商户活动",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementPush.test.cjs"
+    ]
+  },
+  {
+    "id": "EDITNEWS-02",
+    "screen": "AdminAnnouncementEdit",
+    "role": "商家",
+    "area": "活动发布",
+    "title": "必填校验",
+    "action": "缺少标题时提交",
+    "expected": "提示错误且不发布",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementPush.test.cjs"
+    ]
+  },
+  {
+    "id": "EDITNEWS-03",
+    "screen": "AdminAnnouncementEdit",
+    "role": "商家",
+    "area": "活动发布",
+    "title": "编辑活动",
+    "action": "修改已发布活动",
+    "expected": "顾客看到更新内容",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementPush.test.cjs"
+    ]
+  },
+  {
+    "id": "EDITNEWS-04",
+    "screen": "AdminAnnouncementEdit",
+    "role": "商家",
+    "area": "活动发布",
+    "title": "发送通知",
+    "action": "在隔离环境发布并选择通知",
+    "expected": "仅目标测试订阅收到对应通知",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementPush.test.cjs"
+    ]
+  },
+  {
+    "id": "EDITNEWS-05",
+    "screen": "AdminAnnouncementEdit",
+    "role": "商家",
+    "area": "活动发布",
+    "title": "重复发布",
+    "action": "连续点击发布或重试",
+    "expected": "不重复创建活动或发送通知",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementPush.test.cjs"
+    ]
+  },
+  {
+    "id": "EDITNEWS-06",
+    "screen": "AdminAnnouncementEdit",
+    "role": "商家",
+    "area": "活动发布",
+    "title": "删除活动",
+    "action": "删除测试活动后打开旧链接",
+    "expected": "提示已不可用",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": [
+      "tests/integration/announcementPush.test.cjs"
+    ]
+  },
+  {
+    "id": "PWA-01",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "安装与离线",
+    "title": "安装应用",
+    "action": "在支持的浏览器安装 PWA",
+    "expected": "图标名称与启动入口正确",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PWA-02",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "安装与离线",
+    "title": "离线打开",
+    "action": "首次加载后断网重新打开",
+    "expected": "显示可用离线界面并提示网络限制",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PWA-03",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "安装与离线",
+    "title": "版本更新",
+    "action": "部署新版本后打开旧客户端",
+    "expected": "更新提示与刷新行为符合现有策略",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PWA-04",
+    "screen": "Home",
+    "role": "商家",
+    "area": "推送与权限",
+    "title": "拒绝推送权限",
+    "action": "拒绝通知权限后进入设置",
+    "expected": "显示权限状态且不反复强制弹窗",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PWA-05",
+    "screen": "Home",
+    "role": "商家",
+    "area": "推送与权限",
+    "title": "退出后推送",
+    "action": "退出商家账号后发送测试事件",
+    "expected": "不向已退出商家身份展示私密通知",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PWA-06",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "推送与权限",
+    "title": "通知跳转",
+    "action": "在测试设备点击通知",
+    "expected": "打开正确页面且校验访问权限",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "NAV-01",
+    "screen": "Home",
+    "role": "顾客与商家",
+    "area": "导航与设备",
+    "title": "系统返回",
+    "action": "在多层页面使用浏览器返回和手势返回",
+    "expected": "返回来源页且无循环",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "NAV-02",
+    "screen": "Home",
+    "role": "顾客与商家",
+    "area": "导航与设备",
+    "title": "桌面与手机",
+    "action": "在窄屏和宽屏操作主要入口",
+    "expected": "内容可读且关键按钮可操作",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "NAV-03",
+    "screen": "Home",
+    "role": "顾客与商家",
+    "area": "导航与设备",
+    "title": "键盘操作",
+    "action": "使用键盘聚焦并操作表单与弹窗",
+    "expected": "焦点可见且表单可提交或退出",
+    "priority": "P1",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "SYNC-01",
+    "screen": "Admin",
+    "role": "商家",
+    "area": "同步与隔离",
+    "title": "离线修改",
+    "action": "断网修改后恢复并触发同步",
+    "expected": "状态可见且数据按规则同步",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "SYNC-02",
+    "screen": "Admin",
+    "role": "商家",
+    "area": "同步与隔离",
+    "title": "多端修改",
+    "action": "两台测试设备修改同一商户内容",
+    "expected": "刷新后按现有冲突规则显示结果",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "SYNC-03",
+    "screen": "Admin",
+    "role": "商家",
+    "area": "同步与隔离",
+    "title": "跨商户写入",
+    "action": "使用商户 A 会话请求写入商户 B",
+    "expected": "服务端拒绝且 B 数据不变",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PRIV-01",
+    "screen": "StoreProfileView",
+    "role": "顾客",
+    "area": "隐私与访问",
+    "title": "隐私入口",
+    "action": "打开隐私政策并返回",
+    "expected": "政策内容可读且返回正确页面",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  },
+  {
+    "id": "PRIV-02",
+    "screen": "Home",
+    "role": "顾客",
+    "area": "隐私与访问",
+    "title": "访客身份隔离",
+    "action": "使用两个独立浏览器访问同一商户",
+    "expected": "各自私有预约与聊天不互相泄露",
+    "priority": "P0",
+    "method": "manual",
+    "tests": [],
+    "related": []
+  }
+]
