@@ -170,6 +170,7 @@ import {
   categoryOptionsFromDishes,
   allTagsFromDishes,
   dishFilterRowsToTags,
+  dishFilterRowsToCategoryNames,
   appointmentLocalDateKey,
   customerAppointmentDateOptions,
   customerAppointmentTimeOptionsForDate,
@@ -1099,8 +1100,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     : cachedFallbackHomeDishesForUi
 
   const homeVisibleCategories = useMemo(() => {
-    return categoryOptionsFromDishes(dishes.filter(item => !item.isHidden))
-  }, [dishes])
+    const metadataCategories = dishFilterRowsToCategoryNames(homeDishFilterRows)
+    return metadataCategories.length
+      ? metadataCategories
+      : categoryOptionsFromDishes(dishes.filter(item => !item.isHidden))
+  }, [dishes, homeDishFilterRows])
 
   const adminVisibleDishes = useMemo(() => {
     return adminListDishes

@@ -126,9 +126,16 @@ test('保存资料写入当前商户并公开显示 @PROFILE-01', async ({ conte
   await signIn(page)
   await page.getByRole('button', { name: /^Store settings/ }).click()
   await page.getByPlaceholder('Enter store title').fill('Updated Test Studio')
+  await page.getByPlaceholder('Enter store address').fill('25 Updated Street')
+  await page.getByPlaceholder(/Mon - Fri: 10:00 AM/).fill('Tuesday 10–6')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(() => f.data.store_profiles.find((r) => r.store_id === fixtureStore)?.title).toBe('Updated Test Studio')
   expect(f.data.store_profiles.find((r) => r.store_id !== fixtureStore)?.title).toBe('Other Studio')
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Store' }).click()
+  await expect(page.getByText('Updated Test Studio', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('25 Updated Street', { exact: true })).toBeVisible()
+  await expect(page.getByText('Tuesday 10–6', { exact: true })).toBeVisible()
 })
 
 test('资料保存失败保留输入 @PROFILE-04', async ({ context, page }) => {
@@ -140,8 +147,11 @@ test('资料保存失败保留输入 @PROFILE-04', async ({ context, page }) => 
   f.failNext('PATCH', '/rest/v1/store_profiles')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(() => f.requests.some((r) => r.method === 'PATCH' && r.path === '/rest/v1/store_profiles')).toBeTruthy()
+  await expect(page.getByText(/Cloud save failed/).first()).toBeVisible()
   await expect(page.getByPlaceholder('Enter store title')).toHaveValue('Retry title')
   expect(f.data.store_profiles.find((r) => r.store_id === fixtureStore)?.title).toBe('Test Studio')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(() => f.data.store_profiles.find((r) => r.store_id === fixtureStore)?.title).toBe('Retry title')
 })
 
 test('退出后切换商户仅显示新商户数据 @AUTH-05', async ({ context, page }) => {

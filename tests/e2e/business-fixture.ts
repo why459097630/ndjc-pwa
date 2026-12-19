@@ -77,7 +77,7 @@ export async function installBusinessFixture(context: BrowserContext) {
   data.dishes.push({ id: 'dish-other', store_id: otherStore, name: 'Other Service', original_price: 15, hidden: false })
   data.chat_thread_summaries = []
   data.store_employees = []
-  const requests: { method: string; path: string; body: unknown; actor: string | null }[] = []
+  const requests: { method: string; path: string; body: unknown; actor: string | null; query: string }[] = []
   const failures = new Map<string, number>()
   const delays = new Map<string, number>()
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
@@ -93,7 +93,7 @@ export async function installBusinessFixture(context: BrowserContext) {
     try { body = req.postDataJSON() } catch { body = null }
     const authorization = req.headers()['authorization'] || ''
     const actor = identities.find((a) => authorization === 'Bearer ' + token(a.id)) || null
-    requests.push({ method, path, body, actor: actor?.id ?? null })
+    requests.push({ method, path, body, actor: actor?.id ?? null, query: url.search })
     const wildcardKey = method + ' /storage/v1/object/*'
     const failKey = (path.startsWith('/storage/v1/object/') && (failures.get(wildcardKey) || 0) > 0)
       ? wildcardKey : method + ' ' + path

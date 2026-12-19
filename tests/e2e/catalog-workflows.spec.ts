@@ -34,6 +34,11 @@ test('新增商品写入并在顾客首页显示 @ITEM-01 @EDIT-02', async ({ co
   await expect.poll(() => f.data.dish_images.some((r) => r.store_id === fixtureStore && typeof r.image_url === 'string')).toBeTruthy()
   await page.goto('/pwa/' + fixtureStore)
   await expect(page.getByText('New Test Service', { exact: true })).toBeVisible()
+  await page.getByText('New Test Service', { exact: true }).click()
+  const imageUrl = String(f.data.dish_images.find((r) => r.store_id === fixtureStore)?.image_url)
+  await expect(page.locator('img').filter({ visible: true }).first()).toBeVisible()
+  await expect.poll(() => page.locator('img').evaluateAll((images, url) =>
+    images.some(img => img.getAttribute('src') === url && (img as HTMLImageElement).naturalWidth > 0), imageUrl)).toBeTruthy()
 })
 
 test('空商品表单不能创建 @ITEM-02', async ({ context, page }) => {

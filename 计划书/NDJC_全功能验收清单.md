@@ -15,7 +15,7 @@
 | HOME-01 打开首页 | 顾客 / Home | 从有效商户入口打开首页 | 显示该商户已发布商品和正确品牌信息 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts` |
 | HOME-02 切换分类 | 顾客 / Home | 选择分类再返回 All | 只显示对应分类且可恢复全部 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | HOME-03 按名称搜索 | 顾客 / Home | 输入完整名称、部分名称和不存在的名称 | 结果按名称匹配且无结果时显示空状态 | P1 | e2e `tests/e2e/showcase.spec.ts` |
-| HOME-04 分页浏览 | 顾客 / Home | 滚动至下一页并切换分类 | 继续加载无重复，分类查询包含未加载商品 | P1 | unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts` |
+| HOME-04 分页浏览 | 顾客 / Home | 滚动至下一页并切换分类 | 继续加载无重复，分类查询包含未加载商品 | P1 | unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 | HOME-05 排序 | 顾客 / Home | 切换名称和价格排序 | 顺序符合所选规则且分页结果一致 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts`，unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts` |
 | HOME-06 打开商品 | 顾客 / Home | 点击商品后返回首页 | 详情对应所点商品且返回位置合理 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | HOME-07 云端返回空列表 | 顾客 / Home | 清空测试商户商品后刷新 | 显示空状态且不回退展示过期商品 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
@@ -42,7 +42,7 @@
 | ADMIN-01 打开后台 | 商家 / Admin | 登录后进入后台 | 显示当前商户管理入口 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
 | ADMIN-02 退出登录 | 商家 / Admin | 从后台退出并返回 | 受保护页面不可继续访问 | P0 | e2e `tests/e2e/auth-profile.spec.ts` |
 | ADMIN-03 检查云端状态 | 商家 / Admin | 打开云端状态入口 | 显示当前商户的状态和续费入口 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
-| ADMIN-04 入口导航 | 商家 / Admin | 依次进入管理页后返回 | 返回正确层级且不丢失登录状态 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
+| ADMIN-04 入口导航 | 商家 / Admin | 依次进入管理页后返回 | 返回正确层级且不丢失登录状态 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 
 ## 商品管理
 
@@ -55,7 +55,7 @@
 | ITEM-03 编辑商品 | 商家 / AdminItems | 修改名称价格后保存 | 详情及列表显示新值 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | ITEM-04 删除商品 | 商家 / AdminItems | 确认删除测试商品 | 后台和顾客端不再展示该商品 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | ITEM-05 取消删除 | 商家 / AdminItems | 打开删除确认后取消 | 商品保留 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
-| ITEM-06 翻页搜索 | 商家 / AdminItems | 搜索尚未加载的商品 | 查询完整数据且分页状态正确 | P1 | unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts` |
+| ITEM-06 翻页搜索 | 商家 / AdminItems | 搜索尚未加载的商品 | 查询完整数据且分页状态正确 | P1 | unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 
 ## 分类管理
 
@@ -88,10 +88,10 @@
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | EDIT-01 填写编辑表单 | 商家 / Edit | 打开现有商品并修改字段 | 初始值正确且保存后可见 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
-| EDIT-02 图片上传 | 商家 / Edit | 选择合法图片并保存 | 图片显示在对应商品 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts` |
+| EDIT-02 图片上传 | 商家 / Edit | 选择合法图片并保存 | 图片显示在对应商品 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | EDIT-03 上传失败 | 商家 / Edit | 模拟上传失败再重试 | 提示失败且保留可重试表单 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | EDIT-04 取消编辑 | 商家 / Edit | 修改后取消返回 | 未保存内容不生效 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
-| EDIT-05 保存重复点击 | 商家 / Edit | 连续点击保存 | 只产生一次有效写入 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts` |
+| EDIT-05 保存重复点击 | 商家 / Edit | 连续点击保存 | 只产生一次有效写入 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 
 ## 商家详情
 
@@ -109,10 +109,10 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| PROFILE-01 修改资料 | 商家 / StoreProfile | 更改名称地址营业时间后保存 | 顾客详情显示新资料 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
+| PROFILE-01 修改资料 | 商家 / StoreProfile | 更改名称地址营业时间后保存 | 顾客详情显示新资料 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
 | PROFILE-02 无效地图地址 | 商家 / StoreProfile | 输入无效地图地址并保存 | 提示或安全处理无效链接 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
 | PROFILE-03 取消修改 | 商家 / StoreProfile | 编辑后取消 | 已保存资料保持不变 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
-| PROFILE-04 保存失败 | 商家 / StoreProfile | 模拟网络失败后保存 | 提示失败且保留输入 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
+| PROFILE-04 保存失败 | 商家 / StoreProfile | 模拟网络失败后保存 | 提示失败且保留输入 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
 
 ## 修改密码
 
@@ -179,7 +179,7 @@
 | --- | --- | --- | --- | --- | --- |
 | FAV-01 查看收藏 | 顾客 / Favorites | 收藏两个商品后打开收藏页 | 显示已收藏商品 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | FAV-02 取消收藏 | 顾客 / Favorites | 从收藏页取消一个商品 | 列表与详情收藏状态一致 | P1 | e2e `tests/e2e/showcase.spec.ts` |
-| FAV-03 空收藏 | 顾客 / Favorites | 取消全部收藏 | 显示空状态 | P1 | unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts` |
+| FAV-03 空收藏 | 顾客 / Favorites | 取消全部收藏 | 显示空状态 | P1 | unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 | FAV-04 商品已删除 | 顾客 / Favorites | 打开包含已删除商品的收藏列表 | 不展示可操作的失效商品 | P1 | unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts` |
 | FAV-05 切换商户 | 顾客 / Favorites | 访问另一商户的收藏页 | 不混入前一商户商品 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 
@@ -322,7 +322,7 @@
 | --- | --- | --- | --- | --- | --- |
 | NAV-01 系统返回 | 顾客与商家 / Home | 在多层页面使用浏览器返回和手势返回 | 返回来源页且无循环 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts` |
 | NAV-02 桌面与手机 | 顾客与商家 / Home | 在窄屏和宽屏操作主要入口 | 内容可读且关键按钮可操作 | P1 | e2e `tests/e2e/pwa-navigation.spec.ts` |
-| NAV-03 键盘操作 | 顾客与商家 / Home | 使用键盘聚焦并操作表单与弹窗 | 焦点可见且表单可提交或退出 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts` |
+| NAV-03 键盘操作 | 顾客与商家 / Home | 使用键盘聚焦并操作表单与弹窗 | 焦点可见且表单可提交或退出 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 
 ## 同步与隔离
 

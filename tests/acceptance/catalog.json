@@ -70,12 +70,17 @@
     "action": "滚动至下一页并切换分类",
     "expected": "继续加载无重复，分类查询包含未加载商品",
     "priority": "P1",
-    "method": "unit",
+    "method": "e2e",
     "tests": [
       {
         "kind": "unit",
         "file": "tests/unit/catalog/showcaseCatalogDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-acceptance-gaps.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -317,6 +322,11 @@
         "kind": "e2e",
         "file": "tests/e2e/auth-profile.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-acceptance-gaps.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -430,12 +440,17 @@
     "action": "搜索尚未加载的商品",
     "expected": "查询完整数据且分页状态正确",
     "priority": "P1",
-    "method": "unit",
+    "method": "e2e",
     "tests": [
       {
         "kind": "unit",
         "file": "tests/unit/catalog/showcaseCatalogDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-acceptance-gaps.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -668,7 +683,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/catalog-workflows.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -724,7 +739,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/catalog-workflows.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -800,7 +815,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/auth-profile.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -861,7 +876,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/auth-profile.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1386,12 +1401,17 @@
     "action": "取消全部收藏",
     "expected": "显示空状态",
     "priority": "P1",
-    "method": "unit",
+    "method": "e2e",
     "tests": [
       {
         "kind": "unit",
         "file": "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-acceptance-gaps.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2687,6 +2707,11 @@
         "kind": "e2e",
         "file": "tests/e2e/catalog-workflows.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-acceptance-gaps.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": []
