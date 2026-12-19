@@ -1828,10 +1828,8 @@ export function ShowcaseFavoritesScreen({
             actions.onFilterOnSaleOnlyChange(favoritesDraftOnSaleOnly)
             actions.onPriceMinDraftChange(favoritesDraftPriceMin)
             actions.onPriceMaxDraftChange(favoritesDraftPriceMax)
-            window.setTimeout(() => {
-              actions.onApplyPriceRange()
-              actions.onShowFilterMenuChange(false)
-            }, 0)
+            actions.onApplyPriceRange({ min: favoritesDraftPriceMin, max: favoritesDraftPriceMax })
+            actions.onShowFilterMenuChange(false)
           }}
         >
           <NdjcToggleRow

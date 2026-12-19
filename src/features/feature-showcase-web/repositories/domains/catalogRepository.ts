@@ -928,11 +928,6 @@ const orQuery = [
     const dishId = String(dishIdInput || '').trim()
     if (!dishId) return false
 
-    const imageDeleteUrl = this.context.restUrl(
-      `${this.context.dishImagesTable()}?store_id=${this.context.encodeEq(storeId)}&dish_id=${this.context.encodeEq(dishId)}`
-    )
-    await this.context.httpAuthDelete(imageDeleteUrl, storeId)
-
     const dishDeleteUrl = this.context.restUrl(
       `${this.context.dishesTable()}?store_id=${this.context.encodeEq(storeId)}&id=${this.context.encodeEq(dishId)}`
     )

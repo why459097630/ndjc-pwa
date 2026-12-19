@@ -2084,6 +2084,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setSyncErrorMessage(null)
     setLastRetryOp(null)
 
+    const deleted: DemoDish[] = []
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
 
@@ -2106,12 +2107,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
           .filter(Boolean)
           .filter((item: any, index: number, all: any[]) => all.indexOf(item) === index)
 
-        for (const url of imageUrls) {
-          if (!isLocalImageUri(url)) {
-            await repository.deleteDishImageByUrl(storeId, url)
-          }
-        }
-
         let ok = await repository.deleteDishById(storeId, dish.id)
 
         if (!ok) {
@@ -2132,21 +2127,27 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
         if (!ok) {
           allOk = false
+          continue
+        }
+        deleted.push(dish)
+        // The database cascades image rows after the dish is deleted. Only
+        // remove storage objects once that deletion has succeeded.
+        for (const url of imageUrls) {
+          if (!isLocalImageUri(url)) {
+            try { await repository.deleteDishImageByUrl(storeId, url) }
+            catch (error) { console.warn('Deleted item image cleanup failed.', error) }
+          }
         }
       }
 
-      if (!allOk) {
-        throw new Error('Cloud delete failed.')
-      }
+      preserveFavoriteSnapshotsBeforeDishDelete(deleted)
 
-      preserveFavoriteSnapshotsBeforeDishDelete(toDelete)
-
-      const deletingIds = new Set(toDelete.map((item: any) => item.id))
+      const deletingIds = new Set(deleted.map((item: any) => item.id))
       const finalDishes = dishes.filter((item: any) => !deletingIds.has(item.id))
 
       mergeDishEntities(finalDishes)
 
-      toDelete.forEach(dish => {
+      deleted.forEach(dish => {
         removeDishEntityById(dish.id)
       })
 
@@ -2156,7 +2157,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       persistDishesLocally(storeId, finalDishes)
       refreshFavoritesList(finalDishes)
 
-      toDelete.forEach(dish => {
+      deleted.forEach(dish => {
         removePendingSync(`dish-delete:${dish.id}`)
         removePendingSync(`dish-upsert:${dish.id}`)
       })
@@ -2165,16 +2166,22 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setEditDishId((current: any) => current && deletingIds.has(current) ? null : current)
       setAppointmentSourceDishId((current: any) => current && deletingIds.has(current) ? null : current)
       setLastSyncAt(nowMillis())
-      setSyncOverviewState(SyncOverviewStates.Idle)
-      setSyncErrorMessage(null)
-      setStatusMessage(`Deleted ${toDelete.length} item(s).`)
+      setSyncOverviewState(allOk ? SyncOverviewStates.Idle : SyncOverviewStates.Failed)
+      setSyncErrorMessage(allOk ? null : 'Some items could not be deleted.')
+      setStatusMessage(allOk ? `Deleted ${deleted.length} item(s).` : `Deleted ${deleted.length} item(s). Some items could not be deleted.`)
+      if (!allOk) {
+        setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
+        for (const dish of toDelete.filter(item => !deletingIds.has(item.id))) {
+          pushPendingSync({ id: `dish-delete:${dish.id}`, type: 'dish-delete', dishId: dish.id, createdAt: nowMillis() })
+        }
+      }
     } catch {
       setStatusMessage('Cloud delete failed.')
       setSyncOverviewState(SyncOverviewStates.Failed)
       setSyncErrorMessage('Cloud delete failed.')
       setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
 
-      toDelete.forEach(dish => {
+      toDelete.filter(dish => !deleted.some(item => item.id === dish.id)).forEach(dish => {
         pushPendingSync({
           id: `dish-delete:${dish.id}`,
           type: 'dish-delete',
@@ -3008,10 +3015,10 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setFavoritesPriceMaxDraft(value)
   }
 
-  function onFavoritesApplyPriceRange(): void {
+  function onFavoritesApplyPriceRange(drafts?: { min: string; max: string }): void {
     applyPriceRangeFromDrafts(
-      favoritesPriceMinDraft,
-      favoritesPriceMaxDraft,
+      drafts?.min ?? favoritesPriceMinDraft,
+      drafts?.max ?? favoritesPriceMaxDraft,
       setFavoritesAppliedMinPrice,
       setFavoritesAppliedMaxPrice
     )
