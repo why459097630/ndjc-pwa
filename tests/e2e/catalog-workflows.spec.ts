@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
-import { installBusinessFixture, signIn } from './business-fixture'
+import { installBusinessFixture, signIn, otherStore } from './business-fixture'
 
 async function openSection(page: Page, section: string) {
   await page.goto('/pwa/' + fixtureStore)
@@ -16,7 +16,7 @@ test('空云端商品不显示旧列表 @HOME-07', async ({ context, page }) => 
   await expect(page.getByText('Test Haircut', { exact: true })).toHaveCount(0)
 })
 
-test('新增商品写入并在顾客首页显示 @ITEM-01', async ({ context, page }) => {
+test('新增商品写入并在顾客首页显示 @ITEM-01 @EDIT-02', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
@@ -31,6 +31,7 @@ test('新增商品写入并在顾客首页显示 @ITEM-01', async ({ context, pa
   })
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect.poll(() => f.data.dishes.some((r) => r.name === 'New Test Service' && r.store_id === fixtureStore)).toBeTruthy()
+  await expect.poll(() => f.data.dish_images.some((r) => r.store_id === fixtureStore && typeof r.image_url === 'string')).toBeTruthy()
   await page.goto('/pwa/' + fixtureStore)
   await expect(page.getByText('New Test Service', { exact: true })).toBeVisible()
 })
@@ -77,6 +78,9 @@ test('新增分类并阻止重复名称 @CAT-01 @CAT-02', async ({ context, page
   await page.getByPlaceholder('Enter category name').fill('New Category')
   await page.getByRole('button', { name: 'Add category' }).click()
   await expect.poll(() => f.data.categories.filter((r) => r.name === 'New Category').length).toBe(1)
+  await page.goBack()
+  await page.getByRole('button', { name: /^Add Item/ }).click()
+  await expect(page.getByRole('button', { name: 'New Category', exact: true })).toBeVisible()
 })
 
 test('使用中的分类不能删除 @CAT-04', async ({ context, page }) => {
@@ -108,5 +112,113 @@ test('重命名分类后商品使用新名称 @CAT-03', async ({ context, page }
   await page.getByRole('button', { name: 'Rename', exact: true }).last().click()
   await expect.poll(() => f.data.categories.find((r) => r.id === 'cat-hair')?.name).toBe('Hair Services')
   await page.goto('/pwa/' + fixtureStore)
-  await expect(page.getByRole('button', { name: 'Hair Services', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Hair Services', exact: true }).click()
+  await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
+  await expect(page.getByText('Test Facial', { exact: true })).toHaveCount(0)
+})
+
+test('取消删除保留商品 @ITEM-05', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await openSection(page, 'Items')
+  await page.locator('article').filter({ hasText: 'Test Haircut' }).getByRole('button', { name: 'Select' }).click()
+  await page.getByRole('button', { name: 'Delete 1' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  expect(f.data.dishes.some((r) => r.id === 'dish-hair')).toBeTruthy()
+  expect(f.requests.filter((r) => r.method === 'DELETE' && r.path === '/rest/v1/dishes')).toHaveLength(0)
+})
+
+test('删除商品后顾客首页不再显示 @ITEM-04', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await openSection(page, 'Items')
+  await page.locator('article').filter({ hasText: 'Test Haircut' }).getByRole('button', { name: 'Select' }).click()
+  await page.getByRole('button', { name: 'Delete 1' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect.poll(() => f.data.dishes.some((r) => r.id === 'dish-hair')).toBeFalsy()
+  await page.goto('/pwa/' + fixtureStore)
+  await expect(page.getByText('Test Haircut', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Test Facial', { exact: true })).toBeVisible()
+})
+
+test('详情展示所选商品价格并可切换收藏 @DETAIL-01 @DETAIL-02', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByText('Test Haircut', { exact: true }).click()
+  await expect(page.getByText('$25', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Add to favorites' }).click()
+  await expect(page.getByRole('button', { name: 'Remove from favorites' })).toBeVisible()
+  await page.getByRole('button', { name: 'Remove from favorites' }).click()
+  await expect(page.getByRole('button', { name: 'Add to favorites' })).toBeVisible()
+})
+
+test('从详情预约保留所选服务 @DETAIL-03', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByText('Test Facial', { exact: true }).click()
+  await page.getByRole('button', { name: 'Book appointment' }).click()
+  await expect(page.getByRole('button', { name: /Test Facial/ })).toBeVisible()
+})
+
+test('键盘操作搜索与返回导航 @NAV-01 @NAV-03', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  const search = page.getByPlaceholder('Search by item name')
+  await search.focus()
+  await expect(search).toBeFocused()
+  await page.keyboard.type('Haircut')
+  await expect(page.getByText('Test Facial', { exact: true })).toHaveCount(0)
+  await page.getByText('Test Haircut', { exact: true }).click()
+  await page.goBack()
+  await expect(search).toBeVisible()
+})
+
+test('切换商户后收藏互不混合 @FAV-05', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByText('Test Haircut', { exact: true }).click()
+  await page.getByRole('button', { name: 'Add to favorites' }).click()
+  await expect(page.getByRole('button', { name: 'Remove from favorites' })).toBeVisible()
+  await page.goto('/pwa/' + otherStore)
+  await expect(page.getByText('Other Service', { exact: true })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Saved' }).click()
+  await expect(page.getByText('Test Haircut', { exact: true })).toHaveCount(0)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Saved' }).click()
+  await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
+})
+
+test('保存处理中防止重复写入商品 @EDIT-05', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.delayNext('POST', '/rest/v1/dishes', 1500)
+  await openSection(page, 'Items')
+  await page.getByRole('button', { name: /Test Haircut/ }).first().click()
+  await page.getByPlaceholder('Item name').fill('Updated once')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('button', { name: /Saving/ })).toBeDisabled()
+  await expect.poll(() => f.data.dishes.find((r) => r.id === 'dish-hair')?.name).toBe('Updated once')
+  expect(f.requests.filter((r) => r.method === 'POST' && r.path === '/rest/v1/dishes')).toHaveLength(1)
+})
+
+test('图片上传失败保留商品表单以便重试 @EDIT-03', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.failAlways('PUT', '/storage/v1/object/*')
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Add Item/ }).click()
+  await page.getByPlaceholder('Item name').fill('Retry item')
+  await page.getByPlaceholder('0', { exact: true }).fill('50')
+  await page.getByPlaceholder('Description', { exact: true }).fill('Retry description')
+  await page.getByRole('button', { name: 'Hair', exact: true }).click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'service.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
+  })
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect.poll(() => f.requests.some((r) => r.method === 'PUT' && r.path.startsWith('/storage/v1/object/'))).toBeTruthy()
+  await expect(page.getByText('Image upload failed. Please try again.').first()).toBeVisible()
+  await expect(page.getByPlaceholder('Item name')).toHaveValue('Retry item')
+  expect(f.data.dishes.some((r) => r.name === 'Retry item')).toBeFalsy()
+  await page.getByRole('dialog', { name: 'Cannot save item' }).getByRole('button', { name: 'OK' }).click()
+  f.clearFailure('PUT', '/storage/v1/object/*')
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect.poll(() => f.data.dishes.filter((r) => r.name === 'Retry item').length).toBe(1)
 })

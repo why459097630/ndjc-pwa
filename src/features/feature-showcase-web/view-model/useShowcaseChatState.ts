@@ -166,6 +166,7 @@ export function useShowcaseChatState(
   const chatBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
 
   const chatSearchBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Chat)
+  const chatSearchQueryBeforeOpenRef = useRef('')
 
   const chatBackTargetBeforeSearchRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Chat)
 
@@ -371,6 +372,7 @@ export function useShowcaseChatState(
     chatMessageWindowRef,
     chatBackTargetRef,
     chatSearchBackTargetRef,
+    chatSearchQueryBeforeOpenRef,
     chatBackTargetBeforeSearchRef,
     chatMediaBackTargetRef,
     chatSearchScopeRef,

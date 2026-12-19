@@ -32,7 +32,7 @@ test('guest sessions are reused and scoped requests never use an unverified ID',
   assert.equal(calls, 1)
 })
 
-test('database enforces guest ownership, store scope, sender and immutable fields', async () => {
+test('database enforces guest ownership, store scope, sender and immutable fields @PRIV-02 @SYNC-03', async () => {
   const db = new PGlite()
   try {
     await db.exec(`
@@ -96,7 +96,8 @@ test('database enforces guest ownership, store scope, sender and immutable field
         ('store-a','${a}','cloud:store-a:${a}'), ('store-a','${b}','cloud:store-a:${b}');
       insert into chat_messages(id,store_id,client_id,conversation_id,sender_role,body) values
         ('ma','store-a','${a}','cloud:store-a:${a}','user','A'),
-        ('mb','store-a','${b}','cloud:store-a:${b}','user','B');
+        ('mb','store-a','${b}','cloud:store-a:${b}','user','B'),
+        ('other','store-b','${b}','cloud:store-b:${b}','user','Other store');
       insert into appointment_requests(id,store_id,client_id,status,customer_contact) values
         ('ba','store-a','${a}','pending','A'), ('bb','store-a','${b}','pending','B');
       set role authenticated;
@@ -124,7 +125,10 @@ test('database enforces guest ownership, store scope, sender and immutable field
     await assert.rejects(db.exec("update chat_messages set body='changed' where id='ma'"))
     await claims(merchant, false, '')
     assert.equal((await db.query('select * from chat_messages')).rows.length, 2)
-    await db.exec("reset role; set role anon")
+    assert.equal((await db.query("update chat_messages set read_at=now() where id='other' returning id")).rows.length, 0)
+    await db.exec('reset role')
+    assert.equal((await db.query("select read_at from chat_messages where id='other'")).rows[0].read_at, null)
+    await db.exec('set role anon')
     assert.equal((await db.query('select * from chat_messages')).rows.length, 0)
   } finally {
     await db.close()

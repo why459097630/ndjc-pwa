@@ -44,6 +44,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:acceptance-node
       - run: npm run test:e2e
       - name: Generate acceptance report
         if: always()

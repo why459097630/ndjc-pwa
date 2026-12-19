@@ -121,7 +121,7 @@ describe('booking', () => {
     assert.equal(canCustomerCancelAppointmentStatus('completed'), false)
   })
 
-  test('merchant and customer changes keep cancellation metadata and leave rollback data intact', () => {
+  test('merchant and customer changes keep cancellation metadata and leave rollback data intact @MYBOOK-02', () => {
     const other = { ...request, id: 'two' }
     for (const actor of ['merchant', 'customer'] as const) {
       const next = withAppointmentStatus([request, other], 'one', 'cancelled', actor, 42)
@@ -178,7 +178,7 @@ describe('booking', () => {
     assert.equal(appointmentMinutesToTime(1440), '23:59')
   })
 
-  test('settings normalization preserves defaults and closed-day order', () => {
+  test('settings normalization preserves defaults and closed-day order @BOOKSET-01 @BOOKSET-02', () => {
     assert.equal(normalizeAppointmentAvailableHoursText(' 10:00 – 16:00 ').text, '10:00 - 16:00')
     assert.equal(normalizeAppointmentAvailableHoursText('19:00 - 08:00').text, '09:00 - 18:00')
     assert.equal(normalizeAppointmentBookingWindowDays(8), 7)
@@ -426,7 +426,7 @@ test('booking settings persist edited duration and time zone without losing othe
 })
 
 
-test('employee booking settings can be enabled and disabled without changing other settings', () => {
+test('employee booking settings can be enabled and disabled without changing other settings @BOOKSET-03', () => {
   const initial = defaultAppointmentSettings('store-1')
   const enabled = buildCloudAppointmentSettings(initial, '09:00 - 17:00', { employeeBookingEnabled: true }, 1)
   assert.equal(enabled.employeeBookingEnabled, true)

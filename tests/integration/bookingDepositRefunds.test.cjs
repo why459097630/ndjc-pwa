@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 const migrations = fs.readdirSync('supabase/migrations')
 const migration = suffix => fs.readFileSync('supabase/migrations/' + migrations.find(n => n.endsWith(suffix)), 'utf8')
-test('deposit cancellation, refund retries and external refunds stay isolated @MYBOOK-02 @MYBOOK-05 @BOOKADMIN-04', async () => {
+test('deposit cancellation, refund retries and external refunds stay isolated @PAY-04 @MYBOOK-02 @MYBOOK-03 @MYBOOK-05 @BOOKADMIN-04 @BOOKSET-04', async () => {
   const db = new PGlite()
   try {
     await db.exec(`
@@ -50,6 +50,8 @@ test('deposit cancellation, refund retries and external refunds stay isolated @M
     assert.equal(await state(3),'refund_pending')
     await q("select ndjc_deposit_sync_refund('acct','pi_4',250)")
     assert.equal(await state(4),'partially_refunded')
+    await q("select ndjc_deposit_sync_refund('acct','pi_4',250)")
+    assert.equal((await q('select refunded_minor from booking_deposit_payments where booking_id=$1',[id(4)]))[0].refunded_minor,250)
     await q("select ndjc_deposit_sync_refund('other','pi_4',1000)")
     assert.equal(await state(4),'partially_refunded')
     assert.equal((await q("select ndjc_retry_deposit_refund('b',$1) as ok",[id(3)]))[0].ok,false)

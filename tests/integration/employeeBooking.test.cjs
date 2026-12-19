@@ -5,7 +5,7 @@ const { PGlite } = require('@electric-sql/pglite')
 const { btree_gist } = require('@electric-sql/pglite/contrib/btree_gist')
 const read = path => readFileSync(path, 'utf8')
 
-test('employee booking slots, assignment and legacy bookings @APPT-03 @EMP-02 @EMP-03 @EMP-04 @BOOKADMIN-03', async () => {
+test('employee booking slots, assignment and legacy bookings @DETAIL-05 @APPT-03 @EMP-02 @EMP-03 @EMP-04 @BOOKADMIN-03', async () => {
   const db = new PGlite({ extensions: { btree_gist } })
   const query = async (sql, params = []) => (await db.query(sql, params)).rows
   try {
@@ -108,6 +108,11 @@ test('employee booking slots, assignment and legacy bookings @APPT-03 @EMP-02 @E
     assert.equal(legacyMove.employee_id,b.id)
     const [legacy] = await book(id(8),null,'15:00')
     assert.equal(legacy.employee_id,null)
+    await query('update dishes set hidden = true where id = $1', [dish])
+    await assert.rejects(book(id(11),null,'16:30'), /no longer available|item is unavailable/)
+    await query('update dishes set hidden = false, sold_out = true where id = $1', [dish])
+    await assert.rejects(book(id(12),null,'16:30'), /no longer available|item is unavailable/)
+    await query('update dishes set sold_out = false where id = $1', [dish])
     await db.exec("update appointment_settings set employee_booking_enabled = true where store_id = 'a'; update store_employees set date_exceptions = '[]' where id = '" + a.id + "'")
     assert.equal(available(await slots(a.id),'15:00'),false)
     await assert.rejects(book(id(9),a.id,'15:00'), /no longer available/)

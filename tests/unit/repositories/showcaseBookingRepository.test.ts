@@ -55,7 +55,7 @@ const settings: CloudAppointmentSettings = {
   updatedAt: null
 }
 
-test('booking settings and customer lists preserve scoped queries and mapping', async t => {
+test('booking settings and customer lists preserve scoped queries and mapping @MYBOOK-01', async t => {
   const requests: { url: URL; headers: Headers; method: string | undefined }[] = []
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input))
@@ -259,7 +259,7 @@ test('booking availability uses the selected service duration and rejects invali
   }
 })
 
-test('rescheduling scopes availability and preserves the exact version token', async t => {
+test('rescheduling scopes availability and preserves the exact version token @MYBOOK-04', async t => {
   const requests: { path: string; headers: Headers; body: unknown }[] = []
   let errorCode = ''
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {

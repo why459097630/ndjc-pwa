@@ -27,3 +27,14 @@ test('distinguishes missing, failing and unknown browser cases', () => {
   assert.equal(failed.errors.length, 1)
   assert.equal(buildReport(cases, null).rows[0].status, '浏览器未完整执行')
 })
+
+test('reports scoped Node results and detects missing or failed runs', () => {
+  const cases = [{ id: 'CHAT-01', title: '聊天', tests: [
+    { kind: 'db', file: 'tests/integration/chat.test.cjs', scope: 'partial' }
+  ] }]
+  const result = { file: 'tests/integration/chat.test.cjs', name: 'check @CHAT-01', status: 'passed' }
+  assert.equal(buildReport(cases, null, [result]).rows[0].status, '关联测试通过')
+  assert.equal(buildReport(cases, null, []).rows[0].status, '关联测试未完整执行')
+  assert.equal(buildReport(cases, null, [{ ...result, status: 'failed' }]).rows[0].status, '关联测试失败')
+  assert.equal(buildReport(cases, null, [result]).rows[0].partial, true)
+})

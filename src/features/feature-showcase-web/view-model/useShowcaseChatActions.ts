@@ -75,6 +75,7 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   chatQuotedMessageId: string | null
   chatRepository: ShowcaseChatRepository
   chatSearchBackTargetRef: { current: ShowcaseScreenName }
+  chatSearchQueryBeforeOpenRef: { current: string }
   chatSearchLoadSeqRef: { current: number }
   chatSearchPagination: ShowcasePaginationRuntimeState
   chatSearchScopeRef: { current: "InConversation" | "InExistingThreads" }
@@ -259,6 +260,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     setChatMediaPagination,
     chatBackTargetBeforeSearchRef,
     chatSearchBackTargetRef,
+    chatSearchQueryBeforeOpenRef,
     chatSearchLoadSeqRef,
     setChatMessages,
     setChatSelectedMessageIds,
@@ -2321,6 +2323,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   function openChatSearchResults(): void {
     const sourceScreen = screen || ShowcaseScreens.Chat
 
+    chatSearchQueryBeforeOpenRef.current = ''
     chatSearchBackTargetRef.current = sourceScreen
     chatBackTargetBeforeSearchRef.current = chatBackTargetRef.current || ShowcaseScreens.Chat
     chatSearchScopeRef.current = sourceScreen === ShowcaseScreens.Chat
@@ -3039,6 +3042,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   }
 
   function chatOpenThreadFromSearch(conversationId: string, messageId?: string | null): void {
+    chatSearchQueryBeforeOpenRef.current = buildCurrentChatDomainState().findQuery
     const threadId = conversationId.trim()
     const targetMessageId = messageId?.trim() || null
 

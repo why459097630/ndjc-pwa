@@ -18,6 +18,11 @@ for (const [id] of tags) if (!cases.some((c) => c.id === id)) errors.push(`未�
 for (const c of cases) {
   const paths = sources['@' + c.id.split('-')[0]] || sources[c.screen]
   if (!paths?.length || paths.some((p) => !existsSync(p))) errors.push(`源码定位错误 ${c.id}`)
+  for (const t of c.tests.filter((t) => ['unit', 'integration', 'db'].includes(t.kind))) {
+    if (!existsSync(t.file) || !new RegExp('@' + c.id + '\\b').test(read(t.file))) {
+      errors.push(`Node 测试标记缺失 ${c.id} ${t.file}`)
+    }
+  }
   for (const t of c.tests.filter((t) => t.kind === 'e2e')) {
     if (!tags.get(c.id)?.has(t.file)) errors.push(`浏览器标记缺失 ${c.id} ${t.file}`)
   }
@@ -26,7 +31,9 @@ for (const c of cases) {
   }
 }
 const full = cases.filter((c) => c.tests.some((t) => t.kind === 'e2e' && t.scope !== 'partial')).length
-const partial = cases.filter((c) => c.tests.length && !c.tests.some((t) => t.kind === 'e2e' && t.scope !== 'partial')).length
+const other = cases.filter((c) => !c.tests.some((t) => t.kind === 'e2e' && t.scope !== 'partial') &&
+  c.tests.some((t) => t.kind !== 'e2e' && t.scope === 'scenario')).length
+const partial = cases.filter((c) => c.tests.length && !c.tests.some((t) => t.scope !== 'partial')).length
 const missing = cases.filter((c) => !c.tests.length).length
-console.log(JSON.stringify({ total: cases.length, browserScenario: full, partial, unlinked: missing, errors }, null, 2))
+console.log(JSON.stringify({ total: cases.length, browserScenario: full, otherScenario: other, partial, unlinked: missing, errors }, null, 2))
 if (errors.length) process.exitCode = 1

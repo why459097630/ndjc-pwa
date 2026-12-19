@@ -76,7 +76,7 @@ test('favorite normalization limits timestamps and the original saved fields to 
   assert.equal(snap.dishId, 'old')
 })
 
-test('adding and removing favorites updates all three collections without mutating inputs', () => {
+test('adding and removing favorites updates all three collections without mutating inputs @FAV-03', () => {
   const empty = normalizeFavoritesData([], {}, {})
   const first = addFavorite(empty, 'a', makeDish('a'), 10)
   const both = addFavorite(first, 'b', null, 20)
@@ -102,7 +102,7 @@ test('favorite selection and missing entity lookup preserve ID order', () => {
   assert.deepEqual(missingFavoriteIds([' b ', 'a', 'b', '', 'c'], { a: makeDish('a') }), ['b', 'c'])
 })
 
-test('refresh and pre-delete snapshots preserve missing items and their own insertion order', () => {
+test('refresh and pre-delete snapshots preserve missing items and their own insertion order @FAV-04', () => {
   const old = favoriteSnapshotFromDish(makeDish('missing'))
   const stored = normalizeFavoritesData(['a', 'b', 'missing'], {}, { missing: old })
   const items = [makeDish('b'), makeDish('other'), makeDish('a'), makeDish('b', { title: 'last' })]

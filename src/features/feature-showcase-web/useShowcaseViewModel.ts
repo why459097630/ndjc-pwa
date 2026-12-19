@@ -869,6 +869,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatMessageWindowRef,
     chatBackTargetRef,
     chatSearchBackTargetRef,
+    chatSearchQueryBeforeOpenRef,
     chatBackTargetBeforeSearchRef,
     chatMediaBackTargetRef,
     chatSearchScopeRef,
@@ -1422,6 +1423,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatBackTargetRef,
     chatBackTargetBeforeSearchRef,
     chatSearchBackTargetRef,
+    chatSearchQueryBeforeOpenRef,
     chatSearchLoadSeqRef,
     chatMediaLoadSeqRef,
     chatMediaPagination,
@@ -1779,6 +1781,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setChatMediaPreviewIndex(0)
 
     if (isReturningToChatSearchResults) {
+      setChatFindQuery(chatSearchQueryBeforeOpenRef.current)
       setPreviousScreen(chatBackTargetBeforeSearchRef.current || ShowcaseScreens.MerchantChatList)
       setScreen(ShowcaseScreens.ChatSearchResults)
       return

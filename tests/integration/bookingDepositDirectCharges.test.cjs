@@ -11,8 +11,8 @@ const full = { id:'acct_new', country:'US', charges_enabled:true, payouts_enable
 const legacy = { ...full, id:'acct_old', controller:{ stripe_dashboard:{type:'express'}, fees:{payer:'application_express'}, losses:{payments:'application'} } }
 
 function setup(initial = legacy) {
-  let handler, row = { store_id:'store', stripe_account_id:initial.id, stripe_mode:'test',
-    charges_enabled:true, payouts_enabled:true, details_submitted:true }
+  let handler, row = initial ? { store_id:'store', stripe_account_id:initial.id, stripe_mode:'test',
+    charges_enabled:true, payouts_enabled:true, details_submitted:true } : null
   const calls = []
   const env = { STRIPE_SECRET_KEY:'sk_test_example', STRIPE_CONNECT_WEBHOOK_SECRET:'whsec_example',
     NDJC_PWA_ORIGIN:'https://hub.example.com', SUPABASE_URL:'https://example.supabase.co',
@@ -32,7 +32,7 @@ function setup(initial = legacy) {
         if (query.get('stripe_account_id') !== 'eq.' + row.stripe_account_id) return json([])
         row = { ...row, ...JSON.parse(opts.body) }; return json([row])
       }
-      return json([row])
+      return json(row ? [row] : [])
     }
     if (url === 'https://api.stripe.com/v1/accounts') return json(full)
     if (url === 'https://api.stripe.com/v1/accounts/acct_old') return json(legacy)
@@ -86,4 +86,17 @@ test('checkout is a direct charge on the connected account without a platform fe
   assert.equal(opts.headers['Stripe-Account'],'acct_new')
   assert.equal(opts.body.get('payment_intent_data[application_fee_amount]'),null)
   assert.equal(opts.body.get('payment_intent_data[transfer_data][destination]'),null)
+})
+
+test('unconnected merchant cannot accept deposits or reconnect @PAY-03', async () => {
+  const s = setup(null)
+  const status = await (await s.call({action:'status'},true)).json()
+  assert.equal(status.connected,false)
+  const enable = await s.call({action:'save_settings', enabled:true, currency:'usd', services:[]},true)
+  assert.equal(enable.status,409)
+  assert.equal((await enable.json()).error,'account_not_ready')
+  const reconnect = await s.call({action:'reconnect',country:'US'},true)
+  assert.equal(reconnect.status,409)
+  assert.equal((await reconnect.json()).error,'account_not_connected')
+  assert.ok(!s.calls.some(([url])=>url.startsWith('https://api.stripe.com/')))
 })

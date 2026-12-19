@@ -54,7 +54,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/showcase.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -75,7 +75,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/catalog/showcaseCatalogDomain.test.ts",
-        "selector": "catalog pagination state calculations preserve offsets and page-size semantics",
         "scope": "partial"
       }
     ],
@@ -102,7 +101,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/catalog/showcaseCatalogDomain.test.ts",
-        "selector": "catalog price sorting and discount checks preserve existing price semantics",
         "scope": "partial"
       }
     ],
@@ -219,8 +217,13 @@
     "action": "使用过期会话进入后台",
     "expected": "要求重新登录且不显示私有数据",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/session-expiry.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseAccountRepository.test.ts"
     ]
@@ -387,8 +390,13 @@
     "action": "确认删除测试商品",
     "expected": "后台和顾客端不再展示该商品",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseCatalogRepository.test.ts"
     ]
@@ -402,8 +410,13 @@
     "action": "打开删除确认后取消",
     "expected": "商品保留",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseCatalogRepository.test.ts"
     ]
@@ -417,8 +430,14 @@
     "action": "搜索尚未加载的商品",
     "expected": "查询完整数据且分页状态正确",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/catalog/showcaseCatalogDomain.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseCatalogRepository.test.ts"
     ]
@@ -437,7 +456,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/catalog-workflows.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -478,7 +497,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/catalog-workflows.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -534,8 +553,13 @@
     "action": "从商品列表打开详情",
     "expected": "名称图片价格与所选商品一致",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -547,8 +571,13 @@
     "action": "收藏并再次取消",
     "expected": "按钮状态及收藏列表同步",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -560,8 +589,13 @@
     "action": "从可预约商品打开预约",
     "expected": "预约预选正确服务",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -578,7 +612,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/showcase.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -592,8 +626,14 @@
     "action": "打开已删除商品的旧入口",
     "expected": "显示不可用且不能继续预约",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -623,8 +663,14 @@
     "action": "选择合法图片并保存",
     "expected": "图片显示在对应商品",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -636,8 +682,14 @@
     "action": "模拟上传失败再重试",
     "expected": "提示失败且保留可重试表单",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts",
+        "scope": "scenario"
+      }
+    ],
     "related": []
   },
   {
@@ -667,8 +719,14 @@
     "action": "连续点击保存",
     "expected": "只产生一次有效写入",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -685,7 +743,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/showcase.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -699,8 +757,14 @@
     "action": "点击有效地图入口",
     "expected": "打开正确地址的地图链接",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts",
+        "scope": "scenario"
+      }
+    ],
     "related": []
   },
   {
@@ -712,8 +776,14 @@
     "action": "查看未填写可选信息的商户",
     "expected": "无空白错误链接或多余占位",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -861,8 +931,13 @@
     "action": "会话过期时提交修改",
     "expected": "要求重新登录",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/session-expiry.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -1035,7 +1110,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/chat/showcaseChatDomains.test.ts",
-        "selector": "chat media display uses variants and preserves URL fallback",
         "scope": "partial"
       },
       {
@@ -1057,8 +1131,14 @@
     "action": "断网时发送再恢复网络",
     "expected": "明确提示状态且重试无重复",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/chat/showcaseChatDomains.test.ts"
     ]
@@ -1072,8 +1152,14 @@
     "action": "进入会话搜索并选择结果",
     "expected": "定位到对应会话消息",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-workflows.spec.ts",
+        "scope": "scenario"
+      }
+    ],
     "related": [
       "tests/unit/chat/showcaseChatDomains.test.ts"
     ]
@@ -1134,8 +1220,14 @@
     "action": "输入不存在的关键词",
     "expected": "显示空状态",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-workflows.spec.ts",
+        "scope": "scenario"
+      }
+    ],
     "related": [
       "tests/integration/chatTimeCursor.test.cjs"
     ]
@@ -1170,8 +1262,14 @@
     "action": "点开结果再返回",
     "expected": "保留搜索词及结果列表",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-workflows.spec.ts",
+        "scope": "scenario"
+      }
+    ],
     "related": [
       "tests/integration/chatTimeCursor.test.cjs"
     ]
@@ -1206,8 +1304,14 @@
     "action": "打开不可访问图片",
     "expected": "显示失败状态且可退出",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/privateChatBucket.test.cjs"
     ]
@@ -1247,12 +1351,6 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/showcase.spec.ts"
-      },
-      {
-        "kind": "unit",
-        "file": "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
-        "selector": "favorite snapshots keep the list image, display price, title and timestamp fallbacks",
-        "scope": "partial"
       }
     ],
     "related": [
@@ -1293,7 +1391,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
-        "selector": "adding and removing favorites updates all three collections without mutating inputs",
         "scope": "partial"
       }
     ],
@@ -1315,7 +1412,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
-        "selector": "refresh and pre-delete snapshots preserve missing items and their own insertion order",
         "scope": "partial"
       }
     ],
@@ -1332,8 +1428,13 @@
     "action": "访问另一商户的收藏页",
     "expected": "不混入前一商户商品",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
     ]
@@ -1392,13 +1493,11 @@
       {
         "kind": "unit",
         "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
-        "selector": "employee assignment respects active status and service restrictions",
         "scope": "partial"
       },
       {
         "kind": "integration",
         "file": "tests/integration/employeeBooking.test.cjs",
-        "selector": "employee booking slots, assignment and legacy bookings",
         "scope": "partial"
       },
       {
@@ -1425,7 +1524,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
-        "selector": "employee exceptions and breaks override weekly hours",
         "scope": "partial"
       },
       {
@@ -1508,8 +1606,14 @@
     "action": "打开本人预约列表",
     "expected": "只显示本人预约",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/repositories/showcaseBookingRepository.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeBooking.test.cjs"
     ]
@@ -1529,6 +1633,11 @@
         "kind": "db",
         "file": "tests/integration/bookingDepositRefunds.test.cjs",
         "scope": "partial"
+      },
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -1544,8 +1653,14 @@
     "action": "超过取消期限后尝试取消",
     "expected": "按规则阻止并提示原因",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositRefunds.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeBooking.test.cjs"
     ]
@@ -1559,8 +1674,14 @@
     "action": "选择可用时段完成改期",
     "expected": "旧时段释放且新时段正确",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/repositories/showcaseBookingRepository.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeBooking.test.cjs"
     ]
@@ -1579,7 +1700,6 @@
       {
         "kind": "integration",
         "file": "tests/integration/bookingDepositRefunds.test.cjs",
-        "selector": "deposit cancellation, refund retries and external refunds stay isolated",
         "scope": "partial"
       },
       {
@@ -1643,8 +1763,14 @@
     "action": "加载更多公告",
     "expected": "无重复并保持顺序",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/repositories/showcaseAnnouncementRepository.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/announcementNavigation.test.cjs"
     ]
@@ -1679,8 +1805,14 @@
     "action": "打开旧通知中的已删除公告",
     "expected": "显示不可用并能返回",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/repositories/showcaseAnnouncementRepository.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/announcementNavigation.test.cjs"
     ]
@@ -1762,18 +1894,21 @@
       {
         "kind": "unit",
         "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
-        "selector": "employee shifts reject overnight, partial and out-of-range breaks",
         "scope": "partial"
       },
       {
         "kind": "integration",
         "file": "tests/integration/employeeSchedules.test.cjs",
-        "selector": "employee schedules validate and isolate merchant data",
         "scope": "partial"
       },
       {
         "kind": "db",
         "file": "tests/integration/employeeBooking.test.cjs",
+        "scope": "partial"
+      },
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
         "scope": "partial"
       }
     ],
@@ -1795,7 +1930,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
-        "selector": "weekly and date exceptions reject duplicates and invalid dates",
         "scope": "partial"
       },
       {
@@ -1817,8 +1951,13 @@
     "action": "模拟保存失败后重试",
     "expected": "保留输入并避免重复员工",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/employee-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/integration/employeeSchedules.test.cjs"
     ]
@@ -1837,7 +1976,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
-        "selector": "calendar dates use store timezone and stable Monday week boundaries",
         "scope": "partial"
       },
       {
@@ -1859,8 +1997,13 @@
     "action": "在日历中横向拖动并纵向滚动页面",
     "expected": "切换日期且页面滚动不冲突",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-calendar.spec.ts"
+      }
+    ],
     "related": [
       "tests/integration/bookingCalendar.test.cjs"
     ]
@@ -1879,13 +2022,11 @@
       {
         "kind": "unit",
         "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
-        "selector": "employee assignment respects active status and service restrictions",
         "scope": "partial"
       },
       {
         "kind": "integration",
         "file": "tests/integration/employeeBooking.test.cjs",
-        "selector": "employee booking slots, assignment and legacy bookings",
         "scope": "partial"
       },
       {
@@ -1928,8 +2069,13 @@
     "action": "打开预约后关闭详情",
     "expected": "返回原日期与视图",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-calendar.spec.ts"
+      }
+    ],
     "related": [
       "tests/integration/bookingCalendar.test.cjs"
     ]
@@ -1948,7 +2094,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
-        "selector": "calendar reads every page and rejects partial or malformed responses",
         "scope": "partial"
       },
       {
@@ -1975,7 +2120,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
-        "selector": "booking settings persist edited duration and time zone without losing other settings",
         "scope": "partial"
       }
     ],
@@ -1992,8 +2136,14 @@
     "action": "设置结束早于开始",
     "expected": "提示错误且不保存",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingCalendarDomain.test.ts"
     ]
@@ -2012,7 +2162,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
-        "selector": "employee booking settings can be enabled and disabled without changing other settings",
         "scope": "partial"
       }
     ],
@@ -2029,8 +2178,14 @@
     "action": "修改取消期限后测试取消",
     "expected": "按保存的期限判断",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositRefunds.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingCalendarDomain.test.ts"
     ]
@@ -2086,8 +2241,14 @@
     "action": "未完成连接时启用订金",
     "expected": "提示先完成收款设置",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/bookingDepositDirectCharges.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/bookingDepositDirectCharges.test.cjs"
     ]
@@ -2107,6 +2268,16 @@
         "kind": "integration",
         "file": "tests/integration/bookingDepositWebhook.test.cjs",
         "scope": "partial"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositCheckout.test.cjs",
+        "scope": "scenario"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositRefunds.test.cjs",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2198,7 +2369,7 @@
       {
         "kind": "db",
         "file": "tests/integration/cloudRenewal.test.cjs",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2275,8 +2446,14 @@
     "action": "修改已发布活动",
     "expected": "顾客看到更新内容",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/announcementPush.test.cjs"
     ]
@@ -2332,8 +2509,14 @@
     "action": "删除测试活动后打开旧链接",
     "expected": "提示已不可用",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/repositories/showcaseAnnouncementRepository.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/announcementPush.test.cjs"
     ]
@@ -2347,8 +2530,14 @@
     "action": "在支持的浏览器安装 PWA",
     "expected": "图标名称与启动入口正确",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/pwa-navigation.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -2360,8 +2549,14 @@
     "action": "首次加载后断网重新打开",
     "expected": "显示可用离线界面并提示网络限制",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/serviceWorkerAcceptance.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -2373,8 +2568,14 @@
     "action": "部署新版本后打开旧客户端",
     "expected": "更新提示与刷新行为符合现有策略",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/serviceWorkerAcceptance.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -2386,8 +2587,14 @@
     "action": "拒绝通知权限后进入设置",
     "expected": "显示权限状态且不反复强制弹窗",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/pwa-navigation.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -2399,8 +2606,14 @@
     "action": "退出商家账号后发送测试事件",
     "expected": "不向已退出商家身份展示私密通知",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/repositories/showcasePushDeviceRepository.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -2412,8 +2625,14 @@
     "action": "在测试设备点击通知",
     "expected": "打开正确页面且校验访问权限",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/serviceWorkerAcceptance.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -2425,8 +2644,14 @@
     "action": "在多层页面使用浏览器返回和手势返回",
     "expected": "返回来源页且无循环",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -2438,8 +2663,13 @@
     "action": "在窄屏和宽屏操作主要入口",
     "expected": "内容可读且关键按钮可操作",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/pwa-navigation.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -2451,8 +2681,14 @@
     "action": "使用键盘聚焦并操作表单与弹窗",
     "expected": "焦点可见且表单可提交或退出",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -2469,7 +2705,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/sync/showcaseSyncDomain.test.ts",
-        "selector": "backoff and retry selection retain the original timing boundary",
         "scope": "partial"
       }
     ],
@@ -2489,7 +2724,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/sync/showcaseSyncDomain.test.ts",
-        "selector": "catalog merge keeps pending local edits, clean remote values, and pending-first time sort",
         "scope": "partial"
       }
     ],
@@ -2509,8 +2743,7 @@
       {
         "kind": "integration",
         "file": "tests/integration/guestIdentity.test.cjs",
-        "selector": "database enforces guest ownership, store scope, sender and immutable fields",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -2524,8 +2757,13 @@
     "action": "打开隐私政策并返回",
     "expected": "政策内容可读且返回正确页面",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/pwa-navigation.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -2537,8 +2775,14 @@
     "action": "使用两个独立浏览器访问同一商户",
     "expected": "各自私有预约与聊天不互相泄露",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/guestIdentity.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {

@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 const migrations = fs.readdirSync('supabase/migrations')
 const migration = suffix => fs.readFileSync('supabase/migrations/' + migrations.find(n => n.endsWith(suffix)), 'utf8')
-test('checkout requires a matching quote and protects unpaid bookings @APPT-06 @APPT-07 @PAY-02', async () => {
+test('checkout requires a matching quote and protects unpaid bookings @APPT-06 @APPT-07 @PAY-02 @PAY-04', async () => {
   const db = new PGlite()
   try {
     await db.exec(`
@@ -55,6 +55,7 @@ test('checkout requires a matching quote and protects unpaid bookings @APPT-06 @
     await assert.rejects(q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6)',[id,'acct_other','cs_1','pi_1',1000,'usd']),/mismatch/)
     assert.equal((await q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6) as v',[id,'acct_a','cs_1','pi_1',1000,'usd']))[0].v,'paid')
     assert.equal((await q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6) as v',[id,'acct_a','cs_1','pi_1',1000,'usd']))[0].v,'paid')
+    assert.equal((await q('select count(*)::int as n from booking_deposit_payments where booking_id=$1',[id]))[0].n,1)
     const id2='00000000-0000-4000-8000-000000000011'
     await q('select ndjc_deposit_reserve($1,$2::jsonb,$3)',[id2,JSON.stringify(payload),'test'])
     assert.equal((await q('select ndjc_deposit_cancel_unpaid($1) as v',[id2]))[0].v,'expired')

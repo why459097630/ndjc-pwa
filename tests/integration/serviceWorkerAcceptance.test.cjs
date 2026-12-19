@@ -1,0 +1,79 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+
+function worker() {
+  const listeners = new Map(), stores = new Map(), opened = [], deleted = []
+  const key = request => typeof request === 'string' ? request : request.url
+  const caches = {
+    async open(name) {
+      if (!stores.has(name)) stores.set(name, new Map())
+      const entries = stores.get(name)
+      return { async match(r) { return entries.get(key(r)) }, async put(r, v) { entries.set(key(r), v) },
+        async addAll(urls) { for (const url of urls) entries.set(url, { url }) } }
+    },
+    async keys() { return [...stores.keys()] },
+    async delete(name) { deleted.push(name); return stores.delete(name) }
+  }
+  const clients = { claim: async () => {}, matchAll: async () => [],
+    openWindow: async url => { opened.push(url) } }
+  const self = { location: { origin: 'https://app.example' }, clients,
+    addEventListener: (name, fn) => listeners.set(name, fn), registration: { unregister: async () => {} } }
+  let network = async () => { throw new Error('offline') }
+  vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), {
+    self, caches, URL, Response, fetch: (...args) => network(...args), setTimeout, clearTimeout
+  })
+  return { listeners, caches, stores, opened, deleted, setNetwork(fn) { network = fn } }
+}
+
+test('offline navigation uses cached page or offline shell and excludes API @PWA-02', async () => {
+  const w = worker()
+  let install
+  w.listeners.get('install')({ waitUntil(p) { install = p } })
+  await install
+  const fetchEvent = request => {
+    let response
+    w.listeners.get('fetch')({ request, respondWith(p) { response = p } })
+    return response
+  }
+  assert.equal(fetchEvent({ method: 'POST', url: 'https://app.example/api/private' }), undefined)
+  assert.equal(fetchEvent({ method: 'GET', url: 'https://app.example/rest/v1/private', mode: 'navigate' }), undefined)
+  assert.equal(fetchEvent({ method: 'GET', url: 'https://other.example/pwa/a', mode: 'navigate' }), undefined)
+  assert.equal((await fetchEvent({ method: 'GET', url: 'https://app.example/pwa/a', mode: 'navigate' })).url, '/offline.html')
+  const version = fs.readFileSync('public/sw.js', 'utf8').match(/const NDJC_SW_VERSION = '([^']+)'/)[1]
+  const navigationName = version + '-navigation'
+  const cache = await w.caches.open(navigationName)
+  const request = { method: 'GET', url: 'https://app.example/pwa/a', mode: 'navigate' }
+  await cache.put(request, { cached: true })
+  assert.equal((await fetchEvent(request)).cached, true)
+})
+
+test('activation removes only outdated NDJC caches @PWA-03', async () => {
+  const w = worker()
+  await w.caches.open('ndjc-pwa-old-static')
+  await w.caches.open('another-app-cache')
+  let install, activate
+  w.listeners.get('install')({ waitUntil(p) { install = p } })
+  await install
+  w.listeners.get('activate')({ waitUntil(p) { activate = p } })
+  await activate
+  assert.deepEqual(w.deleted, ['ndjc-pwa-old-static'])
+  assert.ok(w.stores.has('another-app-cache'))
+})
+
+test('notification click opens the matching store route @PWA-06', async () => {
+  const w = worker()
+  let closed = false, work
+  w.listeners.get('notificationclick')({
+    notification: { data: { type: 'announcement', store_id: 'store-a', announcement_id: 'news-a' },
+      close() { closed = true } },
+    waitUntil(p) { work = p }
+  })
+  await work
+  assert.equal(closed, true)
+  assert.equal(w.opened.length, 1)
+  const url = new URL(w.opened[0], 'https://app.example')
+  assert.equal(url.pathname, '/pwa/store-a')
+  assert.match(url.search, /announcement/)
+})

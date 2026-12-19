@@ -17,7 +17,7 @@ test('calendar dates use store timezone and stable Monday week boundaries @BOOKA
   assert.equal(calendarMinuteNow('Asia/Shanghai', new Date('2026-12-18T18:30:00Z')), 150)
 })
 
-test('employee exceptions and breaks override weekly hours', () => {
+test('employee exceptions and breaks override weekly hours @EMP-04 @APPT-04', () => {
   const employee = { id: 'a', name: 'Alex', active: true,
     weeklySchedule: [{ weekday: 0, start: '09:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' }],
     dateExceptions: [{ date: '2026-12-21', kind: 'work' as const, start: '14:00', end: '16:00' }] }

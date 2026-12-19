@@ -187,7 +187,7 @@ test('syncing, failed and removal updates affect matching IDs only', () => {
   assert.equal(a.lastError, 'old')
 })
 
-test('backoff and retry selection retain the original timing boundary', () => {
+test('backoff and retry selection retain the original timing boundary @SYNC-01', () => {
   assert.deepEqual([-1, 0, 1, 2, 3, 4, 5, 6, 100].map(nextPendingSyncRetryDelayMs),
     [1500, 1500, 3000, 6000, 12000, 24000, 48000, 48000, 48000])
   const rows = [
@@ -236,7 +236,7 @@ test('sync notice keeps original wording and pending counts', () => {
   assert.equal(formatSyncNoticeLabel('HasPending', null, 0), '')
 })
 
-test('catalog merge keeps pending local edits, clean remote values, and pending-first time sort', () => {
+test('catalog merge keeps pending local edits, clean remote values, and pending-first time sort @SYNC-02', () => {
   const remote = [createDefaultDemoDish({ id: 'a', name: 'remote A', dirty: true, syncState: 'Pending', updatedAt: 100 }),
     createDefaultDemoDish({ id: 'b', name: 'remote B', updatedAt: 90 })]
   const local = [createDefaultDemoDish({ id: 'a', name: 'local A', updatedAt: 200 }),

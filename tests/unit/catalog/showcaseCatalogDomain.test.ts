@@ -52,7 +52,7 @@ test('catalog sorting preserves the original array and keeps the existing defaul
   assert.notEqual(sorted, items)
 })
 
-test('catalog price sorting and discount checks preserve existing price semantics', () => {
+test('catalog price sorting and discount checks preserve existing price semantics @HOME-05', () => {
   const items = [
     makeDish('high', { originalPrice: 20 }),
     makeDish('low', { originalPrice: 5 }),
@@ -156,7 +156,7 @@ test('catalog ID lookup respects admin context and preserves requested ID order'
   assert.deepEqual(catalogItemsFromIds([' two ', 'one', 'missing', 'two'], entities), [two, one, two])
 })
 
-test('catalog page merge keeps later items by ID and applies storage ordering', () => {
+test('catalog page merge keeps later items by ID and applies storage ordering @HOME-04', () => {
   const original = makeDish('replace', { name: 'old', createdAt: 10 })
   const keep = makeDish('keep', { createdAt: 5 })
   const replacement = makeDish('replace', { name: 'new', createdAt: 1 })
@@ -182,7 +182,7 @@ test('remote and local catalog merge keeps dirty local records and normalizes re
   assert.equal(merged[2].dirty, false)
 })
 
-test('catalog pagination state calculations preserve offsets and page-size semantics', () => {
+test('catalog pagination state calculations preserve offsets and page-size semantics @ITEM-06', () => {
   assert.deepEqual(buildCatalogFirstPagePaginationState(20, 20), {
     nextOffset: 20,
     hasMore: true,

@@ -76,6 +76,7 @@ export async function installBusinessFixture(context: BrowserContext) {
   data.store_profiles.push({ store_id: otherStore, title: 'Other Studio', subtitle: '', address: '20 Test Street', hours: '' })
   data.dishes.push({ id: 'dish-other', store_id: otherStore, name: 'Other Service', original_price: 15, hidden: false })
   data.chat_thread_summaries = []
+  data.store_employees = []
   const requests: { method: string; path: string; body: unknown; actor: string | null }[] = []
   const failures = new Map<string, number>()
   const delays = new Map<string, number>()
@@ -85,23 +86,25 @@ export async function installBusinessFixture(context: BrowserContext) {
   await context.route(fixtureOrigin + '/**', async (route) => {
     const req = route.request(), url = new URL(req.url()), method = req.method(), path = url.pathname
     if (method === 'OPTIONS') return reply(route, {})
-    if (path === '/fixture-image.png' && method === 'GET') return route.fulfill({
+    if ((path === '/fixture-image.png' || path.startsWith('/storage/v1/object/public/')) && method === 'GET') return route.fulfill({
       contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
     })
     let body: any = null
     try { body = req.postDataJSON() } catch { body = null }
     const authorization = req.headers()['authorization'] || ''
     const actor = identities.find((a) => authorization === 'Bearer ' + token(a.id)) || null
-    if (path.startsWith('/storage/v1/object/') && method === 'PUT') {
-      return actor ? reply(route, {}) : reply(route, { message: 'Forbidden' }, 403)
-    }
     requests.push({ method, path, body, actor: actor?.id ?? null })
-    const failKey = method + ' ' + path
+    const wildcardKey = method + ' /storage/v1/object/*'
+    const failKey = (path.startsWith('/storage/v1/object/') && (failures.get(wildcardKey) || 0) > 0)
+      ? wildcardKey : method + ' ' + path
     const delay = delays.get(failKey) || 0
     if (delay) { delays.delete(failKey); await new Promise((resolve) => setTimeout(resolve, delay)) }
     if ((failures.get(failKey) || 0) > 0) {
       failures.set(failKey, failures.get(failKey)! - 1)
       return reply(route, { message: 'Injected failure' }, 503)
+    }
+    if (path.startsWith('/storage/v1/object/') && method === 'PUT') {
+      return actor ? reply(route, {}) : reply(route, { message: 'Forbidden' }, 403)
     }
     if (path === '/auth/v1/token' && method === 'POST') {
       if (url.searchParams.get('grant_type') === 'refresh_token') {
@@ -199,6 +202,8 @@ export async function installBusinessFixture(context: BrowserContext) {
     return route.fallback()
   })
   return { data, requests, unexpected: base.unexpected,
+    clearFailure(method: string, path: string) { failures.delete(method + ' ' + path) },
+    failAlways(method: string, path: string) { failures.set(method + ' ' + path, Infinity) },
     delayNext(method: string, path: string, ms: number) { delays.set(method + ' ' + path, ms) },
     failNext(method: string, path: string) { failures.set(method + ' ' + path, (failures.get(method + ' ' + path) || 0) + 1) },
     resetPassword() { for (const a of identities) passwords.set(a.id, merchantPassword) }

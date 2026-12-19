@@ -87,7 +87,7 @@ test('announcement saves keep authenticated legacy fallback and facade diagnosti
   assert.doesNotMatch(String(requests[1].body), /cover_image_variants/)
 })
 
-test('draft deletion and view counts retain their separate request and diagnostic paths', async t => {
+test('draft deletion and view counts retain their separate request and diagnostic paths @EDITNEWS-06', async t => {
   mockMerchantSession(t)
   const requests: { url: URL; method: string | undefined; body: BodyInit | null | undefined }[] = []
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
@@ -167,7 +167,7 @@ test('failed transactional publication preserves diagnostics and does not fall b
   assert.equal(repo.lastAnnouncementUpsertCode, 403)
 })
 
-test('notification deep links request only the published activity in the current store', async t => {
+test('notification deep links request only the published activity in the current store @NEWS-05', async t => {
   let requested: URL | null = null
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
     requested = new URL(String(input))
@@ -181,7 +181,7 @@ test('notification deep links request only the published activity in the current
   assert.equal(url?.searchParams.get('status'), 'eq.published')
 })
 
-test('announcement pages distinguish empty results from read failures and use stable ordering', async t => {
+test('announcement pages distinguish empty results from read failures and use stable ordering @NEWS-03', async t => {
   const urls: URL[] = []
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
     urls.push(new URL(String(input)))

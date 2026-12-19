@@ -120,7 +120,7 @@ test('chat quote display resolves direct products, message references and missin
   assert.equal(quotePreviewTextFromMessage(displayMessage('photo', { imageUrls: ['https://example.com/photo.png'] })), 'Photo')
 })
 
-test('chat media display uses variants and preserves URL fallback @MEDIA-01', () => {
+test('chat media display uses variants and preserves URL fallback @MEDIA-01 @CHAT-03', () => {
   const message = displayMessage('photo', {
     imageUrls: ['https://example.com/fallback.png'],
     imageVariants: [{
@@ -230,7 +230,7 @@ test('conversation merging filters current records and keeps incoming records as
   assert.equal(a.body, 'a')
 })
 
-test('local messages preserve status, role, quoted ID, images and lazy read time fallback', () => {
+test('local messages preserve status, role, quoted ID, images and lazy read time fallback @CHAT-04', () => {
   let clockCalls = 0
   const now = () => { clockCalls++; return 99 }
   const text = buildNdjcChatPayload({
@@ -327,7 +327,7 @@ test('media projections retain distinct extraction and merge rules', () => {
   assert.deepEqual(mergeChatMediaItems(list, [updated, other]), [updated, other])
 })
 
-test('media UI keeps the newest matching URL and the original missing-time fallback', () => {
+test('media UI keeps the newest matching URL and the original missing-time fallback @MEDIA-02', () => {
   const media: ChatMediaItem[] = [
     { conversationId: 'a', messageId: 'old', url: 'photo', createdAtText: 'old', createdAtMs: 100 },
     { conversationId: 'a', messageId: 'other', url: 'other', createdAtText: '', createdAtMs: 0 },

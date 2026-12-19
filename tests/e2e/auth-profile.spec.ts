@@ -168,3 +168,27 @@ test('无效地图地址阻止资料保存 @PROFILE-02', async ({ context, page 
   await expect(page.getByText('Map URL must start with http:// or https://.')).toBeVisible()
   expect(f.requests.filter((r) => r.method === 'PATCH' && r.path === '/rest/v1/store_profiles')).toHaveLength(0)
 })
+
+test('顾客地图入口打开当前商户地址 @PROFILEVIEW-02', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.store_profiles[0].map_url = 'https://maps.example.test/studio'
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      ;(window as unknown as { openedMap: string }).openedMap = String(url)
+      return null
+    }
+  })
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Store' }).click()
+  await page.getByRole('button', { name: /Address.*10 Test Street/ }).click()
+  expect(await page.evaluate(() => (window as unknown as { openedMap: string }).openedMap)).toBe('https://maps.example.test/studio')
+})
+
+test('缺少可选商家资料时仍显示详情页 @PROFILEVIEW-03', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  Object.assign(f.data.store_profiles[0], { address: '', hours: '', subtitle: '', map_url: '' })
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Store' }).click()
+  await expect(page.getByText('Test Studio', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /Address.*10 Test Street/ })).toHaveCount(0)
+})

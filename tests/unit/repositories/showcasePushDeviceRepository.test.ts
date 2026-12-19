@@ -81,7 +81,7 @@ test('push registration validates inputs and routes public and merchant devices 
   assert.equal(JSON.parse(requests[1].body || '{}').conversation_id, '__merchant__')
 })
 
-test('push unregister keeps audience validation and merchant authentication', async t => {
+test('push unregister keeps audience validation and merchant authentication @PWA-05', async t => {
   mockSession(t)
   const requests = mockRequests(t)
   const repository = createRepository()
