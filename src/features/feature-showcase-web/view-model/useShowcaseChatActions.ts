@@ -6,7 +6,7 @@ import { buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaI
 import { ShowcaseScreens } from '../ui-wiring/showcaseUiState'
 import { isBrowser, postChatVisibilityToServiceWorker, ndjcTrace, createId, type UploadedShowcaseImage, deleteAppOwnedLocalFileUri } from './showcaseViewModelUtils'
 import { mergeChatMessagesForConversation as mergeChatMessagesForConversationInDomain } from '../chat/showcaseChatMessageDomain'
-import { getChatMessageWindowBounds, buildLocalChatMessageWindow, buildChatMessageMediaItems, mergeChatMediaItems, buildAroundChatMessageWindow, buildChatMediaItemsForUi, buildChatMediaItemsFromEntity } from '../chat/showcaseChatMessageDomain'
+import { mergeChatHistoryPage, CHAT_LATEST_WINDOW_MAX_MESSAGES, getChatMessageWindowBounds, buildLocalChatMessageWindow, buildChatMessageMediaItems, mergeChatMediaItems, buildAroundChatMessageWindow, buildChatMediaItemsForUi, buildChatMediaItemsFromEntity } from '../chat/showcaseChatMessageDomain'
 import { normalizeChatSendErrorMessage, buildChatDraftImageUploadPlan, buildChatMessageSendPlan, buildChatSendOperationResult, buildChatDraftClearPlan, openFind as openFindInDomain, buildPendingProductShareSendPlan, buildPendingAppointmentShareSendPlan, onFindQueryChange as onFindQueryChangeInDomain, jumpToMessage as jumpToMessageInDomain } from '../chat/showcaseChatDomain'
 import { type DemoDish, type ShowcaseImageVariants } from '../showcaseModels'
 import { markConversationVisible as markRuntimeConversationVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush, setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible } from '../chat/showcaseRuntimeState'
@@ -1508,7 +1508,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       setChatMessageWindow(currentWindow => ({
         ...currentWindow,
         hasOlder: currentWindow.hasOlder,
-        hasNewer: currentWindow.hasNewer,
+        hasNewer: currentWindow.hasNewer || messages.some(message =>
+          message.conversationId === conversationId && Number(message.createdAt || 0) > Number(currentWindow.newestTimeMs || 0)
+        ),
         isLoadingOlder: false,
         isLoadingNewer: false,
         oldestTimeMs: currentWindow.oldestTimeMs,
@@ -1646,8 +1648,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       return nextState
     })
 
+    const role = currentChatRole()
     try {
-      const role = currentChatRole()
       const traceId = `VM${Date.now()}_${conversationId.slice(-4)}`
       const effectiveClientId = role === 'merchant'
         ? resolveMerchantClientIdForConversation(conversationId)
@@ -1681,16 +1683,16 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const nextMessages = nextLocalMessages.map(chatEntityToCloudMessage)
 
       setChatMessages(current => {
-        const mergedMessages = mergeChatMessagesForConversation(
-          current,
-          conversationId,
-          nextMessages
-        )
+        const page = mergeChatHistoryPage(current, conversationId, nextMessages, 'older')
+        const mergedMessages = page.messages
         const bounds = getChatMessageWindowBounds(mergedMessages)
 
         setChatMessageWindow(currentWindow => {
           const nextState = {
             ...currentWindow,
+            mode: mergedMessages.length >= CHAT_LATEST_WINDOW_MAX_MESSAGES ? 'aroundMessage' : currentWindow.mode,
+            anchorMessageId: currentWindow.anchorMessageId || mergedMessages[0]?.id || null,
+            hasNewer: currentWindow.hasNewer || page.trimmed || mergedMessages.length >= CHAT_LATEST_WINDOW_MAX_MESSAGES,
             hasOlder: nextLocalMessages.length >= limit,
             isLoadingOlder: false,
             oldestTimeMs: bounds.oldestTimeMs,
@@ -1715,6 +1717,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         return nextState
       })
     } catch (error) {
+      if (!isStillActiveChatTarget(role, conversationId)) return
       setChatMessagesPagination(current => {
         const nextState = {
           nextOffset: current.nextOffset,
@@ -1768,8 +1771,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       return nextState
     })
 
+    const role = currentChatRole()
     try {
-      const role = currentChatRole()
       const traceId = `VM${Date.now()}_${conversationId.slice(-4)}`
       const effectiveClientId = role === 'merchant'
         ? resolveMerchantClientIdForConversation(conversationId)
@@ -1803,16 +1806,15 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const nextMessages = nextLocalMessages.map(chatEntityToCloudMessage)
 
       setChatMessages(current => {
-        const mergedMessages = mergeChatMessagesForConversation(
-          current,
-          conversationId,
-          nextMessages
-        )
+        const page = mergeChatHistoryPage(current, conversationId, nextMessages, 'newer')
+        const mergedMessages = page.messages
         const bounds = getChatMessageWindowBounds(mergedMessages)
 
         setChatMessageWindow(currentWindow => {
           const nextState = {
             ...currentWindow,
+            hasOlder: currentWindow.hasOlder || page.trimmed,
+            anchorMessageId: mergedMessages[mergedMessages.length - 1]?.id || currentWindow.anchorMessageId,
             hasNewer: nextLocalMessages.length >= limit,
             isLoadingNewer: false,
             oldestTimeMs: bounds.oldestTimeMs,
@@ -1826,6 +1828,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         return mergedMessages
       })
     } catch (error) {
+      if (!isStillActiveChatTarget(role, conversationId)) return
       setChatMessageWindow(current => {
         const nextState = {
           ...current,

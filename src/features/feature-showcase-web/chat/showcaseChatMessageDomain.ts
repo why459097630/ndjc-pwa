@@ -91,6 +91,19 @@ export function limitChatMessagesForActiveWindow(
   return sortedMessages.slice(-limit)
 }
 
+export function mergeChatHistoryPage(
+  current: ChatMessage[], conversationId: string, page: ChatMessage[], direction: 'older' | 'newer'
+): { messages: ChatMessage[]; trimmed: boolean } {
+  const all = sortChatMessagesByCreatedAtAsc(mergeUniqueById(
+    current.filter(message => message.conversationId === conversationId), page
+  ))
+  const limit = CHAT_AROUND_MESSAGE_WINDOW_MAX_MESSAGES
+  return {
+    messages: direction === 'older' ? all.slice(0, limit) : all.slice(-limit),
+    trimmed: all.length > limit
+  }
+}
+
 export function mergeChatMessagesForConversation(
   currentMessages: ChatMessage[],
   conversationIdInput: string,

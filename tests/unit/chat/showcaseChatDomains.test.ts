@@ -15,6 +15,7 @@ import {
   getChatMessageWindowBounds,
   limitChatMessagesForActiveWindow,
   mergeChatMediaItems,
+  mergeChatHistoryPage,
   mergeChatMessagesForConversation,
   sortChatMessagesByCreatedAtAsc
 } from '../../../src/features/feature-showcase-web/chat/showcaseChatMessageDomain'
@@ -449,4 +450,18 @@ test('appointment quote keeps its own status normalization', () => {
     const quote = quotePreviewTextFromMessage(displayMessage('booking', { appointment: share }))
     assert.equal(quote, [quoteStatus, 'Cut', 'Time · Not selected'].filter(Boolean).join(' · '))
   }
+})
+
+test('history pages retain the requested end of a bounded window', () => {
+  const current = Array.from({ length: 240 }, (_, i) => message('m' + (i + 20), i + 20))
+  const older = Array.from({ length: 20 }, (_, i) => message('m' + i, i))
+  const newer = Array.from({ length: 20 }, (_, i) => message('m' + (i + 260), i + 260))
+  const oldPage = mergeChatHistoryPage(current, current[0].conversationId, older, 'older')
+  const newPage = mergeChatHistoryPage(current, current[0].conversationId, newer, 'newer')
+  assert.equal(oldPage.trimmed, true)
+  assert.equal(oldPage.messages[0].createdAt, 0)
+  assert.equal(oldPage.messages.length, 240)
+  assert.equal(newPage.trimmed, true)
+  assert.equal(newPage.messages[newPage.messages.length - 1]?.createdAt, 279)
+  assert.equal(newPage.messages.length, 240)
 })

@@ -717,6 +717,7 @@ export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibility
         markRuntimeConversationVisible(activeConversationId)
         setRuntimeChatVisible(true)
         postVisibleState(true)
+        void syncChat()
         return
       }
 
@@ -771,6 +772,15 @@ export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibility
     stopChatDbObserve()
     return undefined
   }, [screen, activeConversationId, clientId, chatMode])
+
+  useEffect(() => {
+    if (!isBrowser() || screen !== ShowcaseScreens.MerchantChatList) return undefined
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshMerchantChatListSilently()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [screen, storeId])
 
   useEffect(() => {
     if (!isBrowser()) return undefined
