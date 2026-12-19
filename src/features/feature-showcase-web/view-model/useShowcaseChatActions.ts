@@ -2064,18 +2064,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const senderClientId = senderRole === 'merchant' ? null : targetClientId
     const suppressLocalVisibleChatPush = shouldSuppressRuntimeChatPush(conversation.id)
 
-    console.log('[NDJC_PUSH] Chat push dispatch start.', {
-      storeId,
-      conversationId: conversation.id,
-      senderRole,
-      targetAudience,
-      openAs,
-      targetClientId,
-      senderClientId,
-      suppressLocalVisibleChatPush,
-      pushBody: operationResult.pushBody
-    })
-
     const chatPushOk = await repository.dispatchChatPush({
       storeId,
       conversationId: conversation.id,
@@ -2089,31 +2077,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       senderClientId
     })
 
-    console.log('[NDJC_PUSH] Chat push dispatch result.', {
-      storeId,
-      conversationId: conversation.id,
-      senderRole,
-      targetAudience,
-      openAs,
-      targetClientId,
-      senderClientId,
-      chatPushOk,
-      code: repository.lastAnnouncementPushCode,
-      body: repository.lastAnnouncementPushBody
-    })
-
     if (!chatPushOk) {
-      console.warn('[NDJC_PUSH] Chat push dispatch failed.', {
-        storeId,
-        conversationId: conversation.id,
-        senderRole,
-        targetAudience,
-        openAs,
-        targetClientId,
-        senderClientId,
-        code: repository.lastAnnouncementPushCode,
-        body: repository.lastAnnouncementPushBody
-      })
     }
 
     await syncChat()
@@ -2506,18 +2470,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const senderClientId = senderRole === 'merchant' ? null : targetClientId
       const suppressLocalVisibleChatPush = shouldSuppressRuntimeChatPush(conversation.id)
 
-      console.log('[NDJC_PUSH] Chat push dispatch start.', {
-        storeId,
-        conversationId: conversation.id,
-        senderRole,
-        targetAudience,
-        openAs,
-        targetClientId,
-        senderClientId,
-        suppressLocalVisibleChatPush,
-        pushBody: operationResult.pushBody
-      })
-
       const chatPushOk = await repository.dispatchChatPush({
         storeId,
         conversationId: conversation.id,
@@ -2531,31 +2483,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         senderClientId
       })
 
-      console.log('[NDJC_PUSH] Chat push dispatch result.', {
-        storeId,
-        conversationId: conversation.id,
-        senderRole,
-        targetAudience,
-        openAs,
-        targetClientId,
-        senderClientId,
-        chatPushOk,
-        code: repository.lastAnnouncementPushCode,
-        body: repository.lastAnnouncementPushBody
-      })
-
       if (!chatPushOk) {
-        console.warn('[NDJC_PUSH] Chat push dispatch failed.', {
-          storeId,
-          conversationId: conversation.id,
-          senderRole,
-          targetAudience,
-          openAs,
-          targetClientId,
-          senderClientId,
-          code: repository.lastAnnouncementPushCode,
-          body: repository.lastAnnouncementPushBody
-        })
       }
 
       await syncChat()
@@ -2657,18 +2585,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const senderClientId = senderRole === 'merchant' ? null : targetClientId
       const suppressLocalVisibleChatPush = shouldSuppressRuntimeChatPush(conversation.id)
 
-      console.log('[NDJC_PUSH] Booking chat push dispatch start.', {
-        storeId,
-        conversationId: conversation.id,
-        senderRole,
-        targetAudience,
-        openAs,
-        targetClientId,
-        senderClientId,
-        suppressLocalVisibleChatPush,
-        pushBody: operationResult.pushBody
-      })
-
       const chatPushOk = await repository.dispatchChatPush({
         storeId,
         conversationId: conversation.id,
@@ -2682,31 +2598,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         senderClientId
       })
 
-      console.log('[NDJC_PUSH] Booking chat push dispatch result.', {
-        storeId,
-        conversationId: conversation.id,
-        senderRole,
-        targetAudience,
-        openAs,
-        targetClientId,
-        senderClientId,
-        chatPushOk,
-        code: repository.lastAnnouncementPushCode,
-        body: repository.lastAnnouncementPushBody
-      })
-
       if (!chatPushOk) {
-        console.warn('[NDJC_PUSH] Booking chat push dispatch failed.', {
-          storeId,
-          conversationId: conversation.id,
-          senderRole,
-          targetAudience,
-          openAs,
-          targetClientId,
-          senderClientId,
-          code: repository.lastAnnouncementPushCode,
-          body: repository.lastAnnouncementPushBody
-        })
       }
 
       await syncChat()

@@ -288,13 +288,7 @@ export class PushDeviceRepository {
       this.context.setPushCode(0)
       this.context.setPushBody(message)
 
-      console.error('[NDJC_PUSH] dispatchPush threw before receiving send_push response.', {
-        actor: options.actor,
-        storeId: options.storeId,
-        scopeClientId: options.scopeClientId || null,
-        message,
-        payload
-      })
+
 
       return false
     }

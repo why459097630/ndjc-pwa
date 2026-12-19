@@ -56,7 +56,7 @@ test('database enforces guest ownership, store scope, sender and immutable field
       create function public.can_chat_public_store(p_store_id text, p_client_id text) returns boolean language sql stable as
         $$ select false $$;
       create function public.cleanup_push_devices(integer) returns integer language sql as $$ select 0 $$;
-      create function public.refresh_store_usage_stats() returns void language sql as $ select $;
+      create function public.refresh_store_usage_stats() returns void language sql as $$ select $$;
       create table public.chat_conversations (
         store_id text, client_id text, conversation_id text primary key,
         customer_name text, customer_contact text, updated_at timestamptz, pinned boolean);

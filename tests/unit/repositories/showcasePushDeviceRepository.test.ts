@@ -102,11 +102,12 @@ test('chat, appointment and announcement dispatch keep payloads and shared diagn
   const repository = createRepository()
   repository.setMerchantSession(merchant)
   assert.equal(await repository.dispatchChatPush({
-    storeId: 'store-1', conversationId: 'conversation-1', title: 'Chat', body: 'Hello',
+    storeId: 'store-1', conversationId: 'conversation-1', messageId: 'message-1', title: 'Chat', body: 'Hello',
     senderRole: 'merchant', targetClientId: 'client-1'
   }), true)
   const chat = JSON.parse(requests[requests.length - 1].body || '{}')
   assert.equal(chat.type, 'chat_message')
+  assert.equal(chat.message_id, 'message-1')
   assert.equal(chat.target_audience, 'chat_client')
   assert.equal(chat.data.conversation_id, 'conversation-1')
   assert.equal(chat.notification_app_name, 'Test Shop')

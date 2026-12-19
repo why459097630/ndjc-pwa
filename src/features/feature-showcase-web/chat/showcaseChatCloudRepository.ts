@@ -524,7 +524,6 @@ export class ShowcaseChatCloudRepository {
     const clientId = String(clientIdInput || '').trim()
 
     if (!conversationId || !storeId || !clientId) {
-      console.error(`[${this.logTag}] [${tid}] SKIP blank fields conv=${conversationId} store=${storeId} client=${clientId}`)
       return false
     }
 
@@ -537,7 +536,6 @@ export class ShowcaseChatCloudRepository {
       }
     ]
 
-    console.error(`[${this.logTag}] [${tid}] upsertConversation REQ url=${url} body=${JSON.stringify(body)}`)
 
     const result = await this.requestJson({
       url,
@@ -550,11 +548,9 @@ export class ShowcaseChatCloudRepository {
     })
 
     if (!result.ok) {
-      console.error(`[${this.logTag}] [${tid}] upsertConversation FAILED code=${result.code} body=${result.body || ''} url=${url}`)
       return false
     }
 
-    console.error(`[${this.logTag}] [${tid}] upsertConversation OK code=${result.code}`)
     return true
   }
 
@@ -567,7 +563,6 @@ export class ShowcaseChatCloudRepository {
     const fromRole = String(row.fromRole || '').trim()
 
     if (!id || !conversationId || !storeId || !clientId || !fromRole) {
-      console.error(`[${this.logTag}] [${tid}] SKIP enqueueRelay blank id=${id} conv=${conversationId} store=${storeId} client=${clientId} fromRole=${fromRole}`)
       return false
     }
 
@@ -585,7 +580,6 @@ export class ShowcaseChatCloudRepository {
       ? ShowcaseCloudAuthActor.MERCHANT
       : ShowcaseCloudAuthActor.PUBLIC
 
-    console.error(`[${this.logTag}] [${tid}] relay enqueue REQ url=${url} body=${JSON.stringify(body).slice(0, 800)}`)
 
     const result = await this.requestJson({
       url,
@@ -597,7 +591,6 @@ export class ShowcaseChatCloudRepository {
       body
     })
 
-    console.error(`[${this.logTag}] [${tid}] relay enqueue RESP code=${result.code} body=${String(result.body || '').slice(0, 800)}`)
     return result.ok
   }
 
@@ -622,7 +615,6 @@ export class ShowcaseChatCloudRepository {
       `&limit=${limit}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] relay pullByStore REQ url=${url}`)
 
     const result = await this.requestRaw({
       url,
@@ -632,7 +624,6 @@ export class ShowcaseChatCloudRepository {
       scopeClientId: asMerchant ? null : clientId
     })
 
-    console.error(`[${this.logTag}] [${tid}] relay pullByStore RESP code=${result.code} body=${String(result.body || '').slice(0, 1200)}`)
 
     if (!result.ok) return []
 
@@ -671,7 +662,6 @@ export class ShowcaseChatCloudRepository {
       `${SHOWCASE_TABLES.chatRelay}?store_id=eq.${encodeFilterValue(storeId)}&id=in.(${encodeFilterValue(inList)})`
     )
 
-    console.error(`[${this.logTag}] [${tid}] relay delete REQ url=${url} store=${storeId} ids=${ids.length}`)
 
     const result = await this.requestRaw({
       url,
@@ -681,7 +671,6 @@ export class ShowcaseChatCloudRepository {
       scopeClientId: null
     })
 
-    console.error(`[${this.logTag}] [${tid}] relay delete RESP code=${result.code} body=${String(result.body || '').slice(0, 800)}`)
     return result.ok
   }
 
@@ -708,7 +697,6 @@ export class ShowcaseChatCloudRepository {
       `&offset=${offset}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] fetchThreadSummaries VIEW REQ url=${viewUrl}`)
 
     try {
       let result = await this.requestRaw({
@@ -732,18 +720,14 @@ export class ShowcaseChatCloudRepository {
           ))
 
         if (rows.length) {
-          console.error(`[${this.logTag}] [${tid}] fetchThreadSummaries VIEW OK rows=${rows.length}`)
           return rows
         }
 
-        console.error(`[${this.logTag}] [${tid}] fetchThreadSummaries VIEW EMPTY`)
         return []
       } else {
-        console.error(`[${this.logTag}] [${tid}] fetchThreadSummaries VIEW FAILED code=${result.code} body=${result.body || ''}`)
         return []
       }
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] fetchThreadSummaries VIEW ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       return []
     }
 
@@ -784,7 +768,6 @@ export class ShowcaseChatCloudRepository {
       `&offset=${offset}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName VIEW REQ url=${viewUrl}`)
 
     try {
       const result = await this.requestRaw({
@@ -804,16 +787,12 @@ export class ShowcaseChatCloudRepository {
           .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId))
 
         if (rows.length > 0) {
-          console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName VIEW OK rows=${rows.length}`)
           return rows
         }
 
-        console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName VIEW EMPTY -> fallback conversations`)
       } else {
-        console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName VIEW FAILED code=${result.code} body=${result.body || ''} -> fallback conversations url=${viewUrl}`)
       }
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName VIEW ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')} -> fallback conversations`)
     }
 
     const fallbackSelect = 'conversation_id,store_id,client_id,customer_seq,updated_at'
@@ -840,7 +819,6 @@ export class ShowcaseChatCloudRepository {
       `&offset=${offset}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName FALLBACK REQ url=${fallbackUrl}`)
 
     try {
       const fallbackResult = await this.requestRaw({
@@ -852,7 +830,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!fallbackResult.ok) {
-        console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName FALLBACK FAILED code=${fallbackResult.code} body=${fallbackResult.body || ''} url=${fallbackUrl}`)
         return []
       }
 
@@ -875,10 +852,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName FALLBACK OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] searchThreadSummariesByCustomerName FALLBACK ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       return []
     }
   }
@@ -903,7 +878,6 @@ export class ShowcaseChatCloudRepository {
       '&limit=1'
     )
 
-    console.error(`[${this.logTag}] [${tid}] countUnreadForUserEntryByStoreAndClient REQ url=${url}`)
 
     const result = await this.requestRaw({
       url,
@@ -915,7 +889,6 @@ export class ShowcaseChatCloudRepository {
     })
 
     if (!result.ok) {
-      console.error(`[${this.logTag}] [${tid}] countUnreadForUserEntryByStoreAndClient FAILED code=${result.code} body=${result.body || ''}`)
       return 0
     }
 
@@ -923,7 +896,6 @@ export class ShowcaseChatCloudRepository {
     const fallbackCount = this.parseJsonArray(result.body).length
     const resolvedCount = count ?? fallbackCount
 
-    console.error(`[${this.logTag}] [${tid}] countUnreadForUserEntryByStoreAndClient OK count=${resolvedCount}`)
 
     return resolvedCount
   }
@@ -949,7 +921,6 @@ export class ShowcaseChatCloudRepository {
       '&limit=1'
     )
 
-    console.error(`[${this.logTag}] [${tid}] countUnreadForMerchantConversation REQ url=${url}`)
 
     const result = await this.requestRaw({
       url,
@@ -961,7 +932,6 @@ export class ShowcaseChatCloudRepository {
     })
 
     if (!result.ok) {
-      console.error(`[${this.logTag}] [${tid}] countUnreadForMerchantConversation FAILED code=${result.code} body=${result.body || ''}`)
       return 0
     }
 
@@ -969,7 +939,6 @@ export class ShowcaseChatCloudRepository {
     const fallbackCount = this.parseJsonArray(result.body).length
     const resolvedCount = count ?? fallbackCount
 
-    console.error(`[${this.logTag}] [${tid}] countUnreadForMerchantConversation OK conversationId=${conversationId} count=${resolvedCount}`)
 
     return resolvedCount
   }
@@ -990,7 +959,6 @@ export class ShowcaseChatCloudRepository {
       `&store_id=eq.${encodeFilterValue(storeId)}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] fetchMerchantThreadMetaRows REQ url=${url}`)
 
     try {
       let result = await this.requestRaw({
@@ -1002,7 +970,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] fetchMerchantThreadMetaRows FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         return []
       }
 
@@ -1013,10 +980,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudThreadMetaRow => Boolean(item?.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] fetchMerchantThreadMetaRows OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] fetchMerchantThreadMetaRows ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       return []
     }
   }
@@ -1034,7 +999,6 @@ export class ShowcaseChatCloudRepository {
     const conversationId = String(conversationIdInput || '').trim()
 
     if (!storeId || !conversationId) {
-      console.error(`[${this.logTag}] [${tid}] SKIP blank fields store=${storeId} conv=${conversationId}`)
       return false
     }
 
@@ -1051,7 +1015,6 @@ export class ShowcaseChatCloudRepository {
       }
     ]
 
-    console.error(`[${this.logTag}] [${tid}] upsertMerchantThreadMeta REQ url=${url} body=${JSON.stringify(body)}`)
 
     let result = await this.requestJson({
       url,
@@ -1063,10 +1026,8 @@ export class ShowcaseChatCloudRepository {
       body
     })
 
-    console.error(`[${this.logTag}] [${tid}] upsertMerchantThreadMeta RESP code=${result.code} body=${String(result.body || '').slice(0, 1200)}`)
 
     if (!result.ok) {
-      console.error(`[${this.logTag}] [${tid}] upsertMerchantThreadMeta FAILED code=${result.code} body=${result.body || ''} url=${url}`)
     }
 
     return result.ok
@@ -1101,7 +1062,6 @@ export class ShowcaseChatCloudRepository {
       `&offset=${offset}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] fetchMessagesByConversation REQ url=${url}`)
 
     try {
       let result = await this.requestRaw({
@@ -1113,7 +1073,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] fetchMessagesByConversation FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         return []
       }
 
@@ -1124,10 +1083,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] fetchMessagesByConversation OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] fetchMessagesByConversation ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       return []
     }
   }
@@ -1158,7 +1115,6 @@ export class ShowcaseChatCloudRepository {
       '&limit=1'
     )
 
-    console.error(`[${this.logTag}] [${tid}] fetchMessageById REQ url=${url}`)
 
     try {
       const result = await this.requestRaw({
@@ -1170,7 +1126,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] fetchMessageById FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         return null
       }
 
@@ -1181,10 +1136,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))[0] || null
 
-      console.error(`[${this.logTag}] [${tid}] fetchMessageById OK found=${Boolean(row)}`)
       return row
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] fetchMessageById ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       return null
     }
   }
@@ -1218,7 +1171,6 @@ export class ShowcaseChatCloudRepository {
       `&limit=${limit}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] fetchMessagesBeforeTime REQ url=${url}`)
 
     try {
       const result = await this.requestRaw({
@@ -1230,7 +1182,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] fetchMessagesBeforeTime FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         return []
       }
 
@@ -1241,10 +1192,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] fetchMessagesBeforeTime OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] fetchMessagesBeforeTime ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       return []
     }
   }
@@ -1278,7 +1227,6 @@ export class ShowcaseChatCloudRepository {
       `&limit=${limit}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] fetchMessagesAfterTime REQ url=${url}`)
 
     try {
       const result = await this.requestRaw({
@@ -1290,7 +1238,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] fetchMessagesAfterTime FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         return []
       }
 
@@ -1301,10 +1248,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] fetchMessagesAfterTime OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] fetchMessagesAfterTime ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       return []
     }
   }
@@ -1338,7 +1283,6 @@ export class ShowcaseChatCloudRepository {
       `&offset=${offset}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] searchMessagesByStoreKeyword REQ url=${url}`)
 
     try {
       const result = await this.requestRaw({
@@ -1350,7 +1294,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] searchMessagesByStoreKeyword FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         throw new ShowcaseChatCloudQueryError('Failed to search store messages.', result.code, result.body)
       }
 
@@ -1361,10 +1304,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] searchMessagesByStoreKeyword OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] searchMessagesByStoreKeyword ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       if (error instanceof ShowcaseChatCloudQueryError) throw error
       throw new ShowcaseChatCloudQueryError(
         error instanceof Error ? error.message : 'Failed to search store messages.',
@@ -1406,7 +1347,6 @@ export class ShowcaseChatCloudRepository {
       `&offset=${offset}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] searchMessagesByConversationKeyword REQ url=${url}`)
 
     try {
       const result = await this.requestRaw({
@@ -1418,7 +1358,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] searchMessagesByConversationKeyword FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         throw new ShowcaseChatCloudQueryError('Failed to search conversation messages.', result.code, result.body)
       }
 
@@ -1429,10 +1368,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] searchMessagesByConversationKeyword OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] searchMessagesByConversationKeyword ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       if (error instanceof ShowcaseChatCloudQueryError) throw error
       throw new ShowcaseChatCloudQueryError(
         error instanceof Error ? error.message : 'Failed to search conversation messages.',
@@ -1469,7 +1406,6 @@ export class ShowcaseChatCloudRepository {
       `&offset=${offset}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] fetchMediaMessagesByStore REQ url=${url}`)
 
     try {
       const result = await this.requestRaw({
@@ -1481,7 +1417,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] fetchMediaMessagesByStore FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         throw new ShowcaseChatCloudQueryError('Failed to fetch store media messages.', result.code, result.body)
       }
 
@@ -1492,10 +1427,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] fetchMediaMessagesByStore OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] fetchMediaMessagesByStore ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       if (error instanceof ShowcaseChatCloudQueryError) throw error
       throw new ShowcaseChatCloudQueryError(
         error instanceof Error ? error.message : 'Failed to fetch store media messages.',
@@ -1535,7 +1468,6 @@ export class ShowcaseChatCloudRepository {
       `&offset=${offset}`
     )
 
-    console.error(`[${this.logTag}] [${tid}] fetchMediaMessagesByConversation REQ url=${url}`)
 
     try {
       const result = await this.requestRaw({
@@ -1547,7 +1479,6 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        console.error(`[${this.logTag}] [${tid}] fetchMediaMessagesByConversation FAILED code=${result.code} body=${result.body || ''} url=${url}`)
         throw new ShowcaseChatCloudQueryError('Failed to fetch conversation media messages.', result.code, result.body)
       }
 
@@ -1558,10 +1489,8 @@ export class ShowcaseChatCloudRepository {
         })
         .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
 
-      console.error(`[${this.logTag}] [${tid}] fetchMediaMessagesByConversation OK rows=${rows.length}`)
       return rows
     } catch (error) {
-      console.error(`[${this.logTag}] [${tid}] fetchMediaMessagesByConversation ERROR ${error instanceof Error ? error.name : 'Error'}: ${error instanceof Error ? error.message : String(error || '')}`)
       if (error instanceof ShowcaseChatCloudQueryError) throw error
       throw new ShowcaseChatCloudQueryError(
         error instanceof Error ? error.message : 'Failed to fetch conversation media messages.',
@@ -1579,7 +1508,6 @@ export class ShowcaseChatCloudRepository {
     const clientId = String(msg.clientId || '').trim()
 
     if (!id || !conversationId || !storeId || !clientId) {
-      console.error(`[${this.logTag}] [${tid}] SKIP blank fields id=${id} conv=${conversationId} store=${storeId} client=${clientId}`)
       return false
     }
 
@@ -1605,7 +1533,6 @@ export class ShowcaseChatCloudRepository {
       }
     ]
 
-    console.error(`[${this.logTag}] [${tid}] cloud insertMessage REQ url=${url} bodyHead=${JSON.stringify(body).slice(0, 400)}`)
 
     const actor = isMerchantRole(msg.role)
       ? ShowcaseCloudAuthActor.MERCHANT
@@ -1621,15 +1548,11 @@ export class ShowcaseChatCloudRepository {
       body
     })
 
-    console.error(`[${this.logTag}] [${tid}] cloud insertMessage RESP code=${result.code} body=${String(result.body || '').slice(0, 1200)}`)
 
     if (!result.ok) {
-      console.error(`[${this.logTag}] [${tid}] insertMessage FAILED code=${result.code} body=${result.body || ''} url=${url}`)
-      console.error(`[${this.logTag}] [${tid}] cloud insertMessage FAILED code=${result.code}`)
       return false
     }
 
-    console.error(`[${this.logTag}] [${tid}] cloud insertMessage OK id=${id} code=${result.code}`)
     return true
   }
 
@@ -1643,7 +1566,6 @@ export class ShowcaseChatCloudRepository {
     const conversationId = String(conversationIdInput || '').trim()
 
     if (!storeId || !conversationId) {
-      console.error(`[${this.logTag}] [${tid}] SKIP blank conversationId`)
       return false
     }
 
@@ -1658,7 +1580,6 @@ export class ShowcaseChatCloudRepository {
       is_read: true
     }
 
-    console.error(`[${this.logTag}] [${tid}] cloud markUserMessagesRead REQ url=${url} body=${JSON.stringify(body)}`)
 
     let result = await this.requestJson({
       url,
@@ -1670,10 +1591,8 @@ export class ShowcaseChatCloudRepository {
       body
     })
 
-    console.error(`[${this.logTag}] [${tid}] cloud markUserMessagesRead RESP code=${result.code} body=${String(result.body || '').slice(0, 1200)}`)
 
     if (!result.ok) {
-      console.error(`[${this.logTag}] [${tid}] markUserMessagesRead FAILED code=${result.code} body=${result.body || ''} url=${url}`)
     }
 
     return result.ok
@@ -1691,12 +1610,10 @@ export class ShowcaseChatCloudRepository {
     const clientId = String(clientIdInput || '').trim()
 
     if (!storeId || !conversationId) {
-      console.error(`[${this.logTag}] [${tid}] SKIP blank conversationId`)
       return false
     }
 
     if (!clientId) {
-      console.error(`[${this.logTag}] [${tid}] SKIP blank clientId`)
       return false
     }
 
@@ -1707,7 +1624,6 @@ export class ShowcaseChatCloudRepository {
       p_client_id: clientId
     }
 
-    console.error(`[${this.logTag}] [${tid}] cloud markMerchantMessagesRead RPC REQ url=${url} body=${JSON.stringify(body)}`)
 
     const result = await this.requestJson({
       url,
@@ -1719,7 +1635,6 @@ export class ShowcaseChatCloudRepository {
       body
     })
 
-    console.error(`[${this.logTag}] [${tid}] cloud markMerchantMessagesRead RPC RES code=${result.code} ok=${result.ok} body=${String(result.body || '')} url=${url}`)
 
     return result.ok
   }
@@ -1734,12 +1649,10 @@ export class ShowcaseChatCloudRepository {
     const clientId = String(clientIdInput || '').trim()
 
     if (!storeId) {
-      console.error(`[${this.logTag}] [${tid}] SKIP blank storeId`)
       return false
     }
 
     if (!clientId) {
-      console.error(`[${this.logTag}] [${tid}] SKIP blank clientId`)
       return false
     }
 
@@ -1749,7 +1662,6 @@ export class ShowcaseChatCloudRepository {
       p_client_id: clientId
     }
 
-    console.error(`[${this.logTag}] [${tid}] cloud markMerchantMessagesReadByStoreAndClient RPC REQ url=${url} body=${JSON.stringify(body)}`)
 
     const result = await this.requestJson({
       url,
@@ -1761,7 +1673,6 @@ export class ShowcaseChatCloudRepository {
       body
     })
 
-    console.error(`[${this.logTag}] [${tid}] cloud markMerchantMessagesReadByStoreAndClient RPC RES code=${result.code} ok=${result.ok} body=${String(result.body || '')} url=${url}`)
 
     return result.ok
   }
@@ -1781,17 +1692,14 @@ export class ShowcaseChatCloudRepository {
     this.lastChatImageUploadBody = null
 
     if (!storeId || !conversationId || !msgId) {
-      console.error(`[${this.logTag}] [${tid}] uploadChatImage SKIP blank fields store=${storeId} conv=${conversationId} msgId=${msgId}`)
       return null
     }
 
     if (!clientId) {
-      console.error(`[${this.logTag}] [${tid}] uploadChatImage SKIP blank clientId`)
       return null
     }
 
     if (!byteLength) {
-      console.error(`[${this.logTag}] [${tid}] uploadChatImage empty bytes msgId=${msgId}`)
       return null
     }
 
@@ -1804,7 +1712,6 @@ export class ShowcaseChatCloudRepository {
     const bucket = SHOWCASE_BUCKETS.chatImages
     const uploadUrl = this.buildStorageObjectUrl(bucket, objectPath)
 
-    console.error(`[${this.logTag}] [${tid}] uploadChatImage REQ url=${uploadUrl} bytes=${byteLength} ct=${contentType}`)
 
     const actor = asMerchant
       ? ShowcaseCloudAuthActor.MERCHANT
@@ -1827,7 +1734,6 @@ export class ShowcaseChatCloudRepository {
     this.lastChatImageUploadCode = result.code
     this.lastChatImageUploadBody = result.body
 
-    console.error(`[${this.logTag}] [${tid}] uploadChatImage RESP code=${result.code} body=${String(result.body || '').slice(0, 600)}`)
 
     if (!result.ok) {
       return null
