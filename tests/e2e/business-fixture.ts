@@ -214,6 +214,11 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           b.id === r.booking_id && b.client_id === guest && b.store_id === body.p_store_id))))
       return reply(route, rows)
     }
+    if (path === '/rest/v1/rpc/ndjc_booking_employees' && method === 'POST') {
+      const rows = (data.store_employees || []).filter(r => r.store_id === body?.p_store_id && r.active &&
+        (r.service_ids == null || (Array.isArray(r.service_ids) && r.service_ids.includes(body?.p_dish_id))))
+      return reply(route, rows.map(r => ({ id: r.id, name: r.name })))
+    }
     if (path === '/rest/v1/rpc/ndjc_booking_deposit_quote' && method === 'POST') return reply(route, { required: false })
     if (path === '/rest/v1/rpc/ndjc_booking_slots' && method === 'POST') {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
