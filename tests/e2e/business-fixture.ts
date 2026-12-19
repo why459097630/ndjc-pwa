@@ -87,6 +87,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   const requests: { method: string; path: string; body: unknown; actor: string | null; query: string }[] = []
   let checkoutCount = 0
   const failures = new Map<string, number>()
+  const failuresAfterWrite = new Set<string>()
   const delays = new Map<string, number>()
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
     'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' }
@@ -308,6 +309,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           data[table].push(row)
           return row
         })
+        if (failuresAfterWrite.delete(method + ' ' + path)) return reply(route, { message: 'Response lost after write' }, 503)
         return reply(route, inserted)
       }
       const matched = filterRows(data[table].filter((r) => r.store_id === actor.store), url.searchParams)
@@ -320,6 +322,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     return route.fallback()
   })
   return { data, requests, unexpected: base.unexpected,
+    failAfterWriteNext(method: string, path: string) { failuresAfterWrite.add(method + ' ' + path) },
     clearFailure(method: string, path: string) { failures.delete(method + ' ' + path) },
     failAlways(method: string, path: string) { failures.set(method + ' ' + path, Infinity) },
     delayNext(method: string, path: string, ms: number) { delays.set(method + ' ' + path, ms) },
