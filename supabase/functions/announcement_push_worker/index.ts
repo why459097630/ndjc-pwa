@@ -45,6 +45,12 @@ Deno.serve(async (req: Request) => {
             }, 86400);
           status = result.status;
           outcome = result.ok ? "sent" : [404, 410].includes(status) ? "dead" : "retry";
+          if (outcome === "dead") {
+            // A renewed token must survive a late response for the old token.
+            await db.from("push_devices").delete().eq("id", delivery.device_id)
+              .eq("store_id", delivery.store_id).eq("audience", "announcement_subscriber")
+              .eq("token", delivery.token);
+          }
         } catch {
           outcome = "retry";
         }

@@ -35,6 +35,8 @@ test('announcement transaction, isolation and delivery leases', async () => {
     let sql = fs.readFileSync(path.join('supabase/migrations', file), 'utf8')
     sql = sql.replace(/select cron\.schedule\('ndjc_announcement_push'[^\n]*\);/, '')
     await db.exec(sql)
+    const guard = fs.readdirSync('supabase/migrations').find(x => x.endsWith('_announcement_push_scope_guard.sql'))
+    await db.exec(fs.readFileSync(path.join('supabase/migrations', guard), 'utf8'))
     const id = '11111111-1111-4111-8111-111111111111'
     const publish = () => db.query(`select public.ndjc_publish_announcement(
       'store-a', $1, 'https://example.com/cover', '{}'::jsonb, 'hello',
@@ -53,6 +55,12 @@ test('announcement transaction, isolation and delivery leases', async () => {
     assert.equal(leases.length, 2)
     assert.equal((await db.query('select * from public.ndjc_claim_announcement_push($1)', [secret])).rows.length, 0)
     const lease = leases[0]
+    const device = (await db.query('select device_id from public.ndjc_get_announcement_push($1,$2)',
+      [lease.delivery_id, lease.lease_id])).rows[0].device_id
+    await db.query("update public.push_devices set app_environment='preview' where id=$1", [device])
+    assert.equal((await db.query('select * from public.ndjc_get_announcement_push($1,$2)',
+      [lease.delivery_id, lease.lease_id])).rows.length, 0)
+    await db.query("update public.push_devices set app_environment='production' where id=$1", [device])
     assert.equal((await db.query('select * from public.ndjc_get_announcement_push($1,$2)',
       [lease.delivery_id, lease.lease_id])).rows.length, 1)
     await db.query("select public.ndjc_finish_announcement_push($1,$2,'retry',503)",
