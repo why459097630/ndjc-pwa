@@ -4,7 +4,7 @@ export type ShowcaseHomeSortMode = import('@/contracts/showcase-ui/catalog').Sho
 
 export type SyncState = import('@/contracts/showcase-ui/catalog').ShowcaseCatalogSyncState
 
-export type ShowcaseCloudPlanType = 'Trial' | 'Paid' | 'Unknown'
+export type ShowcaseCloudPlanType = 'Standard' | 'Trial' | 'Paid' | 'Unknown'
 
 export type ShowcaseCloudServiceStatus = 'Active' | 'ReadOnly' | 'Deleted' | 'Unknown'
 

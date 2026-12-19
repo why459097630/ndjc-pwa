@@ -1526,6 +1526,7 @@ export function storeProfileDraftFromProfile(profile: ShowcaseStoreProfile): Sho
 export function mapCloudPlanType(valueInput: string | null | undefined): string {
   const value = String(valueInput || '').trim().toLowerCase()
 
+  if (value === 'standard') return 'Standard'
   if (value === 'paid') return 'Paid'
   if (value === 'trial') return 'Trial'
   if (value === 'free') return 'Free'

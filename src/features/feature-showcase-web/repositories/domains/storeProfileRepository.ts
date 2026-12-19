@@ -303,7 +303,7 @@ export class StoreProfileRepository {
   private parseStoreServiceStatus(raw: Record<string, unknown>, storeIdFallback: string): CloudStoreServiceStatus {
     return {
       storeId: jsonString(raw, 'store_id', storeIdFallback),
-      planType: jsonString(raw, 'plan_type', 'trial'),
+      planType: jsonString(raw, 'plan_type', 'standard'),
       serviceStatus: jsonString(raw, 'service_status', 'active'),
       serviceEndAt: jsonNullableString(raw, 'service_end_at'),
       deleteAt: jsonNullableString(raw, 'delete_at'),

@@ -379,11 +379,13 @@ export function buildCloudStatusUiFromService(
 
   return {
     storeId: String(status.storeId || '').trim(),
-    planLabel: status.planType === 'Trial'
-      ? 'Trial'
-      : status.planType === 'Paid'
-        ? 'Paid'
-        : 'Unknown',
+    planLabel: status.planType === 'Standard'
+      ? 'Standard'
+      : status.planType === 'Trial'
+        ? 'Trial'
+        : status.planType === 'Paid'
+          ? 'Paid'
+          : 'Unknown',
     statusLabel: buildCloudStatusLabel(status.serviceStatus, status.canWrite),
     daysRemainingLabel: serviceEndAt ? buildCloudDaysRemainingLabel(serviceEndAt) : '',
     serviceEndAtLabel: serviceEndAt ? formatCloudDateTimeLabel(serviceEndAt) : '',
