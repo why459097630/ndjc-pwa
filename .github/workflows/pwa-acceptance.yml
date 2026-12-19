@@ -27,6 +27,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run validate
       - run: npm run acceptance:check
+      - run: npm run acceptance:audit
+      - run: npm run test:fixture
       - run: npm run test:acceptance-types
       - run: npm run test:acceptance-report
       - run: npm run test:regression
