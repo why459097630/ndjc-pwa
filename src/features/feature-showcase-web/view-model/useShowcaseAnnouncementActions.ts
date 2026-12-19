@@ -56,6 +56,8 @@ type ShowcaseAnnouncementActionsContext = {
   setAnnouncementNotificationsEnabled: StateSetter<boolean | null>
   setAnnouncementNotificationsBusy: StateSetter<boolean>
   announcementClickCountInFlightRef: { current: Set<string> }
+  announcementListRequestsRef: { current: { generation: number; publicMore: boolean; adminMore: boolean } }
+  currentScreenRef: { current: ShowcaseScreenName }
   announcements: CloudAnnouncement[]
   announcementsBackTargetRef: { current: ShowcaseScreenName }
   announcementsEntryDotVisible: boolean
@@ -148,6 +150,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setAnnouncementNotificationsEnabled,
     setAnnouncementNotificationsBusy,
     announcementClickCountInFlightRef,
+    announcementListRequestsRef,
+    currentScreenRef,
     announcements,
     announcementsBackTargetRef,
     announcementsEntryDotVisible,
@@ -1070,215 +1074,161 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     persistPublishedAnnouncementsLocally(storeId, published)
   }
 
-  async function syncPublicAnnouncementsFromCloud(markViewedAfterSync = false): Promise<void> {
-    const latest = await repository.fetchAnnouncements({
-      storeId,
-      includeDrafts: false,
-      limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-      offset: 0
-    })
+  function beginAnnouncementListRefresh(): number {
+    const requests = announcementListRequestsRef.current
+    requests.publicMore = false
+    requests.adminMore = false
+    return ++requests.generation
+  }
 
-    const cachedItems = loadPublishedAnnouncementsLocally(storeId)
-    const effectiveItems = latest.length ? latest : cachedItems
-    const publishedItems = effectiveItems
-      .filter(item => item.status === 'published')
-      .sort((left, right) => {
-        return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
+  function announcementListIsCurrent(generation: number): boolean {
+    return announcementListRequestsRef.current.generation === generation
+  }
+
+  async function syncPublicAnnouncementsFromCloud(_markViewedAfterSync = false): Promise<void> {
+    const generation = beginAnnouncementListRefresh()
+    try {
+      const latest = await repository.fetchAnnouncements({
+        storeId, includeDrafts: false, limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
+        offset: 0, throwOnError: true
       })
-      .map(toPublishedAnnouncementEntity)
-
-    if (markViewedAfterSync) {
-      markAnnouncementsViewedLocally(
-        publishedItems
-          .filter(item => item.status === 'published')
-          .map(item => item.id)
-          .map(id => id.trim())
-          .filter(Boolean)
-      )
-    }
-
-    setAnnouncements(publishedItems)
-    setAnnouncementsEntryDotVisible(
-      markViewedAfterSync ? false : computeAnnouncementsEntryDot(publishedItems)
-    )
-
-    if (latest.length) {
-      persistPublishedAnnouncementsLocally(storeId, publishedItems)
-      pruneAnnouncementMarksWhenCompletePageLoaded(
-        storeId,
-        publishedItems,
-        latest.length,
-        SHOWCASE_PAGE_SIZE.publicAnnouncements
-      )
+      if (!announcementListIsCurrent(generation)) return
+      const published = latest.filter(item => item.status === 'published').map(toPublishedAnnouncementEntity)
+      setAnnouncements(published)
+      setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
+      persistPublishedAnnouncementsLocally(storeId, published)
+      pruneAnnouncementMarksWhenCompletePageLoaded(storeId, published, latest.length, SHOWCASE_PAGE_SIZE.publicAnnouncements)
+      setPublicAnnouncementsPagination({
+        nextOffset: latest.length, hasMore: latest.length >= SHOWCASE_PAGE_SIZE.publicAnnouncements, isLoadingMore: false
+      })
+    } catch {
+      if (!announcementListIsCurrent(generation)) return
+      const cached = loadPublishedAnnouncementsLocally(storeId).map(toPublishedAnnouncementEntity)
+      setAnnouncements(cached)
+      setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(cached))
+      setPublicAnnouncementsPagination({ nextOffset: 0, hasMore: false, isLoadingMore: false })
     }
   }
 
   async function syncMerchantAnnouncementsFromCloud(): Promise<void> {
+    const generation = beginAnnouncementListRefresh()
     const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
+    if (!announcementListIsCurrent(generation)) return
     if (!validSession) {
       setStatusMessage(merchantSessionEnsureFailureMessage())
       showSnackbar(merchantSessionEnsureSnackbarMessage())
       return
     }
-
     setStoreMerchantSessionFromAuthSession(validSession)
     bindMerchantSessionToRepository(repository)
-
-    const latest = await repository.fetchAnnouncements({
-      storeId,
-      includeDrafts: true,
-      limit: SHOWCASE_PAGE_SIZE.adminAnnouncements,
-      offset: 0
-    })
-
-    rebuildAnnouncementsList(latest)
+    try {
+      const latest = await repository.fetchAnnouncements({
+        storeId, includeDrafts: true, limit: SHOWCASE_PAGE_SIZE.adminAnnouncements,
+        offset: 0, throwOnError: true
+      })
+      if (!announcementListIsCurrent(generation)) return
+      rebuildAnnouncementsList(latest)
+      setAdminAnnouncementsPagination({
+        nextOffset: latest.length, hasMore: latest.length >= SHOWCASE_PAGE_SIZE.adminAnnouncements, isLoadingMore: false
+      })
+    } catch {
+      if (announcementListIsCurrent(generation)) showSnackbar('Failed to load announcements.')
+    }
   }
 
   async function loadMorePublicAnnouncements(): Promise<void> {
-    if (publicAnnouncementsPagination.isLoadingMore || !publicAnnouncementsPagination.hasMore) return
-
-    setPublicAnnouncementsPagination(current => ({
-      nextOffset: current.nextOffset,
-      hasMore: current.hasMore,
-      isLoadingMore: true
-    }))
-
+    const requests = announcementListRequestsRef.current
+    if (requests.publicMore || !publicAnnouncementsPagination.hasMore) return
+    const generation = requests.generation
+    const offset = publicAnnouncementsPagination.nextOffset
+    requests.publicMore = true
+    setPublicAnnouncementsPagination(current => ({ ...current, isLoadingMore: true }))
     try {
       const latest = await repository.fetchAnnouncements({
-        storeId,
-        includeDrafts: false,
-        limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-        offset: publicAnnouncementsPagination.nextOffset
+        storeId, includeDrafts: false, limit: SHOWCASE_PAGE_SIZE.publicAnnouncements, offset, throwOnError: true
       })
-      const publishedItems = latest
-        .filter(item => item.status === 'published')
-        .map(toPublishedAnnouncementEntity)
-      const merged = sortedAnnouncementsForStorage(mergeUniqueById(announcements, publishedItems))
-
+      if (!announcementListIsCurrent(generation)) return
+      const published = latest.filter(item => item.status === 'published').map(toPublishedAnnouncementEntity)
+      const merged = sortedAnnouncementsForStorage(mergeUniqueById(announcements, published))
       setAnnouncements(merged)
       setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(merged))
-      if (publishedItems.length) {
-        persistPublishedAnnouncementsLocally(storeId, merged)
-        pruneAnnouncementMarksWhenCompletePageLoaded(
-          storeId,
-          merged,
-          latest.length,
-          SHOWCASE_PAGE_SIZE.publicAnnouncements
-        )
-      }
-
+      persistPublishedAnnouncementsLocally(storeId, merged)
       setPublicAnnouncementsPagination({
-        nextOffset: publicAnnouncementsPagination.nextOffset + latest.length,
-        hasMore: latest.length >= SHOWCASE_PAGE_SIZE.publicAnnouncements,
-        isLoadingMore: false
+        nextOffset: offset + latest.length, hasMore: latest.length >= SHOWCASE_PAGE_SIZE.publicAnnouncements, isLoadingMore: false
       })
-    } catch (error) {
-      setPublicAnnouncementsPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
-      setStatusMessage(error instanceof Error ? error.message : 'Failed to load more announcements.')
+    } catch {
+      if (announcementListIsCurrent(generation)) {
+        setPublicAnnouncementsPagination(current => ({ ...current, isLoadingMore: false }))
+        showSnackbar('Failed to load more announcements.')
+      }
+    } finally {
+      if (announcementListIsCurrent(generation)) requests.publicMore = false
     }
   }
 
   async function loadMoreAdminAnnouncements(): Promise<void> {
-    if (adminAnnouncementsPagination.isLoadingMore || !adminAnnouncementsPagination.hasMore) return
-
-    setAdminAnnouncementsPagination(current => ({
-      nextOffset: current.nextOffset,
-      hasMore: current.hasMore,
-      isLoadingMore: true
-    }))
-
+    const requests = announcementListRequestsRef.current
+    if (requests.adminMore || !adminAnnouncementsPagination.hasMore) return
+    const generation = requests.generation
+    const offset = adminAnnouncementsPagination.nextOffset
+    requests.adminMore = true
+    setAdminAnnouncementsPagination(current => ({ ...current, isLoadingMore: true }))
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
+      if (!announcementListIsCurrent(generation)) return
       if (!validSession) {
         setStatusMessage(merchantSessionEnsureFailureMessage())
         showSnackbar(merchantSessionEnsureSnackbarMessage())
-        setAdminAnnouncementsPagination(current => ({
-          nextOffset: current.nextOffset,
-          hasMore: current.hasMore,
-          isLoadingMore: false
-        }))
+        setAdminAnnouncementsPagination(current => ({ ...current, isLoadingMore: false }))
         return
       }
-
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-
       const latest = await repository.fetchAnnouncements({
-        storeId,
-        includeDrafts: true,
-        limit: SHOWCASE_PAGE_SIZE.adminAnnouncements,
-        offset: adminAnnouncementsPagination.nextOffset
+        storeId, includeDrafts: true, limit: SHOWCASE_PAGE_SIZE.adminAnnouncements, offset, throwOnError: true
       })
+      if (!announcementListIsCurrent(generation)) return
       const currentItems = [
         ...announcements,
         ...adminAnnouncementDraftItems.map(item => ({
-          id: item.id,
-          storeId,
-          coverUrl: item.coverUrl,
-          title: '',
-          body: item.body,
-          status: item.status,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt,
-          viewCount: item.viewCount
+          id: item.id, storeId, coverUrl: item.coverUrl, coverImageVariants: item.coverImageVariants,
+          title: '', body: item.body, status: item.status, createdAt: item.createdAt,
+          updatedAt: item.updatedAt, viewCount: item.viewCount
         } as CloudAnnouncement))
       ]
-
       rebuildAnnouncementsList(sortedAnnouncementsForStorage(mergeUniqueById(currentItems, latest)))
-
       setAdminAnnouncementsPagination({
-        nextOffset: adminAnnouncementsPagination.nextOffset + latest.length,
-        hasMore: latest.length >= SHOWCASE_PAGE_SIZE.adminAnnouncements,
-        isLoadingMore: false
+        nextOffset: offset + latest.length, hasMore: latest.length >= SHOWCASE_PAGE_SIZE.adminAnnouncements, isLoadingMore: false
       })
-    } catch (error) {
-      setAdminAnnouncementsPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
-      setStatusMessage(error instanceof Error ? error.message : 'Failed to load more announcements.')
+    } catch {
+      if (announcementListIsCurrent(generation)) {
+        setAdminAnnouncementsPagination(current => ({ ...current, isLoadingMore: false }))
+        showSnackbar('Failed to load more announcements.')
+      }
+    } finally {
+      if (announcementListIsCurrent(generation)) requests.adminMore = false
     }
   }
 
   async function refreshAnnouncements(): Promise<void> {
-    await syncPublicAnnouncementsFromCloud(screen === ShowcaseScreens.Announcements)
+    await syncPublicAnnouncementsFromCloud(false)
   }
 
   async function refreshAnnouncementsEntryDotOnce(): Promise<void> {
-    const latest = await repository.fetchAnnouncements({
-      storeId,
-      includeDrafts: false,
-      limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-      offset: 0
-    })
-
-    const cachedItems = loadPublishedAnnouncementsLocally(storeId)
-    const effectiveItems = latest.length ? latest : cachedItems
-    const publishedItems = effectiveItems
-      .filter(item => item.status === 'published')
-      .sort((left, right) => {
-        return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
+    const generation = announcementListRequestsRef.current.generation
+    try {
+      const latest = await repository.fetchAnnouncements({
+        storeId, includeDrafts: false, limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
+        offset: 0, throwOnError: true
       })
-      .map(toPublishedAnnouncementEntity)
-
-    setAnnouncements(publishedItems)
-    setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(publishedItems))
-
-    if (latest.length) {
-      persistPublishedAnnouncementsLocally(storeId, publishedItems)
-      pruneAnnouncementMarksWhenCompletePageLoaded(
-        storeId,
-        publishedItems,
-        latest.length,
-        SHOWCASE_PAGE_SIZE.publicAnnouncements
-      )
+      if (!announcementListIsCurrent(generation)) return
+      const published = latest.filter(item => item.status === 'published').map(toPublishedAnnouncementEntity)
+      setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
+      if (currentScreenRef.current === ShowcaseScreens.Home) {
+        persistPublishedAnnouncementsLocally(storeId, published)
+      }
+    } catch {
+      // Keep the last known badge and cached list while offline.
     }
   }
 
@@ -1521,7 +1471,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
     announcementsBackTargetRef.current = ShowcaseScreens.Home
 
-    await syncPublicAnnouncementsFromCloud(true)
+    await syncPublicAnnouncementsFromCloud(false)
 
     setFocusedAnnouncementId(id)
     setPreviousScreen(ShowcaseScreens.Home)

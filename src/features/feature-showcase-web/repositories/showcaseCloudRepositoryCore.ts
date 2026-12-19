@@ -970,6 +970,7 @@ async cancelAppointmentByCustomer(input: {
     includeDrafts?: boolean
     limit?: number
     offset?: number
+    throwOnError?: boolean
   } = {}): Promise<CloudAnnouncement[]> {
     return this.announcementRepository.fetchAnnouncements(input)
   }

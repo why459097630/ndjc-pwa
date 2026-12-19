@@ -956,8 +956,9 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
         storeId,
         includeDrafts: false,
         limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-        offset: 0
-      })
+        offset: 0,
+        throwOnError: true
+      }).catch(() => null)
     ])
 
     if (loadingSeqRef.current !== seq) return
@@ -997,10 +998,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       ? cloudManualCategories
       : localManualCategories
 
-    const effectiveAnnouncements = (publishedAnnouncements.length
-      ? publishedAnnouncements
-      : localAnnouncements
-    )
+    const effectiveAnnouncements = (publishedAnnouncements ?? localAnnouncements)
       .filter(item => item.status === 'published')
       .sort((left, right) => {
         return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
@@ -1353,8 +1351,9 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
         storeId,
         includeDrafts: false,
         limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-        offset: 0
-      })
+        offset: 0,
+        throwOnError: true
+      }).catch(() => null)
     ])
 
     const cloudManualCategories = cloudCategories
@@ -1392,10 +1391,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
       ? cloudManualCategories
       : localManualCategories
 
-    const effectiveAnnouncements = (publishedAnnouncements.length
-      ? publishedAnnouncements
-      : localAnnouncements
-    )
+    const effectiveAnnouncements = (publishedAnnouncements ?? localAnnouncements)
       .filter(item => item.status === 'published')
       .sort((left, right) => {
         return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)

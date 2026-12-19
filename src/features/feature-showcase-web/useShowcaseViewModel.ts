@@ -767,6 +767,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminAnnouncementsPagination,
     setAdminAnnouncementsPagination,
     announcementClickCountInFlightRef,
+    announcementListRequestsRef,
     announcementNotificationsEnabled,
     setAnnouncementNotificationsEnabled,
     announcementNotificationsBusy,
@@ -2188,6 +2189,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     syncErrorMessage
   ])
 
+  const lastAnnouncementBadgeRefreshRef = useRef(0)
+
   const refreshHomeBadgeData = useCallback(async (): Promise<void> => {
     if (homeBadgeRefreshInFlightRef.current) return
 
@@ -2203,7 +2206,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       await Promise.allSettled([
         refreshChatEntryDotOnce(),
         refreshBookingsEntryDotOnce(),
-        refreshAnnouncementsEntryDotOnce()
+        Date.now() - lastAnnouncementBadgeRefreshRef.current >= 60000
+          ? (lastAnnouncementBadgeRefreshRef.current = Date.now(), refreshAnnouncementsEntryDotOnce())
+          : Promise.resolve()
       ])
     } finally {
       ndjcTrace('EXIT refreshHomeBadgeData', {
@@ -3072,6 +3077,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminAnnouncementSelectedIds,
     adminAnnouncementsPagination,
     announcementClickCountInFlightRef,
+    announcementListRequestsRef,
+    currentScreenRef,
     announcements,
     announcementsBackTargetRef,
     announcementsEntryDotVisible,

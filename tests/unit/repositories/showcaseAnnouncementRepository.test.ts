@@ -180,3 +180,15 @@ test('notification deep links request only the published activity in the current
   assert.equal(url?.searchParams.get('id'), 'eq.a1')
   assert.equal(url?.searchParams.get('status'), 'eq.published')
 })
+
+test('announcement pages distinguish empty results from read failures and use stable ordering', async t => {
+  const urls: URL[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    urls.push(new URL(String(input)))
+    return urls.length === 1 ? Response.json([]) : new Response('unavailable', { status: 503 })
+  })
+  const repository = createRepository()
+  assert.deepEqual(await repository.fetchAnnouncements({ storeId: 'store-1', throwOnError: true }), [])
+  await assert.rejects(repository.fetchAnnouncements({ storeId: 'store-1', throwOnError: true }), /Failed to load announcements/)
+  assert.equal(urls[0].searchParams.get('order'), 'updated_at.desc,id.desc')
+})

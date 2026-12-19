@@ -92,6 +92,8 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
     isLoadingMore: false
   })
 
+  const announcementListRequestsRef = useRef({ generation: 0, publicMore: false, adminMore: false })
+
   const announcementClickCountInFlightRef = useRef<Set<string>>(new Set())
 
   const announcementCards = useMemo<ShowcaseAnnouncementCard[]>(() => {
@@ -144,6 +146,7 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
     adminAnnouncementsPagination,
     setAdminAnnouncementsPagination,
     announcementClickCountInFlightRef,
+    announcementListRequestsRef,
     announcementCards
   }
 }

@@ -86,6 +86,7 @@ export class AnnouncementRepository {
     includeDrafts?: boolean
     limit?: number
     offset?: number
+    throwOnError?: boolean
   } = {}): Promise<CloudAnnouncement[]> {
     const storeId = this.context.requireStoreId(input.storeId)
     const defaultLimit = input.includeDrafts
@@ -98,7 +99,7 @@ const query = [
   'select=id,store_id,cover_url,cover_image_variants,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count',
   `store_id=${this.context.encodeEq(storeId)}`,
   input.includeDrafts ? '' : `status=${encodeURIComponent('eq.published')}`,
-  'order=updated_at.desc',
+  'order=updated_at.desc,id.desc',
   `limit=${limit}`,
   `offset=${offset}`
 ].filter(Boolean).join('&')
@@ -107,7 +108,7 @@ const legacyQuery = [
   'select=id,store_id,cover_url,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count',
   `store_id=${this.context.encodeEq(storeId)}`,
   input.includeDrafts ? '' : `status=${encodeURIComponent('eq.published')}`,
-  'order=updated_at.desc',
+  'order=updated_at.desc,id.desc',
   `limit=${limit}`,
   `offset=${offset}`
 ].filter(Boolean).join('&')
@@ -115,7 +116,7 @@ const legacyQuery = [
     const url = this.context.buildSelectUrl(this.context.announcementsTable(), query)
     const legacyUrl = this.context.buildSelectUrl(this.context.announcementsTable(), legacyQuery)
 
-    return this.context.executeOnce('fetchAnnouncements', async () => {
+    const load = async () => {
       let [code, body] = input.includeDrafts
         ? await this.context.httpAuthGet(url, storeId)
         : await this.context.httpGet(url, storeId)
@@ -129,10 +130,11 @@ const legacyQuery = [
         body = legacyResult[1]
       }
 
-      if (code < 200 || code > 299) return []
+      if (code < 200 || code > 299) throw new Error('Failed to load announcements.')
 
       return this.context.parseObjectArray(body).map(row => this.parseAnnouncement(row, storeId))
-    }, [])
+    }
+    return input.throwOnError ? load() : this.context.executeOnce('fetchAnnouncements', load, [])
   }
 
   async fetchPublishedAnnouncementById(storeIdInput: string, idInput: string): Promise<CloudAnnouncement | null> {
