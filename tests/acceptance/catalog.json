@@ -1284,8 +1284,13 @@
     "action": "选服务日期时间并提交",
     "expected": "生成一条预约并显示结果",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingDomain.test.ts"
     ]
@@ -1299,8 +1304,13 @@
     "action": "不选时间直接提交",
     "expected": "提示补全且不创建预约",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingDomain.test.ts"
     ]
@@ -1327,6 +1337,11 @@
         "file": "tests/integration/employeeBooking.test.cjs",
         "selector": "employee booking slots, assignment and legacy bookings",
         "scope": "partial"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -1342,13 +1357,17 @@
     "action": "选择已占用或休息时段",
     "expected": "无法成功预约该时段",
     "priority": "P1",
-    "method": "unit",
+    "method": "e2e",
     "tests": [
       {
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
         "selector": "employee exceptions and breaks override weekly hours",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-workflows.spec.ts"
       }
     ],
     "related": [
@@ -1364,8 +1383,13 @@
     "action": "连续点击预约提交",
     "expected": "只创建一条预约",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingDomain.test.ts"
     ]
@@ -1424,8 +1448,14 @@
     "action": "在允许时间内取消预约",
     "expected": "状态更新且商家可见",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositRefunds.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeBooking.test.cjs"
     ]
@@ -1475,6 +1505,11 @@
         "kind": "integration",
         "file": "tests/integration/bookingDepositRefunds.test.cjs",
         "selector": "deposit cancellation, refund retries and external refunds stay isolated",
+        "scope": "partial"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositRefunds.test.cjs",
         "scope": "partial"
       }
     ],
@@ -1578,8 +1613,14 @@
     "action": "填写姓名和可提供服务后保存",
     "expected": "列表显示员工与正确服务",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeSchedules.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeSchedules.test.cjs"
     ]
@@ -1593,8 +1634,14 @@
     "action": "调整员工服务后保存",
     "expected": "预约可选员工随之更新",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeSchedules.test.cjs"
     ]
@@ -1608,8 +1655,14 @@
     "action": "停用有排班的员工",
     "expected": "新预约不可选择该员工",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeSchedules.test.cjs"
     ]
@@ -1636,6 +1689,11 @@
         "file": "tests/integration/employeeSchedules.test.cjs",
         "selector": "employee schedules validate and isolate merchant data",
         "scope": "partial"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -1657,6 +1715,11 @@
         "kind": "unit",
         "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
         "selector": "weekly and date exceptions reject duplicates and invalid dates",
+        "scope": "partial"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeSchedules.test.cjs",
         "scope": "partial"
       }
     ],
@@ -1694,6 +1757,11 @@
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
         "selector": "calendar dates use store timezone and stable Monday week boundaries",
+        "scope": "partial"
+      },
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
         "scope": "partial"
       }
     ],
@@ -1738,6 +1806,11 @@
         "file": "tests/integration/employeeBooking.test.cjs",
         "selector": "employee booking slots, assignment and legacy bookings",
         "scope": "partial"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -1753,8 +1826,14 @@
     "action": "取消测试预约",
     "expected": "状态同步到顾客端并按规则处理订金",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/bookingDepositRefunds.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/bookingCalendar.test.cjs"
     ]
@@ -1789,6 +1868,11 @@
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
         "selector": "calendar reads every page and rejects partial or malformed responses",
+        "scope": "partial"
+      },
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
         "scope": "partial"
       }
     ],

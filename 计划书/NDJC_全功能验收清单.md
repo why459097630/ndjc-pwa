@@ -2,7 +2,7 @@
 
 本文件由 `tests/acceptance/catalog.json` 生成。修改清单后运行 `npm run acceptance:generate`，并提交生成结果。
 
-共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 64 项，其余 70 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
+共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 72 项，其余 62 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
 
 优先级 P0 为权限、资金或关键写入风险，P1 为常规功能。实际验收须同时检查预期和测试结果。
 
@@ -189,11 +189,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| APPT-01 正常预约 | 顾客 / Appointments | 选服务日期时间并提交 | 生成一条预约并显示结果 | P1 | 待自动化或人工验收 |
-| APPT-02 必填缺失 | 顾客 / Appointments | 不选时间直接提交 | 提示补全且不创建预约 | P1 | 待自动化或人工验收 |
-| APPT-03 员工筛选 | 顾客 / Appointments | 选择限定员工的服务 | 只显示能提供该服务的员工 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeBooking.test.cjs` |
-| APPT-04 不可用时段 | 顾客 / Appointments | 选择已占用或休息时段 | 无法成功预约该时段 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
-| APPT-05 重复提交 | 顾客 / Appointments | 连续点击预约提交 | 只创建一条预约 | P0 | 待自动化或人工验收 |
+| APPT-01 正常预约 | 顾客 / Appointments | 选服务日期时间并提交 | 生成一条预约并显示结果 | P1 | e2e `tests/e2e/booking-workflows.spec.ts` |
+| APPT-02 必填缺失 | 顾客 / Appointments | 不选时间直接提交 | 提示补全且不创建预约 | P1 | e2e `tests/e2e/booking-workflows.spec.ts` |
+| APPT-03 员工筛选 | 顾客 / Appointments | 选择限定员工的服务 | 只显示能提供该服务的员工 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| APPT-04 不可用时段 | 顾客 / Appointments | 选择已占用或休息时段 | 无法成功预约该时段 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，e2e `tests/e2e/booking-workflows.spec.ts` |
+| APPT-05 重复提交 | 顾客 / Appointments | 连续点击预约提交 | 只创建一条预约 | P0 | e2e `tests/e2e/booking-workflows.spec.ts` |
 | APPT-06 订金支付 | 顾客 / Appointments | 在要求订金的服务完成测试支付 | 支付状态与预约状态一致 | P0 | 待自动化或人工验收 |
 | APPT-07 支付取消 | 顾客 / Appointments | 中断测试支付返回预约页 | 不把未支付订单标为已支付 | P0 | 待自动化或人工验收 |
 
@@ -204,10 +204,10 @@
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | MYBOOK-01 查看预约 | 顾客 / CustomerBookings | 打开本人预约列表 | 只显示本人预约 | P1 | 待自动化或人工验收 |
-| MYBOOK-02 取消预约 | 顾客 / CustomerBookings | 在允许时间内取消预约 | 状态更新且商家可见 | P0 | 待自动化或人工验收 |
+| MYBOOK-02 取消预约 | 顾客 / CustomerBookings | 在允许时间内取消预约 | 状态更新且商家可见 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
 | MYBOOK-03 超时取消 | 顾客 / CustomerBookings | 超过取消期限后尝试取消 | 按规则阻止并提示原因 | P1 | 待自动化或人工验收 |
 | MYBOOK-04 改期 | 顾客 / CustomerBookings | 选择可用时段完成改期 | 旧时段释放且新时段正确 | P1 | 待自动化或人工验收 |
-| MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | integration 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
+| MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | integration 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
 
 ## 活动公告
 
@@ -227,11 +227,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| EMP-01 添加员工 | 商家 / AdminEmployeeManager | 填写姓名和可提供服务后保存 | 列表显示员工与正确服务 | P1 | 待自动化或人工验收 |
-| EMP-02 编辑服务 | 商家 / AdminEmployeeManager | 调整员工服务后保存 | 预约可选员工随之更新 | P1 | 待自动化或人工验收 |
-| EMP-03 停用员工 | 商家 / AdminEmployeeManager | 停用有排班的员工 | 新预约不可选择该员工 | P1 | 待自动化或人工验收 |
-| EMP-04 设置排班 | 商家 / AdminEmployeeManager | 配置工作时间与休息日 | 可预约时间符合排班 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeSchedules.test.cjs` |
-| EMP-05 冲突校验 | 商家 / AdminEmployeeManager | 输入重叠或无效工作时间 | 提示错误且不保存无效排班 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts` |
+| EMP-01 添加员工 | 商家 / AdminEmployeeManager | 填写姓名和可提供服务后保存 | 列表显示员工与正确服务 | P1 | db 部分验证 `tests/integration/employeeSchedules.test.cjs` |
+| EMP-02 编辑服务 | 商家 / AdminEmployeeManager | 调整员工服务后保存 | 预约可选员工随之更新 | P1 | db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| EMP-03 停用员工 | 商家 / AdminEmployeeManager | 停用有排班的员工 | 新预约不可选择该员工 | P1 | db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| EMP-04 设置排班 | 商家 / AdminEmployeeManager | 配置工作时间与休息日 | 可预约时间符合排班 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeSchedules.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| EMP-05 冲突校验 | 商家 / AdminEmployeeManager | 输入重叠或无效工作时间 | 提示错误且不保存无效排班 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，db 部分验证 `tests/integration/employeeSchedules.test.cjs` |
 | EMP-06 保存失败重试 | 商家 / AdminEmployeeManager | 模拟保存失败后重试 | 保留输入并避免重复员工 | P1 | 待自动化或人工验收 |
 
 ## 商家预约管理
@@ -240,12 +240,12 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| BOOKADMIN-01 日周切换 | 商家 / AdminAppointmentManager | 切换日历日视图和周视图 | 显示对应日期预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
+| BOOKADMIN-01 日周切换 | 商家 / AdminAppointmentManager | 切换日历日视图和周视图 | 显示对应日期预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
 | BOOKADMIN-02 横向滑动 | 商家 / AdminAppointmentManager | 在日历中横向拖动并纵向滚动页面 | 切换日期且页面滚动不冲突 | P1 | 待自动化或人工验收 |
-| BOOKADMIN-03 分配员工 | 商家 / AdminAppointmentManager | 打开预约并选择可提供服务的员工 | 仅允许合适员工且保存后显示一致 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeBooking.test.cjs` |
-| BOOKADMIN-04 取消预约 | 商家 / AdminAppointmentManager | 取消测试预约 | 状态同步到顾客端并按规则处理订金 | P0 | 待自动化或人工验收 |
+| BOOKADMIN-03 分配员工 | 商家 / AdminAppointmentManager | 打开预约并选择可提供服务的员工 | 仅允许合适员工且保存后显示一致 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| BOOKADMIN-04 取消预约 | 商家 / AdminAppointmentManager | 取消测试预约 | 状态同步到顾客端并按规则处理订金 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
 | BOOKADMIN-05 查看详情 | 商家 / AdminAppointmentManager | 打开预约后关闭详情 | 返回原日期与视图 | P1 | 待自动化或人工验收 |
-| BOOKADMIN-06 分页筛选 | 商家 / AdminAppointmentManager | 筛选未加载日期的预约 | 显示该时间范围全部匹配记录 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
+| BOOKADMIN-06 分页筛选 | 商家 / AdminAppointmentManager | 筛选未加载日期的预约 | 显示该时间范围全部匹配记录 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
 
 ## 预约设置
 

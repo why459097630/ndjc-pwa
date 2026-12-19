@@ -9,7 +9,7 @@ import { BookingRepository } from '../../../src/features/feature-showcase-web/re
 import type { CloudAppointmentRequest } from '../../../src/features/feature-showcase-web/repositories/showcaseRepositoryCommon'
 import type { ShowcaseAppointmentCard } from '../../../src/contracts/showcase-ui/booking'
 
-test('calendar dates use store timezone and stable Monday week boundaries', () => {
+test('calendar dates use store timezone and stable Monday week boundaries @BOOKADMIN-01', () => {
   assert.equal(calendarDateValue('2027-02-30'), null)
   assert.equal(addCalendarDays('2026-12-31', 1), '2027-01-01')
   assert.equal(calendarWeekStart('2027-01-03'), '2026-12-28')
@@ -46,7 +46,7 @@ test('overlapping calendar cards use separate lanes and adjacent cards reuse lan
   assert.deepEqual(result.map(r => [r.lane, r.laneCount]), [[0, 2], [1, 2], [0, 2], [0, 1]])
 })
 
-test('calendar reads every page and rejects partial or malformed responses', async () => {
+test('calendar reads every page and rejects partial or malformed responses @BOOKADMIN-06', async () => {
   const urls: string[] = []
   let pages: [number, string][] = [[200, '[{"id":"a"}]'], [200, '[{"id":"b"}]'], [200, '[]']]
   const context = {

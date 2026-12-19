@@ -117,6 +117,27 @@ export async function installBusinessFixture(context: BrowserContext) {
     }
     if (path === '/auth/v1/logout' && method === 'POST') return reply(route, {})
     if (path === '/auth/v1/signup') return route.fallback()
+    if (path === '/rest/v1/rpc/ndjc_booking_deposit_quote' && method === 'POST') return reply(route, { required: false })
+    if (path === '/rest/v1/rpc/ndjc_booking_slots' && method === 'POST') {
+      if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
+      const day = new Date().toISOString().slice(0, 10)
+      return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
+        date: day, available: true, reason: '', times: [
+          { time: '10:00', available: true }, { time: '10:30', available: false }
+        ]
+      }] })
+    }
+    if (path === '/rest/v1/rpc/ndjc_submit_booking' && method === 'POST') {
+      const payload = body?.p_payload
+      if (payload?.store_id !== fixtureStore || !payload?.client_id || !payload?.customer_name ||
+          !payload?.customer_contact || payload?.preferred_time !== '10:00' || !body?.p_request_id)
+        return reply(route, { message: 'Invalid booking' }, 400)
+      const old = data.appointment_requests.find((r) => r.id === body.p_request_id)
+      if (old) return old.client_id === payload.client_id ? reply(route, [old]) : reply(route, { message: 'Forbidden' }, 403)
+      const row = { ...payload, id: body.p_request_id, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+      data.appointment_requests.push(row)
+      return reply(route, [row])
+    }
     if (path.startsWith('/rest/v1/rpc/')) return route.fallback()
     if (!path.startsWith('/rest/v1/')) return route.fallback()
     const table = path.slice('/rest/v1/'.length)

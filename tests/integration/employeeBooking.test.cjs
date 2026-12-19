@@ -5,7 +5,7 @@ const { PGlite } = require('@electric-sql/pglite')
 const { btree_gist } = require('@electric-sql/pglite/contrib/btree_gist')
 const read = path => readFileSync(path, 'utf8')
 
-test('employee booking slots, assignment and legacy bookings', async () => {
+test('employee booking slots, assignment and legacy bookings @APPT-03 @EMP-02 @EMP-03 @EMP-04 @BOOKADMIN-03', async () => {
   const db = new PGlite({ extensions: { btree_gist } })
   const query = async (sql, params = []) => (await db.query(sql, params)).rows
   try {
