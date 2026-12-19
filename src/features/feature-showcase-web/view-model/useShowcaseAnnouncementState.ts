@@ -92,6 +92,10 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
     isLoadingMore: false
   })
 
+  const announcementEditorRef = useRef({
+    generation: 0, body: '', id: null as string | null, cover: null as string | null,
+    variants: null as import('../showcaseModels').ShowcaseImageVariants | null
+  })
   const announcementListRequestsRef = useRef({ generation: 0, publicMore: false, adminMore: false })
 
   const announcementClickCountInFlightRef = useRef<Set<string>>(new Set())
@@ -147,6 +151,7 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
     setAdminAnnouncementsPagination,
     announcementClickCountInFlightRef,
     announcementListRequestsRef,
+    announcementEditorRef,
     announcementCards
   }
 }

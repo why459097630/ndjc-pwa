@@ -20,7 +20,7 @@ type AnnouncementRepositoryContext = {
   httpPost: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   httpAuthGet: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   httpAuthPost: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
-  httpAuthDelete: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  httpAuthDelete: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null, prefer?: string) => Promise<[number, string | null]>
   httpAuthPutBytes: (url: string, bytes: Blob | ArrayBuffer | Uint8Array, contentType: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   recordAnnouncementUpsertResult: (code: number, body: string | null) => void
   recordDeleteResult: (code: number, body: string | null) => void
@@ -253,11 +253,11 @@ const legacyQuery = [
     const url = this.context.restUrl(
       `${this.context.announcementsTable()}?store_id=${this.context.encodeEq(storeId)}&id=${this.context.encodeEq(id)}&status=${this.context.encodeEq('draft')}`
     )
-    const [code, body] = await this.context.httpAuthDelete(url, storeId)
+    const [code, body] = await this.context.httpAuthDelete(url, storeId, null, 'return=representation')
 
     this.context.recordDeleteResult(code, body)
 
-    return code >= 200 && code <= 299
+    return code >= 200 && code <= 299 && this.context.parseObjectArray(body).some(row => row.id === id)
   }
 
   async deleteAnnouncements(storeIdInput: string | null | undefined, idsInput: string[]): Promise<boolean> {
@@ -271,11 +271,12 @@ const legacyQuery = [
       `${this.context.announcementsTable()}?store_id=${this.context.encodeEq(storeId)}&status=${this.context.encodeEq('draft')}&id=${encodeURIComponent(inValue)}`
     )
 
-    const [code, body] = await this.context.httpAuthDelete(url, storeId)
+    const [code, body] = await this.context.httpAuthDelete(url, storeId, null, 'return=representation')
 
     this.context.recordDeleteResult(code, body)
 
-    return code >= 200 && code <= 299
+    const deletedIds = new Set(this.context.parseObjectArray(body).map(row => String(row.id || '')))
+    return code >= 200 && code <= 299 && ids.every(id => deletedIds.has(id))
   }
 
   async incrementAnnouncementViewCount(input: {
@@ -302,6 +303,19 @@ const legacyQuery = [
 
     this.context.recordAnnouncementUpsertResult(code, body)
 
+    return code >= 200 && code <= 299
+  }
+
+  // Used only for freshly generated uploads that failed before being returned to the editor.
+  async deleteUnpublishedAnnouncementUpload(storeIdInput: string, imageUrl: string): Promise<boolean> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const safeStore = normalizePathPart(storeId)
+    const fileName = imageUrl.slice(imageUrl.lastIndexOf('/') + 1)
+    if (!/^image_[0-9a-f-]+-(original|large|medium|thumb|blur)\.jpg$/i.test(fileName)) return false
+    const path = `${safeStore}/${fileName}`
+    const bucket = this.context.announcementImagesBucket()
+    if (imageUrl !== this.context.buildStoragePublicObjectUrl(bucket, path)) return false
+    const [code] = await this.context.httpAuthDelete(this.context.storageObjectUrl(bucket, path), storeId)
     return code >= 200 && code <= 299
   }
 

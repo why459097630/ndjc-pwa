@@ -607,9 +607,10 @@ export class ShowcaseCloudRepository {
   private async httpAuthDelete(
     url: string,
     scopeStoreId?: string | null,
-    scopeClientId?: string | null
+    scopeClientId?: string | null,
+    prefer = 'return=minimal'
   ): Promise<[number, string | null]> {
-    return this.httpAuthRequest(url, 'DELETE', null, 'return=minimal', scopeStoreId, scopeClientId)
+    return this.httpAuthRequest(url, 'DELETE', null, prefer, scopeStoreId, scopeClientId)
   }
 
   private async executeOnce<T>(
@@ -1015,6 +1016,10 @@ async cancelAppointmentByCustomer(input: {
     announcementId: string
   }): Promise<boolean> {
     return this.announcementRepository.incrementAnnouncementViewCount(input)
+  }
+
+  async deleteUnpublishedAnnouncementUpload(storeId: string, url: string): Promise<boolean> {
+    return this.announcementRepository.deleteUnpublishedAnnouncementUpload(storeId, url)
   }
 
   async uploadAnnouncementImageBytes(input: UploadBytesInput): Promise<string | null> {

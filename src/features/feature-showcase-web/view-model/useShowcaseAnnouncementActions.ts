@@ -12,6 +12,7 @@ import {
   validateShowcaseImageUploadFile
 } from './showcaseViewModelUtils'
 
+import { selectAnnouncementCoverUrl } from '../showcaseImageVariants'
 import { updateShowcaseAnnouncementSubscription } from '../push/showcasePushRegistrationService'
 import type { ShowcaseImageVariants } from '../showcaseModels'
 import type {
@@ -56,6 +57,7 @@ type ShowcaseAnnouncementActionsContext = {
   setAnnouncementNotificationsEnabled: StateSetter<boolean | null>
   setAnnouncementNotificationsBusy: StateSetter<boolean>
   announcementClickCountInFlightRef: { current: Set<string> }
+  announcementEditorRef: { current: { generation: number; body: string; id: string | null; cover: string | null; variants: ShowcaseImageVariants | null } }
   announcementListRequestsRef: { current: { generation: number; publicMore: boolean; adminMore: boolean } }
   currentScreenRef: { current: ShowcaseScreenName }
   announcements: CloudAnnouncement[]
@@ -151,6 +153,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setAnnouncementNotificationsBusy,
     announcementClickCountInFlightRef,
     announcementListRequestsRef,
+    announcementEditorRef,
     currentScreenRef,
     announcements,
     announcementsBackTargetRef,
@@ -380,7 +383,11 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     if (cached) {
       setScreen('AdminAnnouncementEdit')
       setAdminAnnouncementComposerExpanded(true)
-      setAdminAnnouncementCoverDraftUrl(null)
+      Object.assign(announcementEditorRef.current, {
+        generation: announcementEditorRef.current.generation + 1, body: cached.body,
+        id: cached.id || null, cover: cached.coverUrl, variants: cached.coverImageVariants
+      })
+      setAdminAnnouncementCoverDraftUrl(cached.coverUrl)
       setAdminAnnouncementBodyDraft(cached.body)
       setAdminAnnouncementEditingId(cached.id || null)
       setAdminAnnouncementSelectedIds([])
@@ -392,6 +399,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       return
     }
 
+    resetAnnouncementEditorRef()
     setScreen('AdminAnnouncementEdit')
     setAdminAnnouncementComposerExpanded(false)
     setAdminAnnouncementCoverDraftUrl(null)
@@ -423,7 +431,13 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     void syncPublicAnnouncementsFromCloud(true)
   }
 
+  function resetAnnouncementEditorRef(): void {
+    const editor = announcementEditorRef.current
+    Object.assign(editor, { generation: editor.generation + 1, body: '', id: null, cover: null, variants: null })
+  }
+
   function startNewAnnouncement(): void {
+    resetAnnouncementEditorRef()
     clearAdminAnnouncementEditorDraftLocally(storeId)
     clearAdminAnnouncementDraftLocalImages(storeId)
 
@@ -450,6 +464,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
     if (!draft) return
 
+    Object.assign(announcementEditorRef.current, {
+      generation: announcementEditorRef.current.generation + 1, id: draft.id,
+      body: draft.body, cover: draft.coverUrl, variants: draft.coverImageVariants ?? null
+    })
     setAdminAnnouncementEditingId(draft.id)
     setAdminAnnouncementCoverDraftUrl(draft.coverUrl)
     setAdminAnnouncementBodyDraft(draft.body)
@@ -562,7 +580,9 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       bindMerchantSessionToRepository(repository)
 
       let uploadedCoverUrl: string | null = sourceCoverUrl
-      let coverImageVariants: ShowcaseImageVariants | null = existingEntity?.coverImageVariants ?? null
+      let coverImageVariants: ShowcaseImageVariants | null = selectedDraft?.coverImageVariants ??
+        (announcementEditorRef.current.cover === uploadedCoverUrl ? announcementEditorRef.current.variants : null) ??
+        (existingEntity?.coverUrl === uploadedCoverUrl ? existingEntity.coverImageVariants : null) ?? null
 
       if (uploadedCoverUrl) {
         const uploadedCover = await uploadAnnouncementCoverIfNeeded(uploadedCoverUrl)
@@ -583,11 +603,17 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         }
 
         uploadedCoverUrl = uploadedCover.url
-        coverImageVariants = uploadedCover.variants
+        if (isLocalImageUri(sourceCoverUrl || '') || !coverImageVariants) {
+          coverImageVariants = uploadedCover.variants
+        }
       }
 
       let pushRecipientCount = 0
-      if (nextStatus === 'published' && !selectedDraft && !editingDraft && !safeEditingId) {
+      // Keep the uploaded cover and stable ID available for retries after an uncertain write.
+      if (!selectedDraft) {
+        Object.assign(announcementEditorRef.current, {
+          id: targetId, cover: uploadedCoverUrl, variants: coverImageVariants
+        })
         setAdminAnnouncementEditingId(targetId)
         setAdminAnnouncementCoverDraftUrl(uploadedCoverUrl)
         persistAdminAnnouncementEditorDraftLocally(storeId, {
@@ -648,14 +674,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       clearAdminAnnouncementDraftLocalImages(storeId)
       clearAdminAnnouncementEditorDraftLocally(storeId)
 
-      const latestAnnouncements = await repository.fetchAnnouncements({
-        storeId,
-        includeDrafts: true,
-        limit: SHOWCASE_PAGE_SIZE.adminAnnouncements,
-        offset: 0
-      })
-
-      rebuildAnnouncementsList(latestAnnouncements)
+      await syncMerchantAnnouncementsFromCloud()
+      resetAnnouncementEditorRef()
 
       setAdminAnnouncementComposerExpanded(false)
       setAdminAnnouncementCoverDraftUrl(null)
@@ -806,6 +826,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         persistAdminAnnouncementEditorDraftLocally(storeId, draft)
       }
     } catch (error) {
+      void syncMerchantAnnouncementsFromCloud()
       const message = error instanceof Error && error.message.trim()
         ? error.message.trim()
         : 'Delete announcements failed.'
@@ -1027,6 +1048,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       id: item.id,
       coverUrl: item.coverUrl,
       coverImageVariants: item.coverImageVariants ?? null,
+      cardCoverUrl: selectAnnouncementCoverUrl(item, 'announcementCard'),
+      feedCoverUrl: selectAnnouncementCoverUrl(item, 'announcementFeed'),
       bodyPreview: bodyPreview.length <= 120 ? bodyPreview : `${bodyPreview.slice(0, 120)}…`,
       bodyText: normalizedBody,
       timeText: showYear
@@ -1233,6 +1256,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   function clearAdminAnnouncementComposerState(): void {
+    resetAnnouncementEditorRef()
     clearAdminAnnouncementDraftLocalImages(storeId)
     clearAdminAnnouncementEditorDraftLocally(storeId)
 
@@ -1290,12 +1314,14 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   function onAdminAnnouncementBodyDraftChange(value: string): void {
+    announcementEditorRef.current.body = value
     setAdminAnnouncementBodyDraft(value)
     setAdminAnnouncementError(null)
 
     const draft = toAnnouncementEntity({
       id: adminAnnouncementEditingId,
       coverUrl: adminAnnouncementCoverDraftUrl,
+      coverImageVariants: announcementEditorRef.current.variants,
       body: value,
       status: 'draft',
       viewCount: 0
@@ -1305,6 +1331,9 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   function onAdminAnnouncementClearCover(): void {
+    Object.assign(announcementEditorRef.current, {
+      generation: announcementEditorRef.current.generation + 1, cover: null, variants: null
+    })
     const url = adminAnnouncementCoverDraftUrl
 
     setAdminAnnouncementCoverDraftUrl(null)
@@ -1332,12 +1361,14 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   async function onAdminAnnouncementCoverPicked(value: File | Blob | string): Promise<void> {
-    const previousCoverUrl = adminAnnouncementCoverDraftUrl
+    const editor = announcementEditorRef.current
+    const generation = ++editor.generation
     let nextCoverUrl: string | null = null
 
     try {
       nextCoverUrl = await resolveAnnouncementCoverDraftUrl(value)
     } catch (error) {
+      if (generation !== editor.generation) return
       const message = error instanceof Error && error.message
         ? error.message
         : 'Cover image compression failed.'
@@ -1349,6 +1380,11 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       return
     }
 
+    if (generation !== editor.generation) {
+      if (nextCoverUrl && isAppOwnedLocalFileUri(storeId, nextCoverUrl)) deleteAppOwnedLocalFileUri(storeId, nextCoverUrl)
+      return
+    }
+
     if (!nextCoverUrl) {
       setAdminAnnouncementCoverUploadError('Cover image compression failed.')
       setAdminAnnouncementError(null)
@@ -1357,6 +1393,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       return
     }
 
+    const previousCoverUrl = editor.cover
     if (previousCoverUrl && previousCoverUrl !== nextCoverUrl && isAppOwnedLocalFileUri(storeId, previousCoverUrl)) {
       deleteAppOwnedLocalFileUri(storeId, previousCoverUrl)
     }
@@ -1365,6 +1402,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       rememberLocalTempImage(storeId, 'admin-announcement', nextCoverUrl)
     }
 
+    editor.cover = nextCoverUrl
+    editor.variants = null
     setAdminAnnouncementCoverDraftUrl(nextCoverUrl)
     setAdminAnnouncementCoverUploadError(null)
     setAdminAnnouncementError(null)
@@ -1372,9 +1411,9 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setAdminAnnouncementComposerExpanded(true)
 
     const draft = toAnnouncementEntity({
-      id: adminAnnouncementEditingId,
+      id: editor.id,
       coverUrl: nextCoverUrl,
-      body: adminAnnouncementBodyDraft,
+      body: editor.body,
       status: 'draft',
       viewCount: 0
     })

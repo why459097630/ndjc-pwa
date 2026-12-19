@@ -92,12 +92,12 @@ test('draft deletion and view counts retain their separate request and diagnosti
   const requests: { url: URL; method: string | undefined; body: BodyInit | null | undefined }[] = []
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
     requests.push({ url: new URL(String(input)), method: init?.method, body: init?.body })
-    return new Response('recorded', { status: 200 })
+    return init?.method === 'DELETE' ? Response.json([{ id: 'a1' }]) : new Response('recorded', { status: 200 })
   })
   const repository = createRepository()
   assert.equal(await repository.deleteAnnouncement('store-1', ' a1 '), true)
   assert.equal(repository.lastDeleteCode, 200)
-  assert.equal(repository.lastDeleteBody, 'recorded')
+  assert.equal(repository.lastDeleteBody, '[{"id":"a1"}]')
   assert.equal(requests[0].url.searchParams.get('status'), 'eq.draft')
   assert.equal(requests[0].url.searchParams.get('id'), 'eq.a1')
   assert.equal(await repository.deleteAnnouncements('store-1', []), true)
@@ -191,4 +191,21 @@ test('announcement pages distinguish empty results from read failures and use st
   assert.deepEqual(await repository.fetchAnnouncements({ storeId: 'store-1', throwOnError: true }), [])
   await assert.rejects(repository.fetchAnnouncements({ storeId: 'store-1', throwOnError: true }), /Failed to load announcements/)
   assert.equal(urls[0].searchParams.get('order'), 'updated_at.desc,id.desc')
+})
+
+test('draft deletion requires every requested row and cleanup rejects foreign objects', async t => {
+  mockMerchantSession(t)
+  const requests: { url: URL; headers: Headers }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: new URL(String(input)), headers: new Headers(init?.headers) })
+    return Response.json([{ id: 'a1' }])
+  })
+  const repository = createRepository()
+  assert.equal(await repository.deleteAnnouncements('store-1', ['a1', 'a2']), false)
+  assert.equal(requests[0].headers.get('prefer'), 'return=representation')
+  assert.equal(await repository.deleteUnpublishedAnnouncementUpload('store-1', 'https://evil.invalid/image_abcd-large.jpg'), false)
+  assert.equal(await repository.deleteUnpublishedAnnouncementUpload('store-1', 'https://example.invalid/storage/v1/object/public/announcement-images/other/image_abcd-large.jpg'), false)
+  assert.equal(requests.length, 1)
+  assert.equal(await repository.deleteUnpublishedAnnouncementUpload('store-1', 'https://example.invalid/storage/v1/object/public/announcement-images/store-1/image_abcd-large.jpg'), true)
+  assert.equal(requests[1].url.pathname, '/storage/v1/object/announcement-images/store-1/image_abcd-large.jpg')
 })

@@ -37,7 +37,7 @@ import {
   type SyncState
 } from '../showcaseModels'
 import {
-  selectDishImageUrl
+  selectDishImageUrl, selectAnnouncementCoverUrl
 } from '../showcaseImageVariants'
 import {
   type CloudAnnouncement,
@@ -483,6 +483,7 @@ export function toCachedPublishedAnnouncement(item: CloudAnnouncement): CachedPu
   return {
     id: item.id,
     coverUrl: item.coverUrl,
+    coverImageVariants: item.coverImageVariants ?? null,
     body: item.body,
     updatedAt: item.updatedAt ?? item.createdAt ?? Date.now(),
     viewCount: item.viewCount
@@ -494,6 +495,7 @@ export function fromCachedPublishedAnnouncement(storeId: string, item: CachedPub
     id: item.id,
     storeId,
     coverUrl: item.coverUrl,
+    coverImageVariants: item.coverImageVariants ?? null,
     body: item.body,
     status: 'published',
     updatedAt: item.updatedAt,
@@ -652,7 +654,7 @@ export function loadAdminAnnouncementEditorDraftLocally(storeId: string): DraftA
   return {
     id: draft.editingId || '',
     coverUrl: draft.coverUrl ?? null,
-    coverImageVariants: null,
+    coverImageVariants: draft.coverImageVariants ?? null,
     body: draft.body,
     status: 'draft',
     createdAt: draft.updatedAt ?? Date.now(),
@@ -666,6 +668,7 @@ export function persistAdminAnnouncementEditorDraftLocally(storeId: string, draf
     editingId: draft.id || null,
     body: draft.body,
     coverUrl: draft.coverUrl,
+    coverImageVariants: draft.coverImageVariants,
     updatedAt: draft.updatedAt || Date.now()
   }
 
@@ -1446,6 +1449,9 @@ export function cloudAnnouncementToCard(item: CloudAnnouncement): ShowcaseAnnoun
   return {
     id: item.id,
     coverUrl: item.coverUrl,
+    coverImageVariants: item.coverImageVariants ?? null,
+    cardCoverUrl: selectAnnouncementCoverUrl(item, 'announcementCard'),
+    feedCoverUrl: selectAnnouncementCoverUrl(item, 'announcementFeed'),
     bodyPreview: item.body,
     bodyText: item.body,
     timeText: formatDateTimeText(item.updatedAt || item.createdAt) || 'Just now',

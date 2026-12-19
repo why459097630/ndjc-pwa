@@ -3458,24 +3458,38 @@ export async function runShowcaseCloudImageUploadWithVariants(
       blur: null
     }
 
-    for (const spec of specs) {
-      const compressed = await compressImage(input.file, spec.maxLongEdge, spec.jpegQuality)
-      const uploadedUrl = await pickAndUploadImage({
-        bucket: input.bucket,
-        pathPrefix: input.pathPrefix,
-        file: compressed,
-        fileName: buildImageVariantFileName(input.fileName, spec.name),
-        contentType: 'image/jpeg'
-      })
+    const fileName = input.bucket === 'announcement'
+      ? buildImageUploadFileName(null, 'image/jpeg') : input.fileName
+    const discardUnpublished = async (): Promise<void> => {
+      if (input.bucket !== 'announcement') return
+      await Promise.allSettled(Array.from(new Set(Object.values(uploaded).filter((url): url is string => Boolean(url))))
+        .map(url => repository.deleteUnpublishedAnnouncementUpload(storeId, url)))
+    }
+    try {
+      for (const spec of specs) {
+        const compressed = await compressImage(input.file, spec.maxLongEdge, spec.jpegQuality)
+        const uploadedUrl = await pickAndUploadImage({
+          bucket: input.bucket,
+          pathPrefix: input.pathPrefix,
+          file: compressed,
+          fileName: buildImageVariantFileName(fileName, spec.name),
+          contentType: 'image/jpeg'
+        })
 
-      if (uploadedUrl) {
-        uploaded[spec.name] = uploadedUrl
+        if (uploadedUrl) {
+          uploaded[spec.name] = uploadedUrl
+        }
       }
+
+    } catch (error) {
+      await discardUnpublished()
+      throw error
     }
 
     const mainUrl = uploaded.large || uploaded.original || uploaded.medium || uploaded.thumb
 
     if (!mainUrl) {
+      await discardUnpublished()
       return null
     }
 

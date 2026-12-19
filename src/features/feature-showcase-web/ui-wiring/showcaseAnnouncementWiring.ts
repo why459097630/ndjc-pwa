@@ -20,6 +20,7 @@ function normalizeAnnouncementCard(item: ShowcaseAnnouncementCard): ShowcaseAnno
   const card = {
     id: normalizeText(item.id),
     coverUrl: normalizeNullableText(item.coverUrl),
+    coverImageVariants: item.coverImageVariants ?? null,
     bodyPreview: normalizeText(item.bodyPreview),
     bodyText: normalizeText(item.bodyText),
     timeText: normalizeText(item.timeText),
