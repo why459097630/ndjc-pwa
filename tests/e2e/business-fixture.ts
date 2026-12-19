@@ -178,7 +178,11 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         checkoutCount++
         return reply(route, { ok: true, orderId: 'test-order-' + checkoutCount, url: 'https://www.sandbox.paypal.com/checkout/test-' + checkoutCount })
       }
-      if (body.action === 'status') return reply(route, { ok: true, status: 'checkout_created' })
+      if (body.action === 'status') {
+        const status = String(data.fixture_renewal_status?.[0]?.status || 'checkout_created')
+        if (status === 'processed' && store) store.service_end_at = '2099-12-31T12:00:00Z'
+        return reply(route, { ok: true, status })
+      }
       return reply(route, { ok: false }, 400)
     }
     if (path === '/rest/v1/rpc/ndjc_publish_announcement' && method === 'POST') {
@@ -200,10 +204,16 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (body.action === 'status') return reply(route, { configured: true, connected: true,
         chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true, mode: 'test',
         settings: data.fixture_deposit_settings?.[0] || { enabled: false, currency: 'usd', cancel_notice_hours: 24 },
-        services: [{ dish_id: 'dish-hair', amount_minor: 1000 }], dishes: [{ id: 'dish-hair', name: 'Test Haircut' }] })
+        services: data.fixture_deposit_services || [{ dish_id: 'dish-hair', amount_minor: 1000 }],
+        dishes: [{ id: 'dish-hair', name: 'Test Haircut' }], ...(data.fixture_payment_status?.[0] || {}) })
+      if (['connect', 'reconnect', 'manage'].includes(body.action))
+        return reply(route, { url: 'https://connect.stripe.com/test/' + body.action })
       if (body.action === 'save_settings' && Number.isInteger(body.cancelNoticeHours) &&
           body.cancelNoticeHours >= 0 && body.cancelNoticeHours <= 168) {
+        if (data.fixture_payment_status?.[0]?.chargesEnabled === false && body.enabled)
+          return reply(route, { message: 'Account not ready' }, 400)
         data.fixture_deposit_settings = [{ enabled: body.enabled, currency: body.currency, cancel_notice_hours: body.cancelNoticeHours }]
+        data.fixture_deposit_services = Array.isArray(body.services) ? body.services : []
         return reply(route, { ok: true })
       }
       return reply(route, { message: 'Invalid settings' }, 400)
@@ -219,7 +229,13 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         (r.service_ids == null || (Array.isArray(r.service_ids) && r.service_ids.includes(body?.p_dish_id))))
       return reply(route, rows.map(r => ({ id: r.id, name: r.name })))
     }
-    if (path === '/rest/v1/rpc/ndjc_booking_deposit_quote' && method === 'POST') return reply(route, { required: false })
+    if (path === '/rest/v1/rpc/ndjc_booking_deposit_quote' && method === 'POST') {
+      const settings = data.fixture_deposit_settings?.[0]
+      const service = (data.fixture_deposit_services || []).find(r => r.dish_id === body?.p_dish_id)
+      return reply(route, settings?.enabled && service
+        ? { required: true, available: true, amount_minor: service.amount_minor, currency: settings.currency }
+        : { required: false })
+    }
     if (path === '/rest/v1/rpc/ndjc_booking_slots' && method === 'POST') {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
       const day = new Date().toISOString().slice(0, 10)
