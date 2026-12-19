@@ -18,7 +18,8 @@
     "acceptance:generate": "node scripts/acceptance-catalog.mjs --write",
     "acceptance:check": "node scripts/acceptance-catalog.mjs",
     "test:e2e": "playwright test",
-    "test:acceptance-types": "tsc -p tsconfig.acceptance.json"
+    "test:acceptance-types": "tsc -p tsconfig.acceptance.json",
+    "test:regression": "npm run test:repository && npm run test:catalog && npm run test:calendar && npm run test:employees && node --test --test-concurrency=1 tests/integration/*.test.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",

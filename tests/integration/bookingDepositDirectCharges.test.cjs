@@ -22,7 +22,8 @@ function setup(initial = legacy) {
   const json = value => new Response(JSON.stringify(value), {status:200})
   const fetch = async (url, opts = {}) => {
     calls.push([url, opts])
-    if (url.endsWith('/auth/v1/user')) return json({id:'merchant'})
+    if (url.endsWith('/auth/v1/user')) return json(opts.headers.Authorization === 'Bearer guest-token'
+      ? {id:'client', is_anonymous:true} : {id:'merchant', is_anonymous:false})
     if (url.includes('/rpc/can_manage_store') || url.includes('/rpc/can_write_store') ||
         url.includes('/rpc/can_chat_public_store')) return json(true)
     if (url.includes('/store_payment_accounts?')) {
@@ -50,7 +51,7 @@ function setup(initial = legacy) {
   vm.runInNewContext(js, { Deno:{env:{get:k=>env[k]},serve:fn=>{handler=fn}}, fetch,
     URL, URLSearchParams, Request, Response, TextEncoder, Uint8Array, Date, JSON, Number, Error, console })
   const call = (body, merchant = false) => handler(new Request('https://example.supabase.co/functions/v1/booking_payments', {
-    method:'POST', headers:{'Content-Type':'application/json', ...(merchant ? {Authorization:'Bearer token'} : {'x-ndjc-client-id':'client'})},
+    method:'POST', headers:{'Content-Type':'application/json', ...(merchant ? {Authorization:'Bearer token'} : {'x-ndjc-client-id':'client', Authorization:'Bearer guest-token'})},
     body:JSON.stringify({storeId:'store', ...body}) }))
   return {call, calls, getRow:()=>row}
 }
