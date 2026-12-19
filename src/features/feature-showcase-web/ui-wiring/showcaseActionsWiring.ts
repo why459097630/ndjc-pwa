@@ -476,6 +476,7 @@ export function createNoopAnnouncementsActions(
 
   return {
     ...bottomNavigation,
+    onSetAnnouncementNotifications: () => {},
     onBackToHome: noop,
     onBack: noop,
     onRefresh: noop,

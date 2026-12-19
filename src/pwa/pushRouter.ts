@@ -27,10 +27,12 @@ function handlePushRouteMessage(event: MessageEvent): void {
     ? event.data.payload
     : {}
 
+  const ready = handlers.size > 0
   dispatchPushRoute({
     ...payload,
     route: String(event.data.route || payload.route || '').trim()
   })
+  if (ready && event.ports[0]) event.ports[0].postMessage('received')
 }
 
 export function installPushRouteListener(): () => void {

@@ -298,7 +298,7 @@ export function AnnouncementFeedCard({
   const hasBody = card.bodyText.trim().length > 0
   const cleanCoverUrl = coverUrl || ''
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (forceExpand) {
       setExpanded(true)
     }

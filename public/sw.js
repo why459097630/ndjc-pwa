@@ -974,6 +974,34 @@ function ndjcBuildPushRouteMessage(routeWithPayload, payloadInput) {
   }
 }
 
+// Only announcement routes use acknowledgement. Other push flows remain unchanged.
+function ndjcFocusAnnouncementClient(client, routeWithPayload, payload) {
+  return new Promise(resolve => {
+    const channel = new MessageChannel()
+    const timer = setTimeout(() => {
+      channel.port1.close()
+      resolve(false)
+    }, 1500)
+    channel.port1.onmessage = event => {
+      if (event.data !== 'received') return
+      clearTimeout(timer)
+      channel.port1.close()
+      resolve(true)
+    }
+    try {
+      client.postMessage(ndjcBuildPushRouteMessage(routeWithPayload, payload), [channel.port2])
+    } catch (error) {
+      clearTimeout(timer)
+      channel.port1.close()
+      resolve(false)
+    }
+  }).then(async received => {
+    const target = received ? client :
+      await client.navigate(new URL(routeWithPayload, self.location.origin).href)
+    return target && 'focus' in target ? target.focus() : target
+  })
+}
+
 function ndjcFocusPushClient(client, routeWithPayload, payloadInput) {
   const message = ndjcBuildPushRouteMessage(routeWithPayload, payloadInput)
 
@@ -1004,6 +1032,10 @@ self.addEventListener('notificationclick', event => {
       const existing = ndjcFindBestWindowClientForPush(clients, payload)
 
       if (existing) {
+        const type = ndjcPushTypeForRoute(payload)
+        if (type === 'announcement' || type === 'announcements') {
+          return ndjcFocusAnnouncementClient(existing, routeWithPayload, payload)
+        }
         return ndjcFocusPushClient(existing, routeWithPayload, payload)
       }
 

@@ -9,6 +9,7 @@ import {
   ShowcaseBottomBar,
   NdjcUnifiedBackground,
   NdjcInlineEmptyState,
+  NdjcControlPillButton,
   NdjcPaginationFooter,
   ndjcHandleLoadMoreScroll,
   NdjcFullscreenImageViewerScreen
@@ -47,7 +48,6 @@ export function ShowcaseAnnouncementsScreen({
       behavior: 'auto'
     })
 
-    actions.onOpenAnnouncement(targetId)
     actions.onConsumeFocusedAnnouncement()
   }, [
     state.focusedAnnouncementId,
@@ -91,6 +91,20 @@ export function ShowcaseAnnouncementsScreen({
           actions.onLoadMore
         )}
       >
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {state.announcementNotificationsEnabled !== true ? (
+            <NdjcControlPillButton active tone="adminAction" disabled={state.announcementNotificationsBusy}
+              onClick={() => actions.onSetAnnouncementNotifications(true)}>
+              Enable activity notifications
+            </NdjcControlPillButton>
+          ) : null}
+          {state.announcementNotificationsEnabled !== false ? (
+            <NdjcControlPillButton tone="adminAction" disabled={state.announcementNotificationsBusy}
+              onClick={() => actions.onSetAnnouncementNotifications(false)}>
+              Turn off activity notifications
+            </NdjcControlPillButton>
+          ) : null}
+        </div>
         {state.items.length === 0 && !state.isLoading ? (
           <NdjcInlineEmptyState
             title="No updates yet"

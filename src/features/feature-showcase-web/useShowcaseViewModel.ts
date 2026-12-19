@@ -767,6 +767,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminAnnouncementsPagination,
     setAdminAnnouncementsPagination,
     announcementClickCountInFlightRef,
+    announcementNotificationsEnabled,
+    setAnnouncementNotificationsEnabled,
+    announcementNotificationsBusy,
+    setAnnouncementNotificationsBusy,
     announcementCards
   } = useShowcaseAnnouncementState(storeId, defaultUiState)
 
@@ -3046,6 +3050,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshAnnouncementsEntryDotOnce,
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
+    setAnnouncementNotificationsEnabled,
+    setAnnouncementNotificationsBusy,
     announcementsEntryPollingTimerRef,
     setPendingShowcasePushRoute,
     pickAndUploadImageWithVariants,
@@ -3969,6 +3975,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const announcementsState = buildShowcaseAnnouncementsUiState({
+    announcementNotificationsEnabled,
+    announcementNotificationsBusy,
     bottomBarState,
     storeProfileForUi,
     announcementCards,

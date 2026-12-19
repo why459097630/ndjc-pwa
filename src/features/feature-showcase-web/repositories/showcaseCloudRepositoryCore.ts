@@ -974,6 +974,10 @@ async cancelAppointmentByCustomer(input: {
     return this.announcementRepository.fetchAnnouncements(input)
   }
 
+  async fetchPublishedAnnouncementById(storeId: string, id: string): Promise<CloudAnnouncement | null> {
+    return this.announcementRepository.fetchPublishedAnnouncementById(storeId, id)
+  }
+
   async upsertAnnouncement(input: {
     id?: string | null
     storeId?: string | null

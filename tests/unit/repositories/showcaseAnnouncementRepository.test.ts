@@ -166,3 +166,17 @@ test('failed transactional publication preserves diagnostics and does not fall b
   assert.equal(calls, 1)
   assert.equal(repo.lastAnnouncementUpsertCode, 403)
 })
+
+test('notification deep links request only the published activity in the current store', async t => {
+  let requested: URL | null = null
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    requested = new URL(String(input))
+    return Response.json([{ id: 'a1', store_id: 'store-1', body: 'Hello', status: 'published' }])
+  })
+  const item = await createRepository().fetchPublishedAnnouncementById('store-1', 'a1')
+  assert.equal(item?.id, 'a1')
+  const url = requested as URL | null
+  assert.equal(url?.searchParams.get('store_id'), 'eq.store-1')
+  assert.equal(url?.searchParams.get('id'), 'eq.a1')
+  assert.equal(url?.searchParams.get('status'), 'eq.published')
+})

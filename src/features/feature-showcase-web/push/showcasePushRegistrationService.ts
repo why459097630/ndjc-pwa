@@ -1,3 +1,5 @@
+import { announcementPreferenceKey, readAnnouncementNotificationPreference, saveAnnouncementNotificationPreference } from './announcementNotificationPreference'
+export { readAnnouncementNotificationPreference, subscribeAnnouncementNotificationPreference } from './announcementNotificationPreference'
 import { ensureShowcaseGuestSession } from '../auth/showcaseGuestIdentity'
 import {
   createShowcaseCloudRepository,
@@ -175,6 +177,33 @@ export function inspectShowcaseNotificationPermission(): {
   }
 }
 
+export async function updateShowcaseAnnouncementSubscription(storeId: string, enabled: boolean): Promise<boolean> {
+  if (typeof window === 'undefined' || !navigator.onLine) return false
+  try {
+    if (enabled && await requestNdjcNotificationPermission() !== 'granted') return false
+    const guest = await ensureShowcaseGuestSession()
+    const repository = createShowcaseCloudRepository(createShowcaseCloudRepositoryConfig(storeId))
+    const deviceInstallId = getOrCreatePwaDeviceInstallId()
+    if (!enabled) {
+      const ok = await repository.unregisterPushDevice({
+        storeId, audience: 'announcement_subscriber', conversationId: '__announcement__',
+        clientId: guest.user.id, deviceInstallId
+      })
+      if (ok) saveAnnouncementNotificationPreference(storeId, false)
+      return ok
+    }
+    const { getNdjcPushRegistrationTokenForCurrentBrowser } = await import('@/pwa/webPushRegistration')
+    const token = await getNdjcPushRegistrationTokenForCurrentBrowser()
+    if (!token) return false
+    const ok = await upsertShowcasePushDevice(repository, token, {
+      storeId, audience: 'announcement_subscriber', conversationId: '__announcement__',
+      clientId: guest.user.id, deviceInstallId
+    })
+    if (ok) saveAnnouncementNotificationPreference(storeId, true)
+    return ok
+  } catch { return false }
+}
+
 export async function registerShowcasePushDeviceForCurrentStore({
   runtimeStoreId,
   source
@@ -215,7 +244,8 @@ export async function registerShowcasePushDeviceForCurrentStore({
   if (source === 'startup') {
     const optedIn = window.localStorage.getItem(NDJC_NOTIFICATION_OPT_IN_ENABLED_STORAGE_KEY) === '1'
 
-    if (!optedIn || Notification.permission !== 'granted') {
+    if ((!optedIn && readAnnouncementNotificationPreference(runtimeStoreId) !== true) ||
+        Notification.permission !== 'granted') {
       return {
         success: false,
         permissionState: Notification.permission,
@@ -287,45 +317,40 @@ export async function registerShowcasePushDeviceForCurrentStore({
       createShowcaseCloudRepositoryConfig(runtimeStoreId)
     )
 
-    const registeredAnnouncements = await upsertShowcasePushDevice(repository, registrationToken, {
-      storeId: runtimeStoreId,
-      audience: 'announcement_subscriber',
-      conversationId: '__announcement__',
-      clientId: showcaseClientId,
-      deviceInstallId
+    const preference = readAnnouncementNotificationPreference(runtimeStoreId)
+    const enableAnnouncements = preference === true ||
+      (source === 'manual' && window.localStorage.getItem(announcementPreferenceKey(runtimeStoreId)) !== '0')
+    const registeredAnnouncements = enableAnnouncements && await upsertShowcasePushDevice(repository, registrationToken, {
+      storeId: runtimeStoreId, audience: 'announcement_subscriber', conversationId: '__announcement__',
+      clientId: showcaseClientId, deviceInstallId
     })
-
-    const registeredAppointments = await upsertShowcasePushDevice(repository, registrationToken, {
-      storeId: runtimeStoreId,
-      audience: 'appointment_client',
-      conversationId: '__appointment_client__',
-      clientId: showcaseClientId,
-      deviceInstallId
+    if (registeredAnnouncements) saveAnnouncementNotificationPreference(runtimeStoreId, true)
+    const registerAppointments = source === 'manual' ||
+      window.localStorage.getItem(NDJC_NOTIFICATION_OPT_IN_ENABLED_STORAGE_KEY) === '1'
+    const registeredAppointments = registerAppointments && await upsertShowcasePushDevice(repository, registrationToken, {
+      storeId: runtimeStoreId, audience: 'appointment_client', conversationId: '__appointment_client__',
+      clientId: showcaseClientId, deviceInstallId
     })
-
-    const registered = registeredAnnouncements && registeredAppointments
-
+    const registered = registeredAnnouncements || registeredAppointments
     if (!registered) {
       return {
-        success: false,
-        permissionState: 'granted',
-        registrationState: 'failed',
-        registered: false,
-        messageCode: 'device-registration-failed'
+        success: false, permissionState: 'granted', registrationState: 'failed',
+        registered: false, messageCode: 'device-registration-failed'
       }
     }
-
     window.localStorage.setItem(NDJC_PUSH_TOKEN_FINGERPRINT_STORAGE_KEY, tokenFingerprint)
     window.localStorage.setItem(NDJC_PUSH_TOKEN_LAST_REFRESH_STORAGE_KEY, String(Date.now()))
-    window.localStorage.setItem(NDJC_NOTIFICATION_OPT_IN_ENABLED_STORAGE_KEY, '1')
+    if (registeredAppointments) window.localStorage.setItem(NDJC_NOTIFICATION_OPT_IN_ENABLED_STORAGE_KEY, '1')
     window.localStorage.removeItem(NDJC_NOTIFICATION_OPT_IN_DISMISSED_STORAGE_KEY)
 
+    const partial = (enableAnnouncements && !registeredAnnouncements) ||
+      (registerAppointments && !registeredAppointments)
     return {
-      success: true,
+      success: !partial,
       permissionState: 'granted',
       registrationState: 'registered',
       registered: true,
-      messageCode: source === 'manual'
+      messageCode: partial ? 'notifications-partial' : source === 'manual'
         ? 'notifications-enabled-device'
         : 'notifications-active'
     }

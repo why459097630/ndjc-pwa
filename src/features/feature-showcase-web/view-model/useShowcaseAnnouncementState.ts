@@ -23,9 +23,21 @@ import {
   loadPublishedAnnouncementsLocally,
   cloudAnnouncementToCard
 } from './showcaseViewModelUtils'
+import { useEffect } from 'react'
+import { readAnnouncementNotificationPreference, subscribeAnnouncementNotificationPreference } from '../push/showcasePushRegistrationService'
 import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 
 export function useShowcaseAnnouncementState(storeId: string, defaultUiState: ShowcaseUiState) {
+  const [announcementNotificationsEnabled, setAnnouncementNotificationsEnabled] = useState<boolean | null>(
+    () => readAnnouncementNotificationPreference(storeId)
+  )
+  const [announcementNotificationsBusy, setAnnouncementNotificationsBusy] = useState(false)
+  useEffect(() => {
+    const update = () => setAnnouncementNotificationsEnabled(readAnnouncementNotificationPreference(storeId))
+    update()
+    return subscribeAnnouncementNotificationPreference(storeId, update)
+  }, [storeId])
+
   const [announcements, setAnnouncements] = useState<CloudAnnouncement[]>(() => {
     return loadPublishedAnnouncementsLocally(storeId)
       .filter(item => item.status === 'published')
@@ -87,6 +99,10 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
   }, [announcements])
 
   return {
+    announcementNotificationsEnabled,
+    setAnnouncementNotificationsEnabled,
+    announcementNotificationsBusy,
+    setAnnouncementNotificationsBusy,
     announcements,
     setAnnouncements,
     announcementsEntryDotVisible,
@@ -132,6 +148,8 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
   }
 }
 type ShowcaseAnnouncementsUiInput = {
+  announcementNotificationsEnabled: boolean | null
+  announcementNotificationsBusy: boolean
   bottomBarState: { showAppointments: boolean; showChatDot: boolean; showBookingsDot: boolean; showAnnouncementsDot: boolean; }
   storeProfileForUi: ShowcaseStoreProfile
   announcementCards: ShowcaseAnnouncementCard[]
@@ -144,6 +162,8 @@ type ShowcaseAnnouncementsUiInput = {
 
 export function buildShowcaseAnnouncementsUiState(input: ShowcaseAnnouncementsUiInput): ShowcaseAnnouncementsUiState {
   const {
+    announcementNotificationsEnabled,
+    announcementNotificationsBusy,
     bottomBarState,
     storeProfileForUi,
     announcementCards,
@@ -155,6 +175,8 @@ export function buildShowcaseAnnouncementsUiState(input: ShowcaseAnnouncementsUi
   } = input
 
   return {
+    announcementNotificationsEnabled,
+    announcementNotificationsBusy,
     bottomBar: bottomBarState,
 
     title: storeProfileForUi.displayName || 'Announcements',

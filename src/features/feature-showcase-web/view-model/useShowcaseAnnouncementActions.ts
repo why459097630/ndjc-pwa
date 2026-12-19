@@ -12,6 +12,7 @@ import {
   validateShowcaseImageUploadFile
 } from './showcaseViewModelUtils'
 
+import { updateShowcaseAnnouncementSubscription } from '../push/showcasePushRegistrationService'
 import type { ShowcaseImageVariants } from '../showcaseModels'
 import type {
   CloudAnnouncement,
@@ -52,6 +53,8 @@ type ShowcaseAnnouncementActionsContext = {
   adminAnnouncementPreviewId: string | null
   adminAnnouncementSelectedIds: string[]
   adminAnnouncementsPagination: ShowcasePaginationRuntimeStateLike
+  setAnnouncementNotificationsEnabled: StateSetter<boolean | null>
+  setAnnouncementNotificationsBusy: StateSetter<boolean>
   announcementClickCountInFlightRef: { current: Set<string> }
   announcements: CloudAnnouncement[]
   announcementsBackTargetRef: { current: ShowcaseScreenName }
@@ -142,6 +145,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     adminAnnouncementPreviewId,
     adminAnnouncementSelectedIds,
     adminAnnouncementsPagination,
+    setAnnouncementNotificationsEnabled,
+    setAnnouncementNotificationsBusy,
     announcementClickCountInFlightRef,
     announcements,
     announcementsBackTargetRef,
@@ -206,6 +211,19 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     showSnackbar,
     storeId,
   } = context
+
+  async function setAnnouncementNotifications(enabled: boolean): Promise<void> {
+    setAnnouncementNotificationsBusy(true)
+    try {
+      const ok = await updateShowcaseAnnouncementSubscription(storeId, enabled)
+      if (ok) setAnnouncementNotificationsEnabled(enabled)
+      showSnackbar(ok
+        ? (enabled ? 'Activity notifications enabled.' : 'Activity notifications turned off.')
+        : 'Could not update activity notifications. Please check your connection and permissions.')
+    } finally {
+      setAnnouncementNotificationsBusy(false)
+    }
+  }
 
   function sortedAnnouncementsForStorage(items: CloudAnnouncement[]): CloudAnnouncement[] {
     return items.slice().sort((left, right) => {
@@ -294,125 +312,29 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     return blobToDataImageUrl(compressed)
   }
 
-  async function ensureAnnouncementPushTargetVisible(announcementIdInput: string): Promise<boolean> {
-    const announcementId = announcementIdInput.trim()
-    if (!announcementId) return false
-
-    const currentItems = announcements
-      .filter(item => item.status === 'published')
-      .map(item => ({
-        ...item,
-        status: 'published' as const
-      }))
-
-    if (currentItems.some(item => item.id === announcementId)) {
-      return true
-    }
-
-    const pageSize = SHOWCASE_PAGE_SIZE.publicAnnouncements
-    let offset = 0
-    let hasMore = true
-    let found = false
-    let collectedItems: CloudAnnouncement[] = []
-
-    while (hasMore && !found) {
-      const latest = await repository.fetchAnnouncements({
-        storeId,
-        includeDrafts: false,
-        limit: pageSize,
-        offset
-      })
-
-      const publishedItems = latest
-        .filter(item => item.status === 'published')
-        .map(item => ({
-          ...item,
-          status: 'published' as const
-        }))
-
-      collectedItems = sortedAnnouncementsForStorage(
-        mergeUniqueById(collectedItems, publishedItems)
-      )
-
-      found = publishedItems.some(item => item.id === announcementId)
-      offset += latest.length
-      hasMore = latest.length >= pageSize
-
-      if (!latest.length) {
-        break
-      }
-    }
-
-    if (!collectedItems.length) {
-      const cachedItems = loadPublishedAnnouncementsLocally(storeId)
-        .filter(item => item.status === 'published')
-        .map(item => ({
-          ...item,
-          status: 'published' as const
-        }))
-
-      const cachedHasTarget = cachedItems.some(item => item.id === announcementId)
-
-      if (cachedHasTarget) {
-        const mergedCachedItems = sortedAnnouncementsForStorage(
-          mergeUniqueById(currentItems, cachedItems)
-        )
-
-        setAnnouncements(mergedCachedItems)
-        setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(mergedCachedItems))
-        persistPublishedAnnouncementsLocally(storeId, mergedCachedItems)
-
-        return true
-      }
-
-      return false
-    }
-
-    const mergedItems = sortedAnnouncementsForStorage(
-      mergeUniqueById(currentItems, collectedItems)
-    )
-
-    setAnnouncements(mergedItems)
-    setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(mergedItems))
-    persistPublishedAnnouncementsLocally(storeId, mergedItems)
-    setPublicAnnouncementsPagination({
-      nextOffset: Math.max(offset, pageSize),
-      hasMore,
-      isLoadingMore: false
-    })
-
-    return mergedItems.some(item => item.id === announcementId)
-  }
-
-  async function onAnnouncementPushArrived(announcementIdInput: string): Promise<void> {
-    const announcementId = announcementIdInput.trim()
-    if (!announcementId) {
-      setPendingShowcasePushRoute(null)
-      return
-    }
-
+  async function onAnnouncementPushArrived(
+    announcementIdInput: string, isCurrent: () => boolean = () => true
+  ): Promise<void> {
+    const id = announcementIdInput.trim()
+    if (!id || !isCurrent()) return
     announcementsBackTargetRef.current = ShowcaseScreens.Home
-
-    setPendingShowcasePushRoute({
-      type: 'announcement',
-      announcementId
-    })
-
+    setPendingShowcasePushRoute({ type: 'announcement', announcementId: id })
     setPreviousScreen(ShowcaseScreens.Home)
     setScreen(ShowcaseScreens.Announcements)
-
     try {
-      const targetVisible = await ensureAnnouncementPushTargetVisible(announcementId)
-
-      if (targetVisible) {
-        await ensureAnnouncementViewed(announcementId)
-        setFocusedAnnouncementId(announcementId)
-      } else {
+      const item = await repository.fetchPublishedAnnouncementById(storeId, id)
+      if (!isCurrent()) return
+      if (!item) {
         setFocusedAnnouncementId(null)
         setStatusMessage('Announcement unavailable.')
+        return
       }
+      setAnnouncements(current => sortedAnnouncementsForStorage(mergeUniqueById(current, [item])))
+      setFocusedAnnouncementId(id)
+      markAnnouncementViewedLocally(id)
+      void trackAnnouncementClickOnce(id)
     } finally {
-      setPendingShowcasePushRoute(null)
+      if (isCurrent()) setPendingShowcasePushRoute(null)
     }
   }
 
@@ -2039,6 +1961,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
     const announcementsActions: ShowcaseAnnouncementsActions = {
       ...bottomNavigationActions,
+
+      onSetAnnouncementNotifications: enabled => { void setAnnouncementNotifications(enabled) },
 
       onBackToHome: closeToHome,
 

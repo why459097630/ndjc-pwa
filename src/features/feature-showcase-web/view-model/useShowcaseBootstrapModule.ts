@@ -2155,7 +2155,7 @@ type ShowcasePushContext = {
   startChatPolling: () => void
   syncChat: () => Promise<void>
   setChatScrollToBottomSignal: Dispatch<SetStateAction<number>>
-  onAnnouncementPushArrived: (announcementIdInput: string) => Promise<void>
+  onAnnouncementPushArrived: (announcementIdInput: string, isCurrent?: () => boolean) => Promise<void>
   ensureAdminAppointmentPushTargetVisible: (appointmentIdInput: string, statusFilterInput?: string) => Promise<boolean>
   setFocusedAdminAppointmentId: Dispatch<SetStateAction<string | null>>
   setAppointmentAdminDateFilter: Dispatch<SetStateAction<string>>
@@ -2341,7 +2341,7 @@ export async function handleShowcasePushRouteInBootstrap(routeInput: PendingShow
   }
 
   if (routeInput.type === 'announcement') {
-    await onAnnouncementPushArrived(routeInput.announcementId || '')
+    await onAnnouncementPushArrived(routeInput.announcementId || '', () => isCurrentPushRouteTask(pushRouteSeq))
     clearPendingPushRouteIfCurrent(pushRouteSeq)
     return
   }

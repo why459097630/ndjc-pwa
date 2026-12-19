@@ -42,6 +42,10 @@ export function notificationOptInMessageText(messageCode: ShowcaseNotificationMe
     return 'Device registration failed. Try again later.'
   }
 
+  if (messageCode === 'notifications-partial') {
+    return 'Some notifications could not be registered. Please retry.'
+  }
+
   if (messageCode === 'notifications-enabled-device') {
     return null
   }
@@ -306,6 +310,7 @@ export function NdjcNotificationOptInPanel({
   busy,
   permissionState,
   registrationState,
+  messageCode,
   installState,
   installBusy,
   onRegister,
@@ -329,7 +334,7 @@ export function NdjcNotificationOptInPanel({
   const failed = registrationState === 'failed'
   const title = 'Notifications'
   const description = registrationState === 'registered'
-    ? 'This device can receive chat, booking, and announcement notifications.'
+    ? 'This device has notification access. Manage activity notifications on the Announcements page.'
     : blocked
       ? 'Allow notifications in browser settings to receive chat, booking, and announcement updates.'
       : failed
@@ -626,7 +631,7 @@ export function NdjcNotificationOptInPanel({
                     fontWeight: 600
                   }}
                 >
-                  {description}
+                  {notificationOptInMessageText(messageCode) || description}
                 </p>
 
                 <div

@@ -22,6 +22,7 @@ export type ShowcaseNotificationMessageCode =
   | 'device-registration-failed'
   | 'notifications-enabled-device'
   | 'notifications-active'
+  | 'notifications-partial'
   | 'push-registration-failed-check-connection'
   | null
 

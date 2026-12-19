@@ -135,6 +135,23 @@ const legacyQuery = [
     }, [])
   }
 
+  async fetchPublishedAnnouncementById(storeIdInput: string, idInput: string): Promise<CloudAnnouncement | null> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const id = idInput.trim()
+    if (!id) return null
+    const query = [
+      'select=id,store_id,cover_url,cover_image_variants,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count',
+      'store_id=' + this.context.encodeEq(storeId), 'id=' + this.context.encodeEq(id),
+      'status=' + this.context.encodeEq('published'), 'limit=1'
+    ].join('&')
+    const [code, body] = await this.context.httpGet(
+      this.context.buildSelectUrl(this.context.announcementsTable(), query), storeId
+    )
+    if (code < 200 || code > 299) return null
+    const row = this.context.parseFirstObject(body)
+    return row ? this.parseAnnouncement(row, storeId) : null
+  }
+
   async upsertAnnouncement(input: {
     id?: string | null
     storeId?: string | null
