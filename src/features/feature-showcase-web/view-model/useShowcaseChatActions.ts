@@ -7,7 +7,7 @@ import { ShowcaseScreens } from '../ui-wiring/showcaseUiState'
 import { isBrowser, postChatVisibilityToServiceWorker, ndjcTrace, createId, type UploadedShowcaseImage, deleteAppOwnedLocalFileUri } from './showcaseViewModelUtils'
 import { mergeChatMessagesForConversation as mergeChatMessagesForConversationInDomain } from '../chat/showcaseChatMessageDomain'
 import { mergeChatHistoryPage, CHAT_LATEST_WINDOW_MAX_MESSAGES, getChatMessageWindowBounds, buildLocalChatMessageWindow, buildChatMessageMediaItems, mergeChatMediaItems, buildAroundChatMessageWindow, buildChatMediaItemsForUi, buildChatMediaItemsFromEntity } from '../chat/showcaseChatMessageDomain'
-import { normalizeChatSendErrorMessage, buildChatDraftImageUploadPlan, buildChatMessageSendPlan, buildChatSendOperationResult, buildChatDraftClearPlan, openFind as openFindInDomain, buildPendingProductShareSendPlan, buildPendingAppointmentShareSendPlan, onFindQueryChange as onFindQueryChangeInDomain, jumpToMessage as jumpToMessageInDomain } from '../chat/showcaseChatDomain'
+import { extractPlainTextFromChatText, normalizeChatSendErrorMessage, buildChatDraftImageUploadPlan, buildChatMessageSendPlan, buildChatSendOperationResult, buildChatDraftClearPlan, openFind as openFindInDomain, buildPendingProductShareSendPlan, buildPendingAppointmentShareSendPlan, onFindQueryChange as onFindQueryChangeInDomain, jumpToMessage as jumpToMessageInDomain } from '../chat/showcaseChatDomain'
 import { type DemoDish, type ShowcaseImageVariants } from '../showcaseModels'
 import { markConversationVisible as markRuntimeConversationVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush, setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible } from '../chat/showcaseRuntimeState'
 import { DEFAULT_CUSTOMER_NAME, extractClientIdFromConversationId, type ChatMessageWindowRuntimeState, type ChatMediaItem, type ChatMode } from '../chat/showcaseChatModels'
@@ -1910,6 +1910,18 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       if (!ok) {
         setChatStatusMessage('Message send failed.')
         return
+      }
+
+      // A failed text send keeps its draft. Clear it after a successful retry
+      // only if the user has not started a different draft.
+      const retriedText = extractPlainTextFromChatText(entity.text)
+      if (retriedText && !chatDraftImageUrls.length && !chatPendingProduct && !chatPendingAppointment &&
+          extractPlainTextFromChatText(chatDraft) === retriedText) {
+        const clearPlan = buildChatDraftClearPlan()
+        setChatDraft(clearPlan.draftText)
+        setChatQuotedMessageId(clearPlan.quoteMessageId)
+        updateChatDraftPersistence(clearPlan.draftText, clearPlan.draftImageUris,
+          clearPlan.pendingProduct, clearPlan.quoteMessageId)
       }
 
       await syncChat()

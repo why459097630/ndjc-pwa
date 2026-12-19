@@ -97,6 +97,8 @@ test('employee booking slots, assignment and legacy bookings @DETAIL-05 @APPT-03
     assert.ok([a.id,b.id].includes(auto.employee_id))
     await db.exec("update store_employees set active = false where id = '" + b.id + "'")
     await assert.rejects(book(id(6),b.id,'14:00'), /no longer available/)
+    const afterDeactivate = await query('select * from ndjc_booking_employees($1,$2)', ['a',dish])
+    assert.ok(afterDeactivate.every(employee => employee.id !== b.id))
     await db.exec("update store_employees set date_exceptions = '[{\"date\":\"" + date + "\",\"kind\":\"off\"}]' where id = '" + a.id + "'")
     assert.equal(available(await slots(a.id),'14:00'), false)
     await assert.rejects(book(id(7),a.id,'14:00'), /no longer available/)

@@ -43,6 +43,9 @@ test('checkout requires a matching quote and protects unpaid bookings @APPT-06 @
     const q = async (sql,args=[]) => (await db.query(sql,args)).rows
     const payload = {store_id:'a',client_id:'c',source_dish_id:'00000000-0000-4000-8000-000000000001',
       deposit_expected_minor:1000,deposit_expected_currency:'usd'}
+    const quote = async (store, dish) => (await q('select ndjc_booking_deposit_quote($1,$2) as v',[store,dish]))[0].v
+    assert.equal((await quote('a',payload.source_dish_id)).required,true)
+    assert.equal((await quote('b',payload.source_dish_id)).required,false)
     const id='00000000-0000-4000-8000-000000000010'
     await assert.rejects(q("insert into appointment_requests(id,store_id,source_dish_id,status) values ($1,'a',$2,'pending')",
       [id,payload.source_dish_id]), /Deposit payment required/)
@@ -56,9 +59,11 @@ test('checkout requires a matching quote and protects unpaid bookings @APPT-06 @
     assert.equal((await q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6) as v',[id,'acct_a','cs_1','pi_1',1000,'usd']))[0].v,'paid')
     assert.equal((await q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6) as v',[id,'acct_a','cs_1','pi_1',1000,'usd']))[0].v,'paid')
     assert.equal((await q('select count(*)::int as n from booking_deposit_payments where booking_id=$1',[id]))[0].n,1)
+    assert.equal((await q('select status from appointment_requests where id=$1',[id]))[0].status,'pending')
     const id2='00000000-0000-4000-8000-000000000011'
     await q('select ndjc_deposit_reserve($1,$2::jsonb,$3)',[id2,JSON.stringify(payload),'test'])
     assert.equal((await q('select ndjc_deposit_cancel_unpaid($1) as v',[id2]))[0].v,'expired')
+    assert.equal((await q('select status from appointment_requests where id=$1',[id2]))[0].status,'cancelled')
     assert.equal((await q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6) as v',[id2,'acct_a','cs_2','pi_2',1000,'usd']))[0].v,'refund_pending')
   } finally { await db.close() }
 })

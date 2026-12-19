@@ -47,3 +47,24 @@ test('拒绝通知权限时页面仍可使用 @PWA-04', async ({ context, page }
   await expect(page.getByRole('button', { name: 'Add to favorites' })).toBeVisible()
   expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(0)
 })
+
+test('设置显示通知已阻止且不会自动请求权限 @PWA-04', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { configurable: true, value: 'denied' })
+    Object.defineProperty(window, '__permissionRequests', { value: 0, writable: true })
+    Notification.requestPermission = async () => {
+      const state = window as unknown as { __permissionRequests: number }
+      state.__permissionRequests++
+      return 'denied'
+    }
+  })
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('button', { name: 'Open app setup' }).click()
+  await expect(page.getByText('Blocked', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/Allow notifications in browser settings/)).toBeVisible()
+  await page.getByRole('button', { name: 'Close app setup' }).click()
+  await page.getByRole('button', { name: 'Open app setup' }).click()
+  await expect(page.getByText('Blocked', { exact: true }).first()).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(0)
+})

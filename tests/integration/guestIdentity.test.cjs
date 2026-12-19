@@ -32,7 +32,7 @@ test('guest sessions are reused and scoped requests never use an unverified ID',
   assert.equal(calls, 1)
 })
 
-test('database enforces guest ownership, store scope, sender and immutable fields @PRIV-02 @SYNC-03', async () => {
+test('database enforces guest ownership, store scope, sender and immutable fields @PRIV-02 @CHAT-06 @SYNC-03', async () => {
   const db = new PGlite()
   try {
     await db.exec(`
@@ -109,6 +109,9 @@ test('database enforces guest ownership, store scope, sender and immutable field
     await claims(a, true)
     assert.deepEqual((await db.query('select id from chat_messages order by id')).rows.map(x => x.id), ['ma'])
     assert.deepEqual((await db.query('select id from appointment_requests order by id')).rows.map(x => x.id), ['ba'])
+    await claims(b, true)
+    assert.deepEqual((await db.query('select id from chat_messages order by id')).rows.map(x => x.id), ['mb'])
+    assert.deepEqual((await db.query('select id from appointment_requests order by id')).rows.map(x => x.id), ['bb'])
     await claims(a, true, b)
     assert.equal((await db.query('select * from chat_messages')).rows.length, 0)
     assert.equal((await db.query('select * from appointment_requests')).rows.length, 0)

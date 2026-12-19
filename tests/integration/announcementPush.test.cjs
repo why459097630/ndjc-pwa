@@ -47,6 +47,8 @@ test('announcement transaction, isolation and delivery leases @EDITNEWS-04 @EDIT
     assert.equal(first.total, 2)
     const second = (await publish()).rows[0].result
     assert.equal(second.event_id, first.event_id)
+    assert.equal((await db.query("select count(*)::int as n from public.announcements where id=$1", [id])).rows[0].n, 1)
+    assert.equal((await db.query("select count(*)::int as n from ndjc_private.announcement_push_deliveries")).rows[0].n, 2)
     await assert.rejects(db.query(`select public.ndjc_publish_announcement(
       'store-b', $1, 'cover', null, '', 'https://a.example', 'production')`, [id]))
     await assert.rejects(db.query("select * from public.ndjc_claim_announcement_push('wrong')"))

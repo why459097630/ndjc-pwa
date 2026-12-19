@@ -105,7 +105,14 @@ export function ShowcaseAnnouncementsScreen({
             </NdjcControlPillButton>
           ) : null}
         </div>
-        {state.items.length === 0 && !state.isLoading ? (
+        {state.unavailableAnnouncementId ? (
+          <NdjcInlineEmptyState
+            title="Announcement unavailable"
+            message="This update may have been removed."
+            verticalPadding={0}
+          />
+        ) : null}
+        {state.items.length === 0 && !state.isLoading && !state.focusedAnnouncementId && !state.unavailableAnnouncementId ? (
           <NdjcInlineEmptyState
             title="No updates yet"
             message="New announcements will appear here when the business posts them."

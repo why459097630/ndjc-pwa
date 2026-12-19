@@ -27,6 +27,7 @@ export type ShowcaseAnnouncementsUiState = {
   isLoading: boolean
   statusMessage: string | null
   focusedAnnouncementId: string | null
+  unavailableAnnouncementId?: string | null
 
   pagination: ShowcasePaginationUiState
 }

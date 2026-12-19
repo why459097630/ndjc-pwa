@@ -79,6 +79,7 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
   const [seenAnnouncementIds, setSeenAnnouncementIds] = useState<string[]>(() => loadViewedAnnouncementIdsLocally(storeId))
 
   const [focusedAnnouncementId, setFocusedAnnouncementId] = useState<string | null>(null)
+  const [unavailableAnnouncementId, setUnavailableAnnouncementId] = useState<string | null>(null)
 
   const [publicAnnouncementsPagination, setPublicAnnouncementsPagination] = useState<ShowcasePaginationRuntimeState>({
     nextOffset: SHOWCASE_PAGE_SIZE.publicAnnouncements,
@@ -145,6 +146,8 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
     setSeenAnnouncementIds,
     focusedAnnouncementId,
     setFocusedAnnouncementId,
+    unavailableAnnouncementId,
+    setUnavailableAnnouncementId,
     publicAnnouncementsPagination,
     setPublicAnnouncementsPagination,
     adminAnnouncementsPagination,
@@ -165,6 +168,7 @@ type ShowcaseAnnouncementsUiInput = {
   statusMessage: string | null
   snackbarMessage: string | null
   focusedAnnouncementId: string | null
+  unavailableAnnouncementId: string | null
   publicAnnouncementsPagination: ShowcasePaginationRuntimeState
 }
 
@@ -179,6 +183,7 @@ export function buildShowcaseAnnouncementsUiState(input: ShowcaseAnnouncementsUi
     statusMessage,
     snackbarMessage,
     focusedAnnouncementId,
+    unavailableAnnouncementId,
     publicAnnouncementsPagination,
   } = input
 
@@ -192,6 +197,7 @@ export function buildShowcaseAnnouncementsUiState(input: ShowcaseAnnouncementsUi
     isLoading,
     statusMessage: statusMessage || snackbarMessage,
     focusedAnnouncementId,
+    unavailableAnnouncementId,
 
     pagination: pageStateForUi(publicAnnouncementsPagination)
   }

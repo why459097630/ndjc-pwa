@@ -113,6 +113,7 @@ type ShowcaseAnnouncementActionsContext = {
   setAnnouncements: StateSetter<CloudAnnouncement[]>
   setAnnouncementsEntryDotVisible: StateSetter<boolean>
   setFocusedAnnouncementId: StateSetter<string | null>
+  setUnavailableAnnouncementId: StateSetter<string | null>
   setPreviousScreen: StateSetter<ShowcaseScreenName>
   setPublicAnnouncementsPagination: StateSetter<ShowcasePaginationRuntimeStateLike>
   setPushTargetAnnouncementId: StateSetter<string | null>
@@ -208,6 +209,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setAnnouncements,
     setAnnouncementsEntryDotVisible,
     setFocusedAnnouncementId,
+    setUnavailableAnnouncementId,
     setPreviousScreen,
     setPublicAnnouncementsPagination,
     setPushTargetAnnouncementId,
@@ -324,6 +326,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   ): Promise<void> {
     const id = announcementIdInput.trim()
     if (!id || !isCurrent()) return
+    setUnavailableAnnouncementId(null)
+    setFocusedAnnouncementId(null)
     announcementsBackTargetRef.current = ShowcaseScreens.Home
     setPendingShowcasePushRoute({ type: 'announcement', announcementId: id })
     setPreviousScreen(ShowcaseScreens.Home)
@@ -332,8 +336,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       const item = await repository.fetchPublishedAnnouncementById(storeId, id)
       if (!isCurrent()) return
       if (!item) {
-        setFocusedAnnouncementId(null)
-        setStatusMessage('Announcement unavailable.')
+        setAnnouncements(current => current.filter(item => item.id !== id))
+        setUnavailableAnnouncementId(id)
         return
       }
       setAnnouncements(current => sortedAnnouncementsForStorage(mergeUniqueById(current, [item])))
@@ -415,6 +419,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   function openAnnouncementsFromBottomBar(): void {
+    setUnavailableAnnouncementId(null)
     if (screen === ShowcaseScreens.Announcements) {
       setFocusedAnnouncementId(null)
       void syncPublicAnnouncementsFromCloud(true)
@@ -1970,7 +1975,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       },
 
       onTrackAnnouncementView: id => {
-        void trackAnnouncementClickOnce(id)
+        void ensureAnnouncementViewed(id)
       },
 
       onOpenAnnouncementImage: id => {

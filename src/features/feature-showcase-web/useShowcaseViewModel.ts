@@ -763,6 +763,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setSeenAnnouncementIds,
     focusedAnnouncementId,
     setFocusedAnnouncementId,
+    unavailableAnnouncementId,
+    setUnavailableAnnouncementId,
     publicAnnouncementsPagination,
     setPublicAnnouncementsPagination,
     adminAnnouncementsPagination,
@@ -3141,6 +3143,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setAnnouncements,
     setAnnouncementsEntryDotVisible,
     setFocusedAnnouncementId,
+    setUnavailableAnnouncementId,
     setPreviousScreen,
     setPublicAnnouncementsPagination,
     setPushTargetAnnouncementId,
@@ -4000,6 +4003,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     statusMessage,
     snackbarMessage,
     focusedAnnouncementId,
+    unavailableAnnouncementId,
     publicAnnouncementsPagination,
   })
 
