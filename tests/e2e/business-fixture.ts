@@ -185,7 +185,8 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return reply(route, { message: 'Forbidden' }, 403)
       const old = data.announcements.find((r) => r.id === body.p_id && r.store_id === actor.store)
       const row = { id: body.p_id, store_id: actor.store, cover_url: body.p_cover_url,
-        body: body.p_body || '', status: 'published', updated_at: new Date().toISOString() }
+        body: body.p_body || '', body_i18n: { default: body.p_body || '' },
+        status: 'published', updated_at: new Date().toISOString() }
       if (old) Object.assign(old, row)
       else data.announcements.push(row)
       return reply(route, { announcement: row, total: 0 })

@@ -556,7 +556,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       }) || null
       : null
 
-    if (editingPublished || (adminAnnouncementEditingId && !editingDraft)) {
+    // A failed first publication retains its editor ID for a safe retry.
+    // Published items remain protected by the explicit check and database rule.
+    const retryingEditor = Boolean(adminAnnouncementEditingId && announcementEditorRef.current.id === adminAnnouncementEditingId)
+    if (editingPublished || (adminAnnouncementEditingId && !editingDraft && !retryingEditor)) {
       setAdminAnnouncementError('Published announcements cannot be edited. Create a new announcement.')
       return
     }

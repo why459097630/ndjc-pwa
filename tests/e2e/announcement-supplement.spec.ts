@@ -1,0 +1,139 @@
+import { test, expect, type Page } from '@playwright/test'
+import { fixtureStore } from './cloud-fixture'
+import { installBusinessFixture, signIn } from './business-fixture'
+
+const cover = {
+  name: 'cover.png', mimeType: 'image/png',
+  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
+}
+async function editor(page: Page) {
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Announcements/ }).click()
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+}
+async function updates(page: Page) {
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Updates' }).click()
+}
+
+test('G-X21 G-X22 草稿不公开且预览关闭不写入', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await editor(page)
+  await page.locator('input[type=file]').setInputFiles(cover)
+  await page.getByPlaceholder('Write details').fill('Private draft')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect.poll(() => f.data.announcements.filter(r => r.body === 'Private draft' && r.status === 'draft').length).toBe(1)
+  const writes = () => f.requests.filter(r => r.path === '/rest/v1/announcements' && r.method !== 'GET').length
+  const before = writes()
+  await page.getByText('Private draft', { exact: true }).first().click()
+  await expect(page.locator('.ndjc-admin-announcement-preview-dialog-card')).toBeVisible()
+  await page.locator('.ndjc-admin-announcement-preview-dialog-backdrop').click({ position: { x: 2, y: 2 } })
+  await expect(page.locator('.ndjc-admin-announcement-preview-dialog-card')).toHaveCount(0)
+  expect(writes()).toBe(before)
+  await page.goto('/pwa/' + fixtureStore)
+  await updates(page)
+  await expect(page.getByText('Private draft', { exact: true })).toHaveCount(0)
+})
+
+test('G-X23 草稿编辑后发布并公开新内容', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await editor(page)
+  await page.locator('input[type=file]').setInputFiles(cover)
+  await page.getByPlaceholder('Write details').fill('Before publication')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText('Before publication', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByPlaceholder('Write details').fill('After publication')
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect.poll(() => f.data.announcements.filter(r => r.body === 'After publication' && r.status === 'published').length).toBe(1)
+  await page.goto('/pwa/' + fixtureStore)
+  await updates(page)
+  const published = page.locator('.ndjc-apk-announcement-feed-block').filter({ hasText: 'After publication' })
+  await expect(published).toBeVisible()
+  const expand = published.getByRole('button', { name: 'Expand announcement' })
+  if (await expand.isVisible()) await expand.click()
+  await expect(published.getByText('After publication', { exact: true })).toBeVisible()
+})
+
+test('G-X24 活动编辑退出确认保留或放弃', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await editor(page)
+  await page.getByPlaceholder('Write details').fill('Unsaved announcement')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: 'Stay', exact: true }).click()
+  await expect(page.getByPlaceholder('Write details')).toHaveValue('Unsaved announcement')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  expect(f.data.announcements.some(r => r.body === 'Unsaved announcement')).toBeFalsy()
+})
+
+test('G-X25 G-EDITNEWS-02 清除封面后无法保存或发布', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await editor(page)
+  await page.locator('input[type=file]').setInputFiles(cover)
+  await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: 'Remove image' }).click()
+  await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled()
+  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement')).toHaveLength(0)
+})
+
+test('G-X26 G-X28 G-NEWS-04 活动通知定位展开查看后标记已读', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
+  await page.goto('/pwa/' + fixtureStore + '?push_type=announcement&store_id=' + fixtureStore + '&announcement_id=ann-test')
+  await expect(page.getByText('Test announcement body', { exact: true })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ndjc_showcase_models_viewed_announcement_ids') || '')).toContain('ann-test')
+  await page.reload()
+  await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
+  const updatesTab = page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Updates' })
+  await expect(updatesTab.locator('.ndjc-bottom-tab-dot')).toHaveCount(0)
+  await updates(page)
+  await expect(page.getByRole('button', { name: /activity notifications/i }).first()).toBeVisible()
+})
+
+test('G-X27 活动通知关闭失败不改变本机订阅偏好', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.addInitScript(store => localStorage.setItem('ndjc_announcement_notifications:' + store, '1'), fixtureStore)
+  await page.goto('/pwa/' + fixtureStore)
+  await updates(page)
+  f.failNext('POST', '/functions/v1/send_push')
+  await page.getByRole('button', { name: 'Turn off activity notifications' }).click()
+  await expect.poll(() => f.requests.some(r => r.path === '/functions/v1/send_push' && (r.body as { action?: string })?.action === 'unregister_push_device')).toBeTruthy()
+  expect(await page.evaluate(store => localStorage.getItem('ndjc_announcement_notifications:' + store), fixtureStore)).toBe('1')
+})
+
+test('G-EDITNEWS-05 发布失败重试保持同一草稿身份', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await editor(page)
+  await page.locator('input[type=file]').setInputFiles(cover)
+  await page.getByPlaceholder('Write details').fill('Retry publication')
+  f.failNext('POST', '/rest/v1/rpc/ndjc_publish_announcement')
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect.poll(() => f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement').length).toBe(1)
+  await expect(page.getByText(/Couldn't publish announcement/).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Publish', exact: true }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click()
+  await expect.poll(() => f.data.announcements.filter(r => r.body === 'Retry publication' && r.status === 'published').length).toBe(1)
+  const ids = f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement').map(r => (r.body as { p_id: string }).p_id)
+  expect(new Set(ids).size).toBe(1)
+})
+
+test('G-EDITNEWS-06 从管理页删除草稿不影响已发布活动', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await editor(page)
+  await page.locator('input[type=file]').setInputFiles(cover)
+  await page.getByPlaceholder('Write details').fill('Delete this draft')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText('Delete this draft', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: /Draft announcement.*Delete this draft/ }).click()
+  await page.locator('.ndjc-admin-announcement-preview-dialog-backdrop').click({ position: { x: 2, y: 2 } })
+  await page.getByRole('button', { name: 'Select announcement draft', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete 1' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect.poll(() => f.data.announcements.some(r => r.body === 'Delete this draft')).toBeFalsy()
+  expect(f.data.announcements.some(r => r.id === 'ann-test' && r.status === 'published')).toBeTruthy()
+})
