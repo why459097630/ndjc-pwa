@@ -28,6 +28,7 @@ jobs:
       - run: npm run validate
       - run: npm run acceptance:check
       - run: npm run test:acceptance-types
+      - run: npm run test:acceptance-report
       - run: npm run test:regression
 
   browser:
@@ -42,6 +43,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Generate acceptance report
+        if: always()
+        run: npm run acceptance:report -- --require-results
       - name: Upload browser results
         if: always()
         uses: actions/upload-artifact@v4

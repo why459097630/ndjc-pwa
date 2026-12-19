@@ -22,12 +22,21 @@ export function createCloudFixture() {
       { id: 'dish-care', store_id: fixtureStore, name: 'Test Facial', original_price: 40, category_id: 'cat-care', hidden: false, created_at: '2026-01-02T00:00:00Z' },
       { id: 'dish-hidden', store_id: fixtureStore, name: 'Hidden Service', original_price: 10, hidden: true }
     ],
-    announcements: [], dish_images: [], appointment_settings: [], appointment_requests: [],
+    announcements: [{ id: 'ann-test', store_id: fixtureStore, title: 'Test Studio Update', body: 'Test announcement body', status: 'published', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' }],
+    dish_images: [], appointment_settings: [], appointment_requests: [],
     chat_conversations: [], chat_messages: [], chat_thread_meta: [], push_devices: []
   }
 }
 
 export async function installCloudFixture(context: BrowserContext) {
+  // The Next development indicator can cover the mobile navigation bar.
+  await context.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style')
+      style.textContent = 'nextjs-portal { display: none !important; }'
+      document.documentElement.appendChild(style)
+    })
+  })
   const data: Record<string, Record<string, unknown>[]> = createCloudFixture()
   const unexpected: string[] = []
   const headers = {
@@ -50,7 +59,7 @@ export async function installCloudFixture(context: BrowserContext) {
     if (url.pathname === '/auth/v1/signup' && request.method() === 'POST') {
       return respond(route, { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: expires, refresh_token: 'test-refresh', user })
     }
-    if (url.pathname === '/rest/v1/rpc/ndjc_inc_dish_click_count' && request.method() === 'POST') return respond(route, null)
+    if (['/rest/v1/rpc/ndjc_inc_dish_click_count', '/rest/v1/rpc/ndjc_inc_announcement_view_count'].includes(url.pathname) && request.method() === 'POST') return respond(route, null)
     if (url.pathname.startsWith('/rest/v1/') && request.method() === 'GET') {
       const table = url.pathname.slice('/rest/v1/'.length)
       if (!(table in data)) {

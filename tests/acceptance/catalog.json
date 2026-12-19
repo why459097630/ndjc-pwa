@@ -12,7 +12,8 @@
     "tests": [
       {
         "kind": "e2e",
-        "file": "tests/e2e/showcase.spec.ts"
+        "file": "tests/e2e/showcase.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -52,7 +53,8 @@
     "tests": [
       {
         "kind": "e2e",
-        "file": "tests/e2e/showcase.spec.ts"
+        "file": "tests/e2e/showcase.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -68,8 +70,15 @@
     "action": "滚动至下一页并切换分类",
     "expected": "继续加载无重复，分类查询包含未加载商品",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/catalog/showcaseCatalogDomain.test.ts",
+        "selector": "catalog pagination state calculations preserve offsets and page-size semantics",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -83,8 +92,20 @@
     "action": "切换名称和价格排序",
     "expected": "顺序符合所选规则且分页结果一致",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts",
+        "scope": "partial"
+      },
+      {
+        "kind": "unit",
+        "file": "tests/unit/catalog/showcaseCatalogDomain.test.ts",
+        "selector": "catalog price sorting and discount checks preserve existing price semantics",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -98,8 +119,13 @@
     "action": "点击商品后返回首页",
     "expected": "详情对应所点商品且返回位置合理",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -463,7 +489,8 @@
     "tests": [
       {
         "kind": "e2e",
-        "file": "tests/e2e/showcase.spec.ts"
+        "file": "tests/e2e/showcase.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": []
@@ -555,8 +582,14 @@
     "action": "打开商家详情",
     "expected": "名称地址营业时间对应当前商户",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -751,8 +784,15 @@
     "action": "加载下一页打开会话后返回",
     "expected": "列表无重复且保留合理位置",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "selector": "thread identity and list merging retain trimmed keys, incoming precedence and pin ordering",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/chatThreadQueries.test.cjs"
     ]
@@ -766,8 +806,15 @@
     "action": "打开有未读消息的会话",
     "expected": "未读状态随读取更新",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/visibleChatReads.test.cjs",
+        "selector": "visible reads only update authorized incoming messages in the requested conversation",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/chatThreadQueries.test.cjs"
     ]
@@ -811,8 +858,15 @@
     "action": "选择有效图片并发送",
     "expected": "双方可查看对应图片",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "selector": "chat media display uses variants and preserves URL fallback",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/chat/showcaseChatDomains.test.ts"
     ]
@@ -901,8 +955,15 @@
     "action": "滚动加载更多匹配结果",
     "expected": "无重复且按既定顺序显示",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "selector": "message search merges by conversation and ID, retains first local and latest incoming hit",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/chatTimeCursor.test.cjs"
     ]
@@ -961,8 +1022,15 @@
     "action": "尝试访问其他商户图片",
     "expected": "拒绝访问",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/chatImagePolicies.test.cjs",
+        "selector": "chat image writes require an active store and matching guest or merchant",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/privateChatBucket.test.cjs"
     ]
@@ -976,8 +1044,19 @@
     "action": "收藏两个商品后打开收藏页",
     "expected": "显示已收藏商品",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts"
+      },
+      {
+        "kind": "unit",
+        "file": "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
+        "selector": "favorite snapshots keep the list image, display price, title and timestamp fallbacks",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
     ]
@@ -1011,8 +1090,15 @@
     "action": "取消全部收藏",
     "expected": "显示空状态",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
+        "selector": "adding and removing favorites updates all three collections without mutating inputs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
     ]
@@ -1026,8 +1112,15 @@
     "action": "打开包含已删除商品的收藏列表",
     "expected": "不展示可操作的失效商品",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
+        "selector": "refresh and pre-delete snapshots preserve missing items and their own insertion order",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
     ]
@@ -1086,8 +1179,21 @@
     "action": "选择限定员工的服务",
     "expected": "只显示能提供该服务的员工",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
+        "selector": "employee assignment respects active status and service restrictions",
+        "scope": "partial"
+      },
+      {
+        "kind": "integration",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "selector": "employee booking slots, assignment and legacy bookings",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingDomain.test.ts"
     ]
@@ -1101,8 +1207,15 @@
     "action": "选择已占用或休息时段",
     "expected": "无法成功预约该时段",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
+        "selector": "employee exceptions and breaks override weekly hours",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingDomain.test.ts"
     ]
@@ -1221,8 +1334,15 @@
     "action": "取消已付订金的测试预约",
     "expected": "退款状态和实际结果一致",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/bookingDepositRefunds.test.cjs",
+        "selector": "deposit cancellation, refund retries and external refunds stay isolated",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeBooking.test.cjs"
     ]
@@ -1236,8 +1356,14 @@
     "action": "打开活动公告列表",
     "expected": "显示当前商户已发布公告",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts",
+        "scope": "scenario"
+      }
+    ],
     "related": [
       "tests/integration/announcementNavigation.test.cjs"
     ]
@@ -1251,8 +1377,14 @@
     "action": "点击公告后返回",
     "expected": "显示对应内容且已读状态正确",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/announcementNavigation.test.cjs"
     ]
@@ -1356,8 +1488,21 @@
     "action": "配置工作时间与休息日",
     "expected": "可预约时间符合排班",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
+        "selector": "employee shifts reject overnight, partial and out-of-range breaks",
+        "scope": "partial"
+      },
+      {
+        "kind": "integration",
+        "file": "tests/integration/employeeSchedules.test.cjs",
+        "selector": "employee schedules validate and isolate merchant data",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeSchedules.test.cjs"
     ]
@@ -1371,8 +1516,15 @@
     "action": "输入重叠或无效工作时间",
     "expected": "提示错误且不保存无效排班",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
+        "selector": "weekly and date exceptions reject duplicates and invalid dates",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/employeeSchedules.test.cjs"
     ]
@@ -1401,8 +1553,15 @@
     "action": "切换日历日视图和周视图",
     "expected": "显示对应日期预约",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
+        "selector": "calendar dates use store timezone and stable Monday week boundaries",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/bookingCalendar.test.cjs"
     ]
@@ -1431,8 +1590,21 @@
     "action": "打开预约并选择可提供服务的员工",
     "expected": "仅允许合适员工且保存后显示一致",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
+        "selector": "employee assignment respects active status and service restrictions",
+        "scope": "partial"
+      },
+      {
+        "kind": "integration",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "selector": "employee booking slots, assignment and legacy bookings",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/bookingCalendar.test.cjs"
     ]
@@ -1476,8 +1648,15 @@
     "action": "筛选未加载日期的预约",
     "expected": "显示该时间范围全部匹配记录",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
+        "selector": "calendar reads every page and rejects partial or malformed responses",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/bookingCalendar.test.cjs"
     ]
@@ -1491,8 +1670,15 @@
     "action": "修改允许预约时间后保存",
     "expected": "顾客可选时段按新规则变化",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
+        "selector": "booking settings persist edited duration and time zone without losing other settings",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingCalendarDomain.test.ts"
     ]
@@ -1521,8 +1707,15 @@
     "action": "关闭后从顾客端尝试预约",
     "expected": "不允许创建新预约",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
+        "selector": "employee booking settings can be enabled and disabled without changing other settings",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/booking/showcaseBookingCalendarDomain.test.ts"
     ]
@@ -1596,8 +1789,15 @@
     "action": "重放相同测试事件",
     "expected": "不重复记录付款或退款",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/bookingDepositWebhook.test.cjs",
+        "selector": "Stripe webhook rejects forged and stale signatures and applies signed payments",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/bookingDepositDirectCharges.test.cjs"
     ]
@@ -1626,8 +1826,15 @@
     "action": "切换续费期限",
     "expected": "显示对应金额与到期时间",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/cloudRenewalDomain.test.cjs",
+        "selector": "renewal estimates use the later of expiry and now",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/cloudRenewal.test.cjs"
     ]
@@ -1656,8 +1863,15 @@
     "action": "完成测试付款并刷新",
     "expected": "服务期按规则更新一次",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/cloudRenewal.test.cjs",
+        "selector": "renewals are atomic, idempotent and restricted",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/cloudRenewal.test.cjs"
     ]
@@ -1731,8 +1945,15 @@
     "action": "在隔离环境发布并选择通知",
     "expected": "仅目标测试订阅收到对应通知",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/announcementPush.test.cjs",
+        "selector": "announcement transaction, isolation and delivery leases",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/announcementPush.test.cjs"
     ]
@@ -1893,8 +2114,15 @@
     "action": "断网修改后恢复并触发同步",
     "expected": "状态可见且数据按规则同步",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/sync/showcaseSyncDomain.test.ts",
+        "selector": "backoff and retry selection retain the original timing boundary",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -1906,8 +2134,15 @@
     "action": "两台测试设备修改同一商户内容",
     "expected": "刷新后按现有冲突规则显示结果",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/sync/showcaseSyncDomain.test.ts",
+        "selector": "catalog merge keeps pending local edits, clean remote values, and pending-first time sort",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -1919,8 +2154,15 @@
     "action": "使用商户 A 会话请求写入商户 B",
     "expected": "服务端拒绝且 B 数据不变",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "integration",
+    "tests": [
+      {
+        "kind": "integration",
+        "file": "tests/integration/guestIdentity.test.cjs",
+        "selector": "database enforces guest ownership, store scope, sender and immutable fields",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {

@@ -10,6 +10,8 @@ const screenBlock = source.match(/export type ShowcaseScreenName =([\s\S]*?)\n\n
 if (!screenBlock) throw new Error('无法读取页面类型定义')
 const screens = [...screenBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
 const cases = JSON.parse(read(catalogPath))
+const sourceMap = JSON.parse(read('tests/acceptance/source-map.json'))
+const sourcesFor = (c) => sourceMap['@' + c.id.split('-')[0]] || sourceMap[c.screen] || []
 const errors = []
 const ids = new Set()
 const coveredScreens = new Set()
@@ -22,6 +24,7 @@ for (const item of cases) {
   ids.add(item.id)
   if (!screens.includes(item.screen)) errors.push(`${item.id} 未知页面 ${item.screen}`)
   coveredScreens.add(item.screen)
+  if (!sourcesFor(item).length) errors.push(`${item.id} 缺少源码定位`)
   if (!['P0', 'P1', 'P2'].includes(item.priority) || !kinds.has(item.method)) errors.push(`${item.id} 优先级或方式无效`)
   if (!Array.isArray(item.tests) || !Array.isArray(item.related)) {
     errors.push(`${item.id} 测试关联格式无效`)
@@ -33,11 +36,16 @@ for (const item of cases) {
   for (const test of item.tests) {
     if (!test || !kinds.has(test.kind) || test.kind === 'manual' || typeof test.file !== 'string' || !existsSync(resolve(root, test.file))) {
       errors.push(`${item.id} 测试文件无效`)
-    } else if (!read(test.file).includes(`@${item.id}`)) {
-      errors.push(`${item.id} 测试文件缺少编号标记 ${test.file}`)
+    } else {
+      const marker = test.selector || `@${item.id}`
+      if (!read(test.file).includes(marker)) errors.push(`${item.id} 找不到测试标记 ${marker}`)
+      if (test.scope && !['partial', 'scenario'].includes(test.scope)) errors.push(`${item.id} 测试范围无效`)
     }
   }
   if (item.method !== 'manual' && !item.tests.some((test) => test.kind === item.method)) errors.push(`${item.id} 缺少对应测试`)
+}
+for (const [key, paths] of Object.entries(sourceMap)) {
+  if (!Array.isArray(paths) || paths.some((path) => !existsSync(resolve(root, path)))) errors.push(`源码定位无效 ${key}`)
 }
 for (const screen of screens) if (!coveredScreens.has(screen)) errors.push(`页面未列入清单 ${screen}`)
 if (errors.length) {
@@ -52,9 +60,10 @@ const lines = [
   '优先级 P0 为权限、资金或关键写入风险，P1 为常规功能。实际验收须同时检查预期和测试结果。', ''
 ]
 for (const area of new Set(cases.map((c) => c.area))) {
-  lines.push(`## ${area}`, '', '| 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |', '| --- | --- | --- | --- | --- | --- |')
+  const areaSources = [...new Set(cases.filter((c) => c.area === area).flatMap(sourcesFor))]
+  lines.push(`## ${area}`, '', '相关源码 ' + areaSources.map((p) => '`' + p + '`').join('，'), '', '| 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |', '| --- | --- | --- | --- | --- | --- |')
   for (const c of cases.filter((item) => item.area === area)) {
-    const refs = c.tests.length ? c.tests.map((t) => `${t.kind} \`${t.file}\``).join('，') : '待自动化或人工验收'
+    const refs = c.tests.length ? c.tests.map((t) => `${t.kind}${t.scope === 'partial' ? ' 部分验证' : ''} \`${t.file}\``).join('，') : '待自动化或人工验收'
     const esc = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ')
     lines.push('| ' + [c.id + ' ' + c.title, c.role + ' / ' + c.screen, c.action, c.expected, c.priority, refs].map(esc).join(' | ') + ' |')
   }

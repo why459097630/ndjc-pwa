@@ -2,23 +2,27 @@
 
 本文件由 `tests/acceptance/catalog.json` 生成。修改清单后运行 `npm run acceptance:generate`，并提交生成结果。
 
-共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 6 项，其余 128 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
+共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 37 项，其余 97 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
 
 优先级 P0 为权限、资金或关键写入风险，P1 为常规功能。实际验收须同时检查预期和测试结果。
 
 ## 首页与商品浏览
 
+相关源码 `src/features/feature-showcase-web/catalog/showcaseCatalogDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseCatalogState.ts`，`src/features/feature-showcase-web/view-model/useShowcaseCatalogActions.ts`，`src/features/feature-showcase-web/repositories/domains/catalogRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/customer/showcaseCustomerScreens.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/common/showcaseCatalog.tsx`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| HOME-01 打开首页 | 顾客 / Home | 从有效商户入口打开首页 | 显示该商户已发布商品和正确品牌信息 | P1 | e2e `tests/e2e/showcase.spec.ts` |
+| HOME-01 打开首页 | 顾客 / Home | 从有效商户入口打开首页 | 显示该商户已发布商品和正确品牌信息 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts` |
 | HOME-02 切换分类 | 顾客 / Home | 选择分类再返回 All | 只显示对应分类且可恢复全部 | P1 | e2e `tests/e2e/showcase.spec.ts` |
-| HOME-03 按名称搜索 | 顾客 / Home | 输入完整名称、部分名称和不存在的名称 | 结果按名称匹配且无结果时显示空状态 | P1 | e2e `tests/e2e/showcase.spec.ts` |
-| HOME-04 分页浏览 | 顾客 / Home | 滚动至下一页并切换分类 | 继续加载无重复，分类查询包含未加载商品 | P1 | 待自动化或人工验收 |
-| HOME-05 排序 | 顾客 / Home | 切换名称和价格排序 | 顺序符合所选规则且分页结果一致 | P1 | 待自动化或人工验收 |
-| HOME-06 打开商品 | 顾客 / Home | 点击商品后返回首页 | 详情对应所点商品且返回位置合理 | P1 | 待自动化或人工验收 |
+| HOME-03 按名称搜索 | 顾客 / Home | 输入完整名称、部分名称和不存在的名称 | 结果按名称匹配且无结果时显示空状态 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts` |
+| HOME-04 分页浏览 | 顾客 / Home | 滚动至下一页并切换分类 | 继续加载无重复，分类查询包含未加载商品 | P1 | unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts` |
+| HOME-05 排序 | 顾客 / Home | 切换名称和价格排序 | 顺序符合所选规则且分页结果一致 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts`，unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts` |
+| HOME-06 打开商品 | 顾客 / Home | 点击商品后返回首页 | 详情对应所点商品且返回位置合理 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | HOME-07 云端返回空列表 | 顾客 / Home | 清空测试商户商品后刷新 | 显示空状态且不回退展示过期商品 | P1 | 待自动化或人工验收 |
 
 ## 商家登录
+
+相关源码 `src/features/feature-showcase-web/auth/showcaseAuthSessionManager.ts`，`src/features/feature-showcase-web/auth/showcaseStoreSession.ts`，`src/features/feature-showcase-web/view-model/useShowcaseAuthState.ts`，`src/features/feature-showcase-web/repositories/domains/accountRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/customer/showcaseCustomerScreens.tsx`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -31,6 +35,8 @@
 
 ## 后台入口
 
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseAuthState.ts`，`src/features/feature-showcase-web/showcaseHost.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseAdminHomeScreen.tsx`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | ADMIN-01 打开后台 | 商家 / Admin | 登录后进入后台 | 显示当前商户管理入口 | P1 | 待自动化或人工验收 |
@@ -39,6 +45,8 @@
 | ADMIN-04 入口导航 | 商家 / Admin | 依次进入管理页后返回 | 返回正确层级且不丢失登录状态 | P1 | 待自动化或人工验收 |
 
 ## 商品管理
+
+相关源码 `src/features/feature-showcase-web/catalog/showcaseCatalogDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseCatalogActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseCatalogState.ts`，`src/features/feature-showcase-web/repositories/domains/catalogRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseAdminItemsScreen.tsx`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -51,6 +59,8 @@
 
 ## 分类管理
 
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseCatalogActions.ts`，`src/features/feature-showcase-web/repositories/domains/catalogRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseAdminCategoriesScreen.tsx`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | CAT-01 新增分类 | 商家 / AdminCategories | 输入有效名称并保存 | 新分类可供商品选择 | P1 | 待自动化或人工验收 |
@@ -61,15 +71,19 @@
 
 ## 商品详情
 
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseCatalogActions.ts`，`src/features/feature-showcase-web/favorites/showcaseFavoritesDomain.ts`，`src/ui-packs/ui-pack-clean-neutral-web/customer/showcaseCustomerScreens.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/common/showcaseDetail.tsx`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | DETAIL-01 查看详情 | 顾客 / Detail | 从商品列表打开详情 | 名称图片价格与所选商品一致 | P1 | 待自动化或人工验收 |
 | DETAIL-02 收藏切换 | 顾客 / Detail | 收藏并再次取消 | 按钮状态及收藏列表同步 | P1 | 待自动化或人工验收 |
 | DETAIL-03 发起预约 | 顾客 / Detail | 从可预约商品打开预约 | 预约预选正确服务 | P1 | 待自动化或人工验收 |
-| DETAIL-04 返回列表 | 顾客 / Detail | 从详情返回来源页 | 返回来源与原筛选状态合理 | P1 | e2e `tests/e2e/showcase.spec.ts` |
+| DETAIL-04 返回列表 | 顾客 / Detail | 从详情返回来源页 | 返回来源与原筛选状态合理 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts` |
 | DETAIL-05 商品失效 | 顾客 / Detail | 打开已删除商品的旧入口 | 显示不可用且不能继续预约 | P1 | 待自动化或人工验收 |
 
 ## 商品编辑
+
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseCatalogActions.ts`，`src/features/feature-showcase-web/repositories/domains/catalogRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseEditDishScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/common/showcaseEditItem.tsx`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -81,13 +95,17 @@
 
 ## 商家详情
 
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseStoreProfileState.ts`，`src/features/feature-showcase-web/repositories/domains/storeProfileRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/customer/showcaseCustomerScreens.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/common/showcaseStoreProfile.tsx`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| PROFILEVIEW-01 查看商户信息 | 顾客 / StoreProfileView | 打开商家详情 | 名称地址营业时间对应当前商户 | P1 | 待自动化或人工验收 |
+| PROFILEVIEW-01 查看商户信息 | 顾客 / StoreProfileView | 打开商家详情 | 名称地址营业时间对应当前商户 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts` |
 | PROFILEVIEW-02 打开地图 | 顾客 / StoreProfileView | 点击有效地图入口 | 打开正确地址的地图链接 | P1 | 待自动化或人工验收 |
 | PROFILEVIEW-03 缺少可选信息 | 顾客 / StoreProfileView | 查看未填写可选信息的商户 | 无空白错误链接或多余占位 | P1 | 待自动化或人工验收 |
 
 ## 商户资料编辑
+
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseStoreProfileActions.ts`，`src/features/feature-showcase-web/repositories/domains/storeProfileRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseStoreProfileEditScreen.tsx`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -98,6 +116,8 @@
 
 ## 修改密码
 
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseAuthState.ts`，`src/features/feature-showcase-web/repositories/domains/accountRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseChangePasswordScreen.tsx`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | PASSWORD-01 修改成功 | 商家 / ChangePassword | 输入符合要求的密码并确认 | 提示成功且新密码可用于登录 | P1 | 待自动化或人工验收 |
@@ -107,65 +127,79 @@
 
 ## 会话列表
 
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseChatState.ts`，`src/features/feature-showcase-web/view-model/useShowcaseChatActions.ts`，`src/features/feature-showcase-web/chat/showcaseChatListDomain.ts`，`src/features/feature-showcase-web/chat/showcaseChatCloudRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/chat/showcaseChatListScreen.tsx`，`supabase/migrations/20261219074336_chat_sequence_and_thread_queries.sql`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | THREADS-01 加载会话 | 商家 / MerchantChatList | 打开商家聊天列表 | 显示当前商户会话及最近消息 | P1 | 待自动化或人工验收 |
 | THREADS-02 搜索会话 | 商家 / MerchantChatList | 输入尚未加载会话的对象名称 | 找到匹配会话 | P1 | 待自动化或人工验收 |
 | THREADS-03 重命名会话 | 商家 / MerchantChatList | 修改会话显示名称后收到新消息 | 后续显示沿用修改后的名称 | P1 | 待自动化或人工验收 |
-| THREADS-04 分页与返回 | 商家 / MerchantChatList | 加载下一页打开会话后返回 | 列表无重复且保留合理位置 | P1 | 待自动化或人工验收 |
-| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | 待自动化或人工验收 |
+| THREADS-04 分页与返回 | 商家 / MerchantChatList | 加载下一页打开会话后返回 | 列表无重复且保留合理位置 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
+| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | integration 部分验证 `tests/integration/visibleChatReads.test.cjs` |
 
 ## 聊天会话
+
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseChatActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseChatState.ts`，`src/features/feature-showcase-web/chat/showcaseChatMessageDomain.ts`，`src/features/feature-showcase-web/chat/showcaseChatCloudRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/chat/showcaseChatThreadScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/chat/showcaseChatBubbles.tsx`，`supabase/migrations/20261219063956_secure_chat_delivery.sql`，`supabase/migrations/20261219060146_guest_anonymous_identity.sql`，`supabase/migrations/20261219073827_visible_chat_reads.sql`，`supabase/migrations/20261219074336_chat_sequence_and_thread_queries.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | CHAT-01 发送文字 | 顾客与商家 / Chat | 在会话输入文字并发送 | 双方看到一条内容一致的消息 | P1 | 待自动化或人工验收 |
 | CHAT-02 空白消息 | 顾客与商家 / Chat | 仅输入空格并发送 | 不产生空消息 | P1 | 待自动化或人工验收 |
-| CHAT-03 发送图片 | 顾客与商家 / Chat | 选择有效图片并发送 | 双方可查看对应图片 | P1 | 待自动化或人工验收 |
+| CHAT-03 发送图片 | 顾客与商家 / Chat | 选择有效图片并发送 | 双方可查看对应图片 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
 | CHAT-04 发送失败 | 顾客与商家 / Chat | 断网时发送再恢复网络 | 明确提示状态且重试无重复 | P1 | 待自动化或人工验收 |
 | CHAT-05 打开搜索 | 顾客与商家 / Chat | 进入会话搜索并选择结果 | 定位到对应会话消息 | P1 | 待自动化或人工验收 |
 | CHAT-06 角色隔离 | 顾客与商家 / Chat | 切换商户或顾客后打开旧会话 | 无法读取他人私有消息 | P0 | 待自动化或人工验收 |
 
 ## 聊天记录搜索
 
+相关源码 `src/features/feature-showcase-web/chat/showcaseChatSearchDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseChatActions.ts`，`src/ui-packs/ui-pack-clean-neutral-web/chat/showcaseChatSearchScreen.tsx`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | SEARCH-01 搜索消息 | 顾客与商家 / ChatSearchResults | 输入存在的消息内容 | 显示当前会话匹配结果 | P1 | 待自动化或人工验收 |
 | SEARCH-02 无结果 | 顾客与商家 / ChatSearchResults | 输入不存在的关键词 | 显示空状态 | P1 | 待自动化或人工验收 |
-| SEARCH-03 查看更多 | 顾客与商家 / ChatSearchResults | 滚动加载更多匹配结果 | 无重复且按既定顺序显示 | P1 | 待自动化或人工验收 |
+| SEARCH-03 查看更多 | 顾客与商家 / ChatSearchResults | 滚动加载更多匹配结果 | 无重复且按既定顺序显示 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
 | SEARCH-04 返回搜索结果 | 顾客与商家 / ChatSearchResults | 点开结果再返回 | 保留搜索词及结果列表 | P1 | 待自动化或人工验收 |
 
 ## 聊天媒体
+
+相关源码 `src/features/feature-showcase-web/chat/showcaseChatImagePaths.ts`，`src/features/feature-showcase-web/view-model/useShowcaseChatActions.ts`，`src/ui-packs/ui-pack-clean-neutral-web/chat/showcaseChatMediaScreen.tsx`，`supabase/migrations/20261219072729_restrict_chat_image_writes.sql`，`supabase/migrations/20261219075019_make_chat_images_private.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | MEDIA-01 查看图片 | 顾客与商家 / ChatMedia | 打开聊天图片 | 显示对应图片并可返回会话 | P1 | 待自动化或人工验收 |
 | MEDIA-02 图片失效 | 顾客与商家 / ChatMedia | 打开不可访问图片 | 显示失败状态且可退出 | P1 | 待自动化或人工验收 |
-| MEDIA-03 跨会话访问 | 顾客与商家 / ChatMedia | 尝试访问其他商户图片 | 拒绝访问 | P1 | 待自动化或人工验收 |
+| MEDIA-03 跨会话访问 | 顾客与商家 / ChatMedia | 尝试访问其他商户图片 | 拒绝访问 | P1 | integration 部分验证 `tests/integration/chatImagePolicies.test.cjs` |
 
 ## 收藏
 
+相关源码 `src/features/feature-showcase-web/favorites/showcaseFavoritesDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseCatalogActions.ts`，`src/ui-packs/ui-pack-clean-neutral-web/customer/showcaseCustomerScreens.tsx`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| FAV-01 查看收藏 | 顾客 / Favorites | 收藏两个商品后打开收藏页 | 显示已收藏商品 | P1 | 待自动化或人工验收 |
+| FAV-01 查看收藏 | 顾客 / Favorites | 收藏两个商品后打开收藏页 | 显示已收藏商品 | P1 | e2e `tests/e2e/showcase.spec.ts`，unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts` |
 | FAV-02 取消收藏 | 顾客 / Favorites | 从收藏页取消一个商品 | 列表与详情收藏状态一致 | P1 | e2e `tests/e2e/showcase.spec.ts` |
-| FAV-03 空收藏 | 顾客 / Favorites | 取消全部收藏 | 显示空状态 | P1 | 待自动化或人工验收 |
-| FAV-04 商品已删除 | 顾客 / Favorites | 打开包含已删除商品的收藏列表 | 不展示可操作的失效商品 | P1 | 待自动化或人工验收 |
+| FAV-03 空收藏 | 顾客 / Favorites | 取消全部收藏 | 显示空状态 | P1 | unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts` |
+| FAV-04 商品已删除 | 顾客 / Favorites | 打开包含已删除商品的收藏列表 | 不展示可操作的失效商品 | P1 | unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts` |
 | FAV-05 切换商户 | 顾客 / Favorites | 访问另一商户的收藏页 | 不混入前一商户商品 | P1 | 待自动化或人工验收 |
 
 ## 预约提交
+
+相关源码 `src/features/feature-showcase-web/booking/showcaseBookingDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingDeposit.ts`，`src/features/feature-showcase-web/repositories/domains/bookingRepository.ts`，`src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingSubmitScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseRescheduleDialog.tsx`，`supabase/migrations/20261218034319_employee_booking_assignment.sql`，`supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql`，`supabase/migrations/20261218_booking_reschedule.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | APPT-01 正常预约 | 顾客 / Appointments | 选服务日期时间并提交 | 生成一条预约并显示结果 | P1 | 待自动化或人工验收 |
 | APPT-02 必填缺失 | 顾客 / Appointments | 不选时间直接提交 | 提示补全且不创建预约 | P1 | 待自动化或人工验收 |
-| APPT-03 员工筛选 | 顾客 / Appointments | 选择限定员工的服务 | 只显示能提供该服务的员工 | P1 | 待自动化或人工验收 |
-| APPT-04 不可用时段 | 顾客 / Appointments | 选择已占用或休息时段 | 无法成功预约该时段 | P1 | 待自动化或人工验收 |
+| APPT-03 员工筛选 | 顾客 / Appointments | 选择限定员工的服务 | 只显示能提供该服务的员工 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| APPT-04 不可用时段 | 顾客 / Appointments | 选择已占用或休息时段 | 无法成功预约该时段 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
 | APPT-05 重复提交 | 顾客 / Appointments | 连续点击预约提交 | 只创建一条预约 | P0 | 待自动化或人工验收 |
 | APPT-06 订金支付 | 顾客 / Appointments | 在要求订金的服务完成测试支付 | 支付状态与预约状态一致 | P0 | 待自动化或人工验收 |
 | APPT-07 支付取消 | 顾客 / Appointments | 中断测试支付返回预约页 | 不把未支付订单标为已支付 | P0 | 待自动化或人工验收 |
 
 ## 顾客预约管理
+
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingState.ts`，`src/features/feature-showcase-web/repositories/domains/bookingRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseCustomerBookingsScreen.tsx`，`supabase/migrations/20261218_booking_reschedule.sql`，`supabase/migrations/20261218074134_booking_deposit_refunds.sql`，`supabase/migrations/20261217162235_booking_reminders.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -173,80 +207,96 @@
 | MYBOOK-02 取消预约 | 顾客 / CustomerBookings | 在允许时间内取消预约 | 状态更新且商家可见 | P0 | 待自动化或人工验收 |
 | MYBOOK-03 超时取消 | 顾客 / CustomerBookings | 超过取消期限后尝试取消 | 按规则阻止并提示原因 | P1 | 待自动化或人工验收 |
 | MYBOOK-04 改期 | 顾客 / CustomerBookings | 选择可用时段完成改期 | 旧时段释放且新时段正确 | P1 | 待自动化或人工验收 |
-| MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | 待自动化或人工验收 |
+| MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | integration 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
 
 ## 活动公告
 
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseAnnouncementState.ts`，`src/features/feature-showcase-web/view-model/useShowcaseAnnouncementActions.ts`，`src/features/feature-showcase-web/push/announcementNotificationPreference.ts`，`src/features/feature-showcase-web/repositories/domains/announcementRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/announcement/showcaseAnnouncementsScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/common/showcaseAnnouncement.tsx`，`supabase/migrations/20261219084857_announcement_push_delivery.sql`，`supabase/migrations/20261219091151_announcement_push_scope_guard.sql`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| NEWS-01 查看公告 | 顾客 / Announcements | 打开活动公告列表 | 显示当前商户已发布公告 | P1 | 待自动化或人工验收 |
-| NEWS-02 打开公告 | 顾客 / Announcements | 点击公告后返回 | 显示对应内容且已读状态正确 | P1 | 待自动化或人工验收 |
+| NEWS-01 查看公告 | 顾客 / Announcements | 打开活动公告列表 | 显示当前商户已发布公告 | P1 | e2e `tests/e2e/showcase.spec.ts` |
+| NEWS-02 打开公告 | 顾客 / Announcements | 点击公告后返回 | 显示对应内容且已读状态正确 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts` |
 | NEWS-03 分页公告 | 顾客 / Announcements | 加载更多公告 | 无重复并保持顺序 | P1 | 待自动化或人工验收 |
 | NEWS-04 推送进入 | 顾客 / Announcements | 从测试通知打开公告 | 定位正确商户和公告 | P1 | 待自动化或人工验收 |
 | NEWS-05 公告已删除 | 顾客 / Announcements | 打开旧通知中的已删除公告 | 显示不可用并能返回 | P1 | 待自动化或人工验收 |
 
 ## 员工管理
 
+相关源码 `src/features/feature-showcase-web/employees/showcaseEmployeeScheduleDomain.ts`，`src/features/feature-showcase-web/employees/showcaseEmployeeServiceDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts`，`src/ui-packs/ui-pack-clean-neutral-web/employees/showcaseEmployeeManager.tsx`，`supabase/migrations/20261218034301_merchant_employee_schedules.sql`，`supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | EMP-01 添加员工 | 商家 / AdminEmployeeManager | 填写姓名和可提供服务后保存 | 列表显示员工与正确服务 | P1 | 待自动化或人工验收 |
 | EMP-02 编辑服务 | 商家 / AdminEmployeeManager | 调整员工服务后保存 | 预约可选员工随之更新 | P1 | 待自动化或人工验收 |
 | EMP-03 停用员工 | 商家 / AdminEmployeeManager | 停用有排班的员工 | 新预约不可选择该员工 | P1 | 待自动化或人工验收 |
-| EMP-04 设置排班 | 商家 / AdminEmployeeManager | 配置工作时间与休息日 | 可预约时间符合排班 | P1 | 待自动化或人工验收 |
-| EMP-05 冲突校验 | 商家 / AdminEmployeeManager | 输入重叠或无效工作时间 | 提示错误且不保存无效排班 | P1 | 待自动化或人工验收 |
+| EMP-04 设置排班 | 商家 / AdminEmployeeManager | 配置工作时间与休息日 | 可预约时间符合排班 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeSchedules.test.cjs` |
+| EMP-05 冲突校验 | 商家 / AdminEmployeeManager | 输入重叠或无效工作时间 | 提示错误且不保存无效排班 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts` |
 | EMP-06 保存失败重试 | 商家 / AdminEmployeeManager | 模拟保存失败后重试 | 保留输入并避免重复员工 | P1 | 待自动化或人工验收 |
 
 ## 商家预约管理
 
+相关源码 `src/features/feature-showcase-web/booking/showcaseBookingCalendarDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts`，`src/features/feature-showcase-web/repositories/domains/bookingRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseAdminBookingsScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingCalendar.tsx`，`supabase/migrations/20261218034319_employee_booking_assignment.sql`，`supabase/migrations/20261218050446_merchant_booking_calendar_index.sql`，`supabase/migrations/20261218_booking_reschedule.sql`，`supabase/migrations/20261217162235_booking_reminders.sql`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| BOOKADMIN-01 日周切换 | 商家 / AdminAppointmentManager | 切换日历日视图和周视图 | 显示对应日期预约 | P1 | 待自动化或人工验收 |
+| BOOKADMIN-01 日周切换 | 商家 / AdminAppointmentManager | 切换日历日视图和周视图 | 显示对应日期预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
 | BOOKADMIN-02 横向滑动 | 商家 / AdminAppointmentManager | 在日历中横向拖动并纵向滚动页面 | 切换日期且页面滚动不冲突 | P1 | 待自动化或人工验收 |
-| BOOKADMIN-03 分配员工 | 商家 / AdminAppointmentManager | 打开预约并选择可提供服务的员工 | 仅允许合适员工且保存后显示一致 | P1 | 待自动化或人工验收 |
+| BOOKADMIN-03 分配员工 | 商家 / AdminAppointmentManager | 打开预约并选择可提供服务的员工 | 仅允许合适员工且保存后显示一致 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeBooking.test.cjs` |
 | BOOKADMIN-04 取消预约 | 商家 / AdminAppointmentManager | 取消测试预约 | 状态同步到顾客端并按规则处理订金 | P0 | 待自动化或人工验收 |
 | BOOKADMIN-05 查看详情 | 商家 / AdminAppointmentManager | 打开预约后关闭详情 | 返回原日期与视图 | P1 | 待自动化或人工验收 |
-| BOOKADMIN-06 分页筛选 | 商家 / AdminAppointmentManager | 筛选未加载日期的预约 | 显示该时间范围全部匹配记录 | P1 | 待自动化或人工验收 |
+| BOOKADMIN-06 分页筛选 | 商家 / AdminAppointmentManager | 筛选未加载日期的预约 | 显示该时间范围全部匹配记录 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
 
 ## 预约设置
 
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingState.ts`，`src/features/feature-showcase-web/repositories/domains/bookingRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseAdminBookingSettingsScreen.tsx`，`supabase/migrations/20261218034301_merchant_employee_schedules.sql`，`supabase/migrations/20261218_booking_reschedule.sql`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| BOOKSET-01 修改营业预约规则 | 商家 / AdminBookingSettings | 修改允许预约时间后保存 | 顾客可选时段按新规则变化 | P1 | 待自动化或人工验收 |
+| BOOKSET-01 修改营业预约规则 | 商家 / AdminBookingSettings | 修改允许预约时间后保存 | 顾客可选时段按新规则变化 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts` |
 | BOOKSET-02 无效时间 | 商家 / AdminBookingSettings | 设置结束早于开始 | 提示错误且不保存 | P1 | 待自动化或人工验收 |
-| BOOKSET-03 预约开关 | 商家 / AdminBookingSettings | 关闭后从顾客端尝试预约 | 不允许创建新预约 | P1 | 待自动化或人工验收 |
+| BOOKSET-03 预约开关 | 商家 / AdminBookingSettings | 关闭后从顾客端尝试预约 | 不允许创建新预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts` |
 | BOOKSET-04 取消规则 | 商家 / AdminBookingSettings | 修改取消期限后测试取消 | 按保存的期限判断 | P1 | 待自动化或人工验收 |
 
 ## 收款设置
+
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseBookingDeposit.ts`，`supabase/functions/booking_payments/index.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseAdminPaymentSettingsScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingDepositSettings.tsx`，`supabase/migrations/20261218071338_booking_deposits_connect.sql`，`supabase/migrations/20261218072931_booking_deposit_checkout.sql`，`supabase/migrations/20261218074134_booking_deposit_refunds.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | PAY-01 查看收款状态 | 商家 / AdminPaymentSettings | 打开收款设置 | 显示当前商户连接状态 | P0 | 待自动化或人工验收 |
 | PAY-02 启用订金 | 商家 / AdminPaymentSettings | 在已连接测试收款账户启用订金 | 有效服务按设置要求支付 | P1 | 待自动化或人工验收 |
 | PAY-03 未连接账户 | 商家 / AdminPaymentSettings | 未完成连接时启用订金 | 提示先完成收款设置 | P1 | 待自动化或人工验收 |
-| PAY-04 支付回调重复 | 商家 / AdminPaymentSettings | 重放相同测试事件 | 不重复记录付款或退款 | P0 | 待自动化或人工验收 |
+| PAY-04 支付回调重复 | 商家 / AdminPaymentSettings | 重放相同测试事件 | 不重复记录付款或退款 | P0 | integration 部分验证 `tests/integration/bookingDepositWebhook.test.cjs` |
 
 ## 云端续费
+
+相关源码 `src/features/feature-showcase-web/view-model/useCloudRenewal.ts`，`src/features/feature-showcase-web/cloudRenewalDomain.ts`，`src/features/feature-showcase-web/cloudRenewalApi.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseCloudRenewalScreen.tsx`，`supabase/migrations/20261218113054_cloud_renewal_idempotency.sql`，`supabase/migrations/20261219045050_free_cloud_lifecycle.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | CLOUD-01 打开续费 | 商家 / AdminCloudRenewal | 从后台云端状态进入续费 | 显示所属商户和可选续费内容 | P1 | 待自动化或人工验收 |
-| CLOUD-02 选择期限 | 商家 / AdminCloudRenewal | 切换续费期限 | 显示对应金额与到期时间 | P1 | 待自动化或人工验收 |
+| CLOUD-02 选择期限 | 商家 / AdminCloudRenewal | 切换续费期限 | 显示对应金额与到期时间 | P1 | integration 部分验证 `tests/integration/cloudRenewalDomain.test.cjs` |
 | CLOUD-03 付款取消 | 商家 / AdminCloudRenewal | 在测试支付页取消返回 | 不延长服务期且允许重试 | P1 | 待自动化或人工验收 |
-| CLOUD-04 付款完成 | 商家 / AdminCloudRenewal | 完成测试付款并刷新 | 服务期按规则更新一次 | P1 | 待自动化或人工验收 |
+| CLOUD-04 付款完成 | 商家 / AdminCloudRenewal | 完成测试付款并刷新 | 服务期按规则更新一次 | P1 | integration 部分验证 `tests/integration/cloudRenewal.test.cjs` |
 | CLOUD-05 服务到期 | 商家 / AdminCloudRenewal | 使用到期测试商户进入后台 | 写入权限与状态提示符合规则 | P1 | 待自动化或人工验收 |
 
 ## 活动发布
+
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseAnnouncementActions.ts`，`src/features/feature-showcase-web/repositories/domains/announcementRepository.ts`，`supabase/functions/announcement_push_worker/`，`src/ui-packs/ui-pack-clean-neutral-web/announcement/showcaseAnnouncementEditScreen.tsx`，`supabase/migrations/20261219084857_announcement_push_delivery.sql`，`supabase/migrations/20261219091151_announcement_push_scope_guard.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | EDITNEWS-01 发布活动 | 商家 / AdminAnnouncementEdit | 填写标题内容并发布 | 顾客可看到该商户活动 | P0 | 待自动化或人工验收 |
 | EDITNEWS-02 必填校验 | 商家 / AdminAnnouncementEdit | 缺少标题时提交 | 提示错误且不发布 | P1 | 待自动化或人工验收 |
 | EDITNEWS-03 编辑活动 | 商家 / AdminAnnouncementEdit | 修改已发布活动 | 顾客看到更新内容 | P1 | 待自动化或人工验收 |
-| EDITNEWS-04 发送通知 | 商家 / AdminAnnouncementEdit | 在隔离环境发布并选择通知 | 仅目标测试订阅收到对应通知 | P1 | 待自动化或人工验收 |
+| EDITNEWS-04 发送通知 | 商家 / AdminAnnouncementEdit | 在隔离环境发布并选择通知 | 仅目标测试订阅收到对应通知 | P1 | integration 部分验证 `tests/integration/announcementPush.test.cjs` |
 | EDITNEWS-05 重复发布 | 商家 / AdminAnnouncementEdit | 连续点击发布或重试 | 不重复创建活动或发送通知 | P0 | 待自动化或人工验收 |
 | EDITNEWS-06 删除活动 | 商家 / AdminAnnouncementEdit | 删除测试活动后打开旧链接 | 提示已不可用 | P1 | 待自动化或人工验收 |
 
 ## 安装与离线
+
+相关源码 `src/pwa/`，`public/sw.js`，`src/features/feature-showcase-web/push/showcasePushRegistrationService.ts`，`src/features/feature-showcase-web/push/showcasePushRouter.ts`，`supabase/migrations/20261219084857_announcement_push_delivery.sql`，`supabase/migrations/20261219091151_announcement_push_scope_guard.sql`，`supabase/migrations/20261219063956_secure_chat_delivery.sql`，`supabase/functions/send_push/index.ts`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -256,6 +306,8 @@
 
 ## 推送与权限
 
+相关源码 `src/pwa/`，`public/sw.js`，`src/features/feature-showcase-web/push/showcasePushRegistrationService.ts`，`src/features/feature-showcase-web/push/showcasePushRouter.ts`，`supabase/migrations/20261219084857_announcement_push_delivery.sql`，`supabase/migrations/20261219091151_announcement_push_scope_guard.sql`，`supabase/migrations/20261219063956_secure_chat_delivery.sql`，`supabase/functions/send_push/index.ts`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | PWA-04 拒绝推送权限 | 商家 / Home | 拒绝通知权限后进入设置 | 显示权限状态且不反复强制弹窗 | P1 | 待自动化或人工验收 |
@@ -263,6 +315,8 @@
 | PWA-06 通知跳转 | 顾客 / Home | 在测试设备点击通知 | 打开正确页面且校验访问权限 | P1 | 待自动化或人工验收 |
 
 ## 导航与设备
+
+相关源码 `src/core/runtime/`，`src/pwa/`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -272,13 +326,17 @@
 
 ## 同步与隔离
 
+相关源码 `src/features/feature-showcase-web/sync/showcaseSyncDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseSyncState.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBootstrapModule.ts`
+
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| SYNC-01 离线修改 | 商家 / Admin | 断网修改后恢复并触发同步 | 状态可见且数据按规则同步 | P0 | 待自动化或人工验收 |
-| SYNC-02 多端修改 | 商家 / Admin | 两台测试设备修改同一商户内容 | 刷新后按现有冲突规则显示结果 | P0 | 待自动化或人工验收 |
-| SYNC-03 跨商户写入 | 商家 / Admin | 使用商户 A 会话请求写入商户 B | 服务端拒绝且 B 数据不变 | P0 | 待自动化或人工验收 |
+| SYNC-01 离线修改 | 商家 / Admin | 断网修改后恢复并触发同步 | 状态可见且数据按规则同步 | P0 | unit 部分验证 `tests/unit/sync/showcaseSyncDomain.test.ts` |
+| SYNC-02 多端修改 | 商家 / Admin | 两台测试设备修改同一商户内容 | 刷新后按现有冲突规则显示结果 | P0 | unit 部分验证 `tests/unit/sync/showcaseSyncDomain.test.ts` |
+| SYNC-03 跨商户写入 | 商家 / Admin | 使用商户 A 会话请求写入商户 B | 服务端拒绝且 B 数据不变 | P0 | integration 部分验证 `tests/integration/guestIdentity.test.cjs` |
 
 ## 隐私与访问
+
+相关源码 `src/app/privacy/`，`src/features/feature-showcase-web/auth/showcaseGuestIdentity.ts`，`supabase/migrations/20261219060146_guest_anonymous_identity.sql`，`supabase/migrations/20261219060427_protect_store_maintenance_tables.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
