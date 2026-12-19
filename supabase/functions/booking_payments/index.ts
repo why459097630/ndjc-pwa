@@ -199,8 +199,16 @@ function scopedHeaders(store: string, client: string) {
 }
 async function requireGuest(req: Request, store: string) {
   const client = (req.headers.get('x-ndjc-client-id') || '').trim()
-  if (!client || client.length > 200 ||
-      await db('rpc/can_chat_public_store', { p_store_id: store, p_client_id: client }, anonKey(), scopedHeaders(store, client)) !== true) {
+  const authorization = req.headers.get('authorization') || ''
+  if (!client || !/^Bearer [^ ]+$/.test(authorization)) throw new Failure(401, 'guest_session_required')
+  const response = await fetch(url() + '/auth/v1/user', {
+    headers: { apikey: anonKey(), Authorization: authorization }
+  })
+  if (!response.ok) throw new Failure(401, 'guest_session_required')
+  const user = await response.json()
+  if (!user.is_anonymous || user.id !== client ||
+      await db('rpc/can_chat_public_store', { p_store_id: store, p_client_id: client },
+        authorization.slice(7), scopedHeaders(store, client)) !== true) {
     throw new Failure(403, 'customer_access_denied')
   }
   return client
@@ -365,7 +373,7 @@ async function processRefund(p: any) {
 }
 async function sendBookingNotification(p: any) {
   const res = await fetch(url() + '/functions/v1/send_push', {
-    method: 'POST', headers: { apikey: anonKey(), Authorization: 'Bearer ' + anonKey(),
+    method: 'POST', headers: { apikey: serviceKey(), Authorization: 'Bearer ' + serviceKey(),
       'Content-Type': 'application/json', ...scopedHeaders(p.store_id, p.client_id) },
     body: JSON.stringify({ type: 'appointment_created', push_type: 'appointment_created',
       audience: 'appointment_merchant', target_audience: 'appointment_merchant',

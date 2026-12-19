@@ -1,7 +1,8 @@
+import * as guestIdentity from '../../../src/features/feature-showcase-web/auth/showcaseGuestIdentity'
 import { trimTrailingSlashes, trimLeadingSlashes, trimSlashes, normalizePathPart } from '../../../src/features/feature-showcase-web/showcaseCloudConfig'
 import { trimSlashes as repositoryTrimSlashes, normalizePathPart as repositoryNormalizePathPart } from '../../../src/features/feature-showcase-web/repositories/showcaseRepositoryCommon'
 import assert from 'node:assert/strict'
-import { test, type TestContext } from 'node:test'
+import { beforeEach, test, type TestContext } from 'node:test'
 import {
   createShowcaseCloudRepository,
   showcaseCloudRepository,
@@ -51,6 +52,10 @@ import {
   isMerchantAuthExpiredResponse,
   requestWithMerchantAuth
 } from '../../../src/features/feature-showcase-web/repositories/shared/authHelpers'
+
+beforeEach(t => {
+  if ('mock' in t) t.mock.method(guestIdentity, 'getShowcaseScopedAuthorization', async (clientId: string) => 'Bearer test-guest-' + clientId)
+})
 
 function response(code: number, body: string | null): ShowcaseRepositoryHttpResult {
   return { code, body, headers: new Headers({ 'x-test': 'response' }) }
@@ -235,7 +240,7 @@ test('chat facade preserves conversation identifiers, public scope and creation 
   assert.equal(requests[0].url.searchParams.get('client_id'), 'eq.client-1')
   assert.equal(requests[1].headers.get('x-ndjc-store-id'), 'store-1')
   assert.equal(requests[1].headers.get('x-ndjc-client-id'), 'client-1')
-  assert.equal(requests[1].headers.get('authorization'), 'Bearer test-anon-key')
+  assert.equal(requests[1].headers.get('authorization'), 'Bearer test-guest-client-1')
   const rows = JSON.parse(requests[1].body || '[]')
   assert.equal(rows[0].conversation_id, conversation?.id)
   assert.equal(rows[0].customer_name, 'Customer')

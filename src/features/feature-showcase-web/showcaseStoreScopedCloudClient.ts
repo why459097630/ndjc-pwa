@@ -1,3 +1,4 @@
+import { getShowcaseScopedAuthorization } from './auth/showcaseGuestIdentity'
 import {
   ShowcaseCloudHeaders,
   authUrl as buildShowcaseAuthUrl,
@@ -203,8 +204,13 @@ export class StoreScopedCloudClient {
     const method = options.method || 'GET'
     const contentType = options.contentType === undefined ? 'application/json' : options.contentType
     const body = stringifyRequestBody(options.body)
+    const authorization = options.authorization || (
+      options.scopeClientId && isStoreScopedCloudUrl(url) && new URL(url).origin === new URL(this.supabaseUrl).origin
+        ? await getShowcaseScopedAuthorization(options.scopeClientId)
+        : null
+    )
     const headers = this.buildHeaders({
-      authorization: options.authorization,
+      authorization,
       prefer: options.prefer,
       contentType: body == null ? null : contentType,
       extraHeaders: options.extraHeaders

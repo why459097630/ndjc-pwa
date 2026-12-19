@@ -1,6 +1,7 @@
 'use client'
 
-import { createElement, Fragment, useEffect, useRef, type ReactNode } from 'react'
+import { createElement, Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ensureShowcaseGuestSession } from './auth/showcaseGuestIdentity'
 import type { ShowcaseUiRenderer } from '@/contracts/showcase-ui'
 import { useShowcaseViewModel } from './useShowcaseViewModel'
 import type {
@@ -398,16 +399,49 @@ export function ShowcaseHost(input: ShowcaseHostInput): ReactNode {
     return createElement(LocalAboutScreen)
   }
 
-  return createElement(ShowcaseHostRuntime, { input })
+  return createElement(ShowcaseGuestSessionHost, { input })
 }
 
-function ShowcaseHostRuntime({ input }: { input: ShowcaseHostInput }): ReactNode {
+function ShowcaseGuestSessionHost({ input }: { input: ShowcaseHostInput }): ReactNode {
+  const [guest, setGuest] = useState<{ ready: boolean; id: string }>({ ready: false, id: '' })
+
+  useEffect(() => {
+    let active = true
+    const initialize = () => {
+      void ensureShowcaseGuestSession().then(session => {
+        if (active) setGuest(previous => previous.id === session.user.id
+          ? previous : { ready: true, id: session.user.id })
+      }).catch(() => {
+        // Public browsing remains available when anonymous authentication is offline.
+        if (active) setGuest(previous => previous.ready ? previous : { ready: true, id: '' })
+      })
+    }
+    const fallback = window.setTimeout(() => {
+      if (active) setGuest(previous => previous.ready ? previous : { ready: true, id: '' })
+    }, 8000)
+    initialize()
+    window.addEventListener('online', initialize)
+    window.addEventListener('focus', initialize)
+    return () => {
+      active = false
+      window.clearTimeout(fallback)
+      window.removeEventListener('online', initialize)
+      window.removeEventListener('focus', initialize)
+    }
+  }, [])
+
+  if (!guest.ready) return null
+  return createElement(ShowcaseHostRuntime, { key: guest.id || 'guest-unavailable', input, guestClientId: guest.id })
+}
+
+function ShowcaseHostRuntime({ input, guestClientId }: { input: ShowcaseHostInput; guestClientId: string }): ReactNode {
   const debugScreen = typeof window !== 'undefined'
     ? window.location.search.match(/[?&]screen=([^&]+)/)?.[1]
     : null
 
   const viewModel = useShowcaseViewModel({
     storeId: input.storeId,
+    guestClientId,
     appName: input.appName,
     privacyUrl: input.privacyUrl,
     merchantEmail: input.merchantEmail,
@@ -442,7 +476,7 @@ function ShowcaseHostRuntime({ input }: { input: ShowcaseHostInput }): ReactNode
     Fragment,
     null,
     input.ui.OfflineStatusBanner({
-      message: viewModel.offlineStatus.bannerMessage
+      message: viewModel.offlineStatus.bannerMessage || (!guestClientId ? 'Guest session unavailable. Please reconnect and try again.' : null)
     }),
     renderShowcaseHostScreen(viewModel, input.ui)
   )

@@ -1,3 +1,4 @@
+import { ensureShowcaseGuestSession } from '../auth/showcaseGuestIdentity'
 import {
   createShowcaseCloudRepository,
   type PushDeviceUpsert,
@@ -12,7 +13,6 @@ import {
 } from '@/pwa/webPushRegistration'
 
 export const NDJC_PWA_DEVICE_INSTALL_ID_STORAGE_KEY = 'ndjc_pwa_device_install_id'
-const NDJC_SHOWCASE_CLIENT_ID_STORAGE_KEY = 'ndjc_showcase_client_id'
 const NDJC_NOTIFICATION_OPT_IN_ENABLED_STORAGE_KEY = 'ndjc_notification_opt_in_enabled'
 const NDJC_NOTIFICATION_OPT_IN_DISMISSED_STORAGE_KEY = 'ndjc_notification_opt_in_dismissed'
 const NDJC_PUSH_TOKEN_FINGERPRINT_STORAGE_KEY = 'ndjc_pwa_push_token_fingerprint'
@@ -93,29 +93,6 @@ export async function unregisterShowcaseMerchantPushDevices(
   })
 
   return chatUnregistered || appointmentUnregistered
-}
-
-function createShowcaseClientId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `client_${crypto.randomUUID()}`
-  }
-
-  return `client_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`
-}
-
-function getOrCreateShowcaseClientId(): string {
-  if (typeof window === 'undefined') {
-    return createShowcaseClientId()
-  }
-
-  const existing = window.localStorage.getItem(NDJC_SHOWCASE_CLIENT_ID_STORAGE_KEY)
-  if (existing && existing.trim()) {
-    return existing.trim()
-  }
-
-  const created = createShowcaseClientId()
-  window.localStorage.setItem(NDJC_SHOWCASE_CLIENT_ID_STORAGE_KEY, created)
-  return created
 }
 
 function createPushTokenFingerprint(token: string): string {
@@ -305,7 +282,7 @@ export async function registerShowcasePushDeviceForCurrentStore({
     const tokenFingerprint = createPushTokenFingerprint(token)
 
     const deviceInstallId = getOrCreatePwaDeviceInstallId()
-    const showcaseClientId = getOrCreateShowcaseClientId()
+    const showcaseClientId = (await ensureShowcaseGuestSession()).user.id
     const repository = createShowcaseCloudRepository(
       createShowcaseCloudRepositoryConfig(runtimeStoreId)
     )

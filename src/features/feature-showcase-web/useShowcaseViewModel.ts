@@ -116,7 +116,6 @@ import {
   isCustomerBookingAlertStatus,
   loadSeenAppointmentStatusAlertKeys,
   saveSeenAppointmentStatusAlertKeys,
-  readClientId,
   readChatDraft,
   writeChatDraft,
   clearChatDraft,
@@ -274,7 +273,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const chatRepository = chatRepositoryRef.current
-  const initialClientIdRef = useRef<string>(readClientId())
+  const initialClientIdRef = useRef<string>(input.guestClientId || '')
   const defaultUiState = useMemo(() => createDefaultShowcaseUiState(), [])
   const defaultChatUiState = useMemo(() => createDefaultShowcaseChatUiState(), [])
 

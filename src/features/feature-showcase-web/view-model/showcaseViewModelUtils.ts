@@ -100,6 +100,7 @@ export type { ShowcaseScreenName } from '../showcaseUiContract'
 
 export type UseShowcaseViewModelInput = {
   storeId?: string | null
+  guestClientId?: string | null
   appName?: string | null
   privacyUrl?: string | null
   merchantEmail?: string | null
@@ -187,7 +188,6 @@ export type LocalChatDraftStore = {
   quotedMessageId: string | null
 }
 
-export const SHOWCASE_CLIENT_ID_KEY = 'ndjc_showcase_client_id'
 export const SHOWCASE_FAVORITES_KEY = 'ndjc_showcase_favorites'
 export const SHOWCASE_CHAT_DRAFT_KEY = 'ndjc_showcase_chat_draft'
 export const SHOWCASE_STORE_PROFILE_DRAFT_KEY = 'ndjc_showcase_store_profile_draft'
@@ -403,21 +403,6 @@ export function removeStoredValue(key: string): void {
     window.localStorage.removeItem(key)
   } catch {
     // local persistence is best effort in PWA runtime
-  }
-}
-
-export function readClientId(): string {
-  if (!canUseLocalStorage()) return `client_${createId('memory')}`
-
-  try {
-    const existing = window.localStorage.getItem(SHOWCASE_CLIENT_ID_KEY)
-    if (existing) return existing
-
-    const next = createId('client')
-    window.localStorage.setItem(SHOWCASE_CLIENT_ID_KEY, next)
-    return next
-  } catch {
-    return `client_${createId('memory')}`
   }
 }
 

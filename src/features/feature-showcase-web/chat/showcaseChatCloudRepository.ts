@@ -366,7 +366,7 @@ export class ShowcaseChatCloudRepository {
     try {
       const result = await this.scopedCloud.request(options.url, {
         method: options.method,
-        authorization: `Bearer ${token}`,
+        authorization: options.actor === ShowcaseCloudAuthActor.MERCHANT ? `Bearer ${token}` : null,
         prefer: normalizeHeaderValue(options.prefer),
         contentType: shouldSendBody ? options.contentType || 'application/json' : null,
         extraHeaders: {

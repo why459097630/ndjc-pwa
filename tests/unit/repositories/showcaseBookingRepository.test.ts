@@ -1,5 +1,6 @@
+import * as guestIdentity from '../../../src/features/feature-showcase-web/auth/showcaseGuestIdentity'
 import assert from 'node:assert/strict'
-import { test, type TestContext } from 'node:test'
+import { beforeEach, test, type TestContext } from 'node:test'
 import type { Session } from '@supabase/supabase-js'
 import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/auth/showcaseAuthSessionManager'
 import {
@@ -10,6 +11,10 @@ import {
 
 process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = 'https://example.invalid'
 process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY = 'test-anon-key'
+
+beforeEach(t => {
+  if ('mock' in t) t.mock.method(guestIdentity, 'getShowcaseScopedAuthorization', async (clientId: string) => 'Bearer test-guest-' + clientId)
+})
 
 function createRepository() {
   return createShowcaseCloudRepository({
@@ -58,6 +63,7 @@ test('booking settings and customer lists preserve scoped queries and mapping', 
     if (url.pathname.endsWith('/appointment_settings')) {
       return Response.json([{ store_id: 'store-1', booking_window_days: 14, closed_days: ['Sunday'], reminder_mode: '24h' }])
     }
+    if (url.pathname.endsWith('/rpc/ndjc_booking_deposit_summary')) return Response.json([])
     if (url.pathname.endsWith('/appointment_requests')) {
       return Response.json([{ id: 'booking-1', store_id: 'store-1', client_id: 'client-1', status: 'confirmed', source_dish_id: 'dish-1' }])
     }
@@ -73,13 +79,17 @@ test('booking settings and customer lists preserve scoped queries and mapping', 
   assert.equal(rows[0].id, 'booking-1')
   assert.equal(rows[0].sourceDishId, 'dish-1')
   assert.deepEqual(await repository.fetchAppointmentRequestsForClient('store-1', ' '), [])
-  assert.equal(requests.length, 2)
+  assert.equal(requests.length, 3)
+  assert.equal(requests[2].url.pathname, '/rest/v1/rpc/ndjc_booking_deposit_summary')
+  assert.equal(requests[2].headers.get('authorization'), 'Bearer test-guest-client-1')
   assert.equal(requests[1].url.searchParams.get('client_id'), 'eq.client-1')
   assert.equal(requests[1].url.searchParams.get('limit'), '10')
   assert.equal(requests[1].headers.get('x-ndjc-client-id'), 'client-1')
   for (const r of requests) {
-    assert.equal(r.method, 'GET')
-    assert.equal(r.url.searchParams.get('store_id'), 'eq.store-1')
+    if (r !== requests[2]) {
+      assert.equal(r.method, 'GET')
+      assert.equal(r.url.searchParams.get('store_id'), 'eq.store-1')
+    }
     assert.equal(r.headers.get('x-ndjc-store-id'), 'store-1')
   }
 })

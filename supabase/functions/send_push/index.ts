@@ -203,6 +203,23 @@ async function getAuthUserIdFromRequest(req: Request): Promise<string | null> {
   return data.user.id;
 }
 
+function isServiceRequest(req: Request): boolean {
+  return req.headers.get("authorization") === `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`
+}
+
+async function assertGuestClient(req: Request, clientId: string): Promise<void> {
+  const headerId = (req.headers.get("x-ndjc-client-id") || "").trim();
+  const authorization = req.headers.get("authorization") || "";
+  const token = authorization.replace(/^Bearer\s+/i, "").trim();
+  if (!clientId || headerId !== clientId || !token || token === SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error("Guest authorization is required");
+  }
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user?.is_anonymous || data.user.id !== clientId) {
+    throw new Error("Guest authorization is required");
+  }
+}
+
 async function assertMerchantCanManageStore(req: Request, storeId: string): Promise<string> {
   const authUserId = await getAuthUserIdFromRequest(req);
 
@@ -510,7 +527,7 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
   const appVersion = String(payload.app_version || "").trim();
   const appOrigin = String(payload.app_origin || payload.appOrigin || "").trim();
   const appEnvironment = String(payload.app_environment || payload.appEnvironment || "").trim();
-  const deviceInstallId = String(payload.device_install_id || "").trim();
+  let deviceInstallId = String(payload.device_install_id || "").trim();
   const nowIso = new Date().toISOString();
 
   if (!storeId || !audience || !token || !deviceInstallId) {
@@ -529,6 +546,11 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
 
   if (audience === "chat_merchant" || audience === "appointment_merchant") {
     merchantId = await assertMerchantCanManageStore(req, storeId);
+  }
+
+  if (audience === "announcement_subscriber" || audience === "appointment_client" || audience === "chat_client") {
+    await assertGuestClient(req, clientId);
+    deviceInstallId = `guest:${clientId}:${deviceInstallId}`;
   }
 
   if (audience === "chat_client") {
@@ -635,7 +657,7 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
 async function unregisterPushDevice(req: Request, payload: PushRequest): Promise<Response> {
   const storeId = String(payload.store_id || req.headers.get("x-ndjc-store-id") || "").trim();
   const audience = normalizePushAudience(payload.audience);
-  const deviceInstallId = String(payload.device_install_id || "").trim();
+  let deviceInstallId = String(payload.device_install_id || "").trim();
   const token = String(payload.token || "").trim();
   const clientId = String(payload.client_id || payload.target_client_id || req.headers.get("x-ndjc-client-id") || "").trim();
   const conversationId = String(payload.conversation_id || "").trim();
@@ -663,6 +685,11 @@ async function unregisterPushDevice(req: Request, payload: PushRequest): Promise
 
   if (audience === "chat_merchant" || audience === "appointment_merchant") {
     await assertMerchantCanManageStore(req, storeId);
+  }
+
+  if (audience === "announcement_subscriber" || audience === "appointment_client" || audience === "chat_client") {
+    await assertGuestClient(req, clientId);
+    if (deviceInstallId) deviceInstallId = `guest:${clientId}:${deviceInstallId}`;
   }
 
   let query = supabase
@@ -902,6 +929,8 @@ async function resolveTargetDevices(req: Request, payload: PushRequest): Promise
 
   if (actor === "merchant") {
     await assertMerchantCanManageStore(req, storeId);
+  } else if (!(isServiceRequest(req) && pushType === "appointment_created")) {
+    await assertGuestClient(req, String(req.headers.get("x-ndjc-client-id") || "").trim());
   }
 
   if (pushType === "announcement") {
@@ -1381,6 +1410,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "cleanup_push_devices") {
+      if (!isServiceRequest(req)) return responseJson({ ok: false, error: "Access denied" }, 403);
       return await cleanupPushDevices(payload);
     }
 
