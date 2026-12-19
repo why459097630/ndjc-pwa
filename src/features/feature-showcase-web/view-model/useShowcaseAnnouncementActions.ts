@@ -556,11 +556,16 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       }) || null
       : null
 
+    if (editingPublished || (adminAnnouncementEditingId && !editingDraft)) {
+      setAdminAnnouncementError('Published announcements cannot be edited. Create a new announcement.')
+      return
+    }
+
     const safeEditingId = adminAnnouncementEditingId || null
 
     const targetId = selectedDraft?.id || editingDraft?.id || safeEditingId || createUuidLikeId()
     const existingEntity = selectedDraft || editingDraft || null
-    const body = selectedDraft?.body?.trim() || draftBody
+    const body = selectedDraft ? selectedDraft.body.trim() : draftBody
     const sourceCoverUrl = selectedDraft?.coverUrl || draftCoverUrl || null
     const nextStatus = status
     const viewCount = selectedDraft?.viewCount || existingEntity?.viewCount || 0

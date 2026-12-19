@@ -442,7 +442,9 @@ const orQuery = [
 
     const sortMode = String(input.sortMode || '').trim()
     const shouldUseMerchantAuth = Boolean(input.includeHidden || input.hiddenOnly)
-    const defaultOrder = 'order=created_at.asc.nullslast,id.asc'
+    const defaultOrder = sortMode === 'NameAsc' ? 'order=name.asc.nullslast,id.asc'
+      : sortMode === 'NameDesc' ? 'order=name.desc.nullslast,id.asc'
+      : 'order=created_at.asc.nullslast,id.asc'
     const needsEffectivePricePass = Boolean(
       input.onSaleOnly ||
       minPrice != null ||
@@ -551,6 +553,8 @@ const orQuery = [
       const sortedRows = filteredRows.slice().sort((left, right) => {
         const leftRow: Record<string, unknown> = (left && typeof left === 'object') ? left : {}
         const rightRow: Record<string, unknown> = (right && typeof right === 'object') ? right : {}
+
+        if (sortMode === 'NameAsc' || sortMode === 'NameDesc') return 0
 
         if (sortMode === 'PriceAsc') {
           const priceDiff = effectivePriceOf(leftRow) - effectivePriceOf(rightRow)

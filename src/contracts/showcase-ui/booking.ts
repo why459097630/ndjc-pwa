@@ -35,6 +35,8 @@ export type ShowcaseAppointmentCard = {
   cancelledBy: string | null
   cancelledAt: number | null
   canCancelByCustomer: boolean
+  customerCancelStartMs?: number | null
+  customerCancelMessage?: string
   canReschedule?: boolean
   createdAtText: string
   imageUrl: string | null

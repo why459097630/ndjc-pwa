@@ -206,7 +206,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       return reply(route, { message: 'Invalid settings' }, 400)
     }
-    if (path === '/rest/v1/rpc/ndjc_booking_deposit_summary' && method === 'POST') {
+    if (['/rest/v1/rpc/ndjc_booking_deposit_summary', '/rest/v1/rpc/ndjc_booking_deposit_summary_v2'].includes(path) && method === 'POST') {
       const rows = (data.fixture_deposits || []).filter(r => Array.isArray(body?.p_ids) && body.p_ids.includes(r.booking_id) &&
         (actor?.store === body.p_store_id || (guest && data.appointment_requests.some(b =>
           b.id === r.booking_id && b.client_id === guest && b.store_id === body.p_store_id))))

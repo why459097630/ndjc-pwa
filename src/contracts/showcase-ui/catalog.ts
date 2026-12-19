@@ -47,6 +47,8 @@ export type ShowcaseHomeSortMode =
   | 'Default'
   | 'PriceAsc'
   | 'PriceDesc'
+  | 'NameAsc'
+  | 'NameDesc'
 
 export type SortMode =
   | 'Price'

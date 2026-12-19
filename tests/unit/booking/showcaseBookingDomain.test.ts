@@ -38,6 +38,9 @@ import {
   appointmentRuleSummary,
   appointmentToCard,
   bookingTimeRangeText,
+  bookingStartMillis,
+  canCancelCustomerBooking,
+  customerCancellationMessage,
   buildCloudAppointmentSettings,
   buildAppointmentCards,
   buildPendingAppointmentFromCard,
@@ -318,6 +321,8 @@ describe('booking', () => {
     const result = cloudAppointmentToUi(stored)
     assert.deepEqual(result, {
       ...card,
+      customerCancelStartMs: Date.parse('2024-02-28T10:00:00Z'),
+      customerCancelMessage: 'Cancel this booking? Any applicable refund is confirmed by the server.',
       timeRangeText: 'Feb 28, 10:00',
       statusLabel: 'Cancelled',
       cancelledBy: 'customer',
@@ -347,6 +352,9 @@ describe('booking', () => {
     const result = cloudAppointmentToUi(snapshot, dish)
     assert.deepEqual(result, {
       ...card,
+      canCancelByCustomer: false,
+      customerCancelStartMs: Date.parse('2024-02-28T10:00:00Z'),
+      customerCancelMessage: 'Cancel this booking? Any applicable refund is confirmed by the server.',
       timeRangeText: 'Feb 28, 10:00',
       statusLabel: 'Confirmed',
       imageUrl: 'current',
@@ -433,4 +441,24 @@ test('employee booking settings can be enabled and disabled without changing oth
   assert.equal(enabled.storeId, initial.storeId)
   const disabled = buildCloudAppointmentSettings(enabled, '09:00 - 17:00', { employeeBookingEnabled: false }, 2)
   assert.equal(disabled.employeeBookingEnabled, false)
+})
+
+test('customer cancellation and refund deadlines are independent @MYBOOK-03', () => {
+  const booking: CloudAppointmentRequest = {
+    id: 'b', storeId: 's', clientId: 'c', customerName: '', customerContact: '', serviceTitle: '',
+    preferredDate: '2026-12-20', preferredTime: '15:00', bookingStartLocal: '2026-12-20T15:00:00',
+    bookingTimeZone: 'Asia/Shanghai', note: '', sourceDishId: null, sourcePriceSnapshot: null,
+    sourceImageUrlSnapshot: null, sourceCategorySnapshot: null, sourceRecommendedSnapshot: false,
+    status: 'confirmed', cancelledBy: null, cancelledAt: null, createdAt: null,
+    deposit: { state: 'paid', amountMinor: 1000, refundedMinor: 0, currency: 'usd', cancelNoticeHours: 24 }
+  }
+  const start = Date.parse('2026-12-20T07:00:00Z')
+  assert.equal(bookingStartMillis(booking), start)
+  assert.equal(canCancelCustomerBooking(booking, start - 1), true)
+  assert.equal(canCancelCustomerBooking(booking, start), false)
+  assert.equal(canCancelCustomerBooking({ ...booking, status: 'completed' }, start - 1), false)
+  assert.equal(canCancelCustomerBooking({ ...booking, status: 'cancelled' }, start - 1), false)
+  assert.equal(canCancelCustomerBooking({ ...booking, bookingTimeZone: 'Invalid/Zone' }, start - 1), false)
+  assert.match(customerCancellationMessage(booking, start - 86400000), /full refund/)
+  assert.match(customerCancellationMessage(booking, start - 86400000 + 1), /may be retained/)
 })

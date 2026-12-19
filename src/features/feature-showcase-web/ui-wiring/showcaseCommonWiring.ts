@@ -569,6 +569,11 @@ export function sortDishes(
 ): ShowcaseUiState['dishes'] {
   const sorted = [...items]
 
+  if (sortMode === 'NameAsc' || sortMode === 'NameDesc') {
+    const direction = sortMode === 'NameAsc' ? 1 : -1
+    return sorted.sort((a, b) => direction * getDishTitle(a).localeCompare(getDishTitle(b), 'en') || a.id.localeCompare(b.id, 'en'))
+  }
+
   if (sortMode === 'PriceAsc') {
     sorted.sort((left, right) => getDishEffectivePrice(left) - getDishEffectivePrice(right))
     return sorted

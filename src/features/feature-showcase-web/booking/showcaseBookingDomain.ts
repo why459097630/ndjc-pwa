@@ -423,6 +423,44 @@ export function bookingTimeRangeText(item: Pick<CloudAppointmentRequest, 'bookin
   return `${appointmentDetailTimeText(start[1], start[2])} – ${endText}${zone ? ` (${zone})` : ''}`
 }
 
+export function bookingStartMillis(item: Pick<CloudAppointmentRequest, 'bookingStartLocal' | 'bookingTimeZone' | 'preferredDate' | 'preferredTime'>): number | null {
+  const local = (item.bookingStartLocal || item.preferredDate + 'T' + item.preferredTime).replace(' ', 'T')
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(local)
+  if (!match) return null
+  const [, y, m, d, h, min, sec = '00'] = match
+  const target = Date.UTC(+y, +m - 1, +d, +h, +min, +sec)
+  if (!Number.isFinite(target)) return null
+  try {
+    const formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone: item.bookingTimeZone?.trim() || 'UTC', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    })
+    let instant = target
+    for (let i = 0; i < 4; i++) {
+      const parts = Object.fromEntries(formatter.formatToParts(instant).map(p => [p.type, p.value]))
+      const represented = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second)
+      if (represented === target) return instant
+      instant += target - represented
+    }
+  } catch { return null }
+  return null
+}
+
+export function canCancelCustomerBooking(item: CloudAppointmentRequest, now = Date.now()): boolean {
+  const start = bookingStartMillis(item)
+  return ['pending', 'confirmed'].includes(item.status.trim().toLowerCase()) && item.cancelledBy !== 'customer' && start != null && now < start
+}
+
+export function customerCancellationMessage(item: CloudAppointmentRequest, now = Date.now()): string {
+  if (!item.deposit || item.deposit.state !== 'paid') return 'Cancel this booking? Any applicable refund is confirmed by the server.'
+  const start = bookingStartMillis(item)
+  const hours = item.deposit.cancelNoticeHours
+  if (start == null || hours == null) return 'Your deposit refund eligibility will be confirmed by the server.'
+  return now <= start - hours * 3600000
+    ? 'Your deposit is eligible for a full refund under the cancellation policy.'
+    : 'The full-refund deadline has passed. Your deposit may be retained if you cancel.'
+}
+
 export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDish | null = null): ShowcaseAppointmentCard {
   const sourceDishId = String(item.sourceDishId || '').trim()
   const hasLinkedDish = Boolean(sourceDishId)
@@ -450,7 +488,9 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
     statusLabel: appointmentsStatusFromCloud(item.status),
     cancelledBy: item.cancelledBy,
     cancelledAt: item.cancelledAt,
-    canCancelByCustomer: canCustomerCancelAppointmentStatus(item.status) && item.cancelledBy !== 'customer',
+    canCancelByCustomer: canCancelCustomerBooking(item),
+    customerCancelStartMs: bookingStartMillis(item),
+    customerCancelMessage: customerCancellationMessage(item),
     ...(['pending', 'confirmed'].includes(item.status.toLowerCase()) && item.updatedAt &&
       (!item.deposit || item.deposit.state === 'paid') ? { canReschedule: true } : {}),
     createdAtText: formatShowcaseDateTime(item.createdAt) || 'Just now',

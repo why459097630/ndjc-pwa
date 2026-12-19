@@ -275,3 +275,12 @@ test('service duration accepts only whole minutes in the database range', () => 
   }
   assert.equal(makeDish('maximum', { bookingDurationMinutes: 1440 }).bookingDurationMinutes, 1440)
 })
+
+test('name ordering handles ties without mutating input @HOME-05', () => {
+  const items = [makeDish('b', { name: 'Apple' }), makeDish('c', { name: 'Zebra' }), makeDish('a', { name: 'Apple' })]
+  assert.equal(normalizeSortMode('NameAsc'), 'NameAsc')
+  assert.equal(normalizeSortMode('NameDesc'), 'NameDesc')
+  assert.deepEqual(sortDishes(items, 'NameAsc').map(x => x.id), ['a', 'b', 'c'])
+  assert.deepEqual(sortDishes(items, 'NameDesc').map(x => x.id), ['c', 'a', 'b'])
+  assert.deepEqual(items.map(x => x.id), ['b', 'c', 'a'])
+})

@@ -1,4 +1,5 @@
 'use client'
+import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
 
 import { type ShowcaseAppointmentsActions, type ShowcaseBottomNavigationActions, type ShowcaseCustomerBookingsActions, type ShowcaseAdminAppointmentsActions } from '../showcaseUiContract'
 import { type Dispatch, type SetStateAction } from 'react'
@@ -183,7 +184,7 @@ const {
   appointmentCustomerServiceFilter, appointmentCustomerStatusFilter, appointmentDateDraft, appointmentDetailBackTargetRef, appointmentLocalDateKey, appointmentMinimumNotice,
   appointmentNameDraft, appointmentNoteDraft, appointmentRequests, appointmentServiceDraft, appointmentSettings, appointmentSlotIntervalMinutes,
   appointmentSourceDishId, appointmentStatusAlertKey, appointmentStatusSubmittingId, appointmentTimeDraft, appointmentsEnabled, appointmentsRefreshing,
-  appointmentsStatusFromCloud, appointmentsStatusToCloud, bindMerchantSessionToRepository, canCustomerCancelAppointmentStatus, clientId, currentScreenRef,
+  appointmentsStatusFromCloud, appointmentsStatusToCloud, bindMerchantSessionToRepository, clientId, currentScreenRef,
   customerAppointmentCards, customerAppointmentDateOptions, customerAppointmentTimeOptionsForDate, customerAppointmentsPagination, defaultAppointmentSettings, detailBackTargetRef,
   encodeAppointmentPriceSnapshotFromDish, ensureDishEntityLoaded, ensureValidMerchantSessionLoadedForCloud,
   formatDateTimeText, formatShowcaseDateAndTimeParts, getDishEntityById, getDishTitle, guardOfflineWriteOperation, hydrateAppointmentLinkedDishesFromRequests,
@@ -885,7 +886,7 @@ const {
       const appointmentId = appointmentIdInput.trim()
       const currentClientId = clientId.trim()
       const target = appointmentRequests.find(item => item.id === appointmentId && item.clientId.trim() === currentClientId)
-      if (!target || !canCustomerCancelAppointmentStatus(target.status) || !target.updatedAt) {
+      if (!target || !canCancelCustomerBooking(target) || !target.updatedAt) {
         await refreshCustomerAppointmentsFromCloud()
         showSnackbar('This booking changed. Please review the latest status.')
         return false

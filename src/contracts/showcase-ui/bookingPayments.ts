@@ -13,6 +13,7 @@ export type BookingPaymentAction = (action: string, payload?: Record<string, unk
 export type BookingDepositSummary = {
   state: 'awaiting' | 'paid' | 'expired' | 'refund_pending' | 'refunded' | 'retained' | 'refund_failed' | 'partially_refunded'
   amountMinor: number
+  cancelNoticeHours?: number
   refundedMinor: number
   currency: string
 }

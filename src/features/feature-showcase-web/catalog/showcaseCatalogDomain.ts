@@ -24,6 +24,7 @@ export type DishCloudQueryFilters = {
 export function normalizeSortMode(value: string | null | undefined): ShowcaseHomeSortMode {
   if (value === 'PriceAsc') return 'PriceAsc'
   if (value === 'PriceDesc') return 'PriceDesc'
+  if (value === 'NameAsc' || value === 'NameDesc') return value
   return 'Default'
 }
 
@@ -36,6 +37,11 @@ export function sortDishes(items: DemoDish[], sortMode: ShowcaseHomeSortMode): D
 
   if (sortMode === 'PriceAsc') {
     next.sort((a, b) => getDishPrice(a) - getDishPrice(b))
+  }
+
+  if (sortMode === 'NameAsc' || sortMode === 'NameDesc') {
+    const direction = sortMode === 'NameAsc' ? 1 : -1
+    next.sort((a, b) => direction * getDishTitle(a).localeCompare(getDishTitle(b), 'en') || a.id.localeCompare(b.id, 'en'))
   }
 
   if (sortMode === 'PriceDesc') {

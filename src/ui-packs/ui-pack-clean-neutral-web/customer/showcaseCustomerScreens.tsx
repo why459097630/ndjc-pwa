@@ -288,7 +288,7 @@ export function ShowcaseHome({
               }}
             >
               <SortRow
-                columns={3}
+                columns={5}
                 variant="segmented"
                 ariaLabel="Sort home items"
               >
@@ -312,6 +312,11 @@ export function ShowcaseHome({
                   onClick={() => actions.onSortModeChange('PriceDesc')}
                   variant="segmented"
                 />
+
+                <SortNavEqualItem text="A–Z" selected={state.sortMode === 'NameAsc'}
+                  onClick={() => actions.onSortModeChange('NameAsc')} variant="segmented" />
+                <SortNavEqualItem text="Z–A" selected={state.sortMode === 'NameDesc'}
+                  onClick={() => actions.onSortModeChange('NameDesc')} variant="segmented" />
               </SortRow>
 
               <NdjcFilterIconButton

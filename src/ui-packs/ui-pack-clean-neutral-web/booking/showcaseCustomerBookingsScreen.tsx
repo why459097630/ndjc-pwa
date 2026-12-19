@@ -68,11 +68,22 @@ export function CustomerBookingDetailsBottomSheet({
     setCancelConfirmOpen(false)
   }, [item?.id])
 
+  const [clock, setClock] = React.useState(0)
+  const cancelStart = item?.customerCancelStartMs
+  React.useEffect(() => {
+    if (cancelStart == null) return
+    const delay = cancelStart - Date.now()
+    if (delay <= 0) return
+    const timer = window.setTimeout(() => setClock(Date.now()), Math.min(delay + 1, 2147483647))
+    return () => window.clearTimeout(timer)
+  }, [cancelStart, clock])
+
   if (!item) return null
 
 const sourceDishId = item.sourceDishId?.trim() || ''
 const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProduct)
-const canCancelBooking = Boolean(item.canCancelByCustomer && onCancelBooking)
+  const canCancelBooking = Boolean(item.canCancelByCustomer && onCancelBooking &&
+    item.customerCancelStartMs != null && Date.now() < item.customerCancelStartMs)
   const isCancelling = cancellationSubmittingId === item.id
   const submitChangeDisabled = !cancelSelected || isCancelling
   const customerBookingDetailInnerPaddingX = Math.max(
@@ -347,7 +358,7 @@ const canCancelBooking = Boolean(item.canCancelByCustomer && onCancelBooking)
       {cancelConfirmOpen ? (
         <NdjcBaseDialog
           title="Confirm cancellation"
-          message="Are you sure you want to cancel this booking?"
+          message={item.customerCancelMessage || "Refund eligibility will be confirmed by the server."}
           confirmText="Confirm"
           cancelText="Keep booking"
           destructiveConfirm
