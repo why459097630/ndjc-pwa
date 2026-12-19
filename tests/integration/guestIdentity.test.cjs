@@ -56,6 +56,7 @@ test('database enforces guest ownership, store scope, sender and immutable field
       create function public.can_chat_public_store(p_store_id text, p_client_id text) returns boolean language sql stable as
         $$ select false $$;
       create function public.cleanup_push_devices(integer) returns integer language sql as $$ select 0 $$;
+      create function public.refresh_store_usage_stats() returns void language sql as $ select $;
       create table public.chat_conversations (
         store_id text, client_id text, conversation_id text primary key,
         customer_name text, customer_contact text, updated_at timestamptz, pinned boolean);
@@ -85,7 +86,7 @@ test('database enforces guest ownership, store scope, sender and immutable field
       grant usage on schema public, auth to authenticated, anon, service_role;
       grant select, insert, update, delete on all tables in schema public to authenticated, anon, service_role;
     `)
-    const migration = fs.readFileSync(path.join(__dirname, '../../supabase/migrations/20261219060000_guest_anonymous_identity.sql'), 'utf8')
+    const migration = fs.readFileSync(path.join(__dirname, '../../supabase/migrations/20261219060146_guest_anonymous_identity.sql'), 'utf8')
     await db.exec(migration)
     const a = '11111111-1111-4111-8111-111111111111'
     const b = '22222222-2222-4222-8222-222222222222'

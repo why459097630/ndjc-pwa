@@ -91,3 +91,7 @@ create trigger zz_ndjc_guest_update before update on public.chat_conversations
 -- This maintenance function deletes stale subscriptions across all stores.
 revoke execute on function public.cleanup_push_devices(integer) from public, anon, authenticated;
 grant execute on function public.cleanup_push_devices(integer) to service_role;
+
+-- Global statistics maintenance is not a client operation.
+revoke execute on function public.refresh_store_usage_stats() from public, anon, authenticated;
+grant execute on function public.refresh_store_usage_stats() to service_role;
