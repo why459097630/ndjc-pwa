@@ -1115,6 +1115,11 @@
         "kind": "e2e",
         "file": "tests/e2e/chat-workflows.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/dual-client-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1161,6 +1166,11 @@
         "kind": "db",
         "file": "tests/integration/chatImagePolicies.test.cjs",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/dual-media-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1697,6 +1707,11 @@
         "kind": "unit",
         "file": "tests/unit/repositories/showcaseBookingRepository.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/dual-client-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1723,6 +1738,11 @@
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/dual-client-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1765,6 +1785,11 @@
         "kind": "unit",
         "file": "tests/unit/repositories/showcaseBookingRepository.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/dual-client-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1790,6 +1815,11 @@
       {
         "kind": "db",
         "file": "tests/integration/bookingDepositRefunds.test.cjs",
+        "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/refund-acceptance.spec.ts",
         "scope": "partial"
       }
     ],
@@ -2102,6 +2132,11 @@
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/dual-client-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2174,6 +2209,11 @@
         "kind": "db",
         "file": "tests/integration/bookingDepositRefunds.test.cjs",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/admin-booking-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2220,6 +2260,11 @@
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/admin-booking-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2323,6 +2368,11 @@
       {
         "kind": "db",
         "file": "tests/integration/bookingDepositRefunds.test.cjs",
+        "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/boundary-acceptance.spec.ts",
         "scope": "partial"
       }
     ],
@@ -2489,6 +2539,11 @@
         "kind": "e2e",
         "file": "tests/e2e/cloud-renewal.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/boundary-acceptance.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -2530,6 +2585,11 @@
       {
         "kind": "db",
         "file": "tests/integration/freeCloudLifecycle.test.cjs",
+        "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/boundary-acceptance.spec.ts",
         "scope": "partial"
       }
     ],
@@ -2592,6 +2652,11 @@
         "kind": "e2e",
         "file": "tests/e2e/announcement-workflows.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/boundary-acceptance.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -2612,6 +2677,11 @@
       {
         "kind": "db",
         "file": "tests/integration/announcementPush.test.cjs",
+        "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-workflows.spec.ts",
         "scope": "partial"
       }
     ],
@@ -2776,7 +2846,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/auth-profile.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -2795,6 +2865,11 @@
       {
         "kind": "integration",
         "file": "tests/integration/serviceWorkerAcceptance.test.cjs",
+        "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/boundary-acceptance.spec.ts",
         "scope": "partial"
       }
     ],
@@ -2876,6 +2951,11 @@
         "kind": "unit",
         "file": "tests/unit/sync/showcaseSyncDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/dual-client-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -2895,6 +2975,11 @@
         "kind": "unit",
         "file": "tests/unit/sync/showcaseSyncDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/dual-client-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": []

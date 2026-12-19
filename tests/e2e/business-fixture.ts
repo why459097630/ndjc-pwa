@@ -1,5 +1,5 @@
 import type { BrowserContext, Route } from '@playwright/test'
-import { fixtureOrigin, fixtureStore, installCloudFixture } from './cloud-fixture.ts'
+import { defaultGuestId, guestToken, fixtureOrigin, fixtureStore, installCloudFixture } from './cloud-fixture.ts'
 
 export const otherStore = 'store_test_000002'
 export const merchantEmail = 'merchant-a@example.test'
@@ -32,6 +32,8 @@ export function filterRows(input: Row[], params: URLSearchParams): Row[] {
   let rows = [...input]
   for (const [key, value] of params) {
     if (value.startsWith('eq.')) rows = rows.filter((r) => String(r[key]) === value.slice(3))
+    else if (value.startsWith('gte.')) rows = rows.filter(r => String(r[key] ?? '') >= value.slice(4))
+    else if (value.startsWith('lt.')) rows = rows.filter(r => String(r[key] ?? '') < value.slice(3))
     else if (value.startsWith('neq.')) rows = rows.filter((r) => String(r[key]) !== value.slice(4))
     else if (value.startsWith('ilike.')) {
       const term = value.slice(6).replace(/[\*%]/g, '').toLowerCase()
@@ -62,10 +64,14 @@ export function filterRows(input: Row[], params: URLSearchParams): Row[] {
   return rows.slice(offset, offset + limit)
 }
 
-export async function installBusinessFixture(context: BrowserContext) {
-  const base = await installCloudFixture(context)
+export async function installBusinessFixture(context: BrowserContext, options: {
+  guestId?: string; sharedData?: Record<string, Row[]>
+} = {}) {
+  const base = await installCloudFixture(context, options)
+  const currentGuest = options.guestId || defaultGuestId
   const passwords = new Map(identities.map((a) => [a.id, a.password]))
   const data: Record<string, Row[]> = base.data
+  if (!options.sharedData) {
   for (const dish of data.dishes) {
     dish.description = 'Test service description'
     dish.image_url = fixtureOrigin + '/fixture-image.png'
@@ -77,22 +83,50 @@ export async function installBusinessFixture(context: BrowserContext) {
   data.dishes.push({ id: 'dish-other', store_id: otherStore, name: 'Other Service', original_price: 15, hidden: false })
   data.chat_thread_summaries = []
   data.store_employees = []
+  }
   const requests: { method: string; path: string; body: unknown; actor: string | null; query: string }[] = []
+  let checkoutCount = 0
   const failures = new Map<string, number>()
   const delays = new Map<string, number>()
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
     'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' }
   const reply = (route: Route, body: unknown, status = 200) => route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) })
+  function applyBookingPatch(row: Row, patch: Row) {
+    Object.assign(row, patch, { updated_at: new Date().toISOString() })
+    if (patch.status !== 'cancelled') return
+    const deposit = data.fixture_deposits?.find(d => d.booking_id === row.id && d.state === 'paid')
+    if (!deposit) return
+    const start = Date.parse(String(row.booking_start_local) + 'Z')
+    const notice = Number(deposit.cancel_notice_hours || 0) * 3600000
+    deposit.state = patch.cancelled_by !== 'customer' || Date.now() <= start - notice ? 'refund_pending' : 'retained'
+  }
+  function applyChatInsert(table: string, row: Row) {
+    if (table === 'chat_conversations' && !row.customer_seq) {
+      const seqs = data.chat_conversations.filter(r => r.store_id === row.store_id).map(r => Number(r.customer_seq) || 0)
+      row.customer_seq = Math.max(0, ...seqs) + 1
+    }
+    if (table !== 'chat_messages') return
+    const conversation = data.chat_conversations.find(r => r.store_id === row.store_id && r.conversation_id === row.conversation_id)
+    if (!conversation) return
+    const time = new Date(Number(row.time_ms) || Date.now()).toISOString()
+    const summary = { ...conversation, display_name: 'Customer #' + conversation.customer_seq,
+      last_preview: row.plain_text || row.text, last_message_at: time, updated_at: time }
+    const existing = data.chat_thread_summaries.find(r => r.store_id === row.store_id && r.conversation_id === row.conversation_id)
+    if (existing) Object.assign(existing, summary)
+    else data.chat_thread_summaries.push(summary)
+  }
   await context.route(fixtureOrigin + '/**', async (route) => {
     const req = route.request(), url = new URL(req.url()), method = req.method(), path = url.pathname
     if (method === 'OPTIONS') return reply(route, {})
-    if ((path === '/fixture-image.png' || path.startsWith('/storage/v1/object/public/')) && method === 'GET') return route.fulfill({
+    if ((path === '/fixture-image.png' || path.startsWith('/storage/v1/object/public/') ||
+        path.startsWith('/storage/v1/object/sign/chat-images/')) && method === 'GET') return route.fulfill({
       contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
     })
     let body: any = null
     try { body = req.postDataJSON() } catch { body = null }
     const authorization = req.headers()['authorization'] || ''
     const actor = identities.find((a) => authorization === 'Bearer ' + token(a.id)) || null
+    const guest = authorization === 'Bearer ' + guestToken(currentGuest) ? currentGuest : null
     requests.push({ method, path, body, actor: actor?.id ?? null, query: url.search })
     const wildcardKey = method + ' /storage/v1/object/*'
     const failKey = (path.startsWith('/storage/v1/object/') && (failures.get(wildcardKey) || 0) > 0)
@@ -103,8 +137,18 @@ export async function installBusinessFixture(context: BrowserContext) {
       failures.set(failKey, failures.get(failKey)! - 1)
       return reply(route, { message: 'Injected failure' }, 503)
     }
-    if (path.startsWith('/storage/v1/object/') && method === 'PUT') {
-      return actor ? reply(route, {}) : reply(route, { message: 'Forbidden' }, 403)
+    if (path === '/storage/v1/object/sign/chat-images' && method === 'POST') {
+      const paths: string[] = Array.isArray(body?.paths) ? body.paths : []
+      const allowed = paths.filter(p => {
+        const [store, client] = p.split('/')
+        return actor ? actor.store === store : Boolean(guest && guest === client && store === fixtureStore)
+      })
+      return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/chat-images/' + p + '?token=test' })))
+    }
+    if (path.startsWith('/storage/v1/object/') && ['PUT', 'POST'].includes(method)) {
+      const parts = decodeURIComponent(path).split('/')
+      const allowed = actor ? parts[5] === actor.store : guest && parts[5] === fixtureStore && parts[6] === guest
+      return allowed ? reply(route, {}) : reply(route, { message: 'Forbidden' }, 403)
     }
     if (path === '/auth/v1/token' && method === 'POST') {
       if (url.searchParams.get('grant_type') === 'refresh_token') {
@@ -123,12 +167,16 @@ export async function installBusinessFixture(context: BrowserContext) {
     if (path === '/auth/v1/signup') return route.fallback()
     if (path === '/api/merchant-cloud-renewal' && method === 'POST') {
       if (!actor || actor.store !== body?.storeId) return reply(route, { ok: false, error: 'Forbidden' }, 403)
+      const store = data.stores.find(r => r.store_id === actor.store)
       if (body.action === 'quote') return reply(route, { ok: true,
-        store: { store_id: actor.store, service_end_at: '2027-06-01T00:00:00Z',
-          delete_at: '2027-07-01T00:00:00Z', service_status: 'active' },
+        store: { store_id: actor.store, service_end_at: store?.service_end_at || '2027-06-01T00:00:00Z',
+          delete_at: store?.delete_at || '2027-07-01T00:00:00Z', service_status: store?.service_status || 'active' },
         periods: [{ id: '30d', days: 30, amountCents: 3900 }, { id: '90d', days: 90, amountCents: 9900 },
           { id: '180d', days: 180, amountCents: 17900 }], currency: 'USD' })
-      if (body.action === 'checkout') return reply(route, { ok: true, orderId: 'test-order', url: 'https://www.sandbox.paypal.com/checkout/test' })
+      if (body.action === 'checkout') {
+        checkoutCount++
+        return reply(route, { ok: true, orderId: 'test-order-' + checkoutCount, url: 'https://www.sandbox.paypal.com/checkout/test-' + checkoutCount })
+      }
       if (body.action === 'status') return reply(route, { ok: true, status: 'checkout_created' })
       return reply(route, { ok: false }, 400)
     }
@@ -145,6 +193,25 @@ export async function installBusinessFixture(context: BrowserContext) {
     if (path === '/rest/v1/rpc/ndjc_refresh_archived_chat_threads' && method === 'POST') return reply(route, 0)
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
+    if (path === '/functions/v1/booking_payments' && method === 'POST') {
+      if (!actor || actor.store !== body?.storeId) return reply(route, { message: 'Forbidden' }, 403)
+      if (body.action === 'status') return reply(route, { configured: true, connected: true,
+        chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true, mode: 'test',
+        settings: data.fixture_deposit_settings?.[0] || { enabled: false, currency: 'usd', cancel_notice_hours: 24 },
+        services: [{ dish_id: 'dish-hair', amount_minor: 1000 }], dishes: [{ id: 'dish-hair', name: 'Test Haircut' }] })
+      if (body.action === 'save_settings' && Number.isInteger(body.cancelNoticeHours) &&
+          body.cancelNoticeHours >= 0 && body.cancelNoticeHours <= 168) {
+        data.fixture_deposit_settings = [{ enabled: body.enabled, currency: body.currency, cancel_notice_hours: body.cancelNoticeHours }]
+        return reply(route, { ok: true })
+      }
+      return reply(route, { message: 'Invalid settings' }, 400)
+    }
+    if (path === '/rest/v1/rpc/ndjc_booking_deposit_summary' && method === 'POST') {
+      const rows = (data.fixture_deposits || []).filter(r => Array.isArray(body?.p_ids) && body.p_ids.includes(r.booking_id) &&
+        (actor?.store === body.p_store_id || (guest && data.appointment_requests.some(b =>
+          b.id === r.booking_id && b.client_id === guest && b.store_id === body.p_store_id))))
+      return reply(route, rows)
+    }
     if (path === '/rest/v1/rpc/ndjc_booking_deposit_quote' && method === 'POST') return reply(route, { required: false })
     if (path === '/rest/v1/rpc/ndjc_booking_slots' && method === 'POST') {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
@@ -154,6 +221,28 @@ export async function installBusinessFixture(context: BrowserContext) {
           { time: '10:00', available: true }, { time: '10:30', available: false }
         ]
       }] })
+    }
+    if (path === '/rest/v1/rpc/ndjc_reschedule_slots' && method === 'POST') {
+      const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
+      if (!row || (actor?.store !== row.store_id && guest !== row.client_id)) return reply(route, { message: 'Forbidden' }, 403)
+      return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
+        date: row.preferred_date, available: true, reason: '', times: [
+          { time: '10:00', available: true }, { time: '11:00', available: true }
+        ]
+      }] })
+    }
+    if (path === '/rest/v1/rpc/ndjc_reschedule_booking' && method === 'POST') {
+      const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
+      if (!row || (actor?.store !== row.store_id && guest !== row.client_id)) return reply(route, { message: 'Forbidden' }, 403)
+      if (row.updated_at !== body.p_expected_updated_at) return reply(route, { code: '40001' }, 409)
+      const conflict = data.appointment_requests.some(r => r !== row && r.store_id === row.store_id &&
+        r.preferred_date === body.p_date && r.preferred_time === body.p_time && ['pending', 'confirmed'].includes(String(r.status)))
+      if (conflict) return reply(route, { code: '23P01' }, 409)
+      Object.assign(row, { preferred_date: body.p_date, preferred_time: body.p_time,
+        booking_start_local: body.p_date + 'T' + body.p_time + ':00',
+        booking_end_local: body.p_date + 'T' + (body.p_time === '11:00' ? '11:30' : '10:30') + ':00',
+        updated_at: new Date().toISOString() })
+      return reply(route, [row])
     }
     if (path === '/rest/v1/rpc/ndjc_submit_booking' && method === 'POST') {
       const payload = body?.p_payload
@@ -173,20 +262,48 @@ export async function installBusinessFixture(context: BrowserContext) {
     if (method === 'GET') {
       let rows = data[table]
       if (table === 'store_memberships') rows = actor ? rows.filter((r) => r.auth_user_id === actor.id) : []
-      if (table.startsWith('chat_')) rows = actor ? rows.filter((r) => r.store_id === actor.store) : []
+      if (table.startsWith('chat_')) rows = actor ? rows.filter((r) => r.store_id === actor.store)
+        : guest ? rows.filter((r) => r.client_id === guest) : []
+      if (table === 'appointment_requests' && !actor) rows = guest ? rows.filter(r => r.client_id === guest) : []
       return reply(route, filterRows(rows, url.searchParams))
     }
     if (['POST', 'PATCH', 'DELETE'].includes(method)) {
       const store = req.headers()['x-ndjc-store-id'] || body?.store_id || url.searchParams.get('store_id')?.slice(3)
-      if (!actor || actor.store !== store) return reply(route, { message: 'Forbidden' }, 403)
+      if (!actor || actor.store !== store) {
+        if (!guest || !['chat_conversations', 'chat_messages', 'chat_thread_meta', 'appointment_requests'].includes(table))
+          return reply(route, { message: 'Forbidden' }, 403)
+        const scopedClient = req.headers()['x-ndjc-client-id']
+        if (scopedClient !== guest) return reply(route, { message: 'Forbidden' }, 403)
+        if (method === 'PATCH') {
+          const matched = filterRows(data[table].filter(r => r.store_id === store && r.client_id === guest), url.searchParams)
+          for (const row of matched) table === 'appointment_requests' ? applyBookingPatch(row, body) : Object.assign(row, body)
+          return reply(route, matched)
+        }
+        if (method === 'POST') {
+          const values: Row[] = Array.isArray(body) ? body : [body]
+          if (values.some(v => !v || v.store_id !== store || v.client_id !== guest)) return reply(route, { message: 'Forbidden' }, 403)
+          const inserted = values.map(v => {
+            const existing = data[table].find(r => r.client_id === guest && r.store_id === store &&
+              (v.id ? r.id === v.id : r.conversation_id === v.conversation_id))
+            if (existing) return Object.assign(existing, v)
+            const row = { ...v }
+            applyChatInsert(table, row)
+            data[table].push(row)
+            return row
+          })
+          return reply(route, inserted)
+        }
+        return reply(route, { message: 'Forbidden' }, 403)
+      }
       if (method === 'POST') {
         const values: Row[] = Array.isArray(body) ? body : [body]
         if (values.some((v) => !v || v.store_id !== actor.store)) return reply(route, { message: 'Invalid store' }, 403)
         const inserted = values.map((v) => {
           const existing = req.headers()['prefer']?.includes('resolution=merge-duplicates')
             ? data[table].find((r) => r.id === v.id && r.store_id === actor.store) : undefined
-          if (existing) return Object.assign(existing, v)
+          if (existing) { Object.assign(existing, v); applyChatInsert(table, existing); return existing }
           const row = { ...v, id: v.id || crypto.randomUUID() }
+          applyChatInsert(table, row)
           data[table].push(row)
           return row
         })
@@ -195,7 +312,7 @@ export async function installBusinessFixture(context: BrowserContext) {
       const matched = filterRows(data[table].filter((r) => r.store_id === actor.store), url.searchParams)
       if (method === 'PATCH') {
         if (body?.store_id && body.store_id !== actor.store) return reply(route, { message: 'Invalid store' }, 403)
-        for (const row of matched) Object.assign(row, body)
+        for (const row of matched) table === 'appointment_requests' ? applyBookingPatch(row, body) : Object.assign(row, body)
       } else data[table] = data[table].filter((r) => !matched.includes(r))
       return reply(route, matched)
     }

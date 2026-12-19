@@ -92,6 +92,8 @@ test('employee booking slots, assignment and legacy bookings @DETAIL-05 @APPT-03
     const [moved] = await query('select * from ndjc_reschedule_booking($1,$2,$3,$4,$5)',
       ['a',id(1),date,'10:30',await stamp(id(1))])
     assert.equal(moved.employee_id,a.id)
+    assert.equal(available(await slots(a.id), '10:00'), true)
+    assert.equal(available(await slots(a.id), '10:30'), false)
     const [assigned] = await query('select * from ndjc_assign_booking_employee($1,$2,$3,$4)',
       ['a',id(1),b.id,await stamp(id(1))])
     assert.equal(assigned.employee_id,b.id)

@@ -16,7 +16,7 @@ test('没有封面时不能发布活动 @EDITNEWS-02', async ({ context, page })
   expect(f.requests.filter((r) => r.path === '/rest/v1/rpc/ndjc_publish_announcement')).toHaveLength(0)
 })
 
-test('发布活动后顾客可查看内容 @EDITNEWS-01', async ({ context, page }) => {
+test('发布活动后顾客可查看内容 @EDITNEWS-01 @EDITNEWS-04', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await openPublisher(page)
   await page.locator('input[type=file]').setInputFiles({
@@ -27,6 +27,8 @@ test('发布活动后顾客可查看内容 @EDITNEWS-01', async ({ context, page
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click()
   await expect.poll(() => f.data.announcements.filter((r) => r.body === 'New test announcement' && r.status === 'published').length).toBe(1)
+  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement')
+    .every(r => (r.body as { p_store_id?: string }).p_store_id === fixtureStore)).toBe(true)
   await page.goto('/pwa/' + fixtureStore)
   await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Updates' }).click()
   await expect(page.getByText('New test announcement', { exact: true }).first()).toBeVisible()

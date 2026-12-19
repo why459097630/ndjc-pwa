@@ -2,11 +2,10 @@ import type { BrowserContext, Route } from '@playwright/test'
 
 export const fixtureStore = 'store_test_000001'
 export const fixtureOrigin = 'https://ndjc-test.invalid'
-const userId = '00000000-0000-4000-8000-000000000001'
+export const defaultGuestId = '00000000-0000-4000-8000-000000000001'
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
 const expires = Math.floor(Date.now() / 1000) + 3600
-const token = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ sub: userId, role: 'authenticated', is_anonymous: true, exp: expires }), 'test'].join('.')
-const user = { id: userId, aud: 'authenticated', role: 'authenticated', is_anonymous: true, app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
+export const guestToken = (id: string) => [encode({ alg: 'HS256', typ: 'JWT' }), encode({ sub: id, role: 'authenticated', is_anonymous: true, exp: expires }), 'test'].join('.')
 
 export function createCloudFixture() {
   return {
@@ -28,7 +27,12 @@ export function createCloudFixture() {
   }
 }
 
-export async function installCloudFixture(context: BrowserContext) {
+export async function installCloudFixture(context: BrowserContext, options: {
+  guestId?: string; sharedData?: Record<string, Record<string, unknown>[]>
+} = {}) {
+  const userId = options.guestId || defaultGuestId
+  const token = guestToken(userId)
+  const user = { id: userId, aud: 'authenticated', role: 'authenticated', is_anonymous: true, app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
   // The Next development indicator can cover the mobile navigation bar.
   await context.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
@@ -37,7 +41,7 @@ export async function installCloudFixture(context: BrowserContext) {
       document.documentElement.appendChild(style)
     })
   })
-  const data: Record<string, Record<string, unknown>[]> = createCloudFixture()
+  const data: Record<string, Record<string, unknown>[]> = options.sharedData || createCloudFixture()
   const unexpected: string[] = []
   const headers = {
     'access-control-allow-origin': '*',

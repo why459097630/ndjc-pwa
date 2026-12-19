@@ -143,9 +143,9 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| CHAT-01 发送文字 | 顾客与商家 / Chat | 在会话输入文字并发送 | 双方看到一条内容一致的消息 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e 部分验证 `tests/e2e/chat-workflows.spec.ts` |
+| CHAT-01 发送文字 | 顾客与商家 / Chat | 在会话输入文字并发送 | 双方看到一条内容一致的消息 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e 部分验证 `tests/e2e/chat-workflows.spec.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | CHAT-02 空白消息 | 顾客与商家 / Chat | 仅输入空格并发送 | 不产生空消息 | P1 | e2e `tests/e2e/chat-workflows.spec.ts` |
-| CHAT-03 发送图片 | 顾客与商家 / Chat | 选择有效图片并发送 | 双方可查看对应图片 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，db 部分验证 `tests/integration/chatImagePolicies.test.cjs` |
+| CHAT-03 发送图片 | 顾客与商家 / Chat | 选择有效图片并发送 | 双方可查看对应图片 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，db 部分验证 `tests/integration/chatImagePolicies.test.cjs`，e2e `tests/e2e/dual-media-acceptance.spec.ts` |
 | CHAT-04 发送失败 | 顾客与商家 / Chat | 断网时发送再恢复网络 | 明确提示状态且重试无重复 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-workflows.spec.ts` |
 | CHAT-05 打开搜索 | 顾客与商家 / Chat | 进入会话搜索并选择结果 | 定位到对应会话消息 | P1 | e2e `tests/e2e/chat-workflows.spec.ts` |
 | CHAT-06 角色隔离 | 顾客与商家 / Chat | 切换商户或顾客后打开旧会话 | 无法读取他人私有消息 | P0 | db 部分验证 `tests/integration/visibleChatReads.test.cjs`，integration 部分验证 `tests/integration/chatPushPolicy.test.cjs`，db `tests/integration/guestIdentity.test.cjs` |
@@ -203,11 +203,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| MYBOOK-01 查看预约 | 顾客 / CustomerBookings | 打开本人预约列表 | 只显示本人预约 | P1 | unit 部分验证 `tests/unit/repositories/showcaseBookingRepository.test.ts` |
-| MYBOOK-02 取消预约 | 顾客 / CustomerBookings | 在允许时间内取消预约 | 状态更新且商家可见 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts` |
+| MYBOOK-01 查看预约 | 顾客 / CustomerBookings | 打开本人预约列表 | 只显示本人预约 | P1 | unit 部分验证 `tests/unit/repositories/showcaseBookingRepository.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
+| MYBOOK-02 取消预约 | 顾客 / CustomerBookings | 在允许时间内取消预约 | 状态更新且商家可见 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | MYBOOK-03 超时取消 | 顾客 / CustomerBookings | 超过取消期限后尝试取消 | 按规则阻止并提示原因 | P1 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
-| MYBOOK-04 改期 | 顾客 / CustomerBookings | 选择可用时段完成改期 | 旧时段释放且新时段正确 | P1 | unit 部分验证 `tests/unit/repositories/showcaseBookingRepository.test.ts` |
-| MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | integration 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
+| MYBOOK-04 改期 | 顾客 / CustomerBookings | 选择可用时段完成改期 | 旧时段释放且新时段正确 | P1 | unit 部分验证 `tests/unit/repositories/showcaseBookingRepository.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
+| MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | integration 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，e2e 部分验证 `tests/e2e/refund-acceptance.spec.ts` |
 
 ## 活动公告
 
@@ -240,12 +240,12 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| BOOKADMIN-01 日周切换 | 商家 / AdminAppointmentManager | 切换日历日视图和周视图 | 显示对应日期预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
+| BOOKADMIN-01 日周切换 | 商家 / AdminAppointmentManager | 切换日历日视图和周视图 | 显示对应日期预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | BOOKADMIN-02 横向滑动 | 商家 / AdminAppointmentManager | 在日历中横向拖动并纵向滚动页面 | 切换日期且页面滚动不冲突 | P1 | e2e `tests/e2e/booking-calendar.spec.ts` |
 | BOOKADMIN-03 分配员工 | 商家 / AdminAppointmentManager | 打开预约并选择可提供服务的员工 | 仅允许合适员工且保存后显示一致 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
-| BOOKADMIN-04 取消预约 | 商家 / AdminAppointmentManager | 取消测试预约 | 状态同步到顾客端并按规则处理订金 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
+| BOOKADMIN-04 取消预约 | 商家 / AdminAppointmentManager | 取消测试预约 | 状态同步到顾客端并按规则处理订金 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，e2e `tests/e2e/admin-booking-acceptance.spec.ts` |
 | BOOKADMIN-05 查看详情 | 商家 / AdminAppointmentManager | 打开预约后关闭详情 | 返回原日期与视图 | P1 | e2e `tests/e2e/booking-calendar.spec.ts` |
-| BOOKADMIN-06 分页筛选 | 商家 / AdminAppointmentManager | 筛选未加载日期的预约 | 显示该时间范围全部匹配记录 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
+| BOOKADMIN-06 分页筛选 | 商家 / AdminAppointmentManager | 筛选未加载日期的预约 | 显示该时间范围全部匹配记录 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，e2e `tests/e2e/admin-booking-acceptance.spec.ts` |
 
 ## 预约设置
 
@@ -256,7 +256,7 @@
 | BOOKSET-01 修改营业预约规则 | 商家 / AdminBookingSettings | 修改允许预约时间后保存 | 顾客可选时段按新规则变化 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts`，db `tests/integration/employeeBooking.test.cjs` |
 | BOOKSET-02 无效时间 | 商家 / AdminBookingSettings | 设置结束早于开始 | 提示错误且不保存 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
 | BOOKSET-03 预约开关 | 商家 / AdminBookingSettings | 关闭后从顾客端尝试预约 | 不允许创建新预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-workflows.spec.ts` |
-| BOOKSET-04 取消规则 | 商家 / AdminBookingSettings | 修改取消期限后测试取消 | 按保存的期限判断 | P1 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
+| BOOKSET-04 取消规则 | 商家 / AdminBookingSettings | 修改取消期限后测试取消 | 按保存的期限判断 | P1 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
 
 ## 收款设置
 
@@ -277,9 +277,9 @@
 | --- | --- | --- | --- | --- | --- |
 | CLOUD-01 打开续费 | 商家 / AdminCloudRenewal | 从后台云端状态进入续费 | 显示所属商户和可选续费内容 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts`，e2e `tests/e2e/cloud-renewal.spec.ts` |
 | CLOUD-02 选择期限 | 商家 / AdminCloudRenewal | 切换续费期限 | 显示对应金额与到期时间 | P1 | unit 部分验证 `tests/integration/cloudRenewalDomain.test.cjs`，e2e `tests/e2e/cloud-renewal.spec.ts` |
-| CLOUD-03 付款取消 | 商家 / AdminCloudRenewal | 在测试支付页取消返回 | 不延长服务期且允许重试 | P1 | e2e 部分验证 `tests/e2e/cloud-renewal.spec.ts` |
+| CLOUD-03 付款取消 | 商家 / AdminCloudRenewal | 在测试支付页取消返回 | 不延长服务期且允许重试 | P1 | e2e 部分验证 `tests/e2e/cloud-renewal.spec.ts`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
 | CLOUD-04 付款完成 | 商家 / AdminCloudRenewal | 完成测试付款并刷新 | 服务期按规则更新一次 | P1 | db `tests/integration/cloudRenewal.test.cjs` |
-| CLOUD-05 服务到期 | 商家 / AdminCloudRenewal | 使用到期测试商户进入后台 | 写入权限与状态提示符合规则 | P1 | db 部分验证 `tests/integration/freeCloudLifecycle.test.cjs` |
+| CLOUD-05 服务到期 | 商家 / AdminCloudRenewal | 使用到期测试商户进入后台 | 写入权限与状态提示符合规则 | P1 | db 部分验证 `tests/integration/freeCloudLifecycle.test.cjs`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
 
 ## 活动发布
 
@@ -289,8 +289,8 @@
 | --- | --- | --- | --- | --- | --- |
 | EDITNEWS-01 发布活动 | 商家 / AdminAnnouncementEdit | 填写标题内容并发布 | 顾客可看到该商户活动 | P0 | e2e `tests/e2e/announcement-workflows.spec.ts` |
 | EDITNEWS-02 必填校验 | 商家 / AdminAnnouncementEdit | 缺少标题时提交 | 提示错误且不发布 | P1 | e2e `tests/e2e/announcement-workflows.spec.ts` |
-| EDITNEWS-03 编辑活动 | 商家 / AdminAnnouncementEdit | 修改已发布活动 | 顾客看到更新内容 | P1 | e2e 部分验证 `tests/e2e/announcement-workflows.spec.ts` |
-| EDITNEWS-04 发送通知 | 商家 / AdminAnnouncementEdit | 在隔离环境发布并选择通知 | 仅目标测试订阅收到对应通知 | P1 | db 部分验证 `tests/integration/announcementPush.test.cjs` |
+| EDITNEWS-03 编辑活动 | 商家 / AdminAnnouncementEdit | 修改已发布活动 | 顾客看到更新内容 | P1 | e2e 部分验证 `tests/e2e/announcement-workflows.spec.ts`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
+| EDITNEWS-04 发送通知 | 商家 / AdminAnnouncementEdit | 在隔离环境发布并选择通知 | 仅目标测试订阅收到对应通知 | P1 | db 部分验证 `tests/integration/announcementPush.test.cjs`，e2e 部分验证 `tests/e2e/announcement-workflows.spec.ts` |
 | EDITNEWS-05 重复发布 | 商家 / AdminAnnouncementEdit | 连续点击发布或重试 | 不重复创建活动或发送通知 | P0 | db `tests/integration/announcementPush.test.cjs` |
 | EDITNEWS-06 删除活动 | 商家 / AdminAnnouncementEdit | 删除测试活动后打开旧链接 | 提示已不可用 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts`，e2e `tests/e2e/announcement-workflows.spec.ts` |
 
@@ -311,8 +311,8 @@
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | PWA-04 拒绝推送权限 | 商家 / Home | 拒绝通知权限后进入设置 | 显示权限状态且不反复强制弹窗 | P1 | e2e `tests/e2e/pwa-navigation.spec.ts` |
-| PWA-05 退出后推送 | 商家 / Home | 退出商家账号后发送测试事件 | 不向已退出商家身份展示私密通知 | P1 | unit 部分验证 `tests/unit/repositories/showcasePushDeviceRepository.test.ts`，e2e 部分验证 `tests/e2e/service-worker-lifecycle.spec.ts`，e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
-| PWA-06 通知跳转 | 顾客 / Home | 在测试设备点击通知 | 打开正确页面且校验访问权限 | P1 | integration 部分验证 `tests/integration/serviceWorkerAcceptance.test.cjs` |
+| PWA-05 退出后推送 | 商家 / Home | 退出商家账号后发送测试事件 | 不向已退出商家身份展示私密通知 | P1 | unit 部分验证 `tests/unit/repositories/showcasePushDeviceRepository.test.ts`，e2e 部分验证 `tests/e2e/service-worker-lifecycle.spec.ts`，e2e `tests/e2e/auth-profile.spec.ts` |
+| PWA-06 通知跳转 | 顾客 / Home | 在测试设备点击通知 | 打开正确页面且校验访问权限 | P1 | integration 部分验证 `tests/integration/serviceWorkerAcceptance.test.cjs`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
 
 ## 导航与设备
 
@@ -330,8 +330,8 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| SYNC-01 离线修改 | 商家 / Admin | 断网修改后恢复并触发同步 | 状态可见且数据按规则同步 | P0 | unit 部分验证 `tests/unit/sync/showcaseSyncDomain.test.ts` |
-| SYNC-02 多端修改 | 商家 / Admin | 两台测试设备修改同一商户内容 | 刷新后按现有冲突规则显示结果 | P0 | unit 部分验证 `tests/unit/sync/showcaseSyncDomain.test.ts` |
+| SYNC-01 离线修改 | 商家 / Admin | 断网修改后恢复并触发同步 | 状态可见且数据按规则同步 | P0 | unit 部分验证 `tests/unit/sync/showcaseSyncDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
+| SYNC-02 多端修改 | 商家 / Admin | 两台测试设备修改同一商户内容 | 刷新后按现有冲突规则显示结果 | P0 | unit 部分验证 `tests/unit/sync/showcaseSyncDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | SYNC-03 跨商户写入 | 商家 / Admin | 使用商户 A 会话请求写入商户 B | 服务端拒绝且 B 数据不变 | P0 | integration `tests/integration/guestIdentity.test.cjs` |
 
 ## 隐私与访问

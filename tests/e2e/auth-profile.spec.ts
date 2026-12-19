@@ -210,7 +210,8 @@ test('退出商家后即使云端解绑失败也撤销本机通知授权 @PWA-05
   const readAccess = () => page.evaluate(async store => {
     const request = indexedDB.open('ndjc-merchant-push-access', 1)
     return new Promise<unknown>((resolve, reject) => {
-      request.onerror = () => reject(request.error)
+      request.onupgradeneeded = () => request.transaction?.abort()
+      request.onerror = () => resolve(undefined)
       request.onsuccess = () => {
         const db = request.result
         const read = db.transaction('stores').objectStore('stores').get(store)
