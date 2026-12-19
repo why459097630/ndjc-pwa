@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCloudRenewal } from './view-model/useCloudRenewal'
+import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
 import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type CloudAppointmentRequest, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
@@ -4006,6 +4007,22 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
+  const resolveChatImage = useShowcaseChatImageAccess({
+    storeId,
+    role: chatMode === 'Merchant' ? 'merchant' : 'user',
+    identity: chatMode === 'Merchant' ? merchantSession?.authUserId || '' : clientId,
+    urls: [
+      ...chatUiMessages.flatMap(message => [
+        ...message.imageUrls,
+        ...(message.imageVariants || []).flatMap(variant => [
+          variant.originalUrl, variant.largeUrl, variant.mediumUrl, variant.thumbUrl, variant.blurDataUrl
+        ].filter((url): url is string => Boolean(url)))
+      ]),
+      ...chatMediaItems.map(item => item.url),
+      ...chatMediaPreviewUrls
+    ]
+  })
+
   const chatState = buildShowcaseChatUiState({
     currentChatRole,
     merchantThreadSummaries,
@@ -4043,6 +4060,27 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatSearchPagination,
     chatMediaPagination,
   })
+
+  // Only display signed chat images. Keep the original references in messages and storage.
+  const secureChatState = {
+    ...chatState,
+    messages: chatState.messages.map(message => ({
+      ...message,
+      imageUrls: message.imageUrls.map(resolveChatImage).filter((url): url is string => Boolean(url)),
+      imageVariants: message.imageVariants?.map(variant => ({
+        originalUrl: resolveChatImage(variant.originalUrl),
+        largeUrl: resolveChatImage(variant.largeUrl),
+        mediumUrl: resolveChatImage(variant.mediumUrl),
+        thumbUrl: resolveChatImage(variant.thumbUrl),
+        blurDataUrl: resolveChatImage(variant.blurDataUrl)
+      })) || null
+    })),
+    mediaItems: chatState.mediaItems.flatMap(item => {
+      const url = resolveChatImage(item.url)
+      return url ? [{ ...item, url }] : []
+    }),
+    mediaPreviewUrls: chatState.mediaPreviewUrls.map(url => resolveChatImage(url) || '')
+  }
 
   const adminState: ShowcaseAdminUiState = {
     isLoading,
@@ -4268,7 +4306,7 @@ const editDishState = buildShowcaseEditDishUiState({
     storeProfileCoverUploadError,
     storeProfileSaveSuccess,
 
-    chat: chatState,
+    chat: secureChatState,
     merchantChatThreads: merchantThreadSummaries,
     merchantChatListSearchQuery,
     merchantChatListRefreshing,

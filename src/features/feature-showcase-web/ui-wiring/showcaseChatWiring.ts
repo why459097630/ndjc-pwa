@@ -151,6 +151,7 @@ function normalizeChatMessage(
     outgoing: Boolean(message.outgoing),
     statusText: normalizeNullableText(message.statusText),
     imageUrls,
+    imageVariants: message.imageVariants || null,
     product: normalizeChatProductShare(message.product),
     appointment: normalizeChatAppointmentShare(message.appointment),
     quotedMessageId: normalizeNullableText(message.quotedMessageId),
@@ -312,7 +313,9 @@ export function buildChatWiringState(uiState: ShowcaseUiState): ShowcaseChatUiSt
       uiState.chat.findResultIds,
       conversationId
     ),
-    mediaItems: buildChatMediaItemsForWiring(messages, conversationId),
+    mediaItems: uiState.chat.mediaItems.length
+      ? uiState.chat.mediaItems
+      : buildChatMediaItemsForWiring(messages, conversationId),
     mediaPreviewUrls,
     mediaPreviewIndex,
     pinned: uiState.chat.pinned,
