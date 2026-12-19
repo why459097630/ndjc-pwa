@@ -987,6 +987,16 @@ async cancelAppointmentByCustomer(input: {
     return this.announcementRepository.upsertAnnouncement(input)
   }
 
+  async publishAnnouncement(input: {
+    storeId?: string | null
+    id: string
+    coverUrl: string
+    coverImageVariants: ShowcaseImageVariants | null
+    body: string
+  }): Promise<{ announcement: CloudAnnouncement; total: number } | null> {
+    return this.announcementRepository.publishAnnouncement(input)
+  }
+
   async deleteAnnouncement(storeIdInput: string | null | undefined, idInput: string): Promise<boolean> {
     return this.announcementRepository.deleteAnnouncement(storeIdInput, idInput)
   }

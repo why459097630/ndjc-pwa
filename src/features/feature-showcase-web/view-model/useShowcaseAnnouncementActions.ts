@@ -607,9 +607,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       }) || null
       : null
 
-    const safeEditingId = adminAnnouncementEditingId && !editingPublished
-      ? adminAnnouncementEditingId
-      : null
+    const safeEditingId = adminAnnouncementEditingId || null
 
     const targetId = selectedDraft?.id || editingDraft?.id || safeEditingId || createUuidLikeId()
     const existingEntity = selectedDraft || editingDraft || null
@@ -662,44 +660,48 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         coverImageVariants = uploadedCover.variants
       }
 
-      let saved = await repository.upsertAnnouncement({
-        id: targetId,
-        storeId,
-        coverUrl: uploadedCoverUrl,
-        coverImageVariants,
-        body,
-        status: nextStatus,
-        updatedAt: now,
-        viewCount
-      })
+      let pushRecipientCount = 0
+      if (nextStatus === 'published' && !selectedDraft && !editingDraft && !safeEditingId) {
+        setAdminAnnouncementEditingId(targetId)
+        setAdminAnnouncementCoverDraftUrl(uploadedCoverUrl)
+        persistAdminAnnouncementEditorDraftLocally(storeId, {
+          id: targetId, coverUrl: uploadedCoverUrl, coverImageVariants, body,
+          status: 'draft', createdAt: now, updatedAt: now, viewCount: 0
+        })
+      }
 
+      const saveToCloud = async (): Promise<CloudAnnouncement | null> => {
+        if (nextStatus === 'published') {
+          if (!uploadedCoverUrl) return null
+          const result = await repository.publishAnnouncement({
+            id: targetId, storeId, coverUrl: uploadedCoverUrl, coverImageVariants, body
+          })
+          if (result) pushRecipientCount = result.total
+          return result?.announcement || null
+        }
+        return repository.upsertAnnouncement({
+          id: targetId, storeId, coverUrl: uploadedCoverUrl, coverImageVariants,
+          body, status: nextStatus, updatedAt: now, viewCount
+        })
+      }
+
+      let saved = await saveToCloud()
       if (!saved) {
         const detail = [
           repository.lastAnnouncementUpsertCode != null ? `code=${repository.lastAnnouncementUpsertCode}` : '',
           repository.lastAnnouncementUpsertBody ? `body=${repository.lastAnnouncementUpsertBody.slice(0, 300)}` : ''
         ].filter(Boolean).join(' ')
-
         const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-          errorInput: new Error(detail || (nextStatus === 'published' ? 'Cloud publish failed.' : 'Cloud save failed.')),
-          operation: () => repository.upsertAnnouncement({
-            id: targetId,
-            storeId,
-            coverUrl: uploadedCoverUrl,
-            coverImageVariants,
-            body,
-            status: nextStatus,
-            updatedAt: now,
-            viewCount
-          }),
+          errorInput: new Error(detail || 'Cloud save failed.'),
+          operation: saveToCloud,
           isSuccess: (value: unknown) => Boolean(value)
         })
-
         if (retry.status === 'handled_without_retry') {
           setAdminAnnouncementIsSubmitting(false)
           setAdminAnnouncementIsBlocking(false)
+          setAdminAnnouncementSubmittingAction(null)
           return
         }
-
         if (retry.status === 'retried_success' && retry.value) {
           saved = retry.value
         } else {
@@ -708,52 +710,13 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       }
 
       if (nextStatus === 'published') {
-        let pushOk = await repository.dispatchAnnouncementPush({
-          storeId,
-          announcementId: targetId,
-          bodyPreview: 'Tap to view the latest update'
-        })
-
-        if (!pushOk) {
-          const detail = [
-            repository.lastAnnouncementPushCode != null ? `code=${repository.lastAnnouncementPushCode}` : '',
-            repository.lastAnnouncementPushBody ? `body=${repository.lastAnnouncementPushBody.slice(0, 300)}` : ''
-          ].filter(Boolean).join(' ')
-
-          const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-            errorInput: new Error(detail || 'Announcement push failed.'),
-            operation: () => repository.dispatchAnnouncementPush({
-              storeId,
-              announcementId: targetId,
-              bodyPreview: 'Tap to view the latest update'
-            }),
-            isSuccess: (value: boolean) => value
-          })
-
-          if (retry.status === 'handled_without_retry') {
-            setAdminAnnouncementIsSubmitting(false)
-            setAdminAnnouncementIsBlocking(false)
-            return
-          }
-
-          if (retry.status === 'retried_success') {
-            pushOk = true
-          }
-        }
-
-        setAdminAnnouncementDraftItems(current => {
-          return current.filter(item => item.id !== targetId)
-        })
-
-        setAdminAnnouncementSelectedIds(current => {
-          return current.filter(id => id !== targetId)
-        })
-
-        setAdminAnnouncementPreviewId(current => {
-          return current === targetId ? null : current
-        })
-
+        setAdminAnnouncementDraftItems(current => current.filter(item => item.id !== targetId))
+        setAdminAnnouncementSelectedIds(current => current.filter(id => id !== targetId))
+        setAdminAnnouncementPreviewId(current => current === targetId ? null : current)
         setPushTargetAnnouncementId(targetId)
+        showSnackbar(pushRecipientCount
+          ? 'Announcement published. Notifications queued.'
+          : 'Announcement published. No subscribed devices.')
       }
 
       clearAdminAnnouncementDraftLocalImages(storeId)

@@ -89,6 +89,7 @@ export type ShowcaseContentRepository = Pick<
   | 'upsertStoreProfile'
   | 'fetchAnnouncements'
   | 'upsertAnnouncement'
+  | 'publishAnnouncement'
   | 'deleteAnnouncement'
   | 'deleteAnnouncements'
   | 'incrementAnnouncementViewCount'

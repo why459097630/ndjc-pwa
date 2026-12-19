@@ -129,3 +129,40 @@ test('announcement image uploads retain the storage path and shared diagnostics'
   assert.equal(repository.lastAnnouncementUpsertCode, 200)
   assert.equal(repository.lastAnnouncementUpsertBody, 'uploaded')
 })
+test('transactional publication uses the merchant RPC and returns queued recipient count', async t => {
+  mockMerchantSession(t)
+  const requests: { url: URL; headers: Headers; body: unknown }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: new URL(String(input)), headers: new Headers(init?.headers), body: init?.body })
+    return Response.json({
+      announcement: { id: 'a1', store_id: 'store-1', body: 'Hello', status: 'published' },
+      event_id: 'event-1', total: 2
+    })
+  })
+  const repo = createRepository()
+  const result = await repo.publishAnnouncement({
+    storeId: 'store-1', id: 'a1', coverUrl: 'https://example.com/cover',
+    coverImageVariants: null, body: 'Hello'
+  })
+  assert.equal(result?.announcement.id, 'a1')
+  assert.equal(result?.total, 2)
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/ndjc_publish_announcement')
+  assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
+  assert.equal(JSON.parse(String(requests[0].body)).p_id, 'a1')
+})
+
+test('failed transactional publication preserves diagnostics and does not fall back to direct writes', async t => {
+  mockMerchantSession(t)
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++
+    return Response.json({ message: 'denied' }, { status: 403 })
+  })
+  const repo = createRepository()
+  assert.equal(await repo.publishAnnouncement({
+    storeId: 'store-1', id: 'a1', coverUrl: 'https://example.com/cover',
+    coverImageVariants: null, body: 'Hello'
+  }), null)
+  assert.equal(calls, 1)
+  assert.equal(repo.lastAnnouncementUpsertCode, 403)
+})

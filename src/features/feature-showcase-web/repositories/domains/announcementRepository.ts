@@ -1,3 +1,4 @@
+import { resolveCurrentPushAppOrigin, resolvePushEnvironmentFromOrigin } from '../shared/pushEnvironment'
 import type { CloudAnnouncement, ShowcaseImageVariants, ShowcaseRepositoryJson, UploadBytesInput } from '../showcaseRepositoryCommon'
 import { SHOWCASE_PAGE_SIZE, buildI18nValue, createUuidLikeId, jsonRecord, normalizePathPart, pickI18nText } from '../showcaseRepositoryCommon'
 import { jsonNullableString, jsonNumber, jsonString, isCloudImageVariantSchemaError, parseCloudImageVariants, stripCloudImageVariantColumns } from '../shared/responseParser'
@@ -194,6 +195,35 @@ const legacyQuery = [
     if (!row) return null
 
     return this.parseAnnouncement(row, storeId)
+  }
+
+  async publishAnnouncement(input: {
+    storeId?: string | null
+    id: string
+    coverUrl: string
+    coverImageVariants: ShowcaseImageVariants | null
+    body: string
+  }): Promise<{ announcement: CloudAnnouncement; total: number } | null> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const origin = resolveCurrentPushAppOrigin()
+    const [code, body] = await this.context.httpAuthPost(
+      this.context.restUrl('rpc/ndjc_publish_announcement'),
+      {
+        p_store_id: storeId, p_id: input.id, p_cover_url: input.coverUrl,
+        p_variants: input.coverImageVariants, p_body: input.body,
+        p_origin: origin, p_environment: resolvePushEnvironmentFromOrigin(origin)
+      },
+      null, storeId
+    )
+    this.context.recordAnnouncementUpsertResult(code, body)
+    if (code < 200 || code > 299 || !body) return null
+    try {
+      const result = JSON.parse(body) as { announcement?: Record<string, unknown>; total?: number }
+      if (!result.announcement?.id || typeof result.total !== 'number') return null
+      return { announcement: this.parseAnnouncement(result.announcement, storeId), total: result.total }
+    } catch {
+      return null
+    }
   }
 
   async deleteAnnouncement(storeIdInput: string | null | undefined, idInput: string): Promise<boolean> {
