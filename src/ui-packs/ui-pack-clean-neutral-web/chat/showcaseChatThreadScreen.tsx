@@ -1240,6 +1240,35 @@ export function ShowcaseChatThread({
     }
   }, [activeMessageMenuId])
 
+  const threadVisibilityRef = React.useRef<HTMLDivElement>(null)
+  const visibleCallbackRef = React.useRef(actions.onVisibleMessages)
+  visibleCallbackRef.current = actions.onVisibleMessages
+
+  React.useEffect(() => {
+    const root = threadVisibilityRef.current
+    if (!root || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(entries => {
+      if (document.visibilityState !== 'visible') return
+      const ids = entries.filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.5).map(entry =>
+        (entry.target as HTMLElement).dataset.chatIncomingId || ''
+      ).filter(Boolean)
+      if (ids.length) visibleCallbackRef.current(ids)
+    }, { threshold: 0.5 })
+    root.querySelectorAll('[data-chat-incoming-id]').forEach(node => observer.observe(node))
+    function onVisibilityChange(): void {
+      if (document.visibilityState !== 'visible') return
+      root?.querySelectorAll('[data-chat-incoming-id]').forEach(node => {
+        observer.unobserve(node)
+        observer.observe(node)
+      })
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [state.messages])
+
   React.useEffect(() => {
     setActiveMessageMenuId(null)
   }, [
@@ -1821,6 +1850,7 @@ export function ShowcaseChatThread({
         onLoadMore={actions.onLoadOlderMessages}
       />
 
+      <div ref={threadVisibilityRef}>
       {state.messages.length ? (
         state.messages.map((message, index) => {
           const currentKey = minuteKey(message.createdAtText)
@@ -1833,6 +1863,7 @@ export function ShowcaseChatThread({
                 <NdjcConversationTimePill text={timeHeaderText(message.createdAtText)} />
               ) : null}
 
+              <div data-chat-incoming-id={!message.outgoing && !message.statusText?.includes('Failed') ? message.id : undefined}>
               <ChatMessageBubble
                 message={message}
                 actions={actions}
@@ -1849,10 +1880,12 @@ export function ShowcaseChatThread({
                 onOpenImagePreview={openChatImagePreview}
                 onOpenAppointmentDetail={openAppointmentShareDetails}
               />
+              </div>
             </React.Fragment>
           )
         })
       ) : null}
+      </div>
 
       {state.windowMode === 'aroundMessage' ? (
         <NdjcPaginationFooter

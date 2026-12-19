@@ -333,6 +333,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   } = useShowcaseAuthState<PendingShowcasePushRoute>({
     storeId,
     repository,
+    clearMerchantChatCache: () => chatRepository.clearMerchantChatCache(storeId, clientId),
     defaultUiState,
     screen,
     setScreen,

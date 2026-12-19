@@ -1,3 +1,4 @@
+import { buildChatTimeCursorFilter } from './showcaseChatTimeCursor'
 import { extractPlainTextFromChatText } from './showcaseChatDomain'
 import { buildDefaultConversationId } from './showcaseChatModels'
 import type { ChatConversation, ChatMessage, ChatThreadSummary, ShowcaseRepositoryJson, UploadBytesInput } from '../repositories/showcaseRepositoryCommon'
@@ -1142,6 +1143,19 @@ export class ShowcaseChatCloudRepository {
     }
   }
 
+  async markVisibleMessagesRead(storeId: string, conversationId: string, clientId: string, asMerchant: boolean, ids: string[]): Promise<boolean> {
+    if (!storeId || !conversationId || !clientId || !ids.length) return false
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_mark_visible_chat_messages_read'),
+      method: 'POST',
+      actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
+      scopeStoreId: storeId,
+      scopeClientId: asMerchant ? null : clientId,
+      body: { p_store_id: storeId, p_conversation_id: conversationId, p_client_id: clientId, p_as_merchant: asMerchant, p_message_ids: ids.slice(0, 100) }
+    })
+    return result.ok && result.body !== null && Number.isFinite(Number(result.body)) && Number(result.body) >= 0
+  }
+
   async fetchMessagesBeforeTime(
     storeIdInput: string,
     conversationIdInput: string,
@@ -1149,7 +1163,8 @@ export class ShowcaseChatCloudRepository {
     clientIdInput: string | null = null,
     asMerchant = false,
     limitInput: number = 15,
-    traceId?: string | null
+    traceId?: string | null,
+    cursorId?: string | null
   ): Promise<CloudMsg[]> {
     const tid = this.effectiveTraceId(traceId)
     const storeId = String(storeIdInput || '').trim()
@@ -1166,8 +1181,8 @@ export class ShowcaseChatCloudRepository {
       `?select=${select}` +
       `&store_id=eq.${encodeFilterValue(storeId)}` +
       `&conversation_id=eq.${encodeFilterValue(conversationId)}` +
-      `&time_ms=lt.${Math.trunc(timeMs)}` +
-      '&order=time_ms.desc' +
+      `&${buildChatTimeCursorFilter(timeMs, cursorId, 'before')}` +
+      '&order=time_ms.desc,id.desc' +
       `&limit=${limit}`
     )
 
@@ -1182,7 +1197,7 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        return []
+        throw new ShowcaseChatCloudQueryError('Failed to load chat messages.', result.code)
       }
 
       const rows = this.parseJsonArray(result.body)
@@ -1194,7 +1209,8 @@ export class ShowcaseChatCloudRepository {
 
       return rows
     } catch (error) {
-      return []
+      if (error instanceof ShowcaseChatCloudQueryError) throw error
+      throw new ShowcaseChatCloudQueryError('Failed to load chat messages.', 0)
     }
   }
 
@@ -1205,7 +1221,8 @@ export class ShowcaseChatCloudRepository {
     clientIdInput: string | null = null,
     asMerchant = false,
     limitInput: number = 15,
-    traceId?: string | null
+    traceId?: string | null,
+    cursorId?: string | null
   ): Promise<CloudMsg[]> {
     const tid = this.effectiveTraceId(traceId)
     const storeId = String(storeIdInput || '').trim()
@@ -1222,8 +1239,8 @@ export class ShowcaseChatCloudRepository {
       `?select=${select}` +
       `&store_id=eq.${encodeFilterValue(storeId)}` +
       `&conversation_id=eq.${encodeFilterValue(conversationId)}` +
-      `&time_ms=gt.${Math.trunc(timeMs)}` +
-      '&order=time_ms.asc' +
+      `&${buildChatTimeCursorFilter(timeMs, cursorId, 'after')}` +
+      '&order=time_ms.asc,id.asc' +
       `&limit=${limit}`
     )
 
@@ -1238,7 +1255,7 @@ export class ShowcaseChatCloudRepository {
       })
 
       if (!result.ok) {
-        return []
+        throw new ShowcaseChatCloudQueryError('Failed to load chat messages.', result.code)
       }
 
       const rows = this.parseJsonArray(result.body)
@@ -1250,7 +1267,8 @@ export class ShowcaseChatCloudRepository {
 
       return rows
     } catch (error) {
-      return []
+      if (error instanceof ShowcaseChatCloudQueryError) throw error
+      throw new ShowcaseChatCloudQueryError('Failed to load chat messages.', 0)
     }
   }
 

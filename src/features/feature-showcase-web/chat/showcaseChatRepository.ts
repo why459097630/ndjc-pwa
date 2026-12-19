@@ -1,3 +1,4 @@
+import { compareChatTimeCursor } from './showcaseChatTimeCursor'
 import type {
   ShowcaseCloudRepository
 } from '../showcaseCloudRepository'
@@ -504,6 +505,29 @@ export class ShowcaseChatRepository {
       this.readDeletedMessageTombstones().filter(item => item.storeId !== storeId)
     )
   }
+  async clearMerchantChatCache(storeIdInput: string, guestClientIdInput: string): Promise<void> {
+    const storeId = storeIdInput.trim()
+    const guestClientId = guestClientIdInput.trim()
+    if (!storeId) return
+    const messages = await this.localDb.listByStore(storeId)
+    await this.localDb.deleteByIds(storeId, messages.filter(message => !guestClientId || message.clientId !== guestClientId).map(message => message.id))
+    this.writeMetas(this.readMetas().filter(meta => meta.storeId !== storeId))
+  }
+
+  async markVisibleMessagesRead(input: { storeId: string; conversationId: string; clientId: string; asMerchant: boolean; ids: string[] }): Promise<boolean> {
+    if (!this.chatCloud || !this.isChatCloudEnabled() || !input.ids.length) return false
+    const ok = await this.chatCloud.markVisibleMessagesRead(input.storeId, input.conversationId, input.clientId, input.asMerchant, input.ids)
+    if (!ok) return false
+    const ids = new Set(input.ids)
+    const messages = await this.localDb.listByConversation(input.storeId, input.conversationId)
+    for (const message of messages) {
+      if (ids.has(message.id) && !message.isRead && message.role === (input.asMerchant ? 'client' : 'merchant')) {
+        this.upsertMessageEntity({ ...message, isRead: true })
+      }
+    }
+    return true
+  }
+
   async markAllRead(storeIdInput: string, conversationIdInput: string): Promise<void> {
     const storeId = storeIdInput.trim()
     const conversationId = conversationIdInput.trim()
@@ -851,7 +875,8 @@ export class ShowcaseChatRepository {
       clientId,
       asMerchant,
       beforeLimit,
-      traceId
+      traceId,
+      messageId
     )
 
     const newerCloudMessages = await this.chatCloud.fetchMessagesAfterTime(
@@ -861,7 +886,8 @@ export class ShowcaseChatRepository {
       clientId,
       asMerchant,
       afterLimit,
-      traceId
+      traceId,
+      messageId
     )
 
     const latestById = new Map<string, ChatMessageEntity>()
@@ -919,6 +945,7 @@ export class ShowcaseChatRepository {
     clientId?: string | null
     limit?: number
     traceId?: string | null
+    cursorId?: string | null
   }): Promise<ChatMessageEntity[]> {
     const storeId = String(input.storeId || '').trim()
     const conversationId = String(input.conversationId || '').trim()
@@ -939,7 +966,8 @@ export class ShowcaseChatRepository {
       clientId,
       asMerchant,
       limit,
-      traceId
+      traceId,
+      input.cursorId
     )
 
     const messages = cloudMessages
@@ -966,6 +994,7 @@ export class ShowcaseChatRepository {
     clientId?: string | null
     limit?: number
     traceId?: string | null
+    cursorId?: string | null
   }): Promise<ChatMessageEntity[]> {
     const storeId = String(input.storeId || '').trim()
     const conversationId = String(input.conversationId || '').trim()
@@ -986,7 +1015,8 @@ export class ShowcaseChatRepository {
       clientId,
       asMerchant,
       limit,
-      traceId
+      traceId,
+      input.cursorId
     )
 
     const messages = cloudMessages
@@ -1596,6 +1626,7 @@ export class ShowcaseChatRepository {
     clientId?: string | null
     limit?: number
     traceId?: string | null
+    cursorId?: string | null
   }): Promise<ChatMessageEntity[]> {
     const storeId = String(input.storeId || '').trim()
     const conversationId = String(input.conversationId || '').trim()
@@ -1606,16 +1637,12 @@ export class ShowcaseChatRepository {
 
     if (!storeId || !conversationId || !Number.isFinite(afterTimeMs) || afterTimeMs <= 0) return []
 
-    const localMessages = await this.listLocalMessagesAfterTime({
-      storeId,
-      conversationId,
-      afterTimeMs,
-      limit
-    })
-
-    if (localMessages.length >= limit) {
-      return localMessages
-    }
+    const cursorId = String(input.cursorId || '').trim()
+    const localMessages = (await this.localDb.listByConversation(storeId, conversationId))
+      .filter(item => !this.isMessageLocallyDeleted(storeId, conversationId, item.id))
+      .filter(item => cursorId
+        ? compareChatTimeCursor(item, { timeMs: afterTimeMs, id: cursorId }) > 0
+        : Number(item.timeMs || 0) > afterTimeMs)
 
     const cloudMessages = await this.fetchCloudMessagesAfterTime({
       storeId,
@@ -1624,6 +1651,7 @@ export class ShowcaseChatRepository {
       perspectiveRole,
       clientId,
       limit,
+      cursorId: input.cursorId,
       traceId: this.effectiveTraceId(input.traceId)
     })
 
@@ -1655,6 +1683,7 @@ export class ShowcaseChatRepository {
     clientId?: string | null
     limit?: number
     traceId?: string | null
+    cursorId?: string | null
   }): Promise<ChatMessageEntity[]> {
     const storeId = String(input.storeId || '').trim()
     const conversationId = String(input.conversationId || '').trim()
@@ -1665,16 +1694,12 @@ export class ShowcaseChatRepository {
 
     if (!storeId || !conversationId || !Number.isFinite(beforeTimeMs) || beforeTimeMs <= 0) return []
 
-    const localMessages = await this.listLocalMessagesBeforeTime({
-      storeId,
-      conversationId,
-      beforeTimeMs,
-      limit
-    })
-
-    if (localMessages.length >= limit) {
-      return localMessages
-    }
+    const cursorId = String(input.cursorId || '').trim()
+    const localMessages = (await this.localDb.listByConversation(storeId, conversationId))
+      .filter(item => !this.isMessageLocallyDeleted(storeId, conversationId, item.id))
+      .filter(item => cursorId
+        ? compareChatTimeCursor(item, { timeMs: beforeTimeMs, id: cursorId }) < 0
+        : Number(item.timeMs || 0) < beforeTimeMs)
 
     const cloudMessages = await this.fetchCloudMessagesBeforeTime({
       storeId,
@@ -1683,6 +1708,7 @@ export class ShowcaseChatRepository {
       perspectiveRole,
       clientId,
       limit,
+      cursorId: input.cursorId,
       traceId: this.effectiveTraceId(input.traceId)
     })
 
@@ -1703,7 +1729,7 @@ export class ShowcaseChatRepository {
         if (byTime !== 0) return byTime
         return left.id.localeCompare(right.id)
       })
-      .slice(0, limit)
+      .slice(-limit)
   }
 
   async pruneLocalChatCache(input: {

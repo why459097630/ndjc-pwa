@@ -381,23 +381,29 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     return resolvedConversation
   }
   async function acknowledgeVisibleClientConversation(conversationIdInput: string): Promise<void> {
-    const conversationId = conversationIdInput.trim()
-    if (!conversationId) return
+    if (isStillActiveChatTarget('user', conversationIdInput.trim())) setChatEntryDotVisible(false)
+  }
 
-    const traceId = `VM${Date.now()}_${conversationId.slice(-4)}`
-
-    await chatRepository.markMerchantMessagesRead(storeId, conversationId)
-
-    await chatRepository.markMerchantMessagesReadToCloud(
-      storeId,
-      conversationId,
-      clientId,
-      traceId
-    )
-
-    await chatRepository.markMerchantMessagesRead(storeId, conversationId)
-
-    setChatEntryDotVisible(false)
+  async function markVisibleChatMessages(idsInput: string[]): Promise<void> {
+    const conversationId = activeConversationIdRef.current.trim()
+    const role = currentChatRole()
+    if (!conversationId || screen !== ShowcaseScreens.Chat || document.visibilityState !== 'visible') return
+    const effectiveClientId = role === 'merchant' ? resolveMerchantClientIdForConversation(conversationId) : clientId
+    const unread = new Set(chatMessages.filter(message => message.conversationId === conversationId && !message.readAt).map(message => message.id))
+    const ids = [...new Set(idsInput.map(id => id.trim()).filter(id => unread.has(id)))].slice(0, 100)
+    if (!effectiveClientId || !ids.length) return
+    const ok = await chatRepository.markVisibleMessagesRead({
+      storeId, conversationId, clientId: effectiveClientId, asMerchant: role === 'merchant', ids
+    })
+    if (!ok || !isStillActiveChatTarget(role, conversationId)) return
+    const readIds = new Set(ids)
+    setChatMessages(current => current.map(message => readIds.has(message.id) && message.conversationId === conversationId
+      ? { ...message, readAt: message.readAt || Date.now() } : message))
+    if (role === 'merchant') {
+      void refreshMerchantChatListSilently()
+    } else {
+      setChatEntryDotVisible(false)
+    }
   }
 
   async function refreshChatEntryDotOnce(): Promise<void> {
@@ -933,6 +939,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     void refreshMerchantChatListInternal(false)
 
     merchantChatListPollingTimerRef.current = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return
       void refreshMerchantChatListInternal(false)
     }, safeIntervalMillis)
   }
@@ -964,6 +971,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     void syncChat()
 
     chatPollingTimerRef.current = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return
       void syncChat()
     }, 2000)
   }
@@ -1498,34 +1506,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       return
     }
 
-    if (screen === ShowcaseScreens.Chat || acknowledgeVisibleConversation) {
-      if (role === 'merchant') {
-        await chatRepository.markUserMessagesReadToCloud(
-          storeId,
-          conversationId,
-          traceId
-        )
-
-        setMerchantChatThreads(current => current.map(thread => {
-          if (thread.conversationId !== conversationId) return thread
-
-          return {
-            ...thread,
-            unreadCount: 0
-          }
-        }))
-      } else {
-        await chatRepository.markMerchantMessagesReadToCloud(
-          storeId,
-          conversationId,
-          effectiveClientId,
-          traceId
-        )
-
-        setChatEntryDotVisible(false)
-      }
-    }
-
     if (
       chatMessageLoadSeqRef.current !== loadSeq ||
       activeConversationIdRef.current.trim() !== conversationId ||
@@ -1706,15 +1686,21 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         return
       }
 
+      const cursorMessage = chatMessages
+        .filter(message => message.conversationId === conversationId && Number(message.createdAt) === beforeTimeMs)
+        .sort((a, b) => a.id < b.id ? 1 : a.id > b.id ? -1 : 0)[0]
       const nextLocalMessages = await chatRepository.listOlderMessagesBeforeTime({
         storeId,
         conversationId,
         beforeTimeMs,
+        cursorId: cursorMessage?.id,
         perspectiveRole: role === 'merchant' ? 'merchant' : 'client',
         clientId: effectiveClientId,
         limit,
         traceId
       })
+
+      if (!isStillActiveChatTarget(role, conversationId)) return
 
       const nextMessages = nextLocalMessages.map(chatEntityToCloudMessage)
 
@@ -1822,15 +1808,21 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         return
       }
 
+      const cursorMessage = chatMessages
+        .filter(message => message.conversationId === conversationId && Number(message.createdAt) === afterTimeMs)
+        .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)[0]
       const nextLocalMessages = await chatRepository.listNewerMessagesAfterTime({
         storeId,
         conversationId,
         afterTimeMs,
+        cursorId: cursorMessage?.id,
         perspectiveRole: role === 'merchant' ? 'merchant' : 'client',
         clientId: effectiveClientId,
         limit,
         traceId
       })
+
+      if (!isStillActiveChatTarget(role, conversationId)) return
 
       const nextMessages = nextLocalMessages.map(chatEntityToCloudMessage)
 
@@ -1896,6 +1888,11 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const conversationId = activeConversationIdRef.current.trim()
     if (!conversationId || chatIsSending || chatIsOpeningRef.current) return
 
+    const role = currentChatRole()
+    const entity = await chatRepository.findLocalMessageById(storeId, messageId)
+    if (!entity || entity.conversationId !== conversationId || entity.status !== 'failed') return
+    if (!isStillActiveChatTarget(role, conversationId)) return
+
     setChatIsSending(true)
     setChatStatusMessage(null)
     setChatMessages(current => current.map(message => {
@@ -1911,8 +1908,24 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const traceId = `VM${Date.now()}_${conversationId.slice(-4)}`
       const ok = await chatRepository.retryMessageToCloud(storeId, messageId, traceId)
 
-      await mergeLatestLocalChatMessages(conversationId)
+      if (ok) {
+        const senderRole = role === 'merchant' ? 'merchant' : 'user'
+        await repository.dispatchChatPush({
+          storeId,
+          conversationId,
+          messageId,
+          title: await resolveChatPushSenderName(senderRole, conversationId),
+          body: '',
+          senderRole,
+          targetAudience: role === 'merchant' ? 'chat_client' : 'chat_merchant',
+          openAs: role === 'merchant' ? 'client' : 'merchant',
+          targetClientId: entity.clientId,
+          senderClientId: role === 'merchant' ? null : entity.clientId
+        })
+      }
 
+      if (!isStillActiveChatTarget(role, conversationId)) return
+      await mergeLatestLocalChatMessages(conversationId)
       if (!ok) {
         setChatStatusMessage('Message send failed.')
         return
@@ -2004,12 +2017,14 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     if (!sendPlan) return
 
-    setChatMessages(current => mergeChatMessagesForConversation(
+    if (isStillActiveChatTarget(senderRoleForEntity, conversation.id)) {
+      setChatMessages(current => mergeChatMessagesForConversation(
       current,
       conversation.id,
       sendPlan.entities.map(entity => chatEntityToCloudMessage(entity))
     ))
-    triggerChatScrollToBottomForOwnSend()
+      triggerChatScrollToBottomForOwnSend()
+    }
 
     const results: boolean[] = []
 
@@ -2035,7 +2050,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       deleteAppOwnedLocalFileUri(storeId, item.sourceUrl)
     })
 
-    if (operationResult.shouldClearDraft) {
+    if (operationResult.shouldClearDraft && isStillActiveChatTarget(senderRoleForEntity, conversation.id)) {
       const clearPlan = buildChatDraftClearPlan()
 
       setChatDraft(clearPlan.draftText)
@@ -2050,14 +2065,17 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       )
     }
 
-    await mergeLatestLocalChatMessages(conversation.id)
-    triggerChatScrollToBottomForOwnSend()
+    if (isStillActiveChatTarget(senderRoleForEntity, conversation.id)) {
+      await mergeLatestLocalChatMessages(conversation.id)
+      triggerChatScrollToBottomForOwnSend()
+      if (operationResult.failedCount) setChatStatusMessage('Some messages failed. Retry the failed messages.')
+    }
 
     if (currentChatRole() !== 'merchant') {
       void registerChatClientPushDevice(conversation.id, 'client-chat-message-sent', true)
     }
 
-    const senderRole = currentChatRole()
+    const senderRole = senderRoleForEntity
     const targetAudience = senderRole === 'merchant' ? 'chat_client' : 'chat_merchant'
     const openAs = senderRole === 'merchant' ? 'client' : 'merchant'
     const targetClientId = conversation.clientId || clientId
@@ -2420,12 +2438,14 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       if (!sendPlan) return
 
+      if (isStillActiveChatTarget(senderRoleForEntity, conversation.id)) {
       setChatMessages(current => mergeChatMessagesForConversation(
         current,
         conversation.id,
         sendPlan.entities.map(entity => chatEntityToCloudMessage(entity))
       ))
-      triggerChatScrollToBottomForOwnSend()
+        triggerChatScrollToBottomForOwnSend()
+      }
 
       const results: boolean[] = []
 
@@ -2443,7 +2463,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         throw new Error('Message send failed.')
       }
 
-      if (operationResult.shouldClearDraft) {
+      if (operationResult.shouldClearDraft && isStillActiveChatTarget(senderRoleForEntity, conversation.id)) {
         const clearPlan = buildChatDraftClearPlan()
 
         setChatDraft(clearPlan.draftText)
@@ -2463,7 +2483,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       await mergeLatestLocalChatMessages(conversation.id)
       triggerChatScrollToBottomForOwnSend()
 
-      const senderRole = currentChatRole()
+      const senderRole = senderRoleForEntity
       const targetAudience = senderRole === 'merchant' ? 'chat_client' : 'chat_merchant'
       const openAs = senderRole === 'merchant' ? 'client' : 'merchant'
       const targetClientId = conversation.clientId || clientId
@@ -2535,12 +2555,14 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       if (!sendPlan) return
 
+      if (isStillActiveChatTarget(senderRoleForEntity, conversation.id)) {
       setChatMessages(current => mergeChatMessagesForConversation(
         current,
         conversation.id,
         sendPlan.entities.map(entity => chatEntityToCloudMessage(entity))
       ))
-      triggerChatScrollToBottomForOwnSend()
+        triggerChatScrollToBottomForOwnSend()
+      }
 
       const results: boolean[] = []
 
@@ -2558,7 +2580,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         throw new Error('Message send failed.')
       }
 
-      if (operationResult.shouldClearDraft) {
+      if (operationResult.shouldClearDraft && isStillActiveChatTarget(senderRoleForEntity, conversation.id)) {
         const clearPlan = buildChatDraftClearPlan()
 
         setChatDraft(clearPlan.draftText)
@@ -2578,7 +2600,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       await mergeLatestLocalChatMessages(conversation.id)
       triggerChatScrollToBottomForOwnSend()
 
-      const senderRole = currentChatRole()
+      const senderRole = senderRoleForEntity
       const targetAudience = senderRole === 'merchant' ? 'chat_client' : 'chat_merchant'
       const openAs = senderRole === 'merchant' ? 'client' : 'merchant'
       const targetClientId = conversation.clientId || clientId
@@ -3760,6 +3782,10 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     onSend: () => {
       void sendChat()
+    },
+
+    onVisibleMessages: (ids: string[]) => {
+      void markVisibleChatMessages(ids)
     },
 
     onRetry: (messageId: string) => {

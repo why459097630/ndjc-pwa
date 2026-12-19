@@ -161,6 +161,7 @@ export type ShowcaseChatActions = ShowcaseBottomNavigationActions & {
   onBack: () => void
   onDraftChange: (value: string) => void
   onSend: () => void
+  onVisibleMessages: (ids: string[]) => void
   onRetry: (messageId: string) => void
   onRefresh: () => void
   onLoadOlderMessages: () => Promise<void> | void

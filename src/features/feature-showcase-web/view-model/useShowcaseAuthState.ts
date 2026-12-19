@@ -48,6 +48,7 @@ import {
 type AuthStateInput<Route extends { openAs?: string | null }> = {
   storeId: string
   repository: ShowcaseCloudRepository
+  clearMerchantChatCache: () => Promise<void>
   defaultUiState: Pick<ShowcaseUiState,
     'adminPasswordDraft' |
     'adminUsernameDraft' |
@@ -85,6 +86,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   const {
     storeId,
     repository,
+    clearMerchantChatCache,
     defaultUiState,
     screen,
     setScreen,
@@ -146,6 +148,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   function subscribeToMerchantAuthState() {
     const subscription = onShowcaseAuthStateChange((event, authSession) => {
       if (event === 'SIGNED_OUT') {
+        void clearMerchantChatCache()
         const preservedLoginName = getPreferredLoginNameForLoginScreen()
 
         clearStoreMerchantSession()
@@ -424,6 +427,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   }
 
   async function signOutMerchant(): Promise<void> {
+    await clearMerchantChatCache()
     const preservedLoginName = getPreferredLoginNameForLoginScreen()
 
     try {

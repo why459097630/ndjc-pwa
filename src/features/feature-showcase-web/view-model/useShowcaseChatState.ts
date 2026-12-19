@@ -792,40 +792,8 @@ export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibility
         pushedConversationId &&
         activeChatConversationId === pushedConversationId
 
-      console.log('[NDJC_CHAT] Service Worker chat push received.', {
-        pushedConversationId,
-        screen,
-        activeConversationId: activeChatConversationId,
-        openAs: String(payload.open_as || payload.openAs || '').trim(),
-        isCurrentConversationVisible
-      })
-
       if (isCurrentConversationVisible) {
-        void syncChat().then(async () => {
-          if (currentChatRole() === 'merchant') {
-            const traceId = `VM${Date.now()}_${pushedConversationId.slice(-4)}`
-
-            await chatRepository.markUserMessagesReadToCloud(
-              storeId,
-              pushedConversationId,
-              traceId
-            )
-
-            setMerchantChatThreads(current => current.map(thread => {
-              if (thread.conversationId !== pushedConversationId) return thread
-
-              return {
-                ...thread,
-                unreadCount: 0
-              }
-            }))
-
-            return
-          }
-
-          await acknowledgeVisibleClientConversation(pushedConversationId)
-        })
-
+        void syncChat()
         return
       }
 

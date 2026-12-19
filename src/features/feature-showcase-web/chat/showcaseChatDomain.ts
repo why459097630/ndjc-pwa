@@ -1285,6 +1285,7 @@ export function buildChatPushBodyPreviewFromPayload(input: {
 
 export type ShowcaseChatSendOperationResult = {
   sentCount: number
+  failedCount: number
   shouldFail: boolean
   shouldClearDraft: boolean
   firstBody: string
@@ -1302,6 +1303,7 @@ export function buildChatSendOperationResult(input: {
 
   return {
     sentCount,
+    failedCount: input.results.length - sentCount,
     shouldFail: sentCount <= 0,
     shouldClearDraft: input.sendPlan.clearDraftOnSuccess && sentCount > 0,
     firstBody,
