@@ -89,6 +89,7 @@ async function sendToWebPush(
   body: string,
   platformInput?: string | null,
   data?: Record<string, string>,
+  ttlSeconds = 60,
 ): Promise<PushSendResult> {
   if (!WEB_PUSH_VAPID_PUBLIC_KEY || !WEB_PUSH_VAPID_PRIVATE_KEY) {
     throw new Error("Missing WEB_PUSH_VAPID_PUBLIC_KEY or WEB_PUSH_VAPID_PRIVATE_KEY.");
@@ -106,7 +107,7 @@ async function sendToWebPush(
 
   try {
     const result = await webpush.sendNotification(subscription, payload, {
-      TTL: 60,
+      TTL: ttlSeconds,
       timeout: 15000,
       urgency: "high",
     });
@@ -144,6 +145,7 @@ export async function sendToPushDevice(
   body: string,
   platformInput?: string | null,
   data?: Record<string, string>,
+  ttlSeconds = 60,
 ): Promise<PushSendResult> {
   const platform = String(platformInput || "web_push").trim() || "web_push";
 
@@ -157,6 +159,6 @@ export async function sendToPushDevice(
     };
   }
 
-  return await sendToWebPush(token, title, body, platform, data);
+  return await sendToWebPush(token, title, body, platform, data, ttlSeconds);
 }
 

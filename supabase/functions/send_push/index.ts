@@ -1,6 +1,7 @@
 
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isAllowedAnnouncementPushToken } from "../_shared/announcementPushEndpoint.ts";
 import { authorizedChatPushPreview } from "../_shared/chatPushPolicy.ts";
 import { sendToPushDevice, type PushSendResult } from "../_shared/webPush.ts";
 
@@ -40,6 +41,7 @@ type PushRequest = {
   conversation_id?: string | null;
   message_id?: string | null;
   appointment_id?: string | null;
+  announcement_id?: string | null;
   open_as?: string | null;
   client_id?: string | null;
   target_client_id?: string | null;
@@ -552,6 +554,9 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
 
   if (audience === "announcement_subscriber" || audience === "appointment_client" || audience === "chat_client") {
     await assertGuestClient(req, clientId);
+    if (audience === "announcement_subscriber" && !isAllowedAnnouncementPushToken(token)) {
+      return responseJson({ ok: false, error: "Unsupported push subscription" }, 400);
+    }
     deviceInstallId = `guest:${clientId}:${deviceInstallId}`;
   }
 
@@ -1190,6 +1195,29 @@ async function dispatchPush(req: Request, payload: PushRequest): Promise<Respons
       },
       400,
     );
+  }
+
+  // Compatibility for older clients. Announcements use the durable queue only.
+  if (normalizePushType(payload) === "announcement") {
+    const storeId = String(payload.store_id || req.headers.get("x-ndjc-store-id") || "").trim();
+    const id = String(payload.announcement_id || payload.data?.announcement_id || "").trim();
+    const origin = String(payload.target_app_origin || payload.targetAppOrigin ||
+      payload.data?.target_app_origin || "").trim();
+    const environment = String(payload.target_environment || payload.targetEnvironment ||
+      payload.data?.target_environment || "").trim();
+    if (!storeId || !id || normalizePushActor(payload) !== "merchant") {
+      return responseJson({ ok: false, error: "Invalid announcement request" }, 400);
+    }
+    await assertMerchantCanManageStore(req, storeId);
+    const { data: writable, error: permissionError } = await supabase.rpc("can_write_store", {
+      target_store_id: storeId
+    });
+    if (permissionError || !writable) return responseJson({ ok: false, error: "Write denied" }, 403);
+    const { data: eventId, error } = await supabase.rpc("ndjc_enqueue_legacy_announcement_push", {
+      p_store_id: storeId, p_id: id, p_origin: origin, p_environment: environment
+    });
+    if (error) return responseJson({ ok: false, error: "Announcement cannot be queued" }, 400);
+    return responseJson({ ok: true, queued: true, event_id: eventId });
   }
 
   const resolved = await resolveTargetDevices(req, payload);
