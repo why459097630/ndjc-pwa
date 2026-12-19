@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('visible reads only update authorized incoming messages in the requested conversation', async () => {
+test('visible reads only update authorized incoming messages in the requested conversation @THREADS-05 @CHAT-06', async () => {
   const db = new PGlite()
   try {
     await db.exec(`

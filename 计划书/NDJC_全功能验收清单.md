@@ -2,7 +2,7 @@
 
 本文件由 `tests/acceptance/catalog.json` 生成。修改清单后运行 `npm run acceptance:generate`，并提交生成结果。
 
-共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 72 项，其余 62 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
+共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 80 项，其余 54 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
 
 优先级 P0 为权限、资金或关键写入风险，P1 为常规功能。实际验收须同时检查预期和测试结果。
 
@@ -131,11 +131,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| THREADS-01 加载会话 | 商家 / MerchantChatList | 打开商家聊天列表 | 显示当前商户会话及最近消息 | P1 | 待自动化或人工验收 |
-| THREADS-02 搜索会话 | 商家 / MerchantChatList | 输入尚未加载会话的对象名称 | 找到匹配会话 | P1 | 待自动化或人工验收 |
-| THREADS-03 重命名会话 | 商家 / MerchantChatList | 修改会话显示名称后收到新消息 | 后续显示沿用修改后的名称 | P1 | 待自动化或人工验收 |
+| THREADS-01 加载会话 | 商家 / MerchantChatList | 打开商家聊天列表 | 显示当前商户会话及最近消息 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e 部分验证 `tests/e2e/chat-workflows.spec.ts` |
+| THREADS-02 搜索会话 | 商家 / MerchantChatList | 输入尚未加载会话的对象名称 | 找到匹配会话 | P1 | db 部分验证 `tests/integration/chatThreadQueries.test.cjs` |
+| THREADS-03 重命名会话 | 商家 / MerchantChatList | 修改会话显示名称后收到新消息 | 后续显示沿用修改后的名称 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
 | THREADS-04 分页与返回 | 商家 / MerchantChatList | 加载下一页打开会话后返回 | 列表无重复且保留合理位置 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
-| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | integration 部分验证 `tests/integration/visibleChatReads.test.cjs` |
+| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | db 部分验证 `tests/integration/visibleChatReads.test.cjs` |
 
 ## 聊天会话
 
@@ -143,12 +143,12 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| CHAT-01 发送文字 | 顾客与商家 / Chat | 在会话输入文字并发送 | 双方看到一条内容一致的消息 | P1 | 待自动化或人工验收 |
-| CHAT-02 空白消息 | 顾客与商家 / Chat | 仅输入空格并发送 | 不产生空消息 | P1 | 待自动化或人工验收 |
-| CHAT-03 发送图片 | 顾客与商家 / Chat | 选择有效图片并发送 | 双方可查看对应图片 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
+| CHAT-01 发送文字 | 顾客与商家 / Chat | 在会话输入文字并发送 | 双方看到一条内容一致的消息 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e 部分验证 `tests/e2e/chat-workflows.spec.ts` |
+| CHAT-02 空白消息 | 顾客与商家 / Chat | 仅输入空格并发送 | 不产生空消息 | P1 | e2e `tests/e2e/chat-workflows.spec.ts` |
+| CHAT-03 发送图片 | 顾客与商家 / Chat | 选择有效图片并发送 | 双方可查看对应图片 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，db 部分验证 `tests/integration/chatImagePolicies.test.cjs` |
 | CHAT-04 发送失败 | 顾客与商家 / Chat | 断网时发送再恢复网络 | 明确提示状态且重试无重复 | P1 | 待自动化或人工验收 |
 | CHAT-05 打开搜索 | 顾客与商家 / Chat | 进入会话搜索并选择结果 | 定位到对应会话消息 | P1 | 待自动化或人工验收 |
-| CHAT-06 角色隔离 | 顾客与商家 / Chat | 切换商户或顾客后打开旧会话 | 无法读取他人私有消息 | P0 | 待自动化或人工验收 |
+| CHAT-06 角色隔离 | 顾客与商家 / Chat | 切换商户或顾客后打开旧会话 | 无法读取他人私有消息 | P0 | db 部分验证 `tests/integration/visibleChatReads.test.cjs`，integration 部分验证 `tests/integration/chatPushPolicy.test.cjs` |
 
 ## 聊天记录搜索
 
@@ -156,7 +156,7 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| SEARCH-01 搜索消息 | 顾客与商家 / ChatSearchResults | 输入存在的消息内容 | 显示当前会话匹配结果 | P1 | 待自动化或人工验收 |
+| SEARCH-01 搜索消息 | 顾客与商家 / ChatSearchResults | 输入存在的消息内容 | 显示当前会话匹配结果 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
 | SEARCH-02 无结果 | 顾客与商家 / ChatSearchResults | 输入不存在的关键词 | 显示空状态 | P1 | 待自动化或人工验收 |
 | SEARCH-03 查看更多 | 顾客与商家 / ChatSearchResults | 滚动加载更多匹配结果 | 无重复且按既定顺序显示 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
 | SEARCH-04 返回搜索结果 | 顾客与商家 / ChatSearchResults | 点开结果再返回 | 保留搜索词及结果列表 | P1 | 待自动化或人工验收 |
@@ -167,9 +167,9 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| MEDIA-01 查看图片 | 顾客与商家 / ChatMedia | 打开聊天图片 | 显示对应图片并可返回会话 | P1 | 待自动化或人工验收 |
+| MEDIA-01 查看图片 | 顾客与商家 / ChatMedia | 打开聊天图片 | 显示对应图片并可返回会话 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
 | MEDIA-02 图片失效 | 顾客与商家 / ChatMedia | 打开不可访问图片 | 显示失败状态且可退出 | P1 | 待自动化或人工验收 |
-| MEDIA-03 跨会话访问 | 顾客与商家 / ChatMedia | 尝试访问其他商户图片 | 拒绝访问 | P1 | integration 部分验证 `tests/integration/chatImagePolicies.test.cjs` |
+| MEDIA-03 跨会话访问 | 顾客与商家 / ChatMedia | 尝试访问其他商户图片 | 拒绝访问 | P1 | db 部分验证 `tests/integration/chatImagePolicies.test.cjs` |
 
 ## 收藏
 

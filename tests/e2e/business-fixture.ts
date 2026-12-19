@@ -75,6 +75,7 @@ export async function installBusinessFixture(context: BrowserContext) {
   data.store_pwa_profiles.push({ store_id: otherStore, app_name: 'Other Studio', short_name: 'Other Studio' })
   data.store_profiles.push({ store_id: otherStore, title: 'Other Studio', subtitle: '', address: '20 Test Street', hours: '' })
   data.dishes.push({ id: 'dish-other', store_id: otherStore, name: 'Other Service', original_price: 15, hidden: false })
+  data.chat_thread_summaries = []
   const requests: { method: string; path: string; body: unknown; actor: string | null }[] = []
   const failures = new Map<string, number>()
   const delays = new Map<string, number>()
@@ -117,6 +118,9 @@ export async function installBusinessFixture(context: BrowserContext) {
     }
     if (path === '/auth/v1/logout' && method === 'POST') return reply(route, {})
     if (path === '/auth/v1/signup') return route.fallback()
+    if (path === '/rest/v1/rpc/ndjc_refresh_archived_chat_threads' && method === 'POST') return reply(route, 0)
+    if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
+    if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
     if (path === '/rest/v1/rpc/ndjc_booking_deposit_quote' && method === 'POST') return reply(route, { required: false })
     if (path === '/rest/v1/rpc/ndjc_booking_slots' && method === 'POST') {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
@@ -145,6 +149,7 @@ export async function installBusinessFixture(context: BrowserContext) {
     if (method === 'GET') {
       let rows = data[table]
       if (table === 'store_memberships') rows = actor ? rows.filter((r) => r.auth_user_id === actor.id) : []
+      if (table.startsWith('chat_')) rows = actor ? rows.filter((r) => r.store_id === actor.store) : []
       return reply(route, filterRows(rows, url.searchParams))
     }
     if (['POST', 'PATCH', 'DELETE'].includes(method)) {

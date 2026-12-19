@@ -15,7 +15,7 @@ test('chat push preview is derived from the stored message', () => {
   assert.equal(authorizedChatPushPreview({ ...message, plain_text: '', has_images: true }, 'c1', 'public'), 'Photo')
   assert.equal(authorizedChatPushPreview({ ...message, plain_text: 'x'.repeat(200) }, 'c1', 'public').length, 160)
 })
-test('chat push rejects mismatched conversation and sender role', () => {
+test('chat push rejects mismatched conversation and sender role @CHAT-06', () => {
   assert.throws(() => authorizedChatPushPreview(message, 'c2', 'public'))
   assert.throws(() => authorizedChatPushPreview(message, 'c1', 'merchant'))
   assert.throws(() => authorizedChatPushPreview(message, null, 'public'))

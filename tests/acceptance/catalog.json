@@ -874,8 +874,19 @@
     "action": "打开商家聊天列表",
     "expected": "显示当前商户会话及最近消息",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/chatThreadQueries.test.cjs"
     ]
@@ -889,8 +900,14 @@
     "action": "输入尚未加载会话的对象名称",
     "expected": "找到匹配会话",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/chatThreadQueries.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/chatThreadQueries.test.cjs"
     ]
@@ -904,8 +921,14 @@
     "action": "修改会话显示名称后收到新消息",
     "expected": "后续显示沿用修改后的名称",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/chatThreadQueries.test.cjs"
     ]
@@ -924,7 +947,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/chat/showcaseChatDomains.test.ts",
-        "selector": "thread identity and list merging retain trimmed keys, incoming precedence and pin ordering",
         "scope": "partial"
       }
     ],
@@ -941,12 +963,11 @@
     "action": "打开有未读消息的会话",
     "expected": "未读状态随读取更新",
     "priority": "P1",
-    "method": "integration",
+    "method": "db",
     "tests": [
       {
-        "kind": "integration",
+        "kind": "db",
         "file": "tests/integration/visibleChatReads.test.cjs",
-        "selector": "visible reads only update authorized incoming messages in the requested conversation",
         "scope": "partial"
       }
     ],
@@ -963,8 +984,19 @@
     "action": "在会话输入文字并发送",
     "expected": "双方看到一条内容一致的消息",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-workflows.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/chat/showcaseChatDomains.test.ts"
     ]
@@ -978,8 +1010,13 @@
     "action": "仅输入空格并发送",
     "expected": "不产生空消息",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-workflows.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/chat/showcaseChatDomains.test.ts"
     ]
@@ -999,6 +1036,11 @@
         "kind": "unit",
         "file": "tests/unit/chat/showcaseChatDomains.test.ts",
         "selector": "chat media display uses variants and preserves URL fallback",
+        "scope": "partial"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/chatImagePolicies.test.cjs",
         "scope": "partial"
       }
     ],
@@ -1045,8 +1087,19 @@
     "action": "切换商户或顾客后打开旧会话",
     "expected": "无法读取他人私有消息",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "db",
+    "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/visibleChatReads.test.cjs",
+        "scope": "partial"
+      },
+      {
+        "kind": "integration",
+        "file": "tests/integration/chatPushPolicy.test.cjs",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/chat/showcaseChatDomains.test.ts"
     ]
@@ -1060,8 +1113,14 @@
     "action": "输入存在的消息内容",
     "expected": "显示当前会话匹配结果",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/chatTimeCursor.test.cjs"
     ]
@@ -1095,7 +1154,6 @@
       {
         "kind": "unit",
         "file": "tests/unit/chat/showcaseChatDomains.test.ts",
-        "selector": "message search merges by conversation and ID, retains first local and latest incoming hit",
         "scope": "partial"
       }
     ],
@@ -1127,8 +1185,14 @@
     "action": "打开聊天图片",
     "expected": "显示对应图片并可返回会话",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "unit",
+    "tests": [
+      {
+        "kind": "unit",
+        "file": "tests/unit/chat/showcaseChatDomains.test.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/privateChatBucket.test.cjs"
     ]
@@ -1157,12 +1221,11 @@
     "action": "尝试访问其他商户图片",
     "expected": "拒绝访问",
     "priority": "P1",
-    "method": "integration",
+    "method": "db",
     "tests": [
       {
-        "kind": "integration",
+        "kind": "db",
         "file": "tests/integration/chatImagePolicies.test.cjs",
-        "selector": "chat image writes require an active store and matching guest or merchant",
         "scope": "partial"
       }
     ],

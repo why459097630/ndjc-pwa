@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('chat image writes require an active store and matching guest or merchant', async () => {
+test('chat image writes require an active store and matching guest or merchant @MEDIA-03 @CHAT-03', async () => {
   const db = new PGlite()
   try {
     await db.exec(`

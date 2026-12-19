@@ -120,7 +120,7 @@ test('chat quote display resolves direct products, message references and missin
   assert.equal(quotePreviewTextFromMessage(displayMessage('photo', { imageUrls: ['https://example.com/photo.png'] })), 'Photo')
 })
 
-test('chat media display uses variants and preserves URL fallback', () => {
+test('chat media display uses variants and preserves URL fallback @MEDIA-01', () => {
   const message = displayMessage('photo', {
     imageUrls: ['https://example.com/fallback.png'],
     imageVariants: [{
@@ -178,7 +178,7 @@ const appointment: ShowcaseChatAppointmentShare = {
   categoryText: 'Hair', itemAvailable: true, createdAtText: 'Just now'
 }
 
-test('message ordering and bounds retain tie breaking and ignore invalid bounds', () => {
+test('message ordering and bounds retain tie breaking and ignore invalid bounds @CHAT-01', () => {
   const items = [
     message('z', 200), message('b', 100), message('a', 100), message('null', null),
     message('negative', -1), message('zero', 0)
@@ -339,7 +339,7 @@ test('media UI keeps the newest matching URL and the original missing-time fallb
   assert.equal(media[2].url, ' photo ')
 })
 
-test('thread identity and list merging retain trimmed keys, incoming precedence and pin ordering', () => {
+test('thread identity and list merging retain trimmed keys, incoming precedence and pin ordering @THREADS-01 @THREADS-04', () => {
   assert.equal(buildDefaultConversationId('shop', 'c1'), 'cloud:shop:c1')
   assert.equal(extractClientIdFromConversationId(' cloud:shop:c1:more '), 'c1')
   assert.equal(extractClientIdFromConversationId('cloud:shop:'), null)
@@ -362,7 +362,7 @@ test('thread previews preserve quote removal, photo, item and booking labels', (
   assert.equal(chatThreadSummaryToUi(thread('a', { title: ' ', lastMessage: buildNdjcProductSharePayload(product) })).lastMessage, '[Item] Hair cut')
 })
 
-test('local thread metadata retains tombstone filtering, alias and pins', () => {
+test('local thread metadata retains tombstone filtering, alias and pins @THREADS-03', () => {
   const meta: ChatThreadMetaEntity[] = [
     { storeId: 'shop', conversationId: 'a', pinnedAtMs: 4, alias: 'Local', customerSeq: 3, isDeleted: false, deletedAtMs: 0 },
     { storeId: 'shop', conversationId: 'b', pinnedAtMs: 0, alias: null, customerSeq: 2, isDeleted: true, deletedAtMs: 5 }
@@ -388,7 +388,7 @@ test('message search snippets keep raw payload fallback, product titles and imag
   })
 })
 
-test('message search merges by conversation and ID, retains first local and latest incoming hit', () => {
+test('message search merges by conversation and ID, retains first local and latest incoming hit @SEARCH-01 @SEARCH-03', () => {
   const a = buildChatSearchResultFromEntity(entity('a', 1), 'Me')
   const duplicate = { ...a, snippet: 'ignored local duplicate' }
   const updated = { ...a, createdAtMs: 5, snippet: 'updated' }

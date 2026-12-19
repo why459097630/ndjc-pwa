@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
-test('chat numbering, archive revival and unread counts are scoped', async () => {
+test('chat numbering, archive revival and unread counts are scoped @THREADS-02', async () => {
   const db = new PGlite()
   try {
     await db.exec(`
