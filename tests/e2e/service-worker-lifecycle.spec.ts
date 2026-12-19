@@ -1,0 +1,84 @@
+import { test, expect } from '@playwright/test'
+import { createServer, type Server } from 'node:http'
+import { readFileSync } from 'node:fs'
+import { join, extname } from 'node:path'
+import type { AddressInfo } from 'node:net'
+
+test.use({ serviceWorkers: 'allow' })
+
+let server: Server
+let origin: string
+let version: number
+
+test.beforeEach(async () => {
+  version = 1
+  const worker = readFileSync('public/sw.js', 'utf8')
+  server = createServer((req, res) => {
+    const path = new URL(req.url || '/', 'http://localhost').pathname
+    res.setHeader('Cache-Control', 'no-store')
+    if (path === '/sw.js') {
+      res.setHeader('Content-Type', 'application/javascript')
+      res.end(worker.replace(/const NDJC_SW_VERSION = '[^']+'/, "const NDJC_SW_VERSION = 'ndjc-pwa-test-" + version + "'"))
+      return
+    }
+    if (path === '/offline.html' || /^\/icons\/[\w/.-]+$/.test(path)) {
+      try {
+        res.setHeader('Content-Type', ({ '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml' } as Record<string, string>)[extname(path)] || 'application/octet-stream')
+        res.end(readFileSync(join('public', path)))
+      } catch { res.writeHead(404).end() }
+      return
+    }
+    res.setHeader('Content-Type', 'text/html')
+    res.end('<!doctype html><title>Test store</title><h1>Store page</h1>')
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+})
+
+test.afterEach(async () => {
+  if (server) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+})
+
+async function install(page: import('@playwright/test').Page) {
+  await page.goto(origin + '/pwa/test')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+    await navigator.serviceWorker.ready
+  })
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+}
+
+test('真实工作线程离线打开已访问页面和离线提示 @PWA-02', async ({ page, context }) => {
+  await install(page)
+  await page.goto(origin + '/pwa/test')
+  await expect(page.getByRole('heading', { name: 'Store page' })).toBeVisible()
+  await context.setOffline(true)
+  await page.goto(origin + '/pwa/test')
+  await expect(page.getByRole('heading', { name: 'Store page' })).toBeVisible()
+  await page.goto(origin + '/pwa/uncached')
+  await expect(page.getByText(/offline/i).first()).toBeVisible()
+  await context.setOffline(false)
+})
+
+test('新工作线程等待确认后激活并清理旧缓存 @PWA-03', async ({ page }) => {
+  await install(page)
+  version = 2
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration()
+    if (!registration) throw new Error('Missing registration')
+    await registration.update()
+  })
+  await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting))).toBe(true)
+  const before = await page.evaluate(() => caches.keys())
+  expect(before.some(key => key.startsWith('ndjc-pwa-test-1'))).toBeTruthy()
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration()
+    if (!registration?.waiting) throw new Error('Missing waiting worker')
+    await new Promise<void>(resolve => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true })
+      registration.waiting!.postMessage({ type: 'NDJC_SKIP_WAITING' })
+    })
+  })
+  await expect.poll(async () => (await page.evaluate(() => caches.keys())).some(key => key.startsWith('ndjc-pwa-test-1'))).toBe(false)
+  expect((await page.evaluate(() => caches.keys())).some(key => key.startsWith('ndjc-pwa-test-2'))).toBeTruthy()
+})

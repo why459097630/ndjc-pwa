@@ -1027,6 +1027,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   return allTagsFromDishes(homeListDishes)
 }, [homeDishFilterRows, homeListDishes])
 
+  const [unavailableBookingDish, setUnavailableBookingDish] = useState<{ storeId: string; id: string } | null>(null)
+
+  useEffect(() => {
+    setUnavailableBookingDish(null)
+  }, [screen, storeId, selectedDishId])
+
   const selectedDish = useMemo(() => {
     return getDishEntityById(selectedDishId)
   }, [dishEntitiesById, selectedDishId])
@@ -1126,9 +1132,27 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     })
   }, [dishEntitiesById, favoriteIds, repository, storeId])
 
+  const [favoriteAvailability, setFavoriteAvailability] = useState<{ storeId: string; unavailable: string[] } | null>(null)
+
+  useEffect(() => {
+    if (screen !== ShowcaseScreens.Favorites || !favoriteIds.length) return
+    let current = true
+    void repository.fetchDishesByIds(storeId, favoriteIds, true).then(items => {
+      if (!current) return
+      const found = new Set(items.filter(item => !item.isHidden && !item.isSoldOut).map(item => item.id))
+      setFavoriteAvailability({ storeId, unavailable: favoriteIds.filter(id => !found.has(id)) })
+      mergeDishEntities(items)
+    }).catch(() => {
+      // Keep the last known state when the availability check cannot complete.
+    })
+    return () => { current = false }
+  }, [screen, storeId, favoriteIds, repository])
+
   const favoriteRows = useMemo(() => {
+    const unavailable = new Set(favoriteAvailability?.storeId === storeId ? favoriteAvailability.unavailable : [])
     return buildFavoriteRows({ favoriteIds, favoriteAddedAt, favoriteSnapshots }, dishEntitiesById)
-  }, [dishEntitiesById, favoriteAddedAt, favoriteIds, favoriteSnapshots])
+      .map(row => unavailable.has(row.dishId) ? { ...row, itemAvailable: false } : row)
+  }, [dishEntitiesById, favoriteAddedAt, favoriteIds, favoriteSnapshots, favoriteAvailability, storeId])
 
   const favoriteCategories = useMemo(() => categoriesFromFavoriteRows(favoriteRows), [favoriteRows])
   const validFavoriteCategory = favoritesSelectedCategory && favoriteCategories.includes(favoritesSelectedCategory)
@@ -2881,6 +2905,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
+    setUnavailableBookingDish,
     depositQuote: bookingDeposit.quote,
     employeeBookingId: employeeBooking.employeeId,
     calendarRequestsRef,
@@ -3846,6 +3871,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
 
   const detailState = buildShowcaseDetailUiState({
+    unavailable: unavailableBookingDish?.storeId === storeId && unavailableBookingDish.id === selectedDishId,
+    statusMessage,
     bottomBarState,
     selectedDish,
     favoriteIds,

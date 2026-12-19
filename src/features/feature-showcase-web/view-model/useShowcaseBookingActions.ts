@@ -49,6 +49,7 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  setUnavailableBookingDish: Dispatch<SetStateAction<{ storeId: string; id: string } | null>>
   depositQuote: BookingDepositQuote | null
   employeeBookingId?: string | null
   calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
@@ -165,6 +166,7 @@ const {
     calendarRequestsRef,
     bookingMutationRef,
     bookingMutationStoreRef,
+    setUnavailableBookingDish,
     isMountedRef,
     bookingSubmissionRef,
     bookingDateChoices,
@@ -401,6 +403,22 @@ const {
 
       if (!appointmentsEnabled) {
         setStatusMessage('Appointment booking is not enabled.')
+        return
+      }
+
+      try {
+        const items = await repository.fetchDishesByIds(storeId, [dishId], true)
+        if (bookingMutationStoreRef.current !== storeId || currentScreenRef.current !== screen || !isMountedRef.current) return
+        const currentDish = items.find(item => item.id === dishId)
+        if (!currentDish || currentDish.isHidden || currentDish.isSoldOut) {
+          setUnavailableBookingDish({ storeId, id: dishId })
+          setStatusMessage('This item is no longer available.')
+          return
+        }
+      } catch {
+        if (bookingMutationStoreRef.current === storeId && currentScreenRef.current === screen && isMountedRef.current) {
+          setStatusMessage('Could not verify item availability. Please try again.')
+        }
         return
       }
 
@@ -733,6 +751,12 @@ const {
           showSnackbar('Enter a valid IANA time zone, such as America/New_York.')
           return false
         }
+      }
+      const hours = value.availableHoursText.trim().replace(/–/g, '-').split('-').map(part => part.trim())
+      const validTime = (time: string) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)
+      if (hours.length !== 2 || !hours.every(validTime) || hours[1] <= hours[0]) {
+        showSnackbar('End time must be after start time.')
+        return false
       }
       const normalizedHours = normalizeAppointmentAvailableHoursText(value.availableHoursText)
       const nextSettings = currentAppointmentSettingsForCloud({

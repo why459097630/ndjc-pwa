@@ -637,6 +637,8 @@ export function buildShowcaseHomeUiState(input: ShowcaseHomeUiInput): ShowcaseHo
 }
 
 type ShowcaseDetailUiInput = {
+  unavailable: boolean
+  statusMessage: string | null
   bottomBarState: { showAppointments: boolean; showChatDot: boolean; showBookingsDot: boolean; showAnnouncementsDot: boolean; }
   selectedDish: ShowcaseCatalogItem | null
   favoriteIds: string[]
@@ -661,10 +663,13 @@ export function buildShowcaseDetailUiState(input: ShowcaseDetailUiInput): Showca
     safeDetailImageIndex,
     detailImageIndex,
     appointmentsEnabled,
+    unavailable,
+    statusMessage,
   } = input
 
   return {
     bottomBar: bottomBarState,
+    statusMessage,
 
     dishId: selectedDish?.id || '',
     isFavorite: selectedDish ? favoriteIds.includes(selectedDish.id) : false,
@@ -675,7 +680,7 @@ export function buildShowcaseDetailUiState(input: ShowcaseDetailUiInput): Showca
     description: selectedDish?.description || '',
     category: selectedDish?.category?.trim() || null,
     isRecommended: Boolean(selectedDish?.isRecommended),
-    isUnavailable: Boolean(selectedDish?.isSoldOut),
+    isUnavailable: Boolean(selectedDish?.isSoldOut || unavailable),
     imagePreviewUrl: selectedDish
       ? selectImageVariantUrl(selectedDish.imageVariants, 'detail') || selectedDishImages[safeDetailImageIndex] || null
       : selectedDishImages[safeDetailImageIndex] || null,
@@ -685,7 +690,7 @@ export function buildShowcaseDetailUiState(input: ShowcaseDetailUiInput): Showca
     safeImageIndex: safeDetailImageIndex,
     tags: selectedDish?.tags || [],
     externalLink: selectedDish?.externalLink?.trim() || null,
-    canBookAppointment: Boolean(selectedDish && appointmentsEnabled && !selectedDish.isSoldOut)
+    canBookAppointment: Boolean(selectedDish && appointmentsEnabled && !selectedDish.isSoldOut && !unavailable)
   }
 }
 

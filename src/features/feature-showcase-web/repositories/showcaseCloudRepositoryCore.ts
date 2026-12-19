@@ -704,9 +704,10 @@ async fetchDishes(storeIdInput?: string | null): Promise<DemoDish[]> {
 
   async fetchDishesByIds(
     storeIdInput: string | null | undefined,
-    dishIdsInput: string[]
+    dishIdsInput: string[],
+    requireSuccess = false
   ): Promise<DemoDish[]> {
-    return this.catalogRepository.fetchDishesByIds(storeIdInput, dishIdsInput)
+    return this.catalogRepository.fetchDishesByIds(storeIdInput, dishIdsInput, requireSuccess)
   }
 
   async searchDishes(input: {

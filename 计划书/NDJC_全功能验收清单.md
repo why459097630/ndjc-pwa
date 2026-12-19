@@ -12,11 +12,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| HOME-01 打开首页 | 顾客 / Home | 从有效商户入口打开首页 | 显示该商户已发布商品和正确品牌信息 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts` |
+| HOME-01 打开首页 | 顾客 / Home | 从有效商户入口打开首页 | 显示该商户已发布商品和正确品牌信息 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | HOME-02 切换分类 | 顾客 / Home | 选择分类再返回 All | 只显示对应分类且可恢复全部 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | HOME-03 按名称搜索 | 顾客 / Home | 输入完整名称、部分名称和不存在的名称 | 结果按名称匹配且无结果时显示空状态 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | HOME-04 分页浏览 | 顾客 / Home | 滚动至下一页并切换分类 | 继续加载无重复，分类查询包含未加载商品 | P1 | unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
-| HOME-05 排序 | 顾客 / Home | 切换名称和价格排序 | 顺序符合所选规则且分页结果一致 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts`，unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts` |
+| HOME-05 排序 | 顾客 / Home | 切换名称和价格排序 | 顺序符合所选规则且分页结果一致 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts`，unit 部分验证 `tests/unit/catalog/showcaseCatalogDomain.test.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 | HOME-06 打开商品 | 顾客 / Home | 点击商品后返回首页 | 详情对应所点商品且返回位置合理 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | HOME-07 云端返回空列表 | 顾客 / Home | 清空测试商户商品后刷新 | 显示空状态且不回退展示过期商品 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 
@@ -79,7 +79,7 @@
 | DETAIL-02 收藏切换 | 顾客 / Detail | 收藏并再次取消 | 按钮状态及收藏列表同步 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | DETAIL-03 发起预约 | 顾客 / Detail | 从可预约商品打开预约 | 预约预选正确服务 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | DETAIL-04 返回列表 | 顾客 / Detail | 从详情返回来源页 | 返回来源与原筛选状态合理 | P1 | e2e `tests/e2e/showcase.spec.ts` |
-| DETAIL-05 商品失效 | 顾客 / Detail | 打开已删除商品的旧入口 | 显示不可用且不能继续预约 | P1 | db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| DETAIL-05 商品失效 | 顾客 / Detail | 打开已删除商品的旧入口 | 显示不可用且不能继续预约 | P1 | db 部分验证 `tests/integration/employeeBooking.test.cjs`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 
 ## 商品编辑
 
@@ -101,7 +101,7 @@
 | --- | --- | --- | --- | --- | --- |
 | PROFILEVIEW-01 查看商户信息 | 顾客 / StoreProfileView | 打开商家详情 | 名称地址营业时间对应当前商户 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | PROFILEVIEW-02 打开地图 | 顾客 / StoreProfileView | 点击有效地图入口 | 打开正确地址的地图链接 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
-| PROFILEVIEW-03 缺少可选信息 | 顾客 / StoreProfileView | 查看未填写可选信息的商户 | 无空白错误链接或多余占位 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
+| PROFILEVIEW-03 缺少可选信息 | 顾客 / StoreProfileView | 查看未填写可选信息的商户 | 无空白错误链接或多余占位 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
 
 ## 商户资料编辑
 
@@ -131,11 +131,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| THREADS-01 加载会话 | 商家 / MerchantChatList | 打开商家聊天列表 | 显示当前商户会话及最近消息 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e 部分验证 `tests/e2e/chat-workflows.spec.ts` |
-| THREADS-02 搜索会话 | 商家 / MerchantChatList | 输入尚未加载会话的对象名称 | 找到匹配会话 | P1 | db 部分验证 `tests/integration/chatThreadQueries.test.cjs` |
+| THREADS-01 加载会话 | 商家 / MerchantChatList | 打开商家聊天列表 | 显示当前商户会话及最近消息 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e 部分验证 `tests/e2e/chat-workflows.spec.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
+| THREADS-02 搜索会话 | 商家 / MerchantChatList | 输入尚未加载会话的对象名称 | 找到匹配会话 | P1 | db 部分验证 `tests/integration/chatThreadQueries.test.cjs`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
 | THREADS-03 重命名会话 | 商家 / MerchantChatList | 修改会话显示名称后收到新消息 | 后续显示沿用修改后的名称 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-workflows.spec.ts` |
-| THREADS-04 分页与返回 | 商家 / MerchantChatList | 加载下一页打开会话后返回 | 列表无重复且保留合理位置 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
-| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | db 部分验证 `tests/integration/visibleChatReads.test.cjs` |
+| THREADS-04 分页与返回 | 商家 / MerchantChatList | 加载下一页打开会话后返回 | 列表无重复且保留合理位置 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
+| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | db `tests/integration/visibleChatReads.test.cjs` |
 
 ## 聊天会话
 
@@ -167,8 +167,8 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| MEDIA-01 查看图片 | 顾客与商家 / ChatMedia | 打开聊天图片 | 显示对应图片并可返回会话 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
-| MEDIA-02 图片失效 | 顾客与商家 / ChatMedia | 打开不可访问图片 | 显示失败状态且可退出 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts` |
+| MEDIA-01 查看图片 | 顾客与商家 / ChatMedia | 打开聊天图片 | 显示对应图片并可返回会话 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-media-acceptance.spec.ts` |
+| MEDIA-02 图片失效 | 顾客与商家 / ChatMedia | 打开不可访问图片 | 显示失败状态且可退出 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-media-acceptance.spec.ts` |
 | MEDIA-03 跨会话访问 | 顾客与商家 / ChatMedia | 尝试访问其他商户图片 | 拒绝访问 | P1 | db `tests/integration/chatImagePolicies.test.cjs` |
 
 ## 收藏
@@ -180,7 +180,7 @@
 | FAV-01 查看收藏 | 顾客 / Favorites | 收藏两个商品后打开收藏页 | 显示已收藏商品 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | FAV-02 取消收藏 | 顾客 / Favorites | 从收藏页取消一个商品 | 列表与详情收藏状态一致 | P1 | e2e `tests/e2e/showcase.spec.ts` |
 | FAV-03 空收藏 | 顾客 / Favorites | 取消全部收藏 | 显示空状态 | P1 | unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
-| FAV-04 商品已删除 | 顾客 / Favorites | 打开包含已删除商品的收藏列表 | 不展示可操作的失效商品 | P1 | unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts` |
+| FAV-04 商品已删除 | 顾客 / Favorites | 打开包含已删除商品的收藏列表 | 不展示可操作的失效商品 | P1 | unit 部分验证 `tests/unit/favorites/showcaseFavoritesDomain.test.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 | FAV-05 切换商户 | 顾客 / Favorites | 访问另一商户的收藏页 | 不混入前一商户商品 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 
 ## 预约提交
@@ -253,8 +253,8 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| BOOKSET-01 修改营业预约规则 | 商家 / AdminBookingSettings | 修改允许预约时间后保存 | 顾客可选时段按新规则变化 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts` |
-| BOOKSET-02 无效时间 | 商家 / AdminBookingSettings | 设置结束早于开始 | 提示错误且不保存 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts` |
+| BOOKSET-01 修改营业预约规则 | 商家 / AdminBookingSettings | 修改允许预约时间后保存 | 顾客可选时段按新规则变化 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts`，db `tests/integration/employeeBooking.test.cjs` |
+| BOOKSET-02 无效时间 | 商家 / AdminBookingSettings | 设置结束早于开始 | 提示错误且不保存 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
 | BOOKSET-03 预约开关 | 商家 / AdminBookingSettings | 关闭后从顾客端尝试预约 | 不允许创建新预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/booking-workflows.spec.ts` |
 | BOOKSET-04 取消规则 | 商家 / AdminBookingSettings | 修改取消期限后测试取消 | 按保存的期限判断 | P1 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
 
@@ -264,9 +264,9 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| PAY-01 查看收款状态 | 商家 / AdminPaymentSettings | 打开收款设置 | 显示当前商户连接状态 | P0 | integration 部分验证 `tests/integration/bookingDepositDirectCharges.test.cjs` |
+| PAY-01 查看收款状态 | 商家 / AdminPaymentSettings | 打开收款设置 | 显示当前商户连接状态 | P0 | integration `tests/integration/bookingDepositDirectCharges.test.cjs` |
 | PAY-02 启用订金 | 商家 / AdminPaymentSettings | 在已连接测试收款账户启用订金 | 有效服务按设置要求支付 | P1 | db `tests/integration/bookingDepositCheckout.test.cjs` |
-| PAY-03 未连接账户 | 商家 / AdminPaymentSettings | 未完成连接时启用订金 | 提示先完成收款设置 | P1 | integration 部分验证 `tests/integration/bookingDepositDirectCharges.test.cjs` |
+| PAY-03 未连接账户 | 商家 / AdminPaymentSettings | 未完成连接时启用订金 | 提示先完成收款设置 | P1 | integration `tests/integration/bookingDepositDirectCharges.test.cjs` |
 | PAY-04 支付回调重复 | 商家 / AdminPaymentSettings | 重放相同测试事件 | 不重复记录付款或退款 | P0 | integration 部分验证 `tests/integration/bookingDepositWebhook.test.cjs`，db `tests/integration/bookingDepositCheckout.test.cjs`，db `tests/integration/bookingDepositRefunds.test.cjs` |
 
 ## 云端续费
@@ -292,7 +292,7 @@
 | EDITNEWS-03 编辑活动 | 商家 / AdminAnnouncementEdit | 修改已发布活动 | 顾客看到更新内容 | P1 | e2e 部分验证 `tests/e2e/announcement-workflows.spec.ts` |
 | EDITNEWS-04 发送通知 | 商家 / AdminAnnouncementEdit | 在隔离环境发布并选择通知 | 仅目标测试订阅收到对应通知 | P1 | db 部分验证 `tests/integration/announcementPush.test.cjs` |
 | EDITNEWS-05 重复发布 | 商家 / AdminAnnouncementEdit | 连续点击发布或重试 | 不重复创建活动或发送通知 | P0 | db `tests/integration/announcementPush.test.cjs` |
-| EDITNEWS-06 删除活动 | 商家 / AdminAnnouncementEdit | 删除测试活动后打开旧链接 | 提示已不可用 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts` |
+| EDITNEWS-06 删除活动 | 商家 / AdminAnnouncementEdit | 删除测试活动后打开旧链接 | 提示已不可用 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts`，e2e `tests/e2e/announcement-workflows.spec.ts` |
 
 ## 安装与离线
 
@@ -300,9 +300,9 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| PWA-01 安装应用 | 顾客 / Home | 在支持的浏览器安装 PWA | 图标名称与启动入口正确 | P1 | e2e 部分验证 `tests/e2e/pwa-navigation.spec.ts` |
-| PWA-02 离线打开 | 顾客 / Home | 首次加载后断网重新打开 | 显示可用离线界面并提示网络限制 | P1 | integration 部分验证 `tests/integration/serviceWorkerAcceptance.test.cjs` |
-| PWA-03 版本更新 | 顾客 / Home | 部署新版本后打开旧客户端 | 更新提示与刷新行为符合现有策略 | P1 | integration 部分验证 `tests/integration/serviceWorkerAcceptance.test.cjs` |
+| PWA-01 安装应用 | 顾客 / Home | 在支持的浏览器安装 PWA | 图标名称与启动入口正确 | P1 | e2e `tests/e2e/pwa-navigation.spec.ts` |
+| PWA-02 离线打开 | 顾客 / Home | 首次加载后断网重新打开 | 显示可用离线界面并提示网络限制 | P1 | integration 部分验证 `tests/integration/serviceWorkerAcceptance.test.cjs`，e2e `tests/e2e/service-worker-lifecycle.spec.ts` |
+| PWA-03 版本更新 | 顾客 / Home | 部署新版本后打开旧客户端 | 更新提示与刷新行为符合现有策略 | P1 | integration `tests/integration/serviceWorkerAcceptance.test.cjs`，e2e `tests/e2e/service-worker-lifecycle.spec.ts` |
 
 ## 推送与权限
 
@@ -320,7 +320,7 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| NAV-01 系统返回 | 顾客与商家 / Home | 在多层页面使用浏览器返回和手势返回 | 返回来源页且无循环 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts` |
+| NAV-01 系统返回 | 顾客与商家 / Home | 在多层页面使用浏览器返回和手势返回 | 返回来源页且无循环 | P1 | e2e `tests/e2e/catalog-workflows.spec.ts` |
 | NAV-02 桌面与手机 | 顾客与商家 / Home | 在窄屏和宽屏操作主要入口 | 内容可读且关键按钮可操作 | P1 | e2e `tests/e2e/pwa-navigation.spec.ts` |
 | NAV-03 键盘操作 | 顾客与商家 / Home | 使用键盘聚焦并操作表单与弹窗 | 焦点可见且表单可提交或退出 | P1 | e2e 部分验证 `tests/e2e/catalog-workflows.spec.ts`，e2e `tests/e2e/catalog-acceptance-gaps.spec.ts` |
 

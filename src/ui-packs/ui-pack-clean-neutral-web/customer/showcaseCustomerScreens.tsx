@@ -742,6 +742,7 @@ export function DetailScreen({
           </section>
         </section>
 
+        <NdjcSnackbarHost message={state.statusMessage || null} />
         {imagePreview ? (
           <NdjcFullscreenImageViewerScreen
             images={imagePreview.images}

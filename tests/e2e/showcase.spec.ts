@@ -6,6 +6,8 @@ test('首页展示测试商品且隐藏不可见商品 @HOME-01', async ({ conte
   await page.goto(`/pwa/${fixtureStore}`)
   await expect(page.getByText('Test Haircut', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('Hidden Service')).toHaveCount(0)
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Store' }).click()
+  await expect(page.getByText('Test Studio', { exact: true }).first()).toBeVisible()
   expect(fixture.unexpected).toEqual([])
 })
 

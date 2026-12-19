@@ -77,3 +77,39 @@ test('notification click opens the matching store route @PWA-06', async () => {
   assert.equal(url.pathname, '/pwa/store-a')
   assert.match(url.search, /announcement/)
 })
+
+test('update callback waits for user activation and sends the activation message @PWA-03', async () => {
+  const ts = require('typescript')
+  const source = fs.readFileSync('src/pwa/registerServiceWorker.ts', 'utf8')
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  const messages = [], callbacks = [], events = {}
+  const registration = {
+    waiting: { postMessage(message) { messages.push(message) } },
+    addEventListener(name, fn) { events[name] = fn }
+  }
+  const exports = {}
+  vm.runInNewContext(js, { exports, window: {}, navigator: { serviceWorker: {
+    controller: {}, register: async () => registration, getRegistration: async () => registration
+  } } })
+  assert.equal(await exports.registerServiceWorker({ onUpdateAvailable: r => callbacks.push(r) }), registration)
+  assert.equal(callbacks.length, 1)
+  assert.equal(messages.length, 0)
+  assert.equal(exports.activateWaitingServiceWorker(registration), true)
+  assert.equal(messages[0].type, 'NDJC_SKIP_WAITING')
+  assert.equal(typeof events.updatefound, 'function')
+})
+
+test('private notification routes retain audience and reject external destinations @PWA-06', async () => {
+  const w = worker()
+  let work
+  w.listeners.get('notificationclick')({ notification: { data: {
+    type: 'chat_message', store_id: 'store-a', conversation_id: 'conversation-a',
+    target_audience: 'chat_merchant', open_as: 'merchant', url: 'https://evil.example/pwa/store-b'
+  }, close() {} }, waitUntil(p) { work = p } })
+  await work
+  const url = new URL(w.opened[0], 'https://app.example')
+  assert.equal(url.origin, 'https://app.example')
+  assert.equal(url.pathname, '/pwa/store-a')
+  assert.equal(url.searchParams.get('open_as'), 'merchant')
+  assert.equal(url.searchParams.get('conversation_id'), 'conversation-a')
+})

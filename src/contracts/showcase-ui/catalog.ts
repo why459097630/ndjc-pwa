@@ -203,6 +203,7 @@ export type ShowcaseEditDishActions = {
 }
 
 export type ShowcaseDetailUiState = {
+  statusMessage?: string | null
   bottomBar: ShowcaseBottomBarUiState
 
   dishId: string

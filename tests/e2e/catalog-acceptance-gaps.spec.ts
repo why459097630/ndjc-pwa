@@ -47,7 +47,9 @@ test('跨页价格排序及切换重置 @HOME-05', async ({ context, page }) => 
   expect(prices.map(s => Number(s.match(/\$(\d+)/)?.[1]))).toEqual(Array.from({ length: prices.length }, (_, i) => 35 - i))
   await page.getByRole('tab', { name: 'Low–High' }).click()
   await expect(page.getByText('Service 00', { exact: true })).toBeVisible()
-  await expect(page.locator('article')).toHaveCount(SHOWCASE_PAGE_SIZE.homeDishes)
+  const ascending = (await page.locator('article').allTextContents()).map(s => Number(s.match(/\$(\d+)/)?.[1]))
+  expect(ascending.length).toBeGreaterThanOrEqual(SHOWCASE_PAGE_SIZE.homeDishes)
+  expect(ascending).toEqual(Array.from({ length: ascending.length }, (_, i) => i + 1))
 })
 
 test('后台搜索首批以外商品 @ITEM-06', async ({ context, page }) => {
@@ -109,4 +111,44 @@ test('键盘提交和取消商品表单 @NAV-03', async ({ context, page }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: /^Sign out/ })).toBeVisible()
   expect(f.data.dishes.some(r => r.name === 'Keyboard draft')).toBeFalsy()
+})
+
+test('收藏商品删除后不可打开且其他收藏仍可用 @FAV-04', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  for (const name of ['Test Haircut', 'Test Facial']) {
+    await page.getByText(name, { exact: true }).click()
+    await page.getByRole('button', { name: 'Add to favorites' }).click()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+  }
+  f.data.dishes = f.data.dishes.filter(row => row.id !== 'dish-hair')
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Saved' }).click()
+  const removed = page.locator('article').filter({ hasText: 'Test Haircut' })
+  await expect(removed).toHaveClass(/is-disabled/)
+  await expect(removed).not.toHaveAttribute('role', 'button')
+  await expect(page.getByRole('button', { name: /Test Facial/ })).toBeVisible()
+})
+
+test('详情打开后商品删除不能继续预约 @DETAIL-05', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByText('Test Haircut', { exact: true }).click()
+  f.data.dishes = f.data.dishes.filter(row => row.id !== 'dish-hair')
+  await page.getByRole('button', { name: 'Book appointment' }).click()
+  await expect(page.getByText('This item is no longer available.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Book appointment' })).toHaveCount(0)
+  await expect(page.getByText('Unavailable', { exact: true })).toBeVisible()
+  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_submit_booking')).toHaveLength(0)
+})
+
+test('无法核实商品时允许重试且不进入预约 @DETAIL-05', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByText('Test Haircut', { exact: true }).click()
+  f.failAlways('GET', '/rest/v1/dishes')
+  await page.getByRole('button', { name: 'Book appointment' }).click()
+  await expect(page.getByText('Could not verify item availability. Please try again.', { exact: true })).toBeVisible()
+  f.clearFailure('GET', '/rest/v1/dishes')
+  await page.getByRole('button', { name: 'Book appointment' }).click()
+  await expect(page.getByRole('button', { name: /Test Haircut/ })).toBeVisible()
 })

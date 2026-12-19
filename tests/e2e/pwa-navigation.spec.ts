@@ -9,6 +9,12 @@ test('安装清单包含当前商户启动路径和图标 @PWA-01', async ({ req
   expect(manifest.start_url).toContain('/pwa/' + fixtureStore)
   expect(manifest.scope).toContain('/pwa/' + fixtureStore)
   expect(manifest.display).toBe('standalone')
+  expect(manifest.name).toBeTruthy()
+  expect(manifest.short_name).toBeTruthy()
+  for (const icon of manifest.icons as { src: string; sizes: string }[]) {
+    const iconResponse = await request.get(icon.src)
+    expect(iconResponse.ok()).toBeTruthy()
+  }
   expect(manifest.icons.some((icon: { sizes: string }) => icon.sizes === '192x192')).toBeTruthy()
   expect(manifest.icons.some((icon: { sizes: string }) => icon.sizes === '512x512')).toBeTruthy()
 })

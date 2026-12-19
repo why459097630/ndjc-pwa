@@ -333,7 +333,8 @@ const query = [
 
   async fetchDishesByIds(
     storeIdInput: string | null | undefined,
-    dishIdsInput: string[]
+    dishIdsInput: string[],
+    requireSuccess = false
   ): Promise<DemoDish[]> {
     const storeId = this.context.requireStoreId(storeIdInput)
     const ids = Array.from(
@@ -357,11 +358,18 @@ const query = [
 
     const url = this.context.buildSelectUrl(this.context.dishesTable(), query)
 
-    return this.context.executeOnce('fetchDishesByIds', async () => {
+    const load = async () => {
       const [code, body] = await this.context.httpGet(url, storeId)
-      if (code < 200 || code > 299) return []
+      if (code < 200 || code > 299) {
+        if (requireSuccess) throw new Error('Could not verify item availability.')
+        return []
+      }
+      if (requireSuccess && (!body || !Array.isArray(JSON.parse(body)))) {
+        throw new Error('Invalid item availability response.')
+      }
       return this.parseDishesArray(storeId, body, categoriesById)
-    }, [])
+    }
+    return requireSuccess ? load() : this.context.executeOnce('fetchDishesByIds', load, [])
   }
 
   async searchDishes(input: {

@@ -92,7 +92,7 @@ test('公告打开后记录已读且刷新保持 @NEWS-02', async ({ context, pa
   expect(await readIds()).toContain('ann-test')
 })
 
-test('通知链接定位对应公告，删除后显示不可用 @NEWS-04 @NEWS-05', async ({ context, page }) => {
+test('通知链接定位对应公告，删除后显示不可用 @NEWS-04 @NEWS-05 @EDITNEWS-06', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   const url = '/pwa/' + fixtureStore + '?push_type=announcement&store_id=' + fixtureStore + '&announcement_id=ann-test'
   await page.goto(url)

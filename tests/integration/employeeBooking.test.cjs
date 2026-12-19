@@ -5,7 +5,7 @@ const { PGlite } = require('@electric-sql/pglite')
 const { btree_gist } = require('@electric-sql/pglite/contrib/btree_gist')
 const read = path => readFileSync(path, 'utf8')
 
-test('employee booking slots, assignment and legacy bookings @DETAIL-05 @APPT-03 @EMP-02 @EMP-03 @EMP-04 @BOOKADMIN-03', async () => {
+test('employee booking slots, assignment and legacy bookings @DETAIL-05 @APPT-03 @EMP-02 @EMP-03 @EMP-04 @BOOKADMIN-03 @BOOKSET-01', async () => {
   const db = new PGlite({ extensions: { btree_gist } })
   const query = async (sql, params = []) => (await db.query(sql, params)).rows
   try {
@@ -64,6 +64,10 @@ test('employee booking slots, assignment and legacy bookings @DETAIL-05 @APPT-03
       store_id: 'a', client_id: 'client', customer_name: 'Name', customer_contact: 'Contact',
       service_title: 'Service', preferred_date: date, preferred_time: time, source_dish_id: dish, employee_id: employee
     })])
+    await db.exec("update appointment_settings set available_end_time = '11:00' where store_id = 'a'")
+    assert.equal(available(await slots(a.id), '10:00'), true)
+    assert.notEqual(available(await slots(a.id), '11:00'), true)
+    await db.exec("update appointment_settings set available_end_time = '17:00' where store_id = 'a'")
     const id = n => '10000000-0000-0000-0000-' + String(n).padStart(12,'0')
     const stamp = async booking => (await query('select updated_at::text as stamp from appointment_requests where id=$1',[booking]))[0].stamp
     await db.exec("update store_employees set service_ids = '{}' where id = '" + a.id + "'")

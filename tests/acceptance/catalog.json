@@ -13,7 +13,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/showcase.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -107,6 +107,11 @@
         "kind": "unit",
         "file": "tests/unit/catalog/showcaseCatalogDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-acceptance-gaps.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -647,6 +652,11 @@
         "kind": "db",
         "file": "tests/integration/employeeBooking.test.cjs",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-acceptance-gaps.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -796,7 +806,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/auth-profile.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -975,6 +985,11 @@
         "kind": "e2e",
         "file": "tests/e2e/chat-workflows.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-chat-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -996,6 +1011,11 @@
         "kind": "db",
         "file": "tests/integration/chatThreadQueries.test.cjs",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-chat-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1043,6 +1063,11 @@
         "kind": "unit",
         "file": "tests/unit/chat/showcaseChatDomains.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-chat-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1063,7 +1088,7 @@
       {
         "kind": "db",
         "file": "tests/integration/visibleChatReads.test.cjs",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1329,6 +1354,11 @@
         "kind": "unit",
         "file": "tests/unit/chat/showcaseChatDomains.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-media-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1350,6 +1380,11 @@
         "kind": "unit",
         "file": "tests/unit/chat/showcaseChatDomains.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-media-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -1458,6 +1493,11 @@
         "kind": "unit",
         "file": "tests/unit/favorites/showcaseFavoritesDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/catalog-acceptance-gaps.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2201,6 +2241,16 @@
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-chat-acceptance.spec.ts",
+        "scope": "scenario"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/employeeBooking.test.cjs",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2222,6 +2272,11 @@
         "kind": "unit",
         "file": "tests/unit/booking/showcaseBookingDomain.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-chat-acceptance.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2289,7 +2344,7 @@
       {
         "kind": "integration",
         "file": "tests/integration/bookingDepositDirectCharges.test.cjs",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2331,7 +2386,7 @@
       {
         "kind": "integration",
         "file": "tests/integration/bookingDepositDirectCharges.test.cjs",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2600,6 +2655,11 @@
         "kind": "unit",
         "file": "tests/unit/repositories/showcaseAnnouncementRepository.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-workflows.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2620,7 +2680,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/pwa-navigation.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -2640,6 +2700,11 @@
         "kind": "integration",
         "file": "tests/integration/serviceWorkerAcceptance.test.cjs",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/service-worker-lifecycle.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -2658,7 +2723,12 @@
       {
         "kind": "integration",
         "file": "tests/integration/serviceWorkerAcceptance.test.cjs",
-        "scope": "partial"
+        "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/service-worker-lifecycle.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": []
@@ -2734,7 +2804,7 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/catalog-workflows.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []
