@@ -154,8 +154,13 @@
     "action": "输入有效测试账号并登录",
     "expected": "进入所属商户后台",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseAccountRepository.test.ts"
     ]
@@ -169,8 +174,13 @@
     "action": "输入错误密码并提交",
     "expected": "显示可理解的错误且不进入后台",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseAccountRepository.test.ts"
     ]
@@ -184,8 +194,13 @@
     "action": "连续点击登录",
     "expected": "请求期间防重复提交",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseAccountRepository.test.ts"
     ]
@@ -214,8 +229,13 @@
     "action": "退出后登录另一商户",
     "expected": "只显示新商户数据",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseAccountRepository.test.ts"
     ]
@@ -229,8 +249,13 @@
     "action": "登录后进入后台",
     "expected": "显示当前商户管理入口",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -242,8 +267,13 @@
     "action": "从后台退出并返回",
     "expected": "受保护页面不可继续访问",
     "priority": "P0",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -255,8 +285,13 @@
     "action": "打开云端状态入口",
     "expected": "显示当前商户的状态和续费入口",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -268,8 +303,14 @@
     "action": "依次进入管理页后返回",
     "expected": "返回正确层级且不丢失登录状态",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": []
   },
   {
@@ -627,8 +668,14 @@
     "action": "更改名称地址营业时间后保存",
     "expected": "顾客详情显示新资料",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
     ]
@@ -642,8 +689,13 @@
     "action": "输入无效地图地址并保存",
     "expected": "提示或安全处理无效链接",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
     ]
@@ -657,8 +709,13 @@
     "action": "编辑后取消",
     "expected": "已保存资料保持不变",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
     ]
@@ -672,8 +729,14 @@
     "action": "模拟网络失败后保存",
     "expected": "提示失败且保留输入",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/unit/repositories/showcaseStoreProfileRepository.test.ts"
     ]
@@ -687,8 +750,13 @@
     "action": "输入符合要求的密码并确认",
     "expected": "提示成功且新密码可用于登录",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -700,8 +768,13 @@
     "action": "输入不同的确认密码",
     "expected": "提示不一致且不提交",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -713,8 +786,13 @@
     "action": "输入不符合规则的密码",
     "expected": "显示校验错误",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -1811,8 +1889,14 @@
     "action": "从后台云端状态进入续费",
     "expected": "显示所属商户和可选续费内容",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/auth-profile.spec.ts",
+        "scope": "partial"
+      }
+    ],
     "related": [
       "tests/integration/cloudRenewal.test.cjs"
     ]

@@ -2,7 +2,7 @@
 
 本文件由 `tests/acceptance/catalog.json` 生成。修改清单后运行 `npm run acceptance:generate`，并提交生成结果。
 
-共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 37 项，其余 97 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
+共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 53 项，其余 81 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
 
 优先级 P0 为权限、资金或关键写入风险，P1 为常规功能。实际验收须同时检查预期和测试结果。
 
@@ -26,11 +26,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| AUTH-01 正确凭据登录 | 商家 / Login | 输入有效测试账号并登录 | 进入所属商户后台 | P0 | 待自动化或人工验收 |
-| AUTH-02 错误凭据登录 | 商家 / Login | 输入错误密码并提交 | 显示可理解的错误且不进入后台 | P0 | 待自动化或人工验收 |
-| AUTH-03 重复提交 | 商家 / Login | 连续点击登录 | 请求期间防重复提交 | P0 | 待自动化或人工验收 |
+| AUTH-01 正确凭据登录 | 商家 / Login | 输入有效测试账号并登录 | 进入所属商户后台 | P0 | e2e `tests/e2e/auth-profile.spec.ts` |
+| AUTH-02 错误凭据登录 | 商家 / Login | 输入错误密码并提交 | 显示可理解的错误且不进入后台 | P0 | e2e `tests/e2e/auth-profile.spec.ts` |
+| AUTH-03 重复提交 | 商家 / Login | 连续点击登录 | 请求期间防重复提交 | P0 | e2e `tests/e2e/auth-profile.spec.ts` |
 | AUTH-04 会话失效 | 商家 / Login | 使用过期会话进入后台 | 要求重新登录且不显示私有数据 | P1 | 待自动化或人工验收 |
-| AUTH-05 切换账号 | 商家 / Login | 退出后登录另一商户 | 只显示新商户数据 | P1 | 待自动化或人工验收 |
+| AUTH-05 切换账号 | 商家 / Login | 退出后登录另一商户 | 只显示新商户数据 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
 | AUTH-06 未登录进入后台 | 商家 / Login | 未登录时点击后台入口 | 显示邮箱和密码登录表单 | P0 | e2e `tests/e2e/showcase.spec.ts` |
 
 ## 后台入口
@@ -39,10 +39,10 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| ADMIN-01 打开后台 | 商家 / Admin | 登录后进入后台 | 显示当前商户管理入口 | P1 | 待自动化或人工验收 |
-| ADMIN-02 退出登录 | 商家 / Admin | 从后台退出并返回 | 受保护页面不可继续访问 | P0 | 待自动化或人工验收 |
-| ADMIN-03 检查云端状态 | 商家 / Admin | 打开云端状态入口 | 显示当前商户的状态和续费入口 | P1 | 待自动化或人工验收 |
-| ADMIN-04 入口导航 | 商家 / Admin | 依次进入管理页后返回 | 返回正确层级且不丢失登录状态 | P1 | 待自动化或人工验收 |
+| ADMIN-01 打开后台 | 商家 / Admin | 登录后进入后台 | 显示当前商户管理入口 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
+| ADMIN-02 退出登录 | 商家 / Admin | 从后台退出并返回 | 受保护页面不可继续访问 | P0 | e2e `tests/e2e/auth-profile.spec.ts` |
+| ADMIN-03 检查云端状态 | 商家 / Admin | 打开云端状态入口 | 显示当前商户的状态和续费入口 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
+| ADMIN-04 入口导航 | 商家 / Admin | 依次进入管理页后返回 | 返回正确层级且不丢失登录状态 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
 
 ## 商品管理
 
@@ -109,10 +109,10 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| PROFILE-01 修改资料 | 商家 / StoreProfile | 更改名称地址营业时间后保存 | 顾客详情显示新资料 | P1 | 待自动化或人工验收 |
-| PROFILE-02 无效地图地址 | 商家 / StoreProfile | 输入无效地图地址并保存 | 提示或安全处理无效链接 | P1 | 待自动化或人工验收 |
-| PROFILE-03 取消修改 | 商家 / StoreProfile | 编辑后取消 | 已保存资料保持不变 | P1 | 待自动化或人工验收 |
-| PROFILE-04 保存失败 | 商家 / StoreProfile | 模拟网络失败后保存 | 提示失败且保留输入 | P1 | 待自动化或人工验收 |
+| PROFILE-01 修改资料 | 商家 / StoreProfile | 更改名称地址营业时间后保存 | 顾客详情显示新资料 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
+| PROFILE-02 无效地图地址 | 商家 / StoreProfile | 输入无效地图地址并保存 | 提示或安全处理无效链接 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
+| PROFILE-03 取消修改 | 商家 / StoreProfile | 编辑后取消 | 已保存资料保持不变 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
+| PROFILE-04 保存失败 | 商家 / StoreProfile | 模拟网络失败后保存 | 提示失败且保留输入 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
 
 ## 修改密码
 
@@ -120,9 +120,9 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| PASSWORD-01 修改成功 | 商家 / ChangePassword | 输入符合要求的密码并确认 | 提示成功且新密码可用于登录 | P1 | 待自动化或人工验收 |
-| PASSWORD-02 密码不一致 | 商家 / ChangePassword | 输入不同的确认密码 | 提示不一致且不提交 | P1 | 待自动化或人工验收 |
-| PASSWORD-03 密码过短 | 商家 / ChangePassword | 输入不符合规则的密码 | 显示校验错误 | P1 | 待自动化或人工验收 |
+| PASSWORD-01 修改成功 | 商家 / ChangePassword | 输入符合要求的密码并确认 | 提示成功且新密码可用于登录 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
+| PASSWORD-02 密码不一致 | 商家 / ChangePassword | 输入不同的确认密码 | 提示不一致且不提交 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
+| PASSWORD-03 密码过短 | 商家 / ChangePassword | 输入不符合规则的密码 | 显示校验错误 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
 | PASSWORD-04 会话过期 | 商家 / ChangePassword | 会话过期时提交修改 | 要求重新登录 | P1 | 待自动化或人工验收 |
 
 ## 会话列表
@@ -275,7 +275,7 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| CLOUD-01 打开续费 | 商家 / AdminCloudRenewal | 从后台云端状态进入续费 | 显示所属商户和可选续费内容 | P1 | 待自动化或人工验收 |
+| CLOUD-01 打开续费 | 商家 / AdminCloudRenewal | 从后台云端状态进入续费 | 显示所属商户和可选续费内容 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts` |
 | CLOUD-02 选择期限 | 商家 / AdminCloudRenewal | 切换续费期限 | 显示对应金额与到期时间 | P1 | integration 部分验证 `tests/integration/cloudRenewalDomain.test.cjs` |
 | CLOUD-03 付款取消 | 商家 / AdminCloudRenewal | 在测试支付页取消返回 | 不延长服务期且允许重试 | P1 | 待自动化或人工验收 |
 | CLOUD-04 付款完成 | 商家 / AdminCloudRenewal | 完成测试付款并刷新 | 服务期按规则更新一次 | P1 | integration 部分验证 `tests/integration/cloudRenewal.test.cjs` |

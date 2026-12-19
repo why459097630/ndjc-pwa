@@ -8,7 +8,8 @@ export const merchantPassword = 'test-password-123'
 const merchantId = '00000000-0000-4000-8000-000000000011'
 const otherId = '00000000-0000-4000-8000-000000000012'
 const guestId = '00000000-0000-4000-8000-000000000001'
-const exp = () => Math.floor(Date.now() / 1000) + 3600
+const expiry = Math.floor(Date.now() / 1000) + 3600
+const exp = () => expiry
 const encode = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url')
 const token = (id: string, anonymous = false) => [
   encode({ alg: 'HS256', typ: 'JWT' }),
@@ -63,6 +64,7 @@ export function filterRows(input: Row[], params: URLSearchParams): Row[] {
 
 export async function installBusinessFixture(context: BrowserContext) {
   const base = await installCloudFixture(context)
+  const passwords = new Map(identities.map((a) => [a.id, a.password]))
   const data: Record<string, Row[]> = base.data
   data.store_memberships = identities.map((a) => ({ store_id: a.store, auth_user_id: a.id, login_name: a.email }))
   data.stores.push({ store_id: otherStore, service_status: 'active', is_write_allowed: true })
@@ -71,6 +73,7 @@ export async function installBusinessFixture(context: BrowserContext) {
   data.dishes.push({ id: 'dish-other', store_id: otherStore, name: 'Other Service', original_price: 15, hidden: false })
   const requests: { method: string; path: string; body: unknown; actor: string | null }[] = []
   const failures = new Map<string, number>()
+  const delays = new Map<string, number>()
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
     'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' }
   const reply = (route: Route, body: unknown, status = 200) => route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) })
@@ -83,6 +86,8 @@ export async function installBusinessFixture(context: BrowserContext) {
     const actor = identities.find((a) => authorization === 'Bearer ' + token(a.id)) || null
     requests.push({ method, path, body, actor: actor?.id ?? null })
     const failKey = method + ' ' + path
+    const delay = delays.get(failKey) || 0
+    if (delay) { delays.delete(failKey); await new Promise((resolve) => setTimeout(resolve, delay)) }
     if ((failures.get(failKey) || 0) > 0) {
       failures.set(failKey, failures.get(failKey)! - 1)
       return reply(route, { message: 'Injected failure' }, 503)
@@ -92,12 +97,12 @@ export async function installBusinessFixture(context: BrowserContext) {
         const id = String(body?.refresh_token || '').replace('refresh-', '')
         return identities.some((a) => a.id === id) ? reply(route, session(id)) : reply(route, { message: 'Invalid refresh token' }, 400)
       }
-      const account = identities.find((a) => a.email === body?.email && a.password === body?.password)
+      const account = identities.find((a) => a.email === body?.email && passwords.get(a.id) === body?.password)
       return account ? reply(route, session(account.id)) : reply(route, { message: 'Invalid login credentials' }, 400)
     }
     if (path === '/auth/v1/user' && method === 'GET') return actor ? reply(route, user(actor.id)) : reply(route, { message: 'Invalid token' }, 401)
     if (path === '/auth/v1/user' && method === 'PUT' && actor) {
-      if (typeof body?.password === 'string') actor.password = body.password
+      if (typeof body?.password === 'string') passwords.set(actor.id, body.password)
       return reply(route, user(actor.id))
     }
     if (path === '/auth/v1/logout' && method === 'POST') return reply(route, {})
@@ -131,8 +136,9 @@ export async function installBusinessFixture(context: BrowserContext) {
     return route.fallback()
   })
   return { data, requests, unexpected: base.unexpected,
+    delayNext(method: string, path: string, ms: number) { delays.set(method + ' ' + path, ms) },
     failNext(method: string, path: string) { failures.set(method + ' ' + path, (failures.get(method + ' ' + path) || 0) + 1) },
-    resetPassword() { identities[0].password = merchantPassword; identities[1].password = merchantPassword }
+    resetPassword() { for (const a of identities) passwords.set(a.id, merchantPassword) }
   }
 }
 
@@ -140,5 +146,5 @@ export async function signIn(page: import('@playwright/test').Page, email = merc
   await page.getByRole('button', { name: 'Open store admin' }).click()
   await page.getByPlaceholder('Enter email').fill(email)
   await page.getByPlaceholder('Enter password').fill(password)
-  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
