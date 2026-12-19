@@ -1143,6 +1143,33 @@ export class ShowcaseChatCloudRepository {
     }
   }
 
+  async fetchUnreadCounts(storeId: string, conversationIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>()
+    if (!storeId || !conversationIds.length) return counts
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_chat_unread_counts'),
+      method: 'POST', actor: ShowcaseCloudAuthActor.MERCHANT, scopeStoreId: storeId,
+      body: { p_store_id: storeId, p_conversation_ids: conversationIds.slice(0, 300) }
+    })
+    if (!result.ok) throw new ShowcaseChatCloudQueryError('Failed to load chat counts.', result.code)
+    for (const row of this.parseJsonArray(result.body)) {
+      if (!row || typeof row !== 'object') continue
+      const record = row as Record<string, unknown>
+      counts.set(String(record.conversation_id || ''), Number(record.unread_count || 0))
+    }
+    return counts
+  }
+
+  async refreshArchivedThreads(storeId: string): Promise<number> {
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_refresh_archived_chat_threads'),
+      method: 'POST', actor: ShowcaseCloudAuthActor.MERCHANT, scopeStoreId: storeId,
+      body: { p_store_id: storeId }
+    })
+    if (!result.ok) return 0
+    return Math.max(0, Number(result.body || 0) || 0)
+  }
+
   async markVisibleMessagesRead(storeId: string, conversationId: string, clientId: string, asMerchant: boolean, ids: string[]): Promise<boolean> {
     if (!storeId || !conversationId || !clientId || !ids.length) return false
     const result = await this.requestJson({

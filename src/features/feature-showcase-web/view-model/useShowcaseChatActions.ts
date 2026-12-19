@@ -1078,20 +1078,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       .map(row => cloudThreadSummaryToLegacyChatThread(row))
       .filter(thread => thread.conversationId.trim().length > 0)
 
-    const withUnreadCounts = await Promise.all(threads.map(async thread => {
-      const unreadCount = await chatRepository.countUnreadForMerchantConversation(
-        storeId,
-        thread.conversationId,
-        traceId
-      )
-
-      return {
-        ...thread,
-        unreadCount
-      }
-    }))
-
-    return withUnreadCounts
+    const counts = await chatRepository.fetchMerchantUnreadCounts(storeId, threads.map(thread => thread.conversationId))
+    return threads.map(thread => ({ ...thread, unreadCount: counts.get(thread.conversationId) || 0 }))
   }
 
   async function searchMerchantThreadsFromChatRepository(
@@ -1115,20 +1103,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       .map(row => cloudThreadSummaryToLegacyChatThread(row))
       .filter(thread => thread.conversationId.trim().length > 0)
 
-    const withUnreadCounts = await Promise.all(threads.map(async thread => {
-      const unreadCount = await chatRepository.countUnreadForMerchantConversation(
-        storeId,
-        thread.conversationId,
-        traceId
-      )
-
-      return {
-        ...thread,
-        unreadCount
-      }
-    }))
-
-    return withUnreadCounts
+    const counts = await chatRepository.fetchMerchantUnreadCounts(storeId, threads.map(thread => thread.conversationId))
+    return threads.map(thread => ({ ...thread, unreadCount: counts.get(thread.conversationId) || 0 }))
   }
 
   async function buildMerchantThreadsWithLocalMeta(cloudThreads: ChatThreadSummary[]): Promise<ChatThreadSummary[]> {

@@ -703,7 +703,7 @@ export function ShowcaseMerchantChatListScreen({
         {pendingDeleteThreadId ? (
           <NdjcBaseDialog
             title="Delete conversation?"
-            message="This will remove this conversation from the list on this device and delete all local chat messages, local draft images, and local temporary files related to this conversation."
+            message="This will archive the conversation for your business and remove its local messages and temporary files. Cloud messages are retained. A new customer message will restore the conversation."
             confirmText="Delete"
             dismissText="Cancel"
             destructiveConfirm
