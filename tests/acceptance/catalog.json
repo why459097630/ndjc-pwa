@@ -8,8 +8,13 @@
     "action": "从有效商户入口打开首页",
     "expected": "显示该商户已发布商品和正确品牌信息",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -23,8 +28,13 @@
     "action": "选择分类再返回 All",
     "expected": "只显示对应分类且可恢复全部",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -38,8 +48,13 @@
     "action": "输入完整名称、部分名称和不存在的名称",
     "expected": "结果按名称匹配且无结果时显示空状态",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/catalog/showcaseCatalogDomain.test.ts"
     ]
@@ -444,8 +459,13 @@
     "action": "从详情返回来源页",
     "expected": "返回来源与原筛选状态合理",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts"
+      }
+    ],
     "related": []
   },
   {
@@ -971,8 +991,13 @@
     "action": "从收藏页取消一个商品",
     "expected": "列表与详情收藏状态一致",
     "priority": "P1",
-    "method": "manual",
-    "tests": [],
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts"
+      }
+    ],
     "related": [
       "tests/unit/favorites/showcaseFavoritesDomain.test.ts"
     ]
@@ -1923,5 +1948,25 @@
     "method": "manual",
     "tests": [],
     "related": []
+  },
+  {
+    "id": "AUTH-06",
+    "screen": "Login",
+    "role": "商家",
+    "area": "商家登录",
+    "title": "未登录进入后台",
+    "action": "未登录时点击后台入口",
+    "expected": "显示邮箱和密码登录表单",
+    "priority": "P0",
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/showcase.spec.ts"
+      }
+    ],
+    "related": [
+      "tests/unit/repositories/showcaseAccountRepository.test.ts"
+    ]
   }
 ]

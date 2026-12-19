@@ -14,7 +14,11 @@
     "test:booking-reminders": "node --test tests/integration/bookingReminders.test.cjs",
     "test:calendar": "tsc -p tsconfig.test.json && node --test .cache/ndjc-catalog-tests/tests/unit/booking/showcaseBookingCalendarDomain.test.js tests/integration/bookingCalendar.test.cjs",
     "test:employees": "tsc -p tsconfig.test.json && node --test .cache/ndjc-catalog-tests/tests/unit/employees/showcaseEmployeeScheduleDomain.test.js tests/integration/employeeSchedules.test.cjs",
-    "test:employee-booking": "node --test tests/integration/employeeBooking.test.cjs"
+    "test:employee-booking": "node --test tests/integration/employeeBooking.test.cjs",
+    "acceptance:generate": "node scripts/acceptance-catalog.mjs --write",
+    "acceptance:check": "node scripts/acceptance-catalog.mjs",
+    "test:e2e": "playwright test",
+    "test:acceptance-types": "tsc -p tsconfig.acceptance.json"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
@@ -27,6 +31,7 @@
     "typescript": "latest"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.3"
+    "@electric-sql/pglite": "0.6.3",
+    "@playwright/test": "1.66.1"
   }
 }
