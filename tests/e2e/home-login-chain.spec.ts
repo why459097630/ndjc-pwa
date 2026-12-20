@@ -17,6 +17,19 @@ test('登录回车提交且未记住设备不留下商户令牌', async ({ conte
   await expect(page.getByPlaceholder('Enter password')).toBeVisible()
 })
 
+test('登录限流提示后允许重试', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.respondNext('POST', '/auth/v1/token', 429, { message: 'Too many requests' })
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('button', { name: 'Open store admin' }).click()
+  await page.getByPlaceholder('Enter email').fill(merchantEmail)
+  await page.getByPlaceholder('Enter password').fill(merchantPassword)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByText('Too many sign-in attempts. Please try again later.')).toBeVisible()
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Admin', exact: true })).toBeVisible()
+})
+
 test('切换商户身份后旧标签页退出后台', async ({ context, page }) => {
   await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)

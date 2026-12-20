@@ -96,6 +96,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   let failLogoutAfterPasswordUpdate = false
   let failPasswordResponseAfterWrite = false
   let allowRecoveryUpdate = false
+  const catalogPageHolds = new Map<number, Promise<void>>()
   const failuresAfterWrite = new Set<string>()
   const delays = new Map<string, number>()
   let uploadFailureWindow: { skip: number; count: number } | null = null
@@ -147,6 +148,11 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     const actor = identities.find((a) => authorization === 'Bearer ' + token(a.id)) || null
     const guest = authorization === 'Bearer ' + guestToken(currentGuest) ? currentGuest : null
     requests.push({ method, path, body, actor: actor?.id ?? null, query: url.search })
+    if (method === 'POST' && path === '/rest/v1/rpc/ndjc_public_catalog_page') {
+      const offset = Number(body?.p_offset)
+      const hold = catalogPageHolds.get(offset)
+      if (hold) { catalogPageHolds.delete(offset); await hold }
+    }
     const matchesQuery = (rule: { method: string; path: string; param: string; value: string }) =>
       rule.method === method && rule.path === path && (url.searchParams.get(rule.param) || '').includes(rule.value)
     const queryHoldIndex = queryHolds.findIndex(matchesQuery)
@@ -792,6 +798,12 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       let release!: () => void
       const promise = new Promise<void>(resolve => { release = resolve })
       holds.set(method + ' ' + path, promise)
+      return release
+    },
+    holdCatalogPage(offset: number) {
+      let release!: () => void
+      const promise = new Promise<void>(resolve => { release = resolve })
+      catalogPageHolds.set(offset, promise)
       return release
     },
     respondNext(method: string, path: string, status: number, body: unknown = { message: 'Injected failure' }) {
