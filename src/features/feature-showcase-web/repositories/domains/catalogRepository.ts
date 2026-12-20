@@ -462,163 +462,26 @@ const orQuery = [
       }
       return this.parseDishesArray(storeId, body, categoriesById, true)
     }
-    const categoryName = String(input.categoryName || '').trim()
-    const searchQuery = String(input.searchQuery || '').trim()
-    const selectedTags = Array.from(
-      new Set(
-        (input.selectedTags || [])
-          .map(tag => String(tag || '').trim())
-          .filter(Boolean)
-      )
+    const [code, body] = await this.context.httpPost(
+      this.context.restUrl('rpc/ndjc_public_catalog_page'),
+      {
+        p_store_id: storeId,
+        p_category: input.categoryName?.trim() || null,
+        p_search: input.searchQuery?.trim() || null,
+        p_tags: Array.from(new Set((input.selectedTags || []).map(t => t.trim()).filter(Boolean))),
+        p_recommended: Boolean(input.recommendedOnly),
+        p_on_sale: Boolean(input.onSaleOnly),
+        p_min_price: input.minPrice ?? null,
+        p_max_price: input.maxPrice ?? null,
+        p_sort: input.sortMode || 'Default',
+        p_limit: Math.max(1, Math.min(input.limit || SHOWCASE_PAGE_SIZE.homeDishes, 200)),
+        p_offset: Math.max(0, input.offset || 0)
+      }, 'return=representation', storeId
     )
-    const minPrice = input.minPrice == null ? null : Number(input.minPrice)
-    const maxPrice = input.maxPrice == null ? null : Number(input.maxPrice)
-    const limit = Math.max(1, Math.min(Number(input.limit || SHOWCASE_PAGE_SIZE.homeDishes), 200))
-    const offset = Math.max(0, Number(input.offset || 0))
-    const categoryId = categoryName
-      ? Array.from(categoriesById.values()).find(item => item.name.trim().toLowerCase() === categoryName.toLowerCase())?.id || null
-      : null
-
-    const sortMode = String(input.sortMode || '').trim()
-    const shouldUseMerchantAuth = Boolean(input.includeHidden || input.hiddenOnly)
-    const defaultOrder = sortMode === 'NameAsc' ? 'order=name.asc.nullslast,id.asc'
-      : sortMode === 'NameDesc' ? 'order=name.desc.nullslast,id.asc'
-      : 'order=created_at.asc.nullslast,id.asc'
-    const needsEffectivePricePass = Boolean(
-      input.onSaleOnly ||
-      minPrice != null ||
-      maxPrice != null ||
-      sortMode === 'PriceAsc' ||
-      sortMode === 'PriceDesc'
-    )
-
-    const searchOrQuery = searchQuery
-      ? [
-          `name.ilike.*${searchQuery}*`
-        ].join(',')
-      : ''
-
-    const baseQueryParts = [
-      'select=*',
-      `store_id=${this.context.encodeEq(storeId)}`,
-      input.includeHidden ? '' : `hidden=${this.context.encodeEq('false')}`,
-      input.hiddenOnly ? `hidden=${this.context.encodeEq('true')}` : '',
-      categoryId ? `category_id=${this.context.encodeEq(categoryId)}` : '',
-      input.recommendedOnly ? `recommended=${this.context.encodeEq('true')}` : '',
-      selectedTags.length ? `tags=cs.${this.context.urlEncode(JSON.stringify(selectedTags))}` : '',
-      searchOrQuery ? `or=(${encodeURIComponent(searchOrQuery)})` : ''
-    ].filter(Boolean)
-
-    return this.context.executeOnce('fetchDishesFilteredPage', async () => {
-      if (!needsEffectivePricePass) {
-        const query = [
-          ...baseQueryParts,
-          defaultOrder,
-          `limit=${limit}`,
-          `offset=${offset}`
-        ].join('&')
-
-        const url = this.context.buildSelectUrl(this.context.dishesTable(), query)
-        const [code, body] = shouldUseMerchantAuth
-          ? await this.context.httpAuthGet(url, storeId)
-          : await this.context.httpGet(url, storeId)
-
-        if (code < 200 || code > 299) return []
-
-        return this.parseDishesArray(storeId, body, categoriesById)
-      }
-
-      const pageSize = 200
-      const maxRows = 5000
-      const rawRows: Record<string, unknown>[] = []
-      let rawOffset = 0
-
-      while (rawOffset < maxRows) {
-        const query = [
-          ...baseQueryParts,
-          defaultOrder,
-          `limit=${pageSize}`,
-          `offset=${rawOffset}`
-        ].join('&')
-
-        const url = this.context.buildSelectUrl(this.context.dishesTable(), query)
-        const [code, body] = shouldUseMerchantAuth
-          ? await this.context.httpAuthGet(url, storeId)
-          : await this.context.httpGet(url, storeId)
-
-        if (code < 200 || code > 299) break
-
-        const rows = this.context.parseObjectArray(body)
-        rawRows.push(...rows)
-
-        if (rows.length < pageSize) break
-
-        rawOffset += rows.length
-      }
-
-      const effectivePriceOf = (row: Record<string, unknown>): number => {
-        const originalPrice = jsonNumber(row, 'original_price', jsonNumber(row, 'price', 0))
-        const discountPrice = jsonNullableNumber(row, 'discount_price')
-        const hasValidDiscount = discountPrice != null &&
-          Number.isFinite(discountPrice) &&
-          discountPrice > 0 &&
-          originalPrice > 0 &&
-          discountPrice < originalPrice
-
-        return hasValidDiscount ? discountPrice : originalPrice
-      }
-
-      const hasRealDiscount = (row: Record<string, unknown>): boolean => {
-        const originalPrice = jsonNumber(row, 'original_price', jsonNumber(row, 'price', 0))
-        const discountPrice = jsonNullableNumber(row, 'discount_price')
-
-        return discountPrice != null &&
-          Number.isFinite(discountPrice) &&
-          discountPrice > 0 &&
-          originalPrice > 0 &&
-          discountPrice < originalPrice
-      }
-
-      const filteredRows = rawRows.filter(row => {
-        const effectivePrice = effectivePriceOf(row)
-
-        if (input.onSaleOnly && !hasRealDiscount(row)) return false
-        if (minPrice != null && Number.isFinite(minPrice) && effectivePrice < minPrice) return false
-        if (maxPrice != null && Number.isFinite(maxPrice) && effectivePrice > maxPrice) return false
-
-        return true
-      })
-
-      const sortedRows = filteredRows.slice().sort((left, right) => {
-        const leftRow: Record<string, unknown> = (left && typeof left === 'object') ? left : {}
-        const rightRow: Record<string, unknown> = (right && typeof right === 'object') ? right : {}
-
-        if (sortMode === 'NameAsc' || sortMode === 'NameDesc') return 0
-
-        if (sortMode === 'PriceAsc') {
-          const priceDiff = effectivePriceOf(leftRow) - effectivePriceOf(rightRow)
-          if (priceDiff !== 0) return priceDiff
-        }
-
-        if (sortMode === 'PriceDesc') {
-          const priceDiff = effectivePriceOf(rightRow) - effectivePriceOf(leftRow)
-          if (priceDiff !== 0) return priceDiff
-        }
-
-        const leftCreatedAtMillis = parseIsoMillis(String(leftRow['created_at'] || '')) ?? 0
-        const rightCreatedAtMillis = parseIsoMillis(String(rightRow['created_at'] || '')) ?? 0
-        const createdDiff = leftCreatedAtMillis - rightCreatedAtMillis
-
-        if (createdDiff !== 0) return createdDiff
-
-        return jsonString(leftRow, 'id').localeCompare(jsonString(rightRow, 'id'))
-      })
-
-      const pageRows = sortedRows.slice(offset, offset + limit)
-      const pageBody = JSON.stringify(pageRows)
-
-      return this.parseDishesArray(storeId, pageBody, categoriesById)
-    }, [])
+    if (code < 200 || code > 299 || body == null) {
+      throw new Error('Unable to load items. Please retry.')
+    }
+    return this.parseDishesArray(storeId, body, categoriesById)
   }
 
   async fetchDishFilterRows(input: {
@@ -628,51 +491,19 @@ const orQuery = [
     limit?: number
   } = {}): Promise<CloudDishFilterRow[]> {
     const storeId = this.context.requireStoreId(input.storeId)
-    const pageSize = Math.max(1, Math.min(Number(input.limit || 500), 1000))
-    const maxRows = 5000
-    const shouldUseMerchantAuth = Boolean(input.includeHidden || input.hiddenOnly)
-    const categoriesById = await this.fetchCategoryMap(storeId)
-
-    return this.context.executeOnce('fetchDishFilterRows', async () => {
-      const result: CloudDishFilterRow[] = []
-      let offset = 0
-
-      while (offset < maxRows) {
-        const query = [
-          'select=category_id,tags',
-          `store_id=${this.context.encodeEq(storeId)}`,
-          input.includeHidden ? '' : `hidden=${this.context.encodeEq('false')}`,
-          input.hiddenOnly ? `hidden=${this.context.encodeEq('true')}` : '',
-          'order=created_at.asc.nullslast,id.asc',
-          `limit=${pageSize}`,
-          `offset=${offset}`
-        ].filter(Boolean).join('&')
-
-        const url = this.context.buildSelectUrl(this.context.dishesTable(), query)
-        const [code, body] = shouldUseMerchantAuth
-          ? await this.context.httpAuthGet(url, storeId)
-          : await this.context.httpGet(url, storeId)
-
-        if (code < 200 || code > 299) break
-
-        const rows = this.context.parseObjectArray(body)
-
-        rows.forEach(row => {
-          const categoryId = jsonNullableString(row, 'category_id')
-
-          result.push({
-            categoryName: categoryId ? categoriesById.get(categoryId)?.name || null : null,
-            tags: parseStringArray(row.tags)
-          })
-        })
-
-        if (rows.length < pageSize) break
-
-        offset += rows.length
-      }
-
-      return result
-    }, [])
+    const categoriesById = await this.fetchCategoryMap(storeId, Boolean(input.includeHidden))
+    if (input.includeHidden || input.hiddenOnly) {
+      throw new Error('Public filter metadata does not support hidden items.')
+    }
+    const [code, body] = await this.context.httpPost(
+      this.context.restUrl('rpc/ndjc_public_catalog_filters'),
+      { p_store_id: storeId }, 'return=representation', storeId
+    )
+    if (code < 200 || code > 299 || body == null) throw new Error('Unable to load item filters. Please retry.')
+    return this.context.parseObjectArray(body).map(row => ({
+      categoryName: categoriesById.get(String(row.category_id || ''))?.name || null,
+      tags: parseStringArray(row.tags)
+    }))
   }
 
   async getCategoryIdByName(storeIdInput: string | null | undefined, nameInput: string): Promise<string | null> {

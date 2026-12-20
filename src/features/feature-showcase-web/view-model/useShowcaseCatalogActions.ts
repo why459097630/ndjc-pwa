@@ -881,16 +881,14 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       const localDishes = loadDishesFromStorage(storeId)
       const localFallbackDishes = filterLocalHomeDishes(localDishes, filtersInput)
 
-      const filterRows = await repository.fetchDishFilterRows({
-        storeId,
-        includeHidden: false,
-        hiddenOnly: false
-      })
-
-      if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
-
-      if (filterRows.length) {
+      try {
+        const filterRows = await repository.fetchDishFilterRows({ storeId })
+        if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
         setHomeDishFilterRows(filterRows)
+      } catch {
+        // Filter metadata can be retried independently of the item page.
+        if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
+        showSnackbar('Unable to refresh item filters. Please retry.')
       }
 
       const items = await fetchHomeDishesFilteredPage(filtersInput, 0)
@@ -926,7 +924,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       const localDishes = loadDishesFromStorage(storeId)
       const localFallbackDishes = filterLocalHomeDishes(localDishes, filtersInput)
 
-      if (localFallbackDishes.length) {
+      if (isBrowserOfflineNow() && localFallbackDishes.length) {
         const orderedHomeItems = filtersInput.sortMode === 'Default'
           ? sortedHomeDishesForDisplay(localFallbackDishes)
           : localFallbackDishes
@@ -942,12 +940,10 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         return
       }
 
-      setHomePagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
+      setHomeDishIds([])
+      setHomePagination({ nextOffset: 0, hasMore: false, isLoadingMore: false })
       setStatusMessage(error instanceof Error ? error.message : 'Failed to refresh items.')
+      showSnackbar('Unable to load items. Please refresh and retry.')
     }
   }
 
