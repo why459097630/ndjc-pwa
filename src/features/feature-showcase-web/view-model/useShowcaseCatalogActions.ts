@@ -999,7 +999,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       const cloudUnavailable = browserOffline || cloudReadFailed
       const shouldUseLocalDishCache = cloudUnavailable && !items.length && localFallbackDishes.length > 0
       const sourceItems = shouldUseLocalDishCache ? localFallbackDishes : items
-      const merged = sortedDishesForStorage(sourceItems)
+      const merged = sourceItems
 
       setAdminItemIds(dishIdsFromItems(merged))
       setDishes(current => mergeCatalogItemsById(current, merged))
@@ -1171,9 +1171,24 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setScreen('Edit')
   }
 
+  function parseAdminPriceDraft(value: string): number | null {
+    const text = value.trim()
+    if (!text) return null
+    const price = Number(text)
+    return Number.isFinite(price) && price >= 0 ? price : null
+  }
+
+  function validAdminPriceDraft(value: string): boolean {
+    return !value.trim() || (Number.isFinite(Number(value)) && Number(value) >= 0)
+  }
+
   function onAdminItemsApplyPriceRange(): void {
-    const min = parseHomePriceDraft(adminItemsPriceMinDraft)
-    const max = parseHomePriceDraft(adminItemsPriceMaxDraft)
+    if (!validAdminPriceDraft(adminItemsPriceMinDraft) || !validAdminPriceDraft(adminItemsPriceMaxDraft)) {
+      showSnackbar('Enter a valid non-negative price.')
+      return
+    }
+    const min = parseAdminPriceDraft(adminItemsPriceMinDraft)
+    const max = parseAdminPriceDraft(adminItemsPriceMaxDraft)
     const nextMin = min != null && max != null && min > max ? max : min
     const nextMax = min != null && max != null && min > max ? min : max
 
@@ -1217,8 +1232,12 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     minPriceDraft: string
     maxPriceDraft: string
   }): void {
-    const min = parseHomePriceDraft(value.minPriceDraft)
-    const max = parseHomePriceDraft(value.maxPriceDraft)
+    if (!validAdminPriceDraft(value.minPriceDraft) || !validAdminPriceDraft(value.maxPriceDraft)) {
+      showSnackbar('Enter a valid non-negative price.')
+      return
+    }
+    const min = parseAdminPriceDraft(value.minPriceDraft)
+    const max = parseAdminPriceDraft(value.maxPriceDraft)
     const nextMin = min != null && max != null && min > max ? max : min
     const nextMax = min != null && max != null && min > max ? min : max
 

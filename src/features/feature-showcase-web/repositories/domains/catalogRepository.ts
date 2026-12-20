@@ -424,6 +424,30 @@ const orQuery = [
   } = {}): Promise<DemoDish[]> {
     const storeId = this.context.requireStoreId(input.storeId)
     const categoriesById = await this.fetchCategoryMap(storeId)
+    if (input.includeHidden) {
+      const [code, body] = await this.context.httpAuthPost(
+        this.context.restUrl('rpc/ndjc_admin_catalog_page'),
+        {
+          p_store_id: storeId,
+          p_category_name: input.categoryName?.trim() || null,
+          p_search: input.searchQuery?.trim() || null,
+          p_recommended: Boolean(input.recommendedOnly),
+          p_on_sale: Boolean(input.onSaleOnly),
+          p_hidden: Boolean(input.hiddenOnly),
+          p_min_price: input.minPrice ?? null,
+          p_max_price: input.maxPrice ?? null,
+          p_sort: input.sortMode || 'Default',
+          p_limit: Math.max(1, Math.min(input.limit || SHOWCASE_PAGE_SIZE.adminItems, 200)),
+          p_offset: Math.max(0, input.offset || 0)
+        },
+        'return=representation',
+        storeId
+      )
+      if (code < 200 || code > 299 || body == null) {
+        throw new Error('Unable to load merchant items. Please retry.')
+      }
+      return this.parseDishesArray(storeId, body, categoriesById)
+    }
     const categoryName = String(input.categoryName || '').trim()
     const searchQuery = String(input.searchQuery || '').trim()
     const selectedTags = Array.from(

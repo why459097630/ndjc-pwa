@@ -194,6 +194,32 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       return reply(route, { ok: false }, 400)
     }
+    if (path === '/rest/v1/rpc/ndjc_admin_catalog_page' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
+      let rows = data.dishes.filter(r => r.store_id === actor.store)
+      const category = String(body.p_category_name || '').trim().toLowerCase()
+      const search = String(body.p_search || '').trim().toLowerCase()
+      const amount = (r: Row) => {
+        const price = Number(r.price ?? r.original_price ?? 0)
+        const discount = Number(r.discount_price || 0)
+        return discount > 0 && discount < price ? discount : price
+      }
+      if (category) rows = rows.filter(r => data.categories.some(c => c.id === r.category_id && c.store_id === actor.store && String(c.name).trim().toLowerCase() === category))
+      if (search) rows = rows.filter(r => String(r.name || '').toLowerCase().includes(search))
+      if (body.p_recommended) rows = rows.filter(r => r.recommended)
+      if (body.p_hidden) rows = rows.filter(r => r.hidden)
+      if (body.p_on_sale) rows = rows.filter(r => Number(r.discount_price || 0) > 0 && Number(r.discount_price) < Number(r.price ?? r.original_price ?? 0))
+      if (body.p_min_price != null) rows = rows.filter(r => amount(r) >= Number(body.p_min_price))
+      if (body.p_max_price != null) rows = rows.filter(r => amount(r) <= Number(body.p_max_price))
+      rows.sort((a, b) => {
+        const mode = String(body.p_sort || 'Default')
+        const diff = mode === 'PriceAsc' ? amount(a) - amount(b) : mode === 'PriceDesc' ? amount(b) - amount(a)
+          : mode === 'NameAsc' ? String(a.name).localeCompare(String(b.name)) : mode === 'NameDesc' ? String(b.name).localeCompare(String(a.name)) : 0
+        return diff || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id))
+      })
+      const offset = Number(body.p_offset || 0)
+      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
+    }
     if (path === '/rest/v1/rpc/ndjc_save_catalog_item' && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
       const dish = body.p_dish as Row
