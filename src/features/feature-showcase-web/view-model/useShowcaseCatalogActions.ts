@@ -78,6 +78,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   homeSearchRequestSeqRef: MutableRefLike<number>
   homeLoadMoreRequestRef: MutableRefLike<number | null>
   homeFilterMetadataRef: MutableRefLike<{ storeId: string; fetchedAt: number; pending: Promise<CloudDishFilterRow[]> | null } | null>
+  businessCloudAppliedRef: { current: string | null }
   setHomeCatalogResolved: (resolved: boolean) => void
   homeDishCloudFiltersRef: MutableRefLike<DishCloudQueryFilters>
   adminSelectedDishIds: string[]
@@ -306,6 +307,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     homeSearchRequestSeqRef,
     homeLoadMoreRequestRef,
     homeFilterMetadataRef,
+    businessCloudAppliedRef,
     setHomeCatalogResolved,
     isAdminLoggedIn,
     isAppOwnedLocalFileUri,
@@ -916,6 +918,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       if (requestSeq !== homeSearchRequestSeqRef.current) return
 
       setHomeCatalogResolved(true)
+      businessCloudAppliedRef.current = storeId
       const browserOffline = isBrowserOfflineNow()
       const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
       const cloudUnavailable = browserOffline || cloudReadFailed
@@ -962,8 +965,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         return
       }
 
-      setHomeDishIds([])
-      setHomePagination({ nextOffset: 0, hasMore: false, isLoadingMore: false })
+      // A failed refresh must leave the last successful page and its cursor intact.
       setStatusMessage(error instanceof Error ? error.message : 'Failed to refresh items.')
       showSnackbar('Unable to load items. Please refresh and retry.')
     }

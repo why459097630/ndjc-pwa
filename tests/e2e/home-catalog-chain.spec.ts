@@ -128,3 +128,26 @@ test('显示译名可以搜索且空分类刷新后清除旧分类', async ({ co
   await expect(page.getByText('No items yet', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hair', exact: true })).toHaveCount(0)
 })
+
+test('刷新失败保留商品，恢复后可重新刷新', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
+  const pull = async () => page.locator('.ndjc-pull-refresh-container').evaluate(el => {
+    const send = (type: string, y: number) => {
+      const touch = new Touch({ identifier: 1, target: el, clientX: 100, clientY: y })
+      el.dispatchEvent(new TouchEvent(type, {
+        bubbles: true, touches: type === 'touchend' ? [] : [touch], changedTouches: [touch]
+      }))
+    }
+    send('touchstart', 100); send('touchmove', 220); send('touchend', 220)
+  })
+  f.failAlways('POST', pageRpc)
+  const failed = page.waitForResponse(r => r.url().includes(pageRpc) && r.status() === 503)
+  await pull()
+  await failed
+  await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
+  f.clearFailure('POST', pageRpc)
+  await page.getByPlaceholder('Search by item name').fill('Facial')
+  await expect(page.getByText('Test Facial', { exact: true })).toBeVisible()
+})

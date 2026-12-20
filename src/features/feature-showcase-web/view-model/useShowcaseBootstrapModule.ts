@@ -377,10 +377,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
         merchantThreads
       ] = await Promise.all([
         repository.fetchStoreServiceStatus(storeId),
-        repository.fetchAppointmentRequestsForMerchant(storeId).catch((appointmentError: unknown) => {
-          console.warn('[AdminHome] appointment refresh failed', appointmentError)
-          return []
-        }),
+        repository.fetchAppointmentRequestsForMerchant(storeId),
         (async () => {
           try {
             await chatRepository.syncMerchantThreadMetaFromCloud(storeId, traceId)
@@ -579,6 +576,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 }
 
 export type ShowcaseCloudLifecycleContext = {
+  businessCloudAppliedRef: RefObject<string | null>
   announcementCloudLoadedStoreRef: RefObject<string | null>
   isAdminLoggedIn: boolean
   sortedDishesForStorage: (items: ShowcaseCatalogItem[]) => ShowcaseCatalogItem[]
@@ -966,6 +964,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     ])
 
     if (loadingSeqRef.current !== seq) return
+    context.businessCloudAppliedRef.current = storeId
 
     const cloudManualCategories = cloudCategories
       .map(item => item.name.trim())
@@ -1361,6 +1360,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
       }).catch(() => null)
     ])
 
+    context.businessCloudAppliedRef.current = storeId
     const cloudManualCategories = cloudCategories
       .map(item => item.name.trim())
       .filter(Boolean)
@@ -3357,10 +3357,12 @@ type ShowcaseBusinessCacheHydrationContext = Pick<ShowcaseCloudLifecycleContext,
   | 'setDraftBusinessStatus'
   | 'setAnnouncements'
   | 'announcementCloudLoadedStoreRef'
+  | 'businessCloudAppliedRef'
   | 'setAppointmentRequests'
 > & {
   previewMode: boolean | undefined
   isEditingStoreProfile: boolean
+  clientId: string
   setAnnouncementsEntryDotVisible: Dispatch<SetStateAction<boolean>>
   computeAnnouncementsEntryDot: (items: CloudAnnouncement[]) => boolean
   hydrateAppointmentLinkedDishesFromRequests: (requests: CloudAppointmentRequest[]) => Promise<void>
@@ -3372,6 +3374,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
     isAdminLoggedIn,
     isEditingStoreProfile,
     storeId,
+    clientId,
     sortedDishesForStorage,
     sortedHomeDishesForDisplay,
     mergeDishEntities,
@@ -3420,7 +3423,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
         loadAppointmentsFromIndexedDb(storeId)
       ])
 
-      if (cancelled) return
+      if (cancelled || context.businessCloudAppliedRef.current === storeId) return
 
       if (cachedDishes.length) {
         const effectiveDishes = cachedDishes.filter(item => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
@@ -3479,8 +3482,11 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
         setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
       }
 
-      if (cachedAppointments.length) {
-        const sortedAppointments = sortedAppointmentsForStorage(cachedAppointments)
+      const scopedAppointments = isAdminLoggedIn
+        ? cachedAppointments.filter(item => item.storeId === storeId)
+        : cachedAppointments.filter(item => item.storeId === storeId && Boolean(clientId) && item.clientId === clientId)
+      if (scopedAppointments.length) {
+        const sortedAppointments = sortedAppointmentsForStorage(scopedAppointments)
 
         setAppointmentRequests(sortedAppointments)
         void hydrateAppointmentLinkedDishesFromRequests(sortedAppointments)
@@ -3496,6 +3502,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
     previewMode,
     isAdminLoggedIn,
     isEditingStoreProfile,
-    storeId
+    storeId,
+    context.clientId
   ])
 }

@@ -190,15 +190,13 @@ export class StoreProfileRepository {
 
     const url = this.context.buildSelectUrl(this.context.storePwaProfileTable(), query)
 
-    return this.context.executeOnce('fetchStorePwaProfile', async () => {
-      const [code, body] = await this.context.httpGet(url, storeId)
-      if (code < 200 || code > 299) return null
+    const [code, body] = await this.context.httpGet(url, storeId)
+    if (code < 200 || code > 299 || body == null) {
+      throw new Error('Unable to load store information. Please retry.')
+    }
 
-      const row = this.context.parseFirstObject(body)
-      if (!row) return null
-
-      return this.parseStorePwaProfile(row, storeId)
-    }, null)
+    const row = this.context.parseFirstObject(body)
+    return row ? this.parseStorePwaProfile(row, storeId) : null
   }
 
   async upsertStoreProfile(profileInput: CloudStoreProfile): Promise<boolean> {

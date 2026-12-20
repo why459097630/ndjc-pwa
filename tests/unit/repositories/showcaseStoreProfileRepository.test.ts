@@ -140,3 +140,12 @@ test('profile writes require a returned scoped version and preserve legacy fallb
   assert.equal(await repository.upsertStoreProfile(profile), true)
   assert.equal(requests[requests.length - 1]?.method, 'POST')
 })
+
+test('PWA profile distinguishes an absent store from a failed read', async t => {
+  let response = Response.json([])
+  t.mock.method(globalThis, 'fetch', async () => response.clone())
+  const repository = createRepository()
+  assert.equal(await repository.fetchStorePwaProfile('store-1'), null)
+  response = Response.json({ message: 'Unavailable' }, { status: 503 })
+  await assert.rejects(repository.fetchStorePwaProfile('store-1'), /Unable to load store information/)
+})

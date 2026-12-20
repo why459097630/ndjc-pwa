@@ -947,6 +947,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }, [storeId, setAppointmentStatusSubmittingId])
   const bookingSubmissionRef = useRef<{ fingerprint: string; requestId: string; inFlight: boolean } | null>(null)
   const hasLoadedInitialCloudRef = useRef(false)
+  const businessCloudAppliedRef = useRef<string | null>(null)
   const isMountedRef = useRef(false)
   const announcementsEntryPollingTimerRef = useRef<number | null>(null)
   const bookingsEntryPollingTimerRef = useRef<number | null>(null)
@@ -1632,6 +1633,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   useShowcaseBusinessCacheHydration({
+    businessCloudAppliedRef,
+    clientId,
     previewMode: input.previewMode,
     announcementCloudLoadedStoreRef,
     isAdminLoggedIn,
@@ -2122,6 +2125,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const getShowcaseCloudLifecycleContext = (): ShowcaseCloudLifecycleContext => ({
+    businessCloudAppliedRef,
     isAdminLoggedIn,
     sortedDishesForStorage,
     sortedHomeDishesForDisplay,
@@ -2554,6 +2558,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     homePriceMinDraft,
     homeSearchDebounceTimerRef,
     homeSearchRequestSeqRef,
+    businessCloudAppliedRef,
     setHomeCatalogResolved,
     homeFilterMetadataRef,
     homeLoadMoreRequestRef,
