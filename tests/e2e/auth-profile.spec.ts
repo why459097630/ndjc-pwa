@@ -1,6 +1,13 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
-import { installBusinessFixture, signIn, merchantPassword, otherEmail } from './business-fixture'
+import { installBusinessFixture, signIn, merchantEmail, merchantPassword, otherEmail } from './business-fixture'
+
+async function attemptSignIn(page: Page, email: string, password: string) {
+  await page.getByRole('button', { name: 'Open store admin' }).click()
+  await page.getByPlaceholder('Enter email').fill(email)
+  await page.getByPlaceholder('Enter password').fill(password)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+}
 
 test('有效账号进入所属后台 @AUTH-01 @ADMIN-01', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
@@ -14,7 +21,7 @@ test('有效账号进入所属后台 @AUTH-01 @ADMIN-01', async ({ context, page
 test('错误密码不能进入后台 @AUTH-02', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
-  await signIn(page, undefined, 'wrong-password')
+  await attemptSignIn(page, merchantEmail, 'wrong-password')
   await expect(page.getByPlaceholder('Enter password')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Items/ })).toHaveCount(0)
   await expect.poll(() => f.requests.filter((r) => r.path === '/auth/v1/token').length).toBeGreaterThan(0)
@@ -24,7 +31,7 @@ test('错误密码不能进入后台 @AUTH-02', async ({ context, page }) => {
 test('其他商户账号不能进入当前后台 @AUTH-05', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
-  await signIn(page, otherEmail, merchantPassword)
+  await attemptSignIn(page, otherEmail, merchantPassword)
   await expect(page.getByPlaceholder('Enter password')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Items/ })).toHaveCount(0)
   await expect.poll(() => f.requests.some((r) => r.path === '/auth/v1/logout')).toBeTruthy()
@@ -163,7 +170,7 @@ test('退出后切换商户仅显示新商户数据 @AUTH-05', async ({ context,
   await page.goto('/pwa/store_test_000002')
   await expect(page.getByText('Other Service', { exact: true })).toBeVisible()
   await expect(page.getByText('Test Haircut', { exact: true })).toHaveCount(0)
-  await signIn(page, otherEmail, merchantPassword)
+  await attemptSignIn(page, otherEmail, merchantPassword)
   await expect(page.getByRole('button', { name: /^Items/ })).toBeVisible()
   expect(f.requests.some((r) => r.path === '/rest/v1/store_memberships' && r.actor === '00000000-0000-4000-8000-000000000012')).toBeTruthy()
 })
@@ -175,7 +182,7 @@ test('无效地图地址阻止资料保存 @PROFILE-02', async ({ context, page 
   await page.getByRole('button', { name: /^Store settings/ }).click()
   await page.getByPlaceholder('Paste map URL').fill('not-a-url')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByText('Map URL must start with http:// or https://.')).toBeVisible()
+  await expect(page.getByText('Enter a valid http or https map URL.')).toBeVisible()
   expect(f.requests.filter((r) => r.method === 'PATCH' && r.path === '/rest/v1/store_profiles')).toHaveLength(0)
 })
 

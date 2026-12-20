@@ -28,6 +28,7 @@ import {
   readPersistedStoreProfileDraft,
   writePersistedStoreProfileDraft,
   storeProfileFromCloud,
+  storeProfileForEditing,
   storeProfileFromCachedProfile,
   storeProfileDraftFromProfile
 } from './showcaseViewModelUtils'
@@ -217,6 +218,7 @@ export function useShowcaseStoreProfileState(
 
   function applyCloudStoreProfile(profile: CloudStoreProfile | null): void {
     const nextStoreProfile = storeProfileFromCloud(profile)
+    const editingProfile = storeProfileForEditing(profile)
     const services = parseJsonStringArray(profile?.servicesJson)
     const extraContacts = parseExtraContacts(profile?.extraContactsJson)
     const shouldProtectDraft = shouldProtectStoreProfileDraftFromExternalHydration()
@@ -231,8 +233,8 @@ export function useShowcaseStoreProfileState(
     if (!shouldProtectDraft) {
       setDraftStoreProfileCoverUrl(profile?.coverUrl || '')
       setDraftStoreProfileLogoUrl(profile?.logoUrl || '')
-      setDraftStoreProfileDescription(profile?.description || '')
-      setDraftBusinessStatus(profile?.businessStatus || '')
+      setDraftStoreProfileDescription(profile?.defaultTexts?.description ?? profile?.description ?? '')
+      setDraftBusinessStatus(profile?.defaultTexts?.businessStatus ?? profile?.businessStatus ?? '')
       setDraftStoreProfileServices(services)
       setDraftStoreProfileExtraContacts(
         extraContacts.map((item, index) => ({
@@ -254,7 +256,7 @@ export function useShowcaseStoreProfileState(
     if (screen === ShowcaseScreens.StoreProfile && persistedDraft) {
       setStoreProfileDraft(persistedDraft)
     } else if (screen === ShowcaseScreens.StoreProfile) {
-      setStoreProfileDraft(storeProfileDraftFromProfile(nextStoreProfile))
+      setStoreProfileDraft(storeProfileDraftFromProfile(editingProfile))
     }
   }
 
@@ -279,7 +281,7 @@ export function useShowcaseStoreProfileState(
   }
 
   function persistStoreProfileDraft(): void {
-    if (!storeProfileDraft) return
+    if (!storeProfileDraft || !storeProfileDraftDirtyRef.current) return
     writePersistedStoreProfileDraft(storeId, storeProfileDraft)
   }
 

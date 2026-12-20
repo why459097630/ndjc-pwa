@@ -88,7 +88,7 @@ test('顾客预约归属改期取消并与商家核对 @MYBOOK-01 @MYBOOK-02 @MY
   } finally { await Promise.allSettled([a.close(), b.close()]) }
 })
 
-test('两端修改商户资料后刷新显示最后保存内容 @SYNC-02', async ({ browser, context, page }) => {
+test('两端修改商户资料时拒绝过期版本并显示最新内容 @SYNC-02', async ({ browser, context, page }) => {
   const first = await installBusinessFixture(context)
   const secondContext = await browser.newContext()
   await installBusinessFixture(secondContext, { sharedData: first.data, guestId: guestB })
@@ -103,10 +103,12 @@ test('两端修改商户资料后刷新显示最后保存内容 @SYNC-02', async
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect.poll(() => first.data.store_profiles.find(r => r.store_id === fixtureStore)?.title).toBe('First client title')
     await second.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect.poll(() => first.data.store_profiles.find(r => r.store_id === fixtureStore)?.title).toBe('Second client title')
+    await expect(second.getByText(/Store profile changed or is no longer writable/).first()).toBeVisible()
+    await expect(second.getByPlaceholder('Enter store title')).toHaveValue('Second client title')
+    expect(first.data.store_profiles.find(r => r.store_id === fixtureStore)?.title).toBe('First client title')
     await page.goto('/pwa/' + fixtureStore)
     await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Store' }).click()
-    await expect(page.getByText('Second client title', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('First client title', { exact: true }).first()).toBeVisible()
     expect(first.data.store_profiles.find(r => r.store_id !== fixtureStore)?.title).toBe('Other Studio')
   } finally { await secondContext.close() }
 })

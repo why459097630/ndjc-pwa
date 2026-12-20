@@ -1491,6 +1491,18 @@ export function storeProfileFromCloud(profile: CloudStoreProfile | null): Showca
   }
 }
 
+export function storeProfileForEditing(profile: CloudStoreProfile | null): ShowcaseStoreProfile {
+  const result = storeProfileFromCloud(profile)
+  const text = profile?.defaultTexts
+  return text ? {
+    ...result,
+    displayName: text.title,
+    tagline: text.subtitle,
+    address: text.address,
+    businessHours: text.hours
+  } : result
+}
+
 export function storeProfileFromCachedProfile(
   profile: NonNullable<ReturnType<typeof loadStoreProfileFromStorage>>
 ): ShowcaseStoreProfile {

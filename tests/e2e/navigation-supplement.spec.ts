@@ -122,7 +122,7 @@ test('G-PRIV-02 两个访客浏览器的预约和聊天互不显示', async ({ b
 })
 
 
-test('G-SYNC-02 两端同时保存资料时按最后到达的写入回读', async ({ browser, context, page }) => {
+test('G-SYNC-02 两端同时保存资料时拒绝旧版本', async ({ browser, context, page }) => {
   test.setTimeout(120000)
   const f = await installBusinessFixture(context)
   const other = await browser.newContext({ serviceWorkers: 'block' })
@@ -142,15 +142,18 @@ test('G-SYNC-02 两端同时保存资料时按最后到达的写入回读', asyn
       await page.getByRole('button', { name: /^Store settings/ }).click()
       await page.getByPlaceholder('Enter store title').fill('First device')
     }
-    f.delayNext('PATCH', '/rest/v1/store_profiles', 5000)
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect.poll(() => f.requests.some(r => r.method === 'PATCH' && r.path === '/rest/v1/store_profiles')).toBeTruthy()
-    await second.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect.poll(() => f.data.store_profiles.find(r => r.store_id === fixtureStore)?.title).toBe('Second device')
-    await expect.poll(() => f.data.store_profiles.find(r => r.store_id === fixtureStore)?.title).toBe('First device')
+    const release = f.holdNext('PATCH', '/rest/v1/store_profiles')
+    try {
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      await expect.poll(() => f.requests.some(r => r.method === 'PATCH' && r.path === '/rest/v1/store_profiles')).toBeTruthy()
+      await second.getByRole('button', { name: 'Save', exact: true }).click()
+      await expect.poll(() => f.data.store_profiles.find(r => r.store_id === fixtureStore)?.title).toBe('Second device')
+    } finally { release() }
+    await expect(page.getByText(/Store profile changed or is no longer writable/).first()).toBeVisible()
+    await expect(page.getByPlaceholder('Enter store title')).toHaveValue('First device')
     expect(f2.requests.some(r => r.method === 'PATCH' && r.path === '/rest/v1/store_profiles')).toBeTruthy()
     await second.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
     await second.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Store' }).click()
-    await expect(second.getByText('First device', { exact: true })).toBeVisible()
+    await expect(second.getByText('Second device', { exact: true })).toBeVisible()
   } finally { await other.close() }
 })

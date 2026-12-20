@@ -85,6 +85,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   data.chat_thread_summaries = []
   data.store_employees = []
   }
+  data.fixture_store_objects ||= []
   const requests: { method: string; path: string; body: unknown; actor: string | null; query: string }[] = []
   let checkoutCount = 0
   const failures = new Map<string, number>()
@@ -162,6 +163,20 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       })
       return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/chat-images/' + p + '?token=test' })))
     }
+    if (path === '/storage/v1/object/store-images' && method === 'DELETE') {
+      const paths: string[] = Array.isArray(body?.prefixes) ? body.prefixes : []
+      const removed: Row[] = []
+      if (!actor || paths.some(p => !p.startsWith(actor.store + '/'))) return reply(route, { message: 'Forbidden' }, 403)
+      for (const name of paths) {
+        const profile = data.store_profiles.find(r => r.store_id === actor.store)
+        const refs = JSON.stringify([profile?.logo_url, profile?.cover_url,
+          profile?.logo_image_variants, profile?.cover_image_variants])
+        if (refs.includes(name)) continue
+        const index = data.fixture_store_objects.findIndex(r => r.name === name)
+        if (index >= 0) removed.push(...data.fixture_store_objects.splice(index, 1))
+      }
+      return reply(route, removed)
+    }
     if (path === '/storage/v1/object/dish-images' && method === 'DELETE') {
       const paths: string[] = Array.isArray(body?.prefixes) ? body.prefixes : []
       return actor && paths.every(p => p.startsWith(actor.store + '/'))
@@ -170,6 +185,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (path.startsWith('/storage/v1/object/') && ['PUT', 'POST'].includes(method)) {
       const parts = decodeURIComponent(path).split('/')
       const allowed = actor ? parts[5] === actor.store : guest && parts[5] === fixtureStore && parts[6] === guest
+      if (allowed && parts[4] === 'store-images') {
+        const name = parts.slice(5).join('/')
+        if (!data.fixture_store_objects.some(r => r.name === name)) data.fixture_store_objects.push({ name })
+      }
       return allowed ? reply(route, {}) : reply(route, { message: 'Forbidden' }, 403)
     }
     if (path === '/auth/v1/token' && method === 'POST') {
@@ -489,8 +508,16 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           if (table === 'appointment_requests') applyBookingPatch(row, body)
           else {
             const oldVersion = String(row.updated_at || '')
+            const oldText = { ...row }
             Object.assign(row, body)
-            if (table === 'store_profiles') row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
+            if (table === 'store_profiles') {
+              row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
+              for (const field of ['title', 'subtitle', 'description', 'address', 'hours', 'business_status']) {
+                if (row[field] !== oldText[field]) row[field + '_i18n'] = {
+                  ...(oldText[field + '_i18n'] as Row || {}), default: row[field] || ''
+                }
+              }
+            }
           }
         }
           return reply(route, matched)
@@ -511,6 +538,9 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         }
         return reply(route, { message: 'Forbidden' }, 403)
       }
+      if (table === 'store_profiles' && data.stores.some(r => r.store_id === store &&
+          (r.is_write_allowed === false || r.service_status === 'read_only' || r.service_status === 'deleted')))
+        return reply(route, { message: 'Store is read-only' }, 403)
       if (method === 'POST') {
         const values: Row[] = Array.isArray(body) ? body : [body]
         if (table === 'store_profiles' && data[table].some(r => r.store_id === store))
@@ -535,8 +565,17 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           if (table === 'appointment_requests') applyBookingPatch(row, body)
           else {
             const oldVersion = String(row.updated_at || '')
+            const old = { ...row }
             Object.assign(row, body)
-            if (table === 'store_profiles') row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
+            if (table === 'store_profiles') {
+              for (const field of ['title', 'subtitle', 'description', 'address', 'hours', 'business_status']) {
+                const key = field + '_i18n'
+                const translations = { ...(old[key] as object || {}), ...(row[key] as object || {}) }
+                if (row[field] !== old[field]) Object.assign(translations, { default: row[field] ?? '' })
+                if (old[key] || row[key] || row[field] !== old[field]) row[key] = translations
+              }
+              row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
+            }
           }
         }
       } else data[table] = data[table].filter((r) => !matched.includes(r))

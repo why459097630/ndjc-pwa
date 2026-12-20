@@ -680,6 +680,17 @@ Sun: Closed`}
             <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
             <NdjcControlPillButton
+              tone="adminAction"
+              fullWidth
+              disabled={state.isSaving || state.isRefreshing}
+              onClick={actions.onRefresh}
+            >
+              {state.isRefreshing ? 'Refreshing...' : 'Refresh profile'}
+            </NdjcControlPillButton>
+
+            <div style={{ height: APK_EDIT_ITEM_UI.fieldGap, flexShrink: 0 }} />
+
+            <NdjcControlPillButton
               active
               tone="adminAction"
               fullWidth

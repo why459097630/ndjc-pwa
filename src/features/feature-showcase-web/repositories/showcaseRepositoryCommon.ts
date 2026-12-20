@@ -132,6 +132,14 @@ export type CloudStoreProfile = {
   businessStatus: string
   updatedAt: number | null
   version?: string | null
+  defaultTexts?: {
+    title: string
+    subtitle: string
+    description: string
+    address: string
+    hours: string
+    businessStatus: string
+  }
 }
 
 export type CloudStorePwaProfile = {

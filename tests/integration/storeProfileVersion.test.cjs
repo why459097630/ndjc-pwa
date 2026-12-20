@@ -17,7 +17,7 @@ test('profile versions advance and translations survive default text edits', asy
       );
       insert into store_profiles(store_id,title,title_i18n) values ('a','Old','{"default":"Old","zh":"旧"}');
     `)
-    await db.exec(readFileSync('supabase/migrations/20261220061432_protect_store_profile_versions.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/20261220061838_protect_store_profile_versions.sql', 'utf8'))
     const initial = (await db.query("select updated_at::text as version from store_profiles where store_id='a'")).rows[0].version
     const saved = (await db.query("update store_profiles set title='New' where store_id='a' and updated_at=$1::timestamptz returning updated_at::text as version,title_i18n", [initial])).rows[0]
     assert.notEqual(saved.version, initial)

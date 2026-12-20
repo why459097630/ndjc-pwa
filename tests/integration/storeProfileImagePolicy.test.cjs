@@ -24,7 +24,7 @@ test('storage policy blocks deletion of referenced profile images', async () => 
       grant select, delete on storage.objects to authenticated;
       grant select on public.store_profiles to authenticated;
     `)
-    await db.exec(readFileSync('supabase/migrations/20261220062312_protect_referenced_store_images.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/20261220062720_protect_referenced_store_images.sql', 'utf8'))
     await db.exec('set role authenticated')
     const removed = await db.query('delete from storage.objects returning bucket_id,name')
     assert.deepEqual(removed.rows.map(r => r.name).sort(), ['a/cover/unused.jpg', 'a/logo/used.jpg'])

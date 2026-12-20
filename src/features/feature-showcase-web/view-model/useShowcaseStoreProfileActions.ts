@@ -1,6 +1,7 @@
 'use client'
 
 import { hasOnlyRemoteStoreProfileImages, isStoreProfileWebUrl, storeProfileImageUrls, storeProfileMapUrl } from '../storeProfile/showcaseStoreProfileDomain'
+import { storeProfileForEditing } from './showcaseViewModelUtils'
 import type { ShowcaseBottomNavigationActions, ShowcaseScreenName, ShowcaseStoreProfileActions } from '../showcaseUiContract'
 
 // Store profile operation flow only. UI rendering stays in the UI pack.
@@ -255,6 +256,10 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
   }
 
   async function openStoreProfile(): Promise<void> {
+    if (!isWriteAllowed) {
+      showSnackbar('Store profile is read-only.')
+      return
+    }
     if (!hasLoadedInitialCloudRef.current) {
       void ensureLoaded()
     }
@@ -280,6 +285,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       const profile = await repository.fetchStoreProfile(storeId)
 
       if (!profile) {
+        if (isEditingStoreProfile) setStoreProfileSaveError('Profile refresh failed. Your draft is unchanged.')
         const cached = loadStoreProfileFromStorage(storeId)
 
         if (cached && !isEditingStoreProfile) {
@@ -344,6 +350,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       setStatusMessage('Profile refreshed.')
       setSyncErrorMessage(null)
     } catch {
+      if (isEditingStoreProfile) setStoreProfileSaveError('Profile refresh failed. Your draft is unchanged.')
       setStatusMessage('Profile refresh failed.')
       setSyncErrorMessage('Profile refresh failed.')
       setLastRetryOp(ShowcaseRetryOps.RefreshStoreProfile)
@@ -462,7 +469,9 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         logoImageVariants = uploadedLogo.variants
         storeProfileImageUrls(logoUrl, '', logoImageVariants).forEach(url => uploadedUrls.add(url))
       } else if (logoUrl) {
-        logoImageVariants = createRemoteOnlyImageVariants(logoUrl)
+        logoImageVariants = logoUrl === storeProfileCloud?.logoUrl
+          ? storeProfileCloud.logoImageVariants || createRemoteOnlyImageVariants(logoUrl)
+          : createRemoteOnlyImageVariants(logoUrl)
       }
 
       const coverCandidates = draftStoreProfileCoverUrl
@@ -488,7 +497,9 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         } else {
           uploadedCoverImages.push({
             url: rawCoverUrl,
-            variants: createRemoteOnlyImageVariants(rawCoverUrl)
+            variants: rawCoverUrl === String(storeProfileCloud?.coverUrl || '').split(/\n|\\n/)[0]?.trim()
+              ? storeProfileCloud.coverImageVariants || createRemoteOnlyImageVariants(rawCoverUrl)
+              : createRemoteOnlyImageVariants(rawCoverUrl)
           })
         }
       }
@@ -552,6 +563,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         }
       }
 
+      const savedRow = JSON.parse(repository.lastUpsertBody || '[]')[0]
       const referenced = new Set(storeProfileImageUrls(cloudLogoUrl, cloudCoverUrl, logoImageVariants, coverImageVariants))
       const previous = storeProfileImageUrls(
         storeProfileCloud?.logoUrl || '', storeProfileCloud?.coverUrl || '',
@@ -562,8 +574,12 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
 
       clearStoreProfileDraftLocalImages(storeId)
 
-      const savedRow = JSON.parse(repository.lastUpsertBody || '[]')[0]
-      const savedPayload = { ...payload, version: savedRow.updated_at as string }
+      const savedPayload = {
+        ...payload,
+        version: savedRow.updated_at as string,
+        defaultTexts: { title, subtitle: normalizedSubtitle, description: normalizedDescription, address,
+          hours: normalizedHours, businessStatus: normalizedBusinessStatus }
+      }
       const nextProfile = storeProfileFromCloud(savedPayload)
 
       setStoreProfile(nextProfile)
@@ -590,8 +606,10 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       setDraftStoreProfileLogoUrl(cloudLogoUrl)
       setDraftStoreProfileDescription(normalizedDescription)
       setDraftBusinessStatus(normalizedBusinessStatus)
-      setStoreProfileDraft(null)
-      setIsEditingStoreProfile(false)
+      setStoreProfileDraft(storeProfileDraftFromProfile(storeProfileForEditing(savedPayload)))
+      storeProfileEditVersionRef.current = savedRow.updated_at as string
+      resetStoreProfileDraftDirty()
+      setIsEditingStoreProfile(true)
       setIsSavingStoreProfile(false)
       setStoreProfileSaveError(null)
       setStoreProfileLogoUploadError(null)
@@ -648,7 +666,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
   }
   function startEditStoreProfile(): void {
     storeProfileEditVersionRef.current = storeProfileCloud?.version || null
-    const baseProfile = storeProfile || storeProfileFromCloud(storeProfileCloud)
+    const baseProfile = storeProfileCloud ? storeProfileForEditing(storeProfileCloud) : (storeProfile || storeProfileFromCloud(null))
     const nextDraft = storeProfileDraftFromProfile(baseProfile)
 
     setStoreProfileDraft(nextDraft)
@@ -662,8 +680,8 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     )
     setDraftStoreProfileCoverUrl(storeProfileCoverUrl)
     setDraftStoreProfileLogoUrl(storeProfileLogoUrl)
-    setDraftStoreProfileDescription(storeProfileCloud?.description || '')
-    setDraftBusinessStatus(storeProfileCloud?.businessStatus || '')
+    setDraftStoreProfileDescription(storeProfileCloud?.defaultTexts?.description ?? storeProfileCloud?.description ?? '')
+    setDraftBusinessStatus(storeProfileCloud?.defaultTexts?.businessStatus ?? storeProfileCloud?.businessStatus ?? '')
     setIsEditingStoreProfile(true)
     setIsSavingStoreProfile(false)
     setStoreProfileSaveError(null)
@@ -1171,17 +1189,17 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
   }
 
   function hasUnsavedStoreProfileDraft(): boolean {
-    const currentProfile = storeProfile || storeProfileFromCloud(storeProfileCloud)
+    const currentProfile = storeProfileCloud ? storeProfileForEditing(storeProfileCloud) : (storeProfile || storeProfileFromCloud(null))
     const draftProfile = storeProfileDraftForUi || storeProfileDraftFromProfile(currentProfile)
 
     const current = normalizeStoreProfileForCompare(
       currentProfile,
-      storeProfileCloud?.description || '',
+      storeProfileCloud?.defaultTexts?.description ?? storeProfileCloud?.description ?? '',
       storeProfileServices,
       storeProfileExtraContacts,
       storeProfileCoverUrl,
       storeProfileLogoUrl,
-      storeProfileCloud?.businessStatus || ''
+      storeProfileCloud?.defaultTexts?.businessStatus ?? storeProfileCloud?.businessStatus ?? ''
     )
 
     const draft = normalizeStoreProfileForCompare(
@@ -1226,6 +1244,10 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     },
 
     onEdit: () => {
+      if (!isWriteAllowed) {
+        showSnackbar('Store profile is read-only.')
+        return
+      }
       resetStoreProfileDraftDirty()
       startEditStoreProfile()
     },

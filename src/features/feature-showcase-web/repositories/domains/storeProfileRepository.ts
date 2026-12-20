@@ -41,8 +41,21 @@ export class StoreProfileRepository {
     const hoursFallback = jsonString(raw, 'hours', jsonString(raw, 'business_hours', ''))
     const businessStatusFallback = jsonString(raw, 'business_status')
 
+    const defaultText = (key: string, fallback: string) => {
+      const value = jsonRecord(raw, key + '_i18n').default
+      return typeof value === 'string' ? value : fallback
+    }
+
     return {
       storeId: jsonString(raw, 'store_id', storeIdFallback),
+      defaultTexts: {
+        title: defaultText('title', titleFallback),
+        subtitle: defaultText('subtitle', subtitleFallback),
+        description: defaultText('description', descriptionFallback),
+        address: defaultText('address', addressFallback),
+        hours: defaultText('hours', hoursFallback),
+        businessStatus: defaultText('business_status', businessStatusFallback)
+      },
       title: pickI18nText(jsonRecord(raw, 'title_i18n'), titleFallback),
       subtitle: pickI18nText(jsonRecord(raw, 'subtitle_i18n'), subtitleFallback),
       description: pickI18nText(jsonRecord(raw, 'description_i18n'), descriptionFallback),
