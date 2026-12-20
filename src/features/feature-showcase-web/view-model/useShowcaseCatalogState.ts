@@ -4,6 +4,7 @@ import { type ShowcaseHomeUiState, type ShowcaseHomeDish, type ShowcaseStoreProf
 import { pageStateForUi, formatUsd } from './showcaseViewModelUtils'
 import { getDishTitle } from '../showcaseModels'
 import { selectImageVariantUrl } from '../showcaseImageVariants'
+import { variantsForImageUrl } from '../showcaseImageVariantMap'
 import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import {
   useEffect,
@@ -709,10 +710,10 @@ export function buildShowcaseDetailUiState(input: ShowcaseDetailUiInput): Showca
     category: selectedDish?.category?.trim() || null,
     isRecommended: Boolean(selectedDish?.isRecommended),
     isUnavailable: Boolean(selectedDish?.isSoldOut || unavailable),
-    imagePreviewUrl: selectedDish
-      ? selectImageVariantUrl(selectedDish.imageVariants, 'detail') || selectedDishImages[safeDetailImageIndex] || null
-      : selectedDishImages[safeDetailImageIndex] || null,
+    imagePreviewUrl: selectedDishImages[safeDetailImageIndex] || null,
     imageUrls: selectedDishImages,
+    imageDisplayUrls: selectedDishImages.map(url =>
+      selectImageVariantUrl(variantsForImageUrl(url, selectedDish?.imageVariants), 'detail') || url),
     imageVariants: selectedDish?.imageVariants ?? null,
     currentImageIndex: detailImageIndex,
     safeImageIndex: safeDetailImageIndex,

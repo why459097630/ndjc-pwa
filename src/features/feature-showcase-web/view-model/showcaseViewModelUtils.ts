@@ -945,39 +945,6 @@ export function imageExtensionFromContentType(value: string | null | undefined):
   return 'jpg'
 }
 
-export function uploadImageProfileForBucket(bucket: 'dish' | 'store' | 'announcement', pathPrefix: string): {
-  maxLongEdge: number
-  jpegQuality: number
-} {
-  const scope = pathPrefix.trim().toLowerCase()
-
-  if (bucket === 'dish') {
-    return {
-      maxLongEdge: PRODUCT_IMAGE_LONG_EDGE,
-      jpegQuality: PRODUCT_IMAGE_JPEG_QUALITY
-    }
-  }
-
-  if (bucket === 'announcement') {
-    return {
-      maxLongEdge: ANNOUNCEMENT_IMAGE_LONG_EDGE,
-      jpegQuality: ANNOUNCEMENT_IMAGE_JPEG_QUALITY
-    }
-  }
-
-  if (bucket === 'store' && scope === 'logo') {
-    return {
-      maxLongEdge: STORE_LOGO_IMAGE_LONG_EDGE,
-      jpegQuality: STORE_LOGO_IMAGE_JPEG_QUALITY
-    }
-  }
-
-  return {
-    maxLongEdge: STORE_COVER_IMAGE_LONG_EDGE,
-    jpegQuality: STORE_COVER_IMAGE_JPEG_QUALITY
-  }
-}
-
 export function buildImageUploadFileName(inputFileName: string | null | undefined, contentType: string): string {
   const extension = imageExtensionFromContentType(contentType)
   const cleanFileName = String(inputFileName || '').trim()
@@ -988,72 +955,6 @@ export function buildImageUploadFileName(inputFileName: string | null | undefine
 
   const withoutExtension = cleanFileName.replace(/\.[a-zA-Z0-9]+$/, '')
   return `${withoutExtension}.${extension}`
-}
-
-export async function compressImage(file: File | Blob, maxLongEdge = PRODUCT_IMAGE_LONG_EDGE, jpegQuality = PRODUCT_IMAGE_JPEG_QUALITY): Promise<Blob> {
-  if (!isBrowser()) {
-    throw new Error('Image compression is not available.')
-  }
-
-  const sourceType = normalizeImageContentType(file.type || 'image/jpeg')
-
-  if (!sourceType.startsWith('image/')) {
-    throw new Error('Only image files can be uploaded.')
-  }
-
-  const sourceUrl = window.URL.createObjectURL(file)
-
-  try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image()
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new Error('Image decode failed.'))
-      img.src = sourceUrl
-    })
-
-    const sourceWidth = image.naturalWidth || image.width
-    const sourceHeight = image.naturalHeight || image.height
-
-    if (!sourceWidth || !sourceHeight) {
-      throw new Error('Image size could not be read.')
-    }
-
-    const longEdge = Math.max(sourceWidth, sourceHeight)
-    const scale = longEdge <= maxLongEdge ? 1 : maxLongEdge / longEdge
-    const targetWidth = Math.max(1, Math.round(sourceWidth * scale))
-    const targetHeight = Math.max(1, Math.round(sourceHeight * scale))
-
-    const canvas = document.createElement('canvas')
-    canvas.width = targetWidth
-    canvas.height = targetHeight
-
-    const context = canvas.getContext('2d')
-
-    if (!context) {
-      throw new Error('Image compression failed.')
-    }
-
-    context.drawImage(image, 0, 0, targetWidth, targetHeight)
-
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(blob => {
-        if (!blob) {
-          reject(new Error('Image compression failed.'))
-          return
-        }
-
-        resolve(blob)
-      }, 'image/jpeg', jpegQuality)
-    })
-  } catch (error) {
-    if (error instanceof Error && error.message) {
-      throw error
-    }
-
-    throw new Error('Image compression failed.')
-  } finally {
-    revokeLocalObjectUrl(sourceUrl)
-  }
 }
 
 export type ShowcaseImageVariantName = 'original' | 'large' | 'medium' | 'thumb' | 'blur'

@@ -7,7 +7,6 @@ import type {
   ShowcaseRetryOp,
   ShowcaseScreen,
   StoreProfile,
-  ShowcaseImageVariants,
   SyncOverviewState
 } from '@/contracts/showcase-ui/common'
 import type {
@@ -125,7 +124,6 @@ export type ShowcaseUiState = {
   storeProfileExtraContacts: ExtraContact[]
   storeProfileLogoUrl: string
   storeProfileCoverUrl: string
-  storeProfileCoverImageVariants?: ShowcaseImageVariants | null
   draftStoreProfileDescription: string
   draftStoreProfileServices: string[]
   draftStoreProfileExtraContacts: ExtraContactDraft[]

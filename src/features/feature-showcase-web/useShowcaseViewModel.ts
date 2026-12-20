@@ -4361,7 +4361,6 @@ const editDishState = buildShowcaseEditDishUiState({
     storeProfileExtraContacts,
     storeProfileLogoUrl,
     storeProfileCoverUrl,
-    storeProfileCoverImageVariants: storeProfileCloud?.coverImageVariants ?? null,
     draftStoreProfileDescription,
     draftStoreProfileServices,
     draftStoreProfileExtraContacts,

@@ -1,4 +1,3 @@
-import { variantsForImageUrl } from '../showcaseImageVariantMap'
 import type {
   ShowcaseDetailUiState,
   ShowcaseFavoriteCard,
@@ -31,7 +30,6 @@ import {
   sortDishes
 } from './showcaseCommonWiring'
 import {
-  selectImageVariantUrl,
   selectStoreCoverUrl,
   selectStoreLogoPreviewUrl,
   selectStoreLogoUrl
@@ -105,7 +103,6 @@ export function buildDetailWiringState(uiState: ShowcaseUiState): ShowcaseDetail
     isUnavailable: Boolean(dish.isSoldOut || dish.isHidden),
     imagePreviewUrl: imageUrls[safeImageIndex] || null,
     imageUrls,
-    imageDisplayUrls: imageUrls.map(url => selectImageVariantUrl(variantsForImageUrl(url, dish.imageVariants), 'detail') || url),
     currentImageIndex: uiState.detailImageIndex,
     safeImageIndex,
     tags: Array.isArray(dish.tags) ? dish.tags : [],
@@ -202,7 +199,6 @@ export function buildStoreProfileWiringState(uiState: ShowcaseUiState): Showcase
     draftBusinessStatus: uiState.draftBusinessStatus,
     logoUrl: uiState.storeProfileLogoUrl,
     coverUrl: uiState.storeProfileCoverUrl,
-    coverImageVariants: uiState.storeProfileCoverImageVariants ?? null,
     openStatusText: businessStatus || '',
     isOpenNow: null,
     isEditing: uiState.isEditingStoreProfile,
@@ -241,9 +237,7 @@ export function buildStoreProfileWiringState(uiState: ShowcaseUiState): Showcase
         .replace(/\\n/g, '\n')
         .split('\n')
         .map(item => item.trim())
-        .filter(Boolean),
-      coverDisplayUrls: coverUrl.replace(/\\n/g, '\n').split('\n').map(item => item.trim()).filter(Boolean)
-        .map(url => selectImageVariantUrl(variantsForImageUrl(url, state.coverImageVariants), 'list') || url)
+        .filter(Boolean)
         .slice(0, 9)
     }
   }

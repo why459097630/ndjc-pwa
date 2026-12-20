@@ -88,7 +88,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   data.fixture_store_objects ||= []
   data.fixture_chat_objects ||= []
   data.fixture_announcement_objects ||= []
-  const requests: { method: string; path: string; body: unknown; actor: string | null; query: string }[] = []
+  const requests: { method: string; path: string; body: unknown; actor: string | null; query: string; media?: { contentType: string; size: number } }[] = []
   let checkoutCount = 0
   const failures = new Map<string, number>()
   const responses = new Map<string, { status: number; body: unknown }[]>()
@@ -147,7 +147,9 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     const authorization = req.headers()['authorization'] || ''
     const actor = identities.find((a) => authorization === 'Bearer ' + token(a.id)) || null
     const guest = authorization === 'Bearer ' + guestToken(currentGuest) ? currentGuest : null
-    requests.push({ method, path, body, actor: actor?.id ?? null, query: url.search })
+    const media = path.startsWith('/storage/v1/object/') && ['PUT', 'POST'].includes(method) &&
+      !path.includes('/sign/') ? { contentType: req.headers()['content-type'] || '', size: req.postDataBuffer()?.length || 0 } : undefined
+    requests.push({ method, path, body, actor: actor?.id ?? null, query: url.search, ...(media ? { media } : {}) })
     if (method === 'POST' && path === '/rest/v1/rpc/ndjc_public_catalog_page') {
       const offset = Number(body?.p_offset)
       const hold = catalogPageHolds.get(offset)

@@ -1,7 +1,8 @@
 'use client'
 
 import { SHOWCASE_APP_VERSION, SHOWCASE_OFFICIAL_WEBSITE_URL } from '../showcaseCloudConfig'
-import { selectStoreLogoUrl } from '../showcaseImageVariants'
+import { selectStoreLogoUrl, selectStoreLogoPreviewUrl, selectImageVariantUrl } from '../showcaseImageVariants'
+import { variantsForImageUrl } from '../showcaseImageVariantMap'
 import { type ShowcaseStoreProfileUiState, type ExtraContact } from '../showcaseUiContract'
 import {
   useEffect,
@@ -409,6 +410,10 @@ export function buildShowcaseStoreProfileUiState(input: ShowcaseStoreProfileUiIn
     storeProfilePendingExitTarget,
   } = input
 
+  const logoSource = { logoUrl: storeProfileLogoUrl, logoImageVariants: storeProfileCloud?.logoImageVariants ?? null }
+  const logoUrl = selectStoreLogoUrl(logoSource) || storeProfileLogoUrl
+  const covers = storeProfileCoverUrl.replace(/\\n/g, '\n').split('\n').map(url => url.trim()).filter(Boolean)
+
   return {
     bottomBar: bottomBarState,
 
@@ -433,11 +438,16 @@ export function buildShowcaseStoreProfileUiState(input: ShowcaseStoreProfileUiIn
 
     draftBusinessStatus,
 
-    logoUrl: selectStoreLogoUrl({
-      logoUrl: storeProfileLogoUrl,
-      logoImageVariants: storeProfileCloud?.logoImageVariants ?? null
-    }) || storeProfileLogoUrl,
+    logoUrl,
     coverUrl: storeProfileCoverUrl,
+    imageDisplay: {
+      coverUrl: storeProfileCoverUrl,
+      logoUrl,
+      logoPreviewUrl: selectStoreLogoPreviewUrl(logoSource) || logoUrl,
+      covers,
+      coverDisplayUrls: covers.map(url =>
+        selectImageVariantUrl(variantsForImageUrl(url, storeProfileCloud?.coverImageVariants), 'list') || url)
+    },
     logoImageVariants: storeProfileCloud?.logoImageVariants ?? null,
     coverImageVariants: storeProfileCloud?.coverImageVariants ?? null,
 
