@@ -5,7 +5,8 @@ import { installBusinessFixture, signIn } from './business-fixture'
 for (const outcome of ['success', 'cancel'] as const) {
   test((outcome === 'success' ? 'G-APPT-06 G-PAY-02 G-X60' : 'G-APPT-07') +
     ' 订金支付返回 ' + outcome, async ({ browser, context, page }) => {
-    await page.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z'))
+    const fixedTime = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')
+    await page.clock.setFixedTime(fixedTime)
     const f = await installBusinessFixture(context)
     f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
     f.data.fixture_deposit_services = [{ dish_id: 'dish-hair', amount_minor: 1500 }]
@@ -41,6 +42,7 @@ for (const outcome of ['success', 'cancel'] as const) {
       await installBusinessFixture(mc, { sharedData: f.data })
       const merchant = await mc.newPage()
       try {
+        await merchant.clock.setFixedTime(fixedTime)
         await merchant.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
         await signIn(merchant)
         await merchant.getByRole('button', { name: /^Appointments/ }).click()

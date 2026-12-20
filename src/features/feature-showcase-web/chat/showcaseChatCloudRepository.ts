@@ -1031,6 +1031,18 @@ export class ShowcaseChatCloudRepository {
     }
   }
 
+  async fetchMerchantUnreadConversationCount(storeId: string): Promise<number> {
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_merchant_chat_badge'),
+      method: 'POST', actor: ShowcaseCloudAuthActor.MERCHANT, scopeStoreId: storeId,
+      body: { p_store_id: storeId }
+    })
+    if (!result.ok) throw new ShowcaseChatCloudQueryError('Failed to load chat count.', result.code)
+    const count: unknown = JSON.parse(result.body || 'null')
+    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) throw new Error('Invalid chat count.')
+    return count
+  }
+
   async fetchUnreadCounts(storeId: string, conversationIds: string[]): Promise<Map<string, number>> {
     const counts = new Map<string, number>()
     if (!storeId || !conversationIds.length) return counts

@@ -36,7 +36,10 @@ test.beforeEach(async () => {
 })
 
 test.afterEach(async () => {
-  if (server) await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+  if (server) await new Promise<void>((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve())
+    server.closeAllConnections()
+  })
 })
 
 async function install(page: import('@playwright/test').Page) {

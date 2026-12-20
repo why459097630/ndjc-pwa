@@ -194,6 +194,7 @@ export async function recoverShowcaseAfterLifecycleResume(
 type ShowcaseBootstrapContext = {
   adminHomeRefreshInFlightRef: { current: boolean }
   applyAdminPendingAppointmentCount: (count: number) => void
+  applyAdminUnreadConversationCount: (count: number) => void
   bindMerchantSessionToRepository: (repository: ShowcaseCloudRepository) => void
   chatRepository: ShowcaseChatRepository
   dishIdsFromItems: (itemsInput: DemoDish[]) => string[]
@@ -249,10 +250,13 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
   currentScreenRef: { current: ShowcaseScreenName }
   refreshHomeMainData: () => Promise<void>
   refreshHomeBadgeData: () => Promise<void>
+  refreshCurrentPage: () => Promise<void>
+  hasBusinessCloudApplied: () => boolean
 }) {
   const {
     adminHomeRefreshInFlightRef,
     applyAdminPendingAppointmentCount,
+    applyAdminUnreadConversationCount,
     bindMerchantSessionToRepository,
     chatRepository,
     dishIdsFromItems,
@@ -305,13 +309,8 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 
   async function ensureLoaded(): Promise<void> {
     if (lifecycle.hasLoadedInitialCloudRef.current) {
-      if (lifecycle.currentScreenRef.current === ShowcaseScreens.Home) {
-        await lifecycle.refreshHomeMainData()
-        void lifecycle.refreshHomeBadgeData()
-        return
-      }
-
-      await tryLoadFromCloud(ShowcaseRetryOps.LoadFromCloud)
+      if (lifecycle.hasBusinessCloudApplied()) await lifecycle.refreshCurrentPage()
+      else await tryLoadFromCloud(ShowcaseRetryOps.LoadFromCloud)
       return
     }
 
@@ -351,7 +350,8 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
         serviceStatus,
         merchantAppointments,
         merchantThreads,
-        bookingBadge
+        bookingBadge,
+        chatBadge
       ] = await Promise.all([
         repository.fetchStoreServiceStatus(storeId),
         repository.fetchAppointmentRequestsForMerchant(storeId),
@@ -366,7 +366,8 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
         })(),
         repository.fetchBookingBadge({
           storeId, merchant: true, today: appointmentLocalDateKey(new Date())
-        }).catch(() => null)
+        }).catch(() => null),
+        chatRepository.fetchMerchantUnreadConversationCount(storeId).catch(() => null)
       ])
 
       const writeAllowed = serviceStatus
@@ -380,6 +381,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
       setCloudStatus(serviceStatus)
       setIsWriteAllowed(writeAllowed)
       if (bookingBadge) applyAdminPendingAppointmentCount(bookingBadge.count)
+      if (chatBadge !== null) applyAdminUnreadConversationCount(chatBadge)
       setAppointmentRequests(sortedAppointments)
       setMerchantChatThreads((current) => mergeMerchantThreadSummariesByConversationId(
         current,
@@ -504,6 +506,9 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 
     await loadAdminCredentials()
     await lifecycle.refreshHomeMainData()
+    if (lifecycle.currentScreenRef.current === ShowcaseScreens.Home) {
+      await lifecycle.refreshCurrentPage()
+    }
 
     ndjcTrace('EXIT loadFromSources', {
       screen,
@@ -525,7 +530,8 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
     }
 
     if (lastRetryOp === ShowcaseRetryOps.LoadFromCloud || lastRetryOp == null) {
-      await loadFromSources()
+      if (lifecycle.hasBusinessCloudApplied()) await lifecycle.refreshCurrentPage()
+      else await loadFromSources()
       return
     }
 

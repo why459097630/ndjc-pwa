@@ -9,8 +9,8 @@ async function guestChat(page: Page) {
 async function send(page: Page, text: string) {
   await page.getByRole('textbox', { name: 'Message', exact: true }).fill(text)
   await page.getByRole('button', { name: 'Send', exact: true }).click()
-  await expect(page.getByText(text, { exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('')
+  await expect(page.locator('[id^="chat-message-"]').getByText(text, { exact: true })).toBeVisible()
 }
 async function merchantList(page: Page) {
   await page.goto('/pwa/' + fixtureStore)

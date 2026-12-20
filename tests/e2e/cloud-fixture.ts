@@ -64,6 +64,55 @@ export async function installCloudFixture(context: BrowserContext, options: {
       return respond(route, { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: expires, refresh_token: 'test-refresh', user })
     }
     if (['/rest/v1/rpc/ndjc_inc_dish_click_count', '/rest/v1/rpc/ndjc_inc_announcement_view_count'].includes(url.pathname) && request.method() === 'POST') return respond(route, null)
+    const body: any = request.method() === 'POST' ? request.postDataJSON() : null
+    if (request.method() === 'POST' && url.pathname === '/rest/v1/rpc/ndjc_public_catalog_page') {
+      if (body?.p_store_id !== fixtureStore) return respond(route, { message: 'Store unavailable' }, 403)
+      let rows = (data.dishes as Record<string, any>[]).filter(r => r.store_id === body.p_store_id && !r.hidden)
+      const category = String(body.p_category || '').trim().toLowerCase()
+      const search = String(body.p_search || '').trim().toLowerCase()
+      const displayName = (r: Record<string, any>) => {
+        const names = (r.name_i18n || {}) as Record<string, string>
+        return String(names[body.p_language] || names.default || names.en || names.zh || r.name || '')
+      }
+      const amount = (r: Record<string, any>) => {
+        const price = Number(r.price ?? r.original_price ?? 0), discount = Number(r.discount_price || 0)
+        return discount > 0 && discount < price ? discount : price
+      }
+      if (category) rows = rows.filter(r => (data.categories as Record<string, any>[]).some(c => c.id === r.category_id && c.store_id === body.p_store_id &&
+        [c.name, ...Object.values(c.name_i18n || {})].some(n => String(n).trim().toLowerCase() === category)))
+      if (search) rows = rows.filter(r => (displayName(r) + ' ' + String(r.name || '')).toLowerCase().includes(search))
+      if (body.p_tags?.length) rows = rows.filter(r => body.p_tags.every((tag: string) => Array.isArray(r.tags) && r.tags.includes(tag)))
+      if (body.p_recommended) rows = rows.filter(r => r.recommended)
+      if (body.p_on_sale) rows = rows.filter(r => Number(r.discount_price || 0) > 0 && Number(r.discount_price) < Number(r.price ?? r.original_price ?? 0))
+      if (body.p_min_price != null) rows = rows.filter(r => amount(r) >= Number(body.p_min_price))
+      if (body.p_max_price != null) rows = rows.filter(r => amount(r) <= Number(body.p_max_price))
+      rows.sort((a, b) => {
+        const mode = String(body.p_sort || 'Default')
+        const diff = mode === 'PriceAsc' ? amount(a) - amount(b) : mode === 'PriceDesc' ? amount(b) - amount(a)
+          : mode === 'NameAsc' ? displayName(a).localeCompare(displayName(b)) : mode === 'NameDesc' ? displayName(b).localeCompare(displayName(a)) : 0
+        return diff || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id))
+      })
+      const offset = Number(body.p_offset || 0)
+      return respond(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
+    }
+    if (request.method() === 'POST' && url.pathname === '/rest/v1/rpc/ndjc_public_catalog_filters') {
+      if (body?.p_store_id !== fixtureStore) return respond(route, { message: 'Store unavailable' }, 403)
+      const grouped = new Map<string | null, Set<string>>()
+      for (const row of (data.dishes as Record<string, any>[]).filter(r => r.store_id === body.p_store_id && !r.hidden)) {
+        const id = row.category_id ? String(row.category_id) : null
+        if (!grouped.has(id)) grouped.set(id, new Set())
+        for (const tag of Array.isArray(row.tags) ? row.tags : []) grouped.get(id)!.add(String(tag))
+      }
+      return respond(route, Array.from(grouped, ([category_id, tags]) => ({ category_id, tags: [...tags] })))
+    }
+    if (url.pathname === '/rest/v1/rpc/ndjc_booking_badge' && request.method() === 'POST') {
+      if (body.p_store_id !== fixtureStore || body.p_merchant || body.p_client_id !== userId)
+        return respond(route, { message: 'Forbidden' }, 403)
+      const keys = (data.appointment_requests as Record<string, any>[])
+        .filter(r => r.store_id === fixtureStore && r.client_id === userId && ['confirmed', 'cancelled', 'canceled'].includes(r.status))
+        .map(r => String(r.id) + ':' + (r.status === 'confirmed' ? 'Confirmed' : 'Cancelled')).sort()
+      return respond(route, { count: keys.filter(k => !(body.p_seen_keys || []).includes(k)).length, keys: body.p_include_keys ? keys : [] })
+    }
     if (url.pathname.startsWith('/rest/v1/') && request.method() === 'GET') {
       const table = url.pathname.slice('/rest/v1/'.length)
       if (!(table in data)) {

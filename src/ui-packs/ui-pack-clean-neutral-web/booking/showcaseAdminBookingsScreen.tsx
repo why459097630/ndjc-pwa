@@ -936,7 +936,7 @@ export function ShowcaseAdminAppointmentManager({
         />
 
         <AppointmentDetailsBottomSheet
-          item={detailsItem}
+          item={detailsItem && calendarMode === 'list' ? state.items.find(item => item.id === detailsItem.id) || detailsItem : detailsItem}
           onClose={() => setDetailsItem(null)}
           onOpenProduct={actions.onOpenAppointmentProductDetail}
           adminActions={calendarMode === 'list' ? actions : calendarActions}

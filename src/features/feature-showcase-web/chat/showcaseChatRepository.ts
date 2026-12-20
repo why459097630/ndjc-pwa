@@ -1341,6 +1341,11 @@ export class ShowcaseChatRepository {
     return count
   }
 
+  async fetchMerchantUnreadConversationCount(storeId: string): Promise<number> {
+    if (!this.chatCloud || !this.isChatCloudEnabled()) throw new Error('Chat cloud unavailable.')
+    return this.chatCloud.fetchMerchantUnreadConversationCount(storeId)
+  }
+
   async fetchMerchantUnreadCounts(storeId: string, ids: string[]): Promise<Map<string, number>> {
     if (!this.chatCloud || !this.isChatCloudEnabled()) return new Map()
     return this.chatCloud.fetchUnreadCounts(storeId, ids)

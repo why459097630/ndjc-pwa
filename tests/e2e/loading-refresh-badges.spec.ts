@@ -34,10 +34,23 @@ test('短暂切回前台不会重新加载商品列表', async ({ context, page 
   await page.goto('/pwa/' + fixtureStore)
   await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
   const count = () => f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_page').length
+  await expect.poll(count).toBeGreaterThan(0)
+  await page.waitForLoadState('networkidle')
   const before = count()
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('ndjc:showcase-app-lifecycle', {
     detail: { phase: 'foreground', shouldRecoverFromBackground: false }
   })))
   await page.waitForTimeout(700)
   expect(count()).toBe(before)
+})
+
+test('商家聊天入口统计全部未读会话且同一会话只计一次', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  for (let i = 0; i < 26; i++) f.data.chat_messages.push({
+    id: 'message-' + i, store_id: fixtureStore, conversation_id: 'conversation-' + (i < 25 ? i : 0),
+    role: 'client', is_read: false
+  })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await expect(page.getByText('25 unread conversations', { exact: true })).toBeVisible()
 })

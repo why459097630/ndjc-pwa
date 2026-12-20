@@ -765,7 +765,7 @@ return (
         />
 
         <CustomerBookingDetailsBottomSheet
-          item={detailsItem}
+          item={detailsItem ? state.items.find(item => item.id === detailsItem.id) || detailsItem : null}
           onClose={() => setDetailsItem(null)}
           onOpenProduct={actions.onOpenAppointmentProductDetail}
           onCancelBooking={actions.onCancelBooking}

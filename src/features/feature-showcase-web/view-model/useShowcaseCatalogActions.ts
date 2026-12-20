@@ -904,9 +904,11 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
   async function refreshHomeDishesFilteredFirstPage(
     filtersInput: DishCloudQueryFilters = currentHomeDishCloudFilters(),
-    requestSeq = homeSearchRequestSeqRef.current,
+    requestSeq = ++homeSearchRequestSeqRef.current,
     refreshMetadata = false
   ): Promise<void> {
+    if (requestSeq !== homeSearchRequestSeqRef.current) return
+    setHomePagination(current => ({ ...current, isLoadingMore: false }))
     refreshHomeFilterMetadata(refreshMetadata)
     try {
       const cloudLoadStartedAt = Date.now()

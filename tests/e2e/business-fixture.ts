@@ -610,6 +610,12 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       return reply(route, count)
     }
+    if (path === '/rest/v1/rpc/ndjc_merchant_chat_badge' && method === 'POST') {
+      if (!actor || actor.store !== body.p_store_id) return reply(route, {}, 403)
+      const ids = new Set(data.chat_messages.filter(r => r.store_id === body.p_store_id &&
+        r.role === 'client' && r.is_read === false).map(r => r.conversation_id))
+      return reply(route, ids.size)
+    }
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
     if (path === '/functions/v1/booking_payments' && method === 'POST') {

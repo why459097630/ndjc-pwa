@@ -812,7 +812,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setMerchantChatThreads,
     adminUnreadMessageCountSnapshot,
     setAdminUnreadMessageCountSnapshot,
-    adminUnreadMessageCountHydrationReadyRef,
     merchantChatListRefreshing,
     setMerchantChatListRefreshing,
     chatDraft,
@@ -1298,17 +1297,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return sourceThreads.map(chatThreadSummaryToUi)
   }, [merchantChatListSearchActive, merchantChatListSearchThreads, merchantChatThreads])
 
-  useEffect(() => {
-    if (!adminUnreadMessageCountHydrationReadyRef.current) {
-      adminUnreadMessageCountHydrationReadyRef.current = true
-      return
-    }
-
-    const nextCount = merchantChatThreads.filter(item => Number(item.unreadCount || 0) > 0).length
-
-    setAdminUnreadMessageCountSnapshot(nextCount)
-    saveAdminUnreadMessageCountLocally(storeId, nextCount)
-  }, [merchantChatThreads, storeId])
+  function applyAdminUnreadConversationCount(count: number): void {
+    setAdminUnreadMessageCountSnapshot(count)
+    saveAdminUnreadMessageCountLocally(storeId, count)
+  }
 
   useEffect(() => {
     const normalizedQuery = merchantChatListSearchQuery.trim()
@@ -2303,6 +2295,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   } = useShowcaseBootstrapModule({
     adminHomeRefreshInFlightRef,
     applyAdminPendingAppointmentCount,
+    applyAdminUnreadConversationCount,
     bindMerchantSessionToRepository,
     chatRepository,
     dishIdsFromItems,
@@ -2351,7 +2344,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setSyncErrorMessage,
     setSyncOverviewState,
     storeId
-  }, { hasLoadedInitialCloudRef, currentScreenRef, refreshHomeMainData, refreshHomeBadgeData })
+  }, {
+    hasLoadedInitialCloudRef, currentScreenRef, refreshHomeMainData, refreshHomeBadgeData,
+    refreshCurrentPage: () => refreshCurrentPageRef.current(),
+    hasBusinessCloudApplied: () => businessCloudAppliedRef.current === storeId
+  })
 
   const recoverShowcaseAfterLifecycleResume = useCallback(async (
     source: 'app-start' | 'foreground' | 'online' | 'manual'
@@ -4238,9 +4235,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentsEnabled,
     appointmentCount: appointmentRequests.length,
     pendingAppointmentCount: adminPendingAppointmentCountSnapshot,
-    unreadMessageCount: merchantChatThreads.length > 0
-      ? merchantChatThreads.filter(item => Number(item.unreadCount || 0) > 0).length
-      : adminUnreadMessageCountSnapshot,
+    unreadMessageCount: adminUnreadMessageCountSnapshot,
 
     itemsPagination: pageStateForUi(adminItemsPagination)
   }
