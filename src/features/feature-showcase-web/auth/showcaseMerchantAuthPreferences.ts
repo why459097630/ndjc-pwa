@@ -170,6 +170,8 @@ export function writeMerchantSession(storeIdInput: string | null | undefined, se
   const storeId = normalizeStoreId(storeIdInput)
   const key = scopedStorageKey(SHOWCASE_MERCHANT_SESSION_KEY, storeId)
 
+  if (!readRememberMe(storeId)) session = null
+
   if (!session) {
     removeLocalStorageItem(key)
     clearLegacyMerchantSession()

@@ -1,6 +1,15 @@
 import { test, expect, type Page } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
-import { installBusinessFixture, signIn } from './business-fixture'
+import { installBusinessFixture, merchantEmail, merchantPassword } from './business-fixture'
+
+async function signInRemembered(page: Page) {
+  await page.getByRole('button', { name: 'Open store admin' }).click()
+  await page.getByPlaceholder('Enter email').fill(merchantEmail)
+  await page.getByPlaceholder('Enter password').fill(merchantPassword)
+  await page.getByText('Remember this device').click()
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('button', { name: /^Items/ })).toBeVisible()
+}
 
 async function expireStoredSession(page: Page) {
   await page.evaluate(() => {
@@ -17,7 +26,7 @@ async function expireStoredSession(page: Page) {
 test('会话过期后重新打开后台需要登录 @AUTH-04', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
-  await signIn(page)
+  await signInRemembered(page)
   await expect(page.getByRole('button', { name: /^Items/ })).toBeVisible()
   await expireStoredSession(page)
   await page.reload()
@@ -30,7 +39,7 @@ test('会话过期后重新打开后台需要登录 @AUTH-04', async ({ context,
 test('密码页会话失效后不能继续使用后台 @PASSWORD-04', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
-  await signIn(page)
+  await signInRemembered(page)
   await page.getByRole('button', { name: /^Password/ }).click()
   await expect(page.getByPlaceholder('Enter current password')).toBeVisible()
   await expireStoredSession(page)

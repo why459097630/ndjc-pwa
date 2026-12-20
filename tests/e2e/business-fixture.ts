@@ -95,6 +95,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   let substitutedPasswordIdentity: string | null = null
   let failLogoutAfterPasswordUpdate = false
   let failPasswordResponseAfterWrite = false
+  let allowRecoveryUpdate = false
   const failuresAfterWrite = new Set<string>()
   const delays = new Map<string, number>()
   let uploadFailureWindow: { skip: number; count: number } | null = null
@@ -273,10 +274,12 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       substitutedPasswordIdentity = null
       return account ? reply(route, session(id || account.id)) : reply(route, { message: 'Invalid login credentials', code: 'invalid_credentials' }, 400)
     }
+    if (path === '/auth/v1/recover' && method === 'POST') return reply(route, {})
     if (path === '/auth/v1/user' && method === 'GET') return actor ? reply(route, user(actor.id)) : reply(route, { message: 'Invalid token' }, 401)
     if (path === '/auth/v1/user' && method === 'PUT' && actor) {
       if (typeof body?.password === 'string') {
-        if (body.current_password !== passwords.get(actor.id)) return reply(route, { message: 'Current password is incorrect' }, 422)
+        if (!allowRecoveryUpdate && body.current_password !== passwords.get(actor.id)) return reply(route, { message: 'Current password is incorrect' }, 422)
+        allowRecoveryUpdate = false
         passwords.set(actor.id, body.password)
         if (failPasswordResponseAfterWrite) {
           failPasswordResponseAfterWrite = false
@@ -799,6 +802,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     failLogoutAfterPasswordUpdate() { failLogoutAfterPasswordUpdate = true },
     failPasswordResponseAfterWrite() { failPasswordResponseAfterWrite = true },
     failNext(method: string, path: string) { failures.set(method + ' ' + path, (failures.get(method + ' ' + path) || 0) + 1) },
+    allowNextRecoveryUpdate() { allowRecoveryUpdate = true },
     resetPassword() { for (const a of identities) passwords.set(a.id, merchantPassword) }
   }
 }

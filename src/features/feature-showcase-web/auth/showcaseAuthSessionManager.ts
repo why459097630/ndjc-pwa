@@ -14,6 +14,60 @@ import {
 
 const SHOWCASE_SUPABASE_AUTH_STORAGE_KEY = 'ndjc_showcase_supabase_auth'
 const SHOWCASE_AUTH_REFRESH_EARLY_SECONDS = 300
+const MERCHANT_PERSISTENCE_KEY = 'ndjc_showcase_merchant_persistence'
+const temporaryAuthStorage = new Map<string, string>()
+let merchantPersistence: boolean | null = null
+
+function usePersistentMerchantStorage(): boolean {
+  if (merchantPersistence !== null) return merchantPersistence
+  if (typeof window === 'undefined') return false
+  try {
+    const preference = window.localStorage.getItem(MERCHANT_PERSISTENCE_KEY)
+    if (preference) return merchantPersistence = preference === 'remember'
+    // Migrate existing remembered sessions without retaining unremembered tokens.
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i) || ''
+      if (key.startsWith('ndjc_showcase_login_remember:') && window.localStorage.getItem(key) === 'true') {
+        return merchantPersistence = true
+      }
+    }
+    for (const suffix of ['', '-code-verifier', '-user']) {
+      window.localStorage.removeItem(SHOWCASE_SUPABASE_AUTH_STORAGE_KEY + suffix)
+    }
+  } catch { /* Storage can be unavailable. */ }
+  return merchantPersistence = false
+}
+
+export function configureShowcaseMerchantPersistence(remember: boolean): void {
+  merchantPersistence = remember
+  temporaryAuthStorage.clear()
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(MERCHANT_PERSISTENCE_KEY, remember ? 'remember' : 'temporary')
+    for (const suffix of ['', '-code-verifier', '-user']) {
+      window.localStorage.removeItem(SHOWCASE_SUPABASE_AUTH_STORAGE_KEY + suffix)
+    }
+  } catch { /* Fall back to the in-memory session. */ }
+}
+
+const merchantAuthStorage = {
+  getItem(key: string): string | null {
+    if (!usePersistentMerchantStorage()) return temporaryAuthStorage.get(key) ?? null
+    try { return window.localStorage.getItem(key) } catch { return temporaryAuthStorage.get(key) ?? null }
+  },
+  setItem(key: string, value: string): void {
+    if (usePersistentMerchantStorage()) {
+      try { window.localStorage.setItem(key, value); return } catch { /* Fall back to memory. */ }
+    }
+    temporaryAuthStorage.set(key, value)
+  },
+  removeItem(key: string): void {
+    temporaryAuthStorage.delete(key)
+    if (typeof window !== 'undefined') {
+      try { window.localStorage.removeItem(key) } catch { /* Best effort. */ }
+    }
+  }
+}
 
 let showcaseSupabaseClient: SupabaseClient | null = null
 let showcaseAuthRefreshPromise: Promise<ShowcaseAuthSessionSnapshot | null> | null = null
@@ -138,7 +192,8 @@ export function getShowcaseSupabaseClient(): SupabaseClient {
     auth: {
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: true,
+      detectSessionInUrl: false,
+      storage: merchantAuthStorage,
       storageKey: SHOWCASE_SUPABASE_AUTH_STORAGE_KEY
     },
     global: {
@@ -209,6 +264,7 @@ export async function signOutShowcaseAuth(): Promise<void> {
 }
 
 function clearShowcaseAuthLocalStorage(): void {
+  temporaryAuthStorage.clear()
   if (typeof window === 'undefined') return
   try {
     for (const suffix of ['', '-code-verifier', '-user']) {
@@ -426,4 +482,73 @@ export function isMissingShowcaseAuthSessionError(value: unknown): boolean {
     value.code === 'missing_access_token' ||
     value.code === 'missing_session_after_sign_in'
   )
+}
+
+// Recovery uses an isolated, non-persistent client. A recovery link never grants
+// access to the merchant dashboard or replaces the normal merchant session.
+let recoveryClient: SupabaseClient | null = null
+let recoveryOpening: Promise<'none' | 'ready' | 'invalid'> | null = null
+function getRecoveryClient(): SupabaseClient {
+  if (!recoveryClient) {
+    const { supabaseUrl, supabaseAnonKey } = requireShowcaseAuthConfig()
+    recoveryClient = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false,
+        storageKey: 'ndjc_showcase_merchant_recovery' }
+    })
+  }
+  return recoveryClient
+}
+
+export async function requestShowcasePasswordRecovery(email: string, redirectTo: string): Promise<void> {
+  const { error } = await getRecoveryClient().auth.resetPasswordForEmail(email, { redirectTo })
+  if (error) throw error
+}
+
+export function isShowcasePasswordRecoveryPending(): boolean {
+  return Boolean(recoveryOpening || (typeof window !== 'undefined' && (
+    new URLSearchParams(window.location.search).get('merchant_recovery') === '1' ||
+    new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')))
+}
+
+export function openShowcasePasswordRecovery(): Promise<'none' | 'ready' | 'invalid'> {
+  if (recoveryOpening) return recoveryOpening
+  if (!isShowcasePasswordRecoveryPending()) return Promise.resolve('none')
+  recoveryOpening = openShowcasePasswordRecoveryOnce()
+  return recoveryOpening
+}
+
+async function openShowcasePasswordRecoveryOnce(): Promise<'none' | 'ready' | 'invalid'> {
+  if (typeof window === 'undefined') return 'none'
+  const params = new URLSearchParams(window.location.hash.slice(1))
+  const url = new URL(window.location.href)
+  const marked = url.searchParams.get('merchant_recovery') === '1'
+  if (params.get('type') !== 'recovery' && !marked) return 'none'
+  url.searchParams.delete('merchant_recovery')
+  const access_token = params.get('access_token')
+  const refresh_token = params.get('refresh_token')
+  window.history.replaceState(window.history.state, '', url.pathname + url.search)
+  if (!access_token || !refresh_token) return 'invalid'
+  try {
+    const { data, error } = await getRecoveryClient().auth.setSession({ access_token, refresh_token })
+    return !error && data.session ? 'ready' : 'invalid'
+  } catch { return 'invalid' }
+}
+
+export async function completeShowcasePasswordRecovery(password: string): Promise<void> {
+  const client = getRecoveryClient()
+  const { data, error: sessionError } = await client.auth.getSession()
+  if (sessionError || !data.session) throw new Error('Recovery session expired.')
+  const { error } = await client.auth.updateUser({ password })
+  if (error) throw error
+  try { await client.auth.signOut({ scope: 'local' }) } catch { /* Password was updated. */ }
+  recoveryClient = null
+  recoveryOpening = null
+}
+
+export async function closeShowcasePasswordRecovery(): Promise<void> {
+  if (recoveryClient) {
+    try { await recoveryClient.auth.signOut({ scope: 'local' }) } catch { /* Clear memory regardless. */ }
+  }
+  recoveryClient = null
+  recoveryOpening = null
 }

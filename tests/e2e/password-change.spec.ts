@@ -28,7 +28,7 @@ test('旧密码错误保留会话且不更新 @PASSWORD-05', async ({ context, p
   await submit(page).click()
   await expect(page.getByText('Current password is incorrect.')).toBeVisible()
   expect(f.requests.filter(r => r.method === 'PUT' && r.path === '/auth/v1/user')).toHaveLength(0)
-  expect(await page.evaluate(() => localStorage.getItem('ndjc_showcase_supabase_auth'))).toBeTruthy()
+  await expect(page.getByPlaceholder('Enter current password')).toBeVisible()
   await fillPassword(page)
   await submit(page).click()
   await expect(page.getByPlaceholder('Enter password')).toBeVisible()
@@ -144,7 +144,7 @@ test('验证身份不一致不更新任何账户 @PASSWORD-13', async ({ context
   await submit(page).click()
   await expect(page.getByText('Account identity changed. Please sign in again.')).toBeVisible()
   expect(f.requests.filter(r => r.method === 'PUT' && r.path === '/auth/v1/user')).toHaveLength(0)
-  expect(await page.evaluate(() => localStorage.getItem('ndjc_showcase_supabase_auth'))).toBeTruthy()
+  await expect(page.getByPlaceholder('Enter current password')).toBeVisible()
 })
 
 test('退出请求失败时仍清理本机登录并可使用新密码登录 @PASSWORD-14', async ({ context, page }) => {
@@ -195,7 +195,8 @@ test('改密码后重新登录使用所属商户 @PASSWORD-17', async ({ context
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Admin', exact: true })).toBeVisible()
   expect(f.requests.some(r => r.path === '/rest/v1/store_memberships' && r.query.includes(fixtureStore))).toBeTruthy()
-  expect(await page.evaluate(() => localStorage.getItem('ndjc_showcase_supabase_auth'))).toBeTruthy()
+  await page.getByRole('button', { name: /^Password/ }).click()
+  await expect(page.getByPlaceholder('Enter current password')).toBeVisible()
 })
 
 test('更新响应丢失时提示重新登录并确认密码状态 @PASSWORD-18', async ({ context, page }) => {

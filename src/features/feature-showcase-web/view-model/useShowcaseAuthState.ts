@@ -2,7 +2,7 @@
 
 import { type ShowcaseLoginActions, type ShowcaseChangePasswordActions } from '../showcaseUiContract'
 import { type ShowcaseLoginUiState, type ShowcaseChangePasswordUiState } from '../showcaseUiContract'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { validateShowcasePasswordChange } from '@/contracts/showcasePasswordRules'
 import { disableMerchantPushAccess, setMerchantPushAccess } from '../push/merchantPushAccess'
 import {
@@ -29,6 +29,12 @@ import {
   updateMerchantLoginName as updateMerchantLoginNameInStoreSession
 } from '../auth/showcaseStoreSession'
 import {
+  configureShowcaseMerchantPersistence,
+  isShowcasePasswordRecoveryPending,
+  openShowcasePasswordRecovery,
+  requestShowcasePasswordRecovery,
+  completeShowcasePasswordRecovery,
+  closeShowcasePasswordRecovery,
   getFreshShowcaseAuthSession,
   onShowcaseAuthStateChange,
   restoreShowcaseAuthSession,
@@ -124,6 +130,81 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   const [loginRememberMeDraft, setLoginRememberMeDraft] = useState(readRememberMe(storeId))
   const [loginError, setLoginError] = useState<string | null>(defaultUiState.loginError)
   const [isLoginLoading, setIsLoginLoading] = useState(false)
+  const [recoveryMode, setRecoveryMode] = useState<'signIn' | 'request' | 'update'>('signIn')
+  const [recoveryConfirm, setRecoveryConfirm] = useState('')
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null)
+  const recoveryInFlight = useRef(false)
+
+  useEffect(() => {
+    if (!isShowcasePasswordRecoveryPending()) return
+    let active = true
+    void openShowcasePasswordRecovery().then(result => {
+      if (!active || result === 'none') return
+      setScreen(ShowcaseScreens.Login)
+      setLoginPasswordDraft('')
+      setRecoveryConfirm('')
+      setLoginError(result === 'invalid' ? 'Recovery link is invalid or expired. Please request another link.' : null)
+      setRecoveryMode(result === 'ready' ? 'update' : 'request')
+      if (result === 'invalid') void closeShowcasePasswordRecovery()
+    })
+    return () => { active = false }
+  }, [storeId])
+
+  function onRecoveryModeChange(mode: 'signIn' | 'request'): void {
+    if (recoveryInFlight.current) return
+    if (recoveryMode === 'update') void closeShowcasePasswordRecovery()
+    setRecoveryMode(mode)
+    setRecoveryConfirm('')
+    setLoginPasswordDraft('')
+    setLoginError(null)
+    setRecoveryNotice(null)
+  }
+
+  async function submitRecovery(): Promise<void> {
+    if (recoveryInFlight.current || guardOfflineWriteOperation()) return
+    setLoginError(null)
+    setRecoveryNotice(null)
+    if (recoveryMode === 'request' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginUsernameDraft.trim())) {
+      setLoginError('Enter a valid email address.')
+      return
+    }
+    if (recoveryMode === 'update' && (loginPasswordDraft.trim().length === 0 ||
+      loginPasswordDraft.length < 8 || loginPasswordDraft !== recoveryConfirm)) {
+      setLoginError('Enter matching passwords of at least 8 characters.')
+      return
+    }
+    recoveryInFlight.current = true
+    setIsLoginLoading(true)
+    try {
+      if (recoveryMode === 'request') {
+        const redirect = new URL('/pwa/' + encodeURIComponent(storeId), window.location.origin)
+        redirect.searchParams.set('merchant_recovery', '1')
+        await requestShowcasePasswordRecovery(loginUsernameDraft.trim(), redirect.toString())
+        setRecoveryNotice('If an account exists, a recovery email will be sent.')
+      } else if (recoveryMode === 'update') {
+        await completeShowcasePasswordRecovery(loginPasswordDraft)
+        try { await repository.signOutMerchant() } catch { /* Local cleanup continues. */ }
+        clearPersistedMerchantSession(storeId, true)
+        setStoreMerchantSessionFromAuthSession(null)
+        bindMerchantSessionToRepository(repository)
+        setMerchantSession(null)
+        setMerchantBindings([])
+        setIsAdminLoggedIn(false)
+        setLoginPasswordDraft('')
+        setRecoveryConfirm('')
+        setRecoveryMode('signIn')
+        setRecoveryNotice('Password updated. Please sign in again.')
+      }
+    } catch (error) {
+      const status = Number((error as { status?: number })?.status || 0)
+      setLoginError(status === 429 ? 'Too many attempts. Please try again later.' :
+        recoveryMode === 'update' ? 'Unable to reset password. Request a new link if it has expired.' :
+        'Unable to request recovery. Please try again.')
+    } finally {
+      recoveryInFlight.current = false
+      setIsLoginLoading(false)
+    }
+  }
 
   const [changePasswordCurrentDraft, setChangePasswordCurrentDraft] = useState(defaultUiState.changePasswordCurrentDraft)
   const [changePasswordNewDraft, setChangePasswordNewDraft] = useState(defaultUiState.changePasswordNewDraft)
@@ -170,6 +251,20 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
         return
       }
 
+      if (event === 'SIGNED_IN' && authSession?.authUserId && merchantSessionRef.current?.authUserId &&
+        merchantSessionRef.current.authUserId.toLowerCase() !== authSession.authUserId.toLowerCase()) {
+        void clearMerchantChatCache()
+        setStoreMerchantSessionFromAuthSession(null)
+        bindMerchantSessionToRepository(repository)
+        setMerchantSession(null)
+        setMerchantBindings([])
+        setIsAdminLoggedIn(false)
+        clearPersistedMerchantSession(storeId, false)
+        setLoginPasswordDraft('')
+        setLoginError('Account changed. Please sign in again.')
+        setScreen(ShowcaseScreens.Login)
+        return
+      }
       if (event !== 'TOKEN_REFRESHED' && event !== 'USER_UPDATED') {
         return
       }
@@ -352,6 +447,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     setLoginError(null)
 
     try {
+      configureShowcaseMerchantPersistence(loginRememberMeDraft)
       const session = await repository.signInMerchant({
         loginName,
         password
@@ -629,6 +725,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     merchantAuthRestoredRef.current = false
 
     try {
+      if (isShowcasePasswordRecoveryPending()) return
       const cachedLoginName = readLastMerchantLoginName(storeId)
       const shouldRestoreMerchantForStore = readRememberMe(storeId)
       const storedSession = restoreMerchantSessionFromStorage(storeId)
@@ -1003,6 +1100,8 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     const code = repository.lastMerchantAuthCode
     const body = repository.lastMerchantAuthBody
     const detail = repositoryErrorText(body).toLowerCase()
+
+    if (code === 429) return 'Too many sign-in attempts. Please try again later.'
 
     if (isNetworkFailureCode(code)) {
       if (
@@ -1560,7 +1659,13 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
         void tryAdminLogin(username, password)
       },
 
-      onBackToHome: closeToHome
+      onBackToHome: () => {
+        if (recoveryMode !== 'signIn') onRecoveryModeChange('signIn')
+        closeToHome()
+      },
+      onRecoveryModeChange,
+      onRecoveryConfirmChange: setRecoveryConfirm,
+      onRecoverySubmit: () => { void submitRecovery() }
     }
 
     const changePasswordActions: ShowcaseChangePasswordActions = {
@@ -1602,6 +1707,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     loginUsernameDraft,
     loginPasswordDraft,
     loginRememberMeDraft,
+    recoveryMode, recoveryConfirm, recoveryNotice,
     loginError,
     setLoginError,
     isLoginLoading,
@@ -1660,6 +1766,9 @@ type ShowcaseLoginUiInput = {
   loginPasswordDraft: string
   loginRememberMeDraft: boolean
   canLogin: () => boolean
+  recoveryMode: 'signIn' | 'request' | 'update'
+  recoveryConfirm: string
+  recoveryNotice: string | null
 }
 
 export function buildShowcaseLoginUiState(input: ShowcaseLoginUiInput): ShowcaseLoginUiState {
@@ -1678,7 +1787,10 @@ export function buildShowcaseLoginUiState(input: ShowcaseLoginUiInput): Showcase
     usernameDraft: loginUsernameDraft,
     passwordDraft: loginPasswordDraft,
     rememberMe: loginRememberMeDraft,
-    canLogin: canLogin()
+    canLogin: canLogin(),
+    recoveryMode: input.recoveryMode,
+    recoveryConfirm: input.recoveryConfirm,
+    recoveryNotice: input.recoveryNotice
   }
 }
 

@@ -28,6 +28,9 @@ export type ShowcaseLoginUiState = {
   passwordDraft: string
   rememberMe: boolean
   canLogin: boolean
+  recoveryMode: 'signIn' | 'request' | 'update'
+  recoveryConfirm: string
+  recoveryNotice: string | null
 }
 
 export type ShowcaseLoginActions = {
@@ -36,6 +39,9 @@ export type ShowcaseLoginActions = {
   onRememberMeChange: (value: boolean) => void
   onLogin: (username: string, password: string) => void
   onBackToHome: () => void
+  onRecoveryModeChange: (mode: 'signIn' | 'request') => void
+  onRecoveryConfirmChange: (value: string) => void
+  onRecoverySubmit: () => void
 }
 
 export type ShowcaseAdminUiState = {

@@ -811,6 +811,13 @@ export function LoginScreen({
           }}
         >
           <section
+            onKeyDown={event => {
+              if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || state.isLoading) return
+              event.preventDefault()
+              if (state.recoveryMode === 'signIn') {
+                if (state.canLogin) actions.onLogin(state.usernameDraft, state.passwordDraft)
+              } else actions.onRecoverySubmit()
+            }}
             className="ndjc-apk-login-column"
             style={{
               width: '100%',
@@ -830,7 +837,7 @@ export function LoginScreen({
                 textRendering: 'geometricPrecision'
               }}
             >
-              Sign in
+              {state.recoveryMode === 'signIn' ? 'Sign in' : state.recoveryMode === 'request' ? 'Reset password' : 'Set new password'}
             </h1>
 
             <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
@@ -844,30 +851,32 @@ export function LoginScreen({
                 fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
               }}
             >
-              Use your account to manage content and settings.
+              {state.recoveryMode === 'signIn' ? 'Use your account to manage content and settings.' :
+                state.recoveryMode === 'request' ? 'Enter your account email to request a recovery link.' :
+                'Enter and confirm your new password.'}
             </p>
 
             <div style={{ height: APK_EDIT_ITEM_UI.sectionBottom, flexShrink: 0 }} />
 
-            <NdjcTextField
+            {state.recoveryMode !== 'update' && <NdjcTextField
               value={state.usernameDraft}
               onChange={actions.onUsernameDraftChange}
               label="Email"
               placeholder="Enter email"
               singleLine
               autoComplete="username"
-            />
+            />}
 
             <div style={{ height: APK_EDIT_ITEM_UI.fieldGap, flexShrink: 0 }} />
 
-            <NdjcTextField
+            {state.recoveryMode !== 'request' && <NdjcTextField
               value={state.passwordDraft}
               onChange={actions.onPasswordDraftChange}
-              label="Password"
-              placeholder="Enter password"
+              label={state.recoveryMode === 'update' ? 'New password' : 'Password'}
+              placeholder={state.recoveryMode === 'update' ? 'Enter new password' : 'Enter password'}
               type={passwordVisible ? 'text' : 'password'}
               singleLine
-              autoComplete="new-password"
+              autoComplete={state.recoveryMode === 'update' ? 'new-password' : 'current-password'}
               trailingIcon={
                 <NdjcPasswordVisibilityToggle
                   visible={passwordVisible}
@@ -875,7 +884,13 @@ export function LoginScreen({
                   onToggle={() => setPasswordVisible(current => !current)}
                 />
               }
-            />
+            />}
+            {state.recoveryMode === 'update' && <>
+              <div style={{ height: APK_EDIT_ITEM_UI.fieldGap, flexShrink: 0 }} />
+              <NdjcTextField value={state.recoveryConfirm} onChange={actions.onRecoveryConfirmChange}
+                label="Confirm new password" placeholder="Confirm new password" type="password"
+                singleLine autoComplete="new-password" />
+            </>}
 
             {state.loginError ? (
               <>
@@ -898,12 +913,12 @@ export function LoginScreen({
 
             <div style={{ height: 16, flexShrink: 0 }} />
 
-            <NdjcToggleRow
+            {state.recoveryMode === 'signIn' && <NdjcToggleRow
               label="Remember this device"
               checked={state.rememberMe}
               onCheckedChange={actions.onRememberMeChange}
               labelColor={APK_CORE_UI.black}
-            />
+            />}
 
             <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
@@ -911,14 +926,24 @@ export function LoginScreen({
               active
               tone="adminAction"
               fullWidth
-              disabled={!state.canLogin || state.isLoading}
-              onClick={() => actions.onLogin(state.usernameDraft, state.passwordDraft)}
+              disabled={state.isLoading || (state.recoveryMode === 'signIn' ? !state.canLogin :
+                state.recoveryMode === 'request' ? !state.usernameDraft.trim() : !state.passwordDraft || !state.recoveryConfirm)}
+              onClick={() => state.recoveryMode === 'signIn' ? actions.onLogin(state.usernameDraft, state.passwordDraft) : actions.onRecoverySubmit()}
             >
-              {state.isLoading ? 'Signing in...' : 'Sign in'}
+              {state.isLoading ? (state.recoveryMode === 'signIn' ? 'Signing in...' : 'Please wait...') :
+                state.recoveryMode === 'signIn' ? 'Sign in' : state.recoveryMode === 'request' ? 'Send recovery link' : 'Update password'}
             </NdjcControlPillButton>
 
             <div style={{ height: APK_EDIT_ITEM_UI.submitButtonBottomGap, flexShrink: 0 }} />
 
+            {state.recoveryNotice && <p role="status" style={{ color: APK_EDIT_ITEM_UI.body70 }}>{state.recoveryNotice}</p>}
+            <button type="button" disabled={state.isLoading}
+              onClick={() => actions.onRecoveryModeChange(state.recoveryMode === 'signIn' ? 'request' : 'signIn')}
+              style={{ alignSelf: 'flex-start', background: 'transparent', border: 0, padding: 0,
+                color: APK_EDIT_ITEM_UI.body70, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, cursor: 'pointer' }}>
+              {state.recoveryMode === 'signIn' ? 'Forgot password?' : 'Back to sign in'}
+            </button>
+            <div style={{ height: 12, flexShrink: 0 }} />
             <p
               className="ndjc-apk-login-security-note"
               style={{

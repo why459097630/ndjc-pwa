@@ -107,6 +107,9 @@ export function createNoopLoginActions(
     onRememberMeChange: noopBoolean,
     onLogin: noopStringString,
     onBackToHome: noop,
+    onRecoveryModeChange: noop,
+    onRecoveryConfirmChange: noopString,
+    onRecoverySubmit: noop,
     ...overrides
   }
 }

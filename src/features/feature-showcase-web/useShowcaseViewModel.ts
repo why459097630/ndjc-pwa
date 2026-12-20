@@ -298,6 +298,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     loginUsernameDraft,
     loginPasswordDraft,
     loginRememberMeDraft,
+    recoveryMode, recoveryConfirm, recoveryNotice,
     loginError,
     setLoginError,
     isLoginLoading,
@@ -3851,6 +3852,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
 
   const loginState = buildShowcaseLoginUiState({
+    recoveryMode, recoveryConfirm, recoveryNotice,
     isLoginLoading,
     loginError,
     loginUsernameDraft,
