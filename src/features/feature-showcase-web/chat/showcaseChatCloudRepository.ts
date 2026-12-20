@@ -143,10 +143,6 @@ function encodeFilterValue(value: string): string {
   return encodeURIComponent(String(value || '').trim())
 }
 
-function encodeIlikeFilterValue(value: string): string {
-  return encodeURIComponent(String(value || '').trim().replace(/[*%]/g, ' '))
-}
-
 const CHAT_IMAGE_PAYLOAD_MARKER = '⟪I⟫'
 const CHAT_IMAGE_PAYLOAD_END_MARKER = '⟪/I⟫'
 
@@ -713,47 +709,25 @@ export class ShowcaseChatCloudRepository {
     }
   }
   async searchThreadSummariesByCustomerName(
-    storeIdInput: string,
-    keywordInput: string,
-    limitInput: number = SHOWCASE_PAGE_SIZE.chatThreads,
-    traceId?: string | null,
-    offsetInput = 0
+    storeIdInput: string, keywordInput: string, limitInput: number = SHOWCASE_PAGE_SIZE.chatThreads,
+    traceId?: string | null, offsetInput = 0
   ): Promise<CloudThreadSummaryRow[]> {
-    const tid = this.effectiveTraceId(traceId)
     const storeId = String(storeIdInput || '').trim()
     const keyword = String(keywordInput || '').trim()
-    const limit = Math.max(1, Math.min(Math.trunc(Number(limitInput) || SHOWCASE_PAGE_SIZE.chatThreads), 300))
-    const offset = Math.max(0, Math.trunc(Number(offsetInput) || 0))
-
     if (!storeId || !keyword) return []
-
     const numericMatch = keyword.match(/\d+/)
-    const customerSeq = numericMatch ? Math.max(1, Math.trunc(Number(numericMatch[0]) || 0)) : 0
-    const encodedKeyword = encodeIlikeFilterValue(keyword)
-    const viewSelect = 'conversation_id,store_id,client_id,customer_seq,merchant_alias,display_name,last_message_at,last_preview,updated_at'
-    const searchFilter = customerSeq > 0
-      ? `&or=(merchant_alias.ilike.*${encodedKeyword}*,display_name.ilike.*${encodedKeyword}*,customer_seq.eq.${customerSeq})`
-      : `&or=(merchant_alias.ilike.*${encodedKeyword}*,display_name.ilike.*${encodedKeyword}*)`
-    const url = this.buildRestUrl(
-      `${SHOWCASE_TABLES.chatThreadSummariesView}?select=${viewSelect}` +
-      `&store_id=eq.${encodeFilterValue(storeId)}` + searchFilter +
-      '&order=last_message_at.desc.nullslast,conversation_id.desc' +
-      `&limit=${limit}&offset=${offset}`
-    )
-    try {
-      const result = await this.requestRaw({
-        url, method: 'GET', actor: ShowcaseCloudAuthActor.MERCHANT,
-        scopeStoreId: storeId, scopeClientId: null
-      })
-      if (!result.ok) throw new ShowcaseChatCloudQueryError('Failed to search conversations.', result.code)
-      return this.parseJsonArray(result.body)
-        .map(item => item && typeof item === 'object' && !Array.isArray(item)
-          ? parseThreadSummaryRecord(item as Record<string, unknown>) : null)
-        .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId))
-    } catch (error) {
-      if (error instanceof ShowcaseChatCloudQueryError) throw error
-      throw new ShowcaseChatCloudQueryError('Failed to search conversations.', 0)
-    }
+    const sequence = numericMatch ? Math.max(1, Math.trunc(Number(numericMatch[0]) || 0)) : 0
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_chat_thread_search_page'), method: 'POST',
+      actor: ShowcaseCloudAuthActor.MERCHANT, scopeStoreId: storeId,
+      body: { p_store_id: storeId, p_keyword: keyword, p_customer_seq: Number.isSafeInteger(sequence) && sequence > 0 ? String(sequence) : null,
+        p_limit: normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatThreads, 200), p_offset: Math.max(0, Math.trunc(offsetInput || 0)) }
+    })
+    if (!result.ok) throw new ShowcaseChatCloudQueryError('Failed to search conversations.', result.code, result.body)
+    return this.parseJsonArray(result.body)
+      .map(item => item && typeof item === 'object' && !Array.isArray(item)
+        ? parseThreadSummaryRecord(item as Record<string, unknown>) : null)
+      .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId))
   }
   async countUnreadForUserEntryByStoreAndClient(
     storeIdInput: string,
@@ -1213,250 +1187,84 @@ export class ShowcaseChatCloudRepository {
     }
   }
 
-  async searchMessagesByStoreKeyword(
-    storeIdInput: string,
-    keywordInput: string,
-    asMerchant = true,
-    clientIdInput: string | null = null,
-    limitInput: number = SHOWCASE_PAGE_SIZE.chatSearchResults,
-    traceId?: string | null,
-    offsetInput = 0
+  private async searchMessagePage(
+    storeId: string, conversationId: string | null, keyword: string, asMerchant: boolean,
+    clientId: string | null, limit: number, offset: number, excludedIds: string[]
   ): Promise<CloudMsg[]> {
-    const tid = this.effectiveTraceId(traceId)
-    const storeId = String(storeIdInput || '').trim()
-    const keyword = String(keywordInput || '').trim()
-    const clientId = normalizeNullableString(clientIdInput)
-    const limit = normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatSearchResults, 200)
-    const offset = Math.max(0, Math.trunc(Number(offsetInput) || 0))
-
     if (!storeId || !keyword) return []
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_chat_message_search_page'), method: 'POST',
+      actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
+      scopeStoreId: storeId, scopeClientId: asMerchant ? null : clientId,
+      body: { p_store_id: storeId, p_client_id: asMerchant ? null : clientId,
+        p_conversation_id: conversationId, p_merchant: asMerchant, p_keyword: keyword,
+        p_excluded_ids: excludedIds, p_limit: limit, p_offset: offset }
+    })
+    if (!result.ok) throw new ShowcaseChatCloudQueryError('Failed to search messages.', result.code, result.body)
+    return this.parseJsonArray(result.body)
+      .map(item => item && typeof item === 'object' && !Array.isArray(item)
+        ? parseCloudMsgRecord(item as Record<string, unknown>) : null)
+      .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
+  }
 
-    const select = 'id,conversation_id,store_id,client_id,role,direction,text,plain_text,time_ms,is_read'
-    const url = this.buildRestUrl(
-      `${SHOWCASE_TABLES.chatMessages}` +
-      `?select=${select}` +
-      `&store_id=eq.${encodeFilterValue(storeId)}` +
-      `&plain_text=ilike.*${encodeIlikeFilterValue(keyword)}*` +
-      '&order=time_ms.desc,id.desc' +
-      `&limit=${limit}` +
-      `&offset=${offset}`
-    )
-
-
-    try {
-      const result = await this.requestRaw({
-        url,
-        method: 'GET',
-        actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
-        scopeStoreId: storeId,
-        scopeClientId: asMerchant ? null : clientId
-      })
-
-      if (!result.ok) {
-        throw new ShowcaseChatCloudQueryError('Failed to search store messages.', result.code, result.body)
-      }
-
-      const rows = this.parseJsonArray(result.body)
-        .map(item => {
-          if (!item || typeof item !== 'object' || Array.isArray(item)) return null
-          return parseCloudMsgRecord(item as Record<string, unknown>)
-        })
-        .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
-
-      return rows
-    } catch (error) {
-      if (error instanceof ShowcaseChatCloudQueryError) throw error
-      throw new ShowcaseChatCloudQueryError(
-        error instanceof Error ? error.message : 'Failed to search store messages.',
-        0,
-        null
-      )
-    }
+  async searchMessagesByStoreKeyword(
+    storeIdInput: string, keywordInput: string, asMerchant = true, clientIdInput: string | null = null,
+    limitInput: number = SHOWCASE_PAGE_SIZE.chatSearchResults, traceId?: string | null, offsetInput = 0, excludedIds: string[] = []
+  ): Promise<CloudMsg[]> {
+    return this.searchMessagePage(String(storeIdInput || '').trim(), null, String(keywordInput || '').trim(),
+      asMerchant, normalizeNullableString(clientIdInput), normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatSearchResults, 200),
+      Math.max(0, Math.trunc(offsetInput || 0)), excludedIds)
   }
 
   async searchMessagesByConversationKeyword(
-    storeIdInput: string,
-    conversationIdInput: string,
-    keywordInput: string,
-    asMerchant = true,
-    clientIdInput: string | null = null,
-    limitInput: number = SHOWCASE_PAGE_SIZE.chatSearchResults,
-    traceId?: string | null,
-    offsetInput = 0
+    storeIdInput: string, conversationIdInput: string, keywordInput: string, asMerchant = true,
+    clientIdInput: string | null = null, limitInput: number = SHOWCASE_PAGE_SIZE.chatSearchResults,
+    traceId?: string | null, offsetInput = 0, excludedIds: string[] = []
   ): Promise<CloudMsg[]> {
-    const tid = this.effectiveTraceId(traceId)
-    const storeId = String(storeIdInput || '').trim()
     const conversationId = String(conversationIdInput || '').trim()
-    const keyword = String(keywordInput || '').trim()
-    const clientId = normalizeNullableString(clientIdInput)
-    const limit = normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatSearchResults, 200)
-    const offset = Math.max(0, Math.trunc(Number(offsetInput) || 0))
+    if (!conversationId) return []
+    return this.searchMessagePage(String(storeIdInput || '').trim(), conversationId, String(keywordInput || '').trim(),
+      asMerchant, normalizeNullableString(clientIdInput), normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatSearchResults, 200),
+      Math.max(0, Math.trunc(offsetInput || 0)), excludedIds)
+  }
 
-    if (!storeId || !conversationId || !keyword) return []
-
-    const select = 'id,conversation_id,store_id,client_id,role,direction,text,plain_text,time_ms,is_read'
-    const url = this.buildRestUrl(
-      `${SHOWCASE_TABLES.chatMessages}` +
-      `?select=${select}` +
-      `&store_id=eq.${encodeFilterValue(storeId)}` +
-      `&conversation_id=eq.${encodeFilterValue(conversationId)}` +
-      `&plain_text=ilike.*${encodeIlikeFilterValue(keyword)}*` +
-      '&order=time_ms.desc,id.desc' +
-      `&limit=${limit}` +
-      `&offset=${offset}`
-    )
-
-
-    try {
-      const result = await this.requestRaw({
-        url,
-        method: 'GET',
-        actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
-        scopeStoreId: storeId,
-        scopeClientId: asMerchant ? null : clientId
-      })
-
-      if (!result.ok) {
-        throw new ShowcaseChatCloudQueryError('Failed to search conversation messages.', result.code, result.body)
-      }
-
-      const rows = this.parseJsonArray(result.body)
-        .map(item => {
-          if (!item || typeof item !== 'object' || Array.isArray(item)) return null
-          return parseCloudMsgRecord(item as Record<string, unknown>)
-        })
-        .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
-
-      return rows
-    } catch (error) {
-      if (error instanceof ShowcaseChatCloudQueryError) throw error
-      throw new ShowcaseChatCloudQueryError(
-        error instanceof Error ? error.message : 'Failed to search conversation messages.',
-        0,
-        null
-      )
-    }
+  private async mediaMessagePage(
+    storeId: string, conversationId: string | null, asMerchant: boolean, clientId: string | null,
+    limit: number, offset: number, excludedIds: string[]
+  ): Promise<CloudMsg[]> {
+    if (!storeId) return []
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_chat_media_page'), method: 'POST',
+      actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
+      scopeStoreId: storeId, scopeClientId: asMerchant ? null : clientId,
+      body: { p_store_id: storeId, p_client_id: asMerchant ? null : clientId, p_conversation_id: conversationId,
+        p_merchant: asMerchant, p_excluded_ids: excludedIds, p_limit: limit, p_offset: offset }
+    })
+    if (!result.ok) throw new ShowcaseChatCloudQueryError('Failed to load media.', result.code, result.body)
+    return this.parseJsonArray(result.body)
+      .map(item => item && typeof item === 'object' && !Array.isArray(item)
+        ? parseCloudMsgRecord(item as Record<string, unknown>) : null)
+      .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
   }
 
   async fetchMediaMessagesByStore(
-    storeIdInput: string,
-    asMerchant = true,
-    clientIdInput: string | null = null,
-    limitInput: number = SHOWCASE_PAGE_SIZE.chatMediaItems,
-    traceId?: string | null,
-    offsetInput = 0
+    storeIdInput: string, asMerchant = true, clientIdInput: string | null = null,
+    limitInput: number = SHOWCASE_PAGE_SIZE.chatMediaItems, traceId?: string | null,
+    offsetInput = 0, excludedIds: string[] = []
   ): Promise<CloudMsg[]> {
-    const tid = this.effectiveTraceId(traceId)
-    const storeId = String(storeIdInput || '').trim()
-    const clientId = normalizeNullableString(clientIdInput)
-    const limit = normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatMediaItems, 200)
-    const offset = Math.max(0, Math.trunc(Number(offsetInput) || 0))
-
-    if (!storeId) return []
-
-    const select = 'id,conversation_id,store_id,client_id,role,direction,text,has_images,image_urls,time_ms,is_read'
-    const url = this.buildRestUrl(
-      `${SHOWCASE_TABLES.chatMessages}` +
-      `?select=${select}` +
-      `&store_id=eq.${encodeFilterValue(storeId)}` +
-      '&has_images=eq.true' +
-      '&order=time_ms.desc,id.desc' +
-      `&limit=${limit}` +
-      `&offset=${offset}`
-    )
-
-
-    try {
-      const result = await this.requestRaw({
-        url,
-        method: 'GET',
-        actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
-        scopeStoreId: storeId,
-        scopeClientId: asMerchant ? null : clientId
-      })
-
-      if (!result.ok) {
-        throw new ShowcaseChatCloudQueryError('Failed to fetch store media messages.', result.code, result.body)
-      }
-
-      const rows = this.parseJsonArray(result.body)
-        .map(item => {
-          if (!item || typeof item !== 'object' || Array.isArray(item)) return null
-          return parseCloudMsgRecord(item as Record<string, unknown>)
-        })
-        .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
-
-      return rows
-    } catch (error) {
-      if (error instanceof ShowcaseChatCloudQueryError) throw error
-      throw new ShowcaseChatCloudQueryError(
-        error instanceof Error ? error.message : 'Failed to fetch store media messages.',
-        0,
-        null
-      )
-    }
+    return this.mediaMessagePage(String(storeIdInput || '').trim(), null, asMerchant, normalizeNullableString(clientIdInput),
+      normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatMediaItems, 200), Math.max(0, Math.trunc(offsetInput || 0)), excludedIds)
   }
 
   async fetchMediaMessagesByConversation(
-    storeIdInput: string,
-    conversationIdInput: string,
-    asMerchant = true,
-    clientIdInput: string | null = null,
-    limitInput: number = SHOWCASE_PAGE_SIZE.chatMediaItems,
-    traceId?: string | null,
-    offsetInput = 0
+    storeIdInput: string, conversationIdInput: string, asMerchant = true, clientIdInput: string | null = null,
+    limitInput: number = SHOWCASE_PAGE_SIZE.chatMediaItems, traceId?: string | null,
+    offsetInput = 0, excludedIds: string[] = []
   ): Promise<CloudMsg[]> {
-    const tid = this.effectiveTraceId(traceId)
-    const storeId = String(storeIdInput || '').trim()
     const conversationId = String(conversationIdInput || '').trim()
-    const clientId = normalizeNullableString(clientIdInput)
-    const limit = normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatMediaItems, 200)
-    const offset = Math.max(0, Math.trunc(Number(offsetInput) || 0))
-
-    if (!storeId || !conversationId) return []
-
-    const select = 'id,conversation_id,store_id,client_id,role,direction,text,has_images,image_urls,time_ms,is_read'
-    const url = this.buildRestUrl(
-      `${SHOWCASE_TABLES.chatMessages}` +
-      `?select=${select}` +
-      `&store_id=eq.${encodeFilterValue(storeId)}` +
-      `&conversation_id=eq.${encodeFilterValue(conversationId)}` +
-      '&has_images=eq.true' +
-      '&order=time_ms.desc,id.desc' +
-      `&limit=${limit}` +
-      `&offset=${offset}`
-    )
-
-
-    try {
-      const result = await this.requestRaw({
-        url,
-        method: 'GET',
-        actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
-        scopeStoreId: storeId,
-        scopeClientId: asMerchant ? null : clientId
-      })
-
-      if (!result.ok) {
-        throw new ShowcaseChatCloudQueryError('Failed to fetch conversation media messages.', result.code, result.body)
-      }
-
-      const rows = this.parseJsonArray(result.body)
-        .map(item => {
-          if (!item || typeof item !== 'object' || Array.isArray(item)) return null
-          return parseCloudMsgRecord(item as Record<string, unknown>)
-        })
-        .filter((item): item is CloudMsg => Boolean(item?.id && item.conversationId && item.storeId))
-
-      return rows
-    } catch (error) {
-      if (error instanceof ShowcaseChatCloudQueryError) throw error
-      throw new ShowcaseChatCloudQueryError(
-        error instanceof Error ? error.message : 'Failed to fetch conversation media messages.',
-        0,
-        null
-      )
-    }
+    if (!conversationId) return []
+    return this.mediaMessagePage(String(storeIdInput || '').trim(), conversationId, asMerchant, normalizeNullableString(clientIdInput),
+      normalizeLimit(limitInput, SHOWCASE_PAGE_SIZE.chatMediaItems, 200), Math.max(0, Math.trunc(offsetInput || 0)), excludedIds)
   }
 
   async insertMessage(msg: CloudMsg, traceId?: string | null): Promise<boolean> {

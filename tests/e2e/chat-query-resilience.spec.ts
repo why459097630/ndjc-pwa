@@ -35,7 +35,7 @@ test('文字查询失败显示重试，恢复后可定位并返回', async ({ co
   seed(f.data, 2)
   await thread(page)
   await attachment(page, 'Search messages')
-  f.failQueryNext('GET', '/rest/v1/chat_messages', 'plain_text', 'Query message')
+  f.failNext('POST', '/rest/v1/rpc/ndjc_chat_message_search_page')
   await page.getByPlaceholder('Search messages').fill('Query message')
   await expect(page.locator('section[role=alert]')).toContainText('Failed to search messages.')
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
@@ -51,7 +51,7 @@ test('图片查询失败可重试，分页同时间图片并预览返回', async
   seed(f.data, 45, true)
   await thread(page)
   await page.getByRole('button', { name: 'Attachments' }).click()
-  f.failQueryNext('GET', '/rest/v1/chat_messages', 'has_images', 'eq.true')
+  f.failNext('POST', '/rest/v1/rpc/ndjc_chat_media_page')
   await page.getByRole('button', { name: 'View photos' }).click()
   await expect(page.locator('section[role=alert]')).toContainText('Failed to load media.')
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
@@ -81,22 +81,22 @@ test('会话搜索分页的旧响应不能覆盖新关键词，失败可重试',
   }
   await list(page)
   const search = page.getByPlaceholder('Search customers')
-  f.failQueryNext('GET', '/rest/v1/chat_thread_summaries', 'or', 'Alpha')
+  f.failNext('POST', '/rest/v1/rpc/ndjc_chat_thread_search_page')
   await search.fill('Alpha')
   await expect(page.locator('section[role=alert]')).toContainText('Failed to search conversations.')
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(page.getByText(/^Alpha /).first()).toBeVisible()
-  const release = f.holdQueryNext('GET', '/rest/v1/chat_thread_summaries', 'offset', '20')
+  const release = f.holdNext('POST', '/rest/v1/rpc/ndjc_chat_thread_search_page')
   try {
     await page.locator('.ndjc-merchant-chat-list-scroll').evaluate(element => {
       element.scrollTop = element.scrollHeight
     })
-    await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/chat_thread_summaries' &&
-      new URLSearchParams(r.query).get('offset') === '20')).toBeTruthy()
+    await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_chat_thread_search_page' &&
+      (r.body as any)?.p_offset === 20)).toBeTruthy()
     await search.fill('Beta')
     await expect(page.getByText('Beta customer', { exact: true })).toBeVisible()
-    const response = page.waitForResponse(r => r.url().includes('/rest/v1/chat_thread_summaries') &&
-      new URL(r.url()).searchParams.get('offset') === '20')
+    const response = page.waitForResponse(r => r.url().includes('/rest/v1/rpc/ndjc_chat_thread_search_page') &&
+      r.request().postDataJSON()?.p_offset === 20)
     release()
     await response
     await expect(page.getByText(/^Alpha /)).toHaveCount(0)
@@ -155,4 +155,29 @@ test('图片消息写入失败后保留已上传文件供安全重试', async ({
   await page.getByRole('button', { name: 'Retry failed message' }).click()
   await expect.poll(() => f.data.chat_messages.length).toBe(2)
   expect(f.data.fixture_chat_objects).toHaveLength(4)
+})
+
+test('特殊字符按原文搜索，本地隐藏消息不截断后续页', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  seed(f.data, 32)
+  f.data.chat_messages.forEach((row, i) => {
+    row.text = row.plain_text = 'Rate% ' + i
+    row.time_ms = 1796119200000 + i
+  })
+  f.data.chat_messages.push({ ...f.data.chat_messages[0], id: 'unrelated', text: 'Other text', plain_text: 'Other text' })
+  await context.addInitScript(({ store }) => {
+    localStorage.setItem('ndjc_showcase_chat_repository_' + store + '_deleted_message_tombstones', JSON.stringify([
+      { storeId: store, conversationId: 'query-thread', messageId: 'query-031', kind: 'message', deletedAtMs: Date.now() }
+    ]))
+  }, { store: fixtureStore })
+  await thread(page)
+  await attachment(page, 'Search messages')
+  await page.getByPlaceholder('Search messages').fill('Rate%')
+  await expect(page.getByText('Rate% 30', { exact: true })).toBeVisible()
+  await expect(page.getByText('Rate% 31', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Load more' }).evaluate(element => {
+    element.scrollIntoView({ block: 'end' })
+  })
+  await expect(page.getByText('Rate% 0', { exact: true })).toBeVisible()
+  await expect(page.getByText('Other text', { exact: true })).toHaveCount(0)
 })

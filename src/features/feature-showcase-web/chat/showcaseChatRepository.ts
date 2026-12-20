@@ -247,6 +247,12 @@ export class ShowcaseChatRepository {
     if (next.length !== markers.length) this.writeDeletedMessageTombstones(next)
   }
 
+  private locallyDeletedMessageIds(storeId: string, conversationId?: string): string[] {
+    return [...new Set(this.readDeletedMessageTombstones()
+      .filter(item => item.storeId === storeId && (!conversationId || item.conversationId === conversationId))
+      .map(item => item.messageId))]
+  }
+
   private isMessageLocallyDeleted(
     storeIdInput: string,
     conversationIdInput: string,
@@ -755,7 +761,8 @@ export class ShowcaseChatRepository {
       clientId,
       limit,
       this.effectiveTraceId(input.traceId),
-      offset
+      offset,
+      this.locallyDeletedMessageIds(storeId)
     )
 
     const entities = cloudMessages
@@ -799,7 +806,8 @@ export class ShowcaseChatRepository {
       clientId,
       limit,
       this.effectiveTraceId(input.traceId),
-      offset
+      offset,
+      this.locallyDeletedMessageIds(storeId, conversationId)
     )
 
     const entities = cloudMessages
@@ -1074,7 +1082,8 @@ export class ShowcaseChatRepository {
       clientId,
       limit,
       this.effectiveTraceId(input.traceId),
-      offset
+      offset,
+      this.locallyDeletedMessageIds(storeId)
     )
 
     const entities = cloudMessages
@@ -1115,7 +1124,8 @@ export class ShowcaseChatRepository {
       clientId,
       limit,
       this.effectiveTraceId(input.traceId),
-      offset
+      offset,
+      this.locallyDeletedMessageIds(storeId, conversationId)
     )
 
     const entities = cloudMessages

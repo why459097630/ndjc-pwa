@@ -38,6 +38,9 @@ export function filterRows(input: Row[], params: URLSearchParams): Row[] {
     else if (value.startsWith('ilike.')) {
       const term = value.slice(6).replace(/[\*%]/g, '').toLowerCase()
       rows = rows.filter((r) => String(r[key] ?? '').toLowerCase().includes(term))
+    } else if (value.startsWith('not.in.(')) {
+      const values: string[] = JSON.parse('[' + value.slice(8, -1) + ']')
+      rows = rows.filter(r => !values.includes(String(r[key])))
     } else if (value.startsWith('in.(')) {
       const values = value.slice(4, -1).split(',').map((v) => v.replace(/^"|"$/g, ''))
       rows = rows.filter((r) => values.includes(String(r[key])))
@@ -330,6 +333,41 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         for (const tag of Array.isArray(row.tags) ? row.tags : []) grouped.get(id)!.add(String(tag))
       }
       return reply(route, Array.from(grouped, ([category_id, tags]) => ({ category_id, tags: [...tags] })))
+    }
+    if (method === 'POST' && path === '/rest/v1/rpc/ndjc_chat_media_page') {
+      if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
+        return reply(route, { message: 'Forbidden' }, 403)
+      const excluded = new Set<string>(body.p_excluded_ids || [])
+      const rows = data.chat_messages.filter(r => r.store_id === body.p_store_id && r.has_images &&
+        (body.p_merchant || r.client_id === body.p_client_id) &&
+        (!body.p_conversation_id || r.conversation_id === body.p_conversation_id) && !excluded.has(String(r.id)))
+        .sort((a, b) => Number(b.time_ms) - Number(a.time_ms) || String(b.id).localeCompare(String(a.id)))
+      const offset = Number(body.p_offset || 0)
+      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 40)))
+    }
+    if (method === 'POST' && path === '/rest/v1/rpc/ndjc_chat_message_search_page') {
+      if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
+        return reply(route, { message: 'Forbidden' }, 403)
+      const keyword = String(body.p_keyword || '').trim().toLowerCase()
+      const excluded = new Set<string>(body.p_excluded_ids || [])
+      const rows = data.chat_messages.filter(r => r.store_id === body.p_store_id &&
+        (body.p_merchant || r.client_id === body.p_client_id) &&
+        (!body.p_conversation_id || r.conversation_id === body.p_conversation_id) &&
+        !excluded.has(String(r.id)) && String(r.plain_text || '').toLowerCase().includes(keyword))
+        .sort((a, b) => Number(b.time_ms) - Number(a.time_ms) || String(b.id).localeCompare(String(a.id)))
+      const offset = Number(body.p_offset || 0)
+      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 30)))
+    }
+    if (method === 'POST' && path === '/rest/v1/rpc/ndjc_chat_thread_search_page') {
+      if (!actor || actor.store !== body.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
+      const keyword = String(body.p_keyword || '').trim().toLowerCase()
+      const rows = data.chat_thread_summaries.filter(r => r.store_id === body.p_store_id && (
+        [r.merchant_alias, r.display_name].some(v => String(v || '').toLowerCase().includes(keyword)) ||
+        (body.p_customer_seq != null && String(r.customer_seq) === body.p_customer_seq)))
+        .sort((a, b) => String(b.last_message_at || '').localeCompare(String(a.last_message_at || '')) ||
+          String(b.conversation_id).localeCompare(String(a.conversation_id)))
+      const offset = Number(body.p_offset || 0)
+      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
     }
     if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
       if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)

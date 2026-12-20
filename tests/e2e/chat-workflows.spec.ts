@@ -81,6 +81,7 @@ test('会话重命名后刷新仍显示别名 @THREADS-03', async ({ context, pa
   await expect.poll(async () => await page.getByRole('button', { name: /^Messages/ }).isVisible() ||
     await page.getByPlaceholder('Enter password').isVisible()).toBeTruthy()
   if (await page.getByPlaceholder('Enter password').isVisible()) {
+    await page.getByPlaceholder('Enter email').fill('merchant-a@example.test')
     await page.getByPlaceholder('Enter password').fill('test-password-123')
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   }
