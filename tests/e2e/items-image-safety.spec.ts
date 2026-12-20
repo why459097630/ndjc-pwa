@@ -40,11 +40,19 @@ test('Image read failure preserves the list and prevents incomplete editing', as
   await expect(page.getByRole('button', { name: /Hidden Service/ })).toHaveCount(0)
 })
 
-test('Deleting an item preserves published image storage', async ({ context, page }) => {
+test('Deleting an item requests cleanup without removing a shared image', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   const url = fixtureOrigin + '/storage/v1/object/public/dish-images/' + fixtureStore + '/shared.jpg'
   Object.assign(f.data.dishes.find(r => r.id === 'dish-hair')!, { image_url: url })
   f.data.dish_images.push({ id: 'shared-image', store_id: fixtureStore, dish_id: 'dish-hair', image_url: url })
+  // Storage returns no removed objects when the reference policy protects a shared image.
+  let cleanup: unknown = null
+  await context.route('**/storage/v1/object/dish-images', async route => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    cleanup = route.request().postDataJSON()
+    await route.fulfill({ status: 200, contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' }, body: '[]' })
+  })
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Items/ }).click()
@@ -52,5 +60,5 @@ test('Deleting an item preserves published image storage', async ({ context, pag
   await page.getByRole('button', { name: 'Delete 1' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect.poll(() => f.data.dishes.some(r => r.id === 'dish-hair')).toBe(false)
-  expect(f.requests.some(r => r.method === 'DELETE' && r.path.startsWith('/storage/v1/object/'))).toBe(false)
+  await expect.poll(() => cleanup).toEqual({ prefixes: [fixtureStore + '/shared.jpg'] })
 })

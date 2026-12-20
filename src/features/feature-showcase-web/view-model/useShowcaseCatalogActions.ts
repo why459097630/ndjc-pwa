@@ -1419,6 +1419,22 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     }
   }
 
+  function catalogImageReferences(dish: DemoDish | null | undefined): Set<string> {
+    if (!dish) return new Set()
+    const variants = dish.imageVariants
+    return new Set([
+      ...resolveDishImages(dish), variants?.originalUrl, variants?.largeUrl,
+      variants?.mediumUrl, variants?.thumbUrl, variants?.blurDataUrl
+    ].filter((url): url is string => Boolean(url)))
+  }
+
+  async function cleanupDetachedCatalogImages(previous: DemoDish, next?: DemoDish): Promise<void> {
+    const retained = catalogImageReferences(next)
+    await Promise.allSettled(Array.from(catalogImageReferences(previous))
+      .filter(url => !retained.has(url))
+      .map(url => repository.deleteDishImageByUrl(storeId, url)))
+  }
+
   async function saveDishFromEditForm(): Promise<void> {
     const validationError = validateEditDish()
     if (validationError) {
@@ -1559,6 +1575,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         })
 
         if (retry.status === 'handled_without_retry') {
+          if (repository.lastUpsertCode != null && repository.lastUpsertCode >= 400 &&
+            repository.lastUpsertCode < 500 && repository.lastUpsertCode !== 408) await cleanUnpublishedUploads()
           setIsSavingEditDish(false)
           setIsBlockingEditDish(false)
           setSyncOverviewState(SyncOverviewStates.Failed)
@@ -1575,6 +1593,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       }
 
       await cleanUnpublishedUploads(publishedUrls)
+      if (existing) await cleanupDetachedCatalogImages(existing, nextDish)
 
       const selected: DemoDish = {
         ...nextDish,
@@ -1711,6 +1730,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       if (!ok) throw new Error('Cloud delete failed. Refresh and review the item.')
 
       preserveFavoriteSnapshotsBeforeDishDelete([dish])
+      await cleanupDetachedCatalogImages(dish)
 
       const finalDishes = dishes.filter((item: any) => item.id !== dish.id)
 
@@ -1834,15 +1854,18 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       let allOk = true
 
       for (const dish of toDelete) {
-        const ok = await repository.deleteDishById(storeId, dish.id, dish.updatedAt ?? 0)
-
-        if (!ok) {
+        try {
+          const ok = await repository.deleteDishById(storeId, dish.id, dish.updatedAt ?? 0)
+          if (!ok) {
+            allOk = false
+            continue
+          }
+          deleted.push(dish)
+          await cleanupDetachedCatalogImages(dish)
+        } catch {
+          // Continue reconciling items whose deletion was already confirmed.
           allOk = false
-          continue
         }
-        deleted.push(dish)
-        // Published images can still be referenced by chat history or other items.
-        // Keep the storage objects when removing the catalog record.
       }
 
       preserveFavoriteSnapshotsBeforeDishDelete(deleted)

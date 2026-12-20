@@ -734,7 +734,14 @@ const orQuery = [
     }
     const [code, body] = await this.context.removeStorageObject(bucket, objectPath, storeId)
     this.context.recordDeleteResult(code, body)
-    return code >= 200 && code <= 299
+    if (code < 200 || code > 299 || !body) return false
+    try {
+      const removed: unknown = JSON.parse(body)
+      return Array.isArray(removed) && removed.some(item =>
+        item && typeof item === 'object' && String(item.name || '') === objectPath)
+    } catch {
+      return false
+    }
   }
 
   async upsertDishFromDemo(storeIdInput: string | null | undefined, dish: DemoDish, guard?: {
