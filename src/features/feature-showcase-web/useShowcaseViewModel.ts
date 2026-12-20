@@ -1774,6 +1774,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function closeToHome(): void {
+    if (screen === ShowcaseScreens.ChangePassword && isChangingPassword) return
     backToHome()
   }
 
@@ -1851,7 +1852,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function backFromChangePassword(): void {
+    if (isChangingPassword) return
+    setChangePasswordCurrentDraft('')
+    setChangePasswordNewDraft('')
+    setChangePasswordConfirmDraft('')
     setChangePasswordError(null)
+    setChangePasswordSuccess(null)
     setScreen(changePasswordBackTargetRef.current)
   }
 

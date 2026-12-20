@@ -118,11 +118,15 @@ test('account changes preserve token refresh, request payloads and facade sessio
   })
   const repository = createRepository()
   repository.setMerchantSession(merchant)
-  assert.equal(await repository.updateMerchantPassword({ newPassword: ' new-password ' }), true)
+  assert.equal(await repository.updateMerchantPassword({
+    newPassword: ' new-password ', currentPassword: 'old-password', authUserId: 'user-1'
+  }), 'updated')
   assert.equal(requests.length, 2)
   assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
   assert.equal(requests[1].headers.get('authorization'), 'Bearer new-token')
-  assert.deepEqual(JSON.parse(String(requests[1].body)), { password: 'new-password' })
+  assert.deepEqual(JSON.parse(String(requests[1].body)), {
+    password: ' new-password ', current_password: 'old-password'
+  })
   assert.equal(await repository.updateMerchantLoginName({ newLoginName: ' new@example.com ' }), true)
   assert.equal(repository.currentMerchantSession?.loginName, 'new@example.com')
   assert.equal(repository.lastMerchantAuthCode, 200)

@@ -3,6 +3,7 @@
 import { type ShowcaseLoginActions, type ShowcaseChangePasswordActions } from '../showcaseUiContract'
 import { type ShowcaseLoginUiState, type ShowcaseChangePasswordUiState } from '../showcaseUiContract'
 import { useRef, useState } from 'react'
+import { validateShowcasePasswordChange } from '@/contracts/showcasePasswordRules'
 import { disableMerchantPushAccess, setMerchantPushAccess } from '../push/merchantPushAccess'
 import {
   NDJC_SHOWCASE_APP_LIFECYCLE_EVENT,
@@ -130,6 +131,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   const [changePasswordError, setChangePasswordError] = useState<string | null>(defaultUiState.changePasswordError)
   const [changePasswordSuccess, setChangePasswordSuccess] = useState<string | null>(defaultUiState.changePasswordSuccess)
   const [isChangingPassword, setIsChangingPassword] = useState(false)
+  const passwordChangeInFlight = useRef(false)
 
   const merchantAuthRestoredRef = useRef(false)
 
@@ -334,7 +336,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
 
   async function signInMerchant(loginNameInput?: string, passwordInput?: string): Promise<void> {
     const loginName = (typeof loginNameInput === 'string' ? loginNameInput : loginUsernameDraft).trim()
-    const password = (typeof passwordInput === 'string' ? passwordInput : loginPasswordDraft).trim()
+    const password = typeof passwordInput === 'string' ? passwordInput : loginPasswordDraft
 
     if (!loginName || !password) {
       setLoginError('Please enter account and password.')
@@ -468,30 +470,21 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   }
 
   async function updateMerchantPassword(): Promise<void> {
-    const current = changePasswordCurrentDraft.trim()
-    const next = changePasswordNewDraft.trim()
-    const confirm = changePasswordConfirmDraft.trim()
+    if (passwordChangeInFlight.current) return
+    const current = changePasswordCurrentDraft
+    const next = changePasswordNewDraft
+    const confirm = changePasswordConfirmDraft
     const loginName = merchantSession?.loginName?.trim()
-      || adminUsernameDraft.trim()
-      || loginUsernameDraft.trim()
+    const authUserId = merchantSession?.authUserId
 
-    if (!current || !next || !confirm) {
-      setChangePasswordError('Please fill all fields.')
-      return
-    }
-
-    if (!loginName) {
+    if (!loginName || !authUserId) {
       setChangePasswordError('Merchant session is missing.')
       return
     }
 
-    if (next.length < 4) {
-      setChangePasswordError('New password must be at least 4 characters.')
-      return
-    }
-
-    if (next !== confirm) {
-      setChangePasswordError('Passwords do not match.')
+    const validationError = validateShowcasePasswordChange(current, next, confirm)
+    if (validationError) {
+      setChangePasswordError(validationError)
       return
     }
 
@@ -501,30 +494,39 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
       return
     }
 
+    passwordChangeInFlight.current = true
     setIsChangingPassword(true)
     setChangePasswordError(null)
     setChangePasswordSuccess(null)
 
     try {
-      const reAuth = await repository.signInMerchant({
-        loginName,
-        password: current
+      const verification = await repository.verifyMerchantCurrentPassword({
+        email: loginName,
+        password: current,
+        authUserId
       })
 
-      if (!reAuth) {
-        setChangePasswordError('Current password is incorrect.')
+      if (verification !== 'verified') {
+        setChangePasswordError(verification === 'incorrect'
+          ? 'Current password is incorrect.'
+          : verification === 'identity_mismatch'
+            ? 'Account identity changed. Please sign in again.'
+            : 'Unable to verify your password. Please try again.')
         return
       }
 
-      setStoreMerchantSessionFromAuthSession(reAuth)
-      bindMerchantSessionToRepository(repository)
-      setMerchantSessionAndPersist(reAuth, loginRememberMeDraft)
-
-      const ok = await repository.updateMerchantPassword({
-        newPassword: next
+      const result = await repository.updateMerchantPassword({
+        newPassword: next,
+        currentPassword: current,
+        authUserId
       })
 
-      if (!ok) {
+      if (result === 'session_expired') {
+        try { await signOutMerchant() } catch { /* Local state is cleared in finally. */ }
+        setLoginError('Session expired. Please sign in again.')
+        return
+      }
+      if (result !== 'updated') {
         setChangePasswordError('Password update failed.')
         return
       }
@@ -570,6 +572,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     } catch {
       setChangePasswordError('Password update failed.')
     } finally {
+      passwordChangeInFlight.current = false
       setIsChangingPassword(false)
     }
   }
@@ -748,7 +751,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
 
   async function setAdminCredentials(usernameInput: string, passwordInput: string): Promise<void> {
     const username = usernameInput.trim()
-    const password = passwordInput.trim()
+    const password = passwordInput
 
     setAdminUsernameDraft(username)
     setAdminPasswordDraft(password)
@@ -1517,7 +1520,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   }
 
   function canLogin(): boolean {
-    return Boolean(loginUsernameDraft.trim() && loginPasswordDraft.trim()) && !isLoginLoading
+    return Boolean(loginUsernameDraft.trim() && loginPasswordDraft) && !isLoginLoading
   }
 
   async function tryAdminLogin(username?: string, password?: string): Promise<void> {
@@ -1527,7 +1530,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
     setLoginUsernameDraft(nextUsername)
     setLoginPasswordDraft(nextPassword)
 
-    if (!nextUsername.trim() || !nextPassword.trim()) {
+    if (!nextUsername.trim() || !nextPassword) {
       setLoginError('Please enter account and password.')
       return
     }
@@ -1557,6 +1560,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
 
     const changePasswordActions: ShowcaseChangePasswordActions = {
       onBackToHome: () => {
+        if (isChangingPassword) return
         setChangePasswordCurrentDraft('')
         setChangePasswordNewDraft('')
         setChangePasswordConfirmDraft('')

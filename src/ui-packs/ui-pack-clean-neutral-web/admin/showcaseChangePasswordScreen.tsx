@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { validateShowcasePasswordChange } from '@/contracts/showcasePasswordRules'
 import type {
   ShowcaseChangePasswordActions,
   ShowcaseChangePasswordUiState
@@ -25,11 +26,7 @@ export function ShowcaseChangePassword({
   const [nextPasswordVisible, setNextPasswordVisible] = React.useState(false)
   const [confirmPasswordVisible, setConfirmPasswordVisible] = React.useState(false)
 
-  const currentPasswordReady = state.current.trim().length > 0
-  const nextPasswordReady = state.next.trim().length >= 8
-  const confirmPasswordReady = state.confirm.trim().length > 0
-  const passwordsMatch = state.next === state.confirm
-  const canSubmitPasswordChange = currentPasswordReady && nextPasswordReady && confirmPasswordReady && passwordsMatch && !state.isSaving
+  const canSubmitPasswordChange = !validateShowcasePasswordChange(state.current, state.next, state.confirm) && !state.isSaving
 
   return (
     <NdjcUnifiedBackground
@@ -110,6 +107,7 @@ export function ShowcaseChangePassword({
 
             <NdjcTextField
               value={state.current}
+              disabled={state.isSaving}
               onChange={actions.onCurrentChange}
               label="Current password"
               placeholder="Enter current password"
@@ -129,6 +127,7 @@ export function ShowcaseChangePassword({
 
             <NdjcTextField
               value={state.next}
+              disabled={state.isSaving}
               onChange={actions.onNextChange}
               label="New password"
               placeholder="Enter new password"
@@ -162,6 +161,7 @@ export function ShowcaseChangePassword({
 
             <NdjcTextField
               value={state.confirm}
+              disabled={state.isSaving}
               onChange={actions.onConfirmChange}
               label="Confirm new password"
               placeholder="Confirm new password"

@@ -1220,9 +1220,19 @@ async dispatchAppointmentPush(input: {
     return this.accountRepository.fetchMerchantBindingForStoreAndAuthUser(storeIdInput, authUserIdInput)
   }
 
+  async verifyMerchantCurrentPassword(input: {
+    email: string
+    password: string
+    authUserId: string
+  }) {
+    return this.accountRepository.verifyMerchantCurrentPassword(input)
+  }
+
   async updateMerchantPassword(input: {
     newPassword: string
-  }): Promise<boolean> {
+    currentPassword: string
+    authUserId: string
+  }): Promise<'updated' | 'session_expired' | 'failed'> {
     return this.accountRepository.updateMerchantPassword(input)
   }
 

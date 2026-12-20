@@ -194,18 +194,62 @@ export async function signInShowcaseAuthWithPassword(input: {
 }
 
 export async function signOutShowcaseAuth(): Promise<void> {
-  const {
-    error
-  } = await getShowcaseSupabaseClient().auth.signOut({
-    scope: 'local'
-  })
-
-  if (error) {
+  try {
+    const { error } = await getShowcaseSupabaseClient().auth.signOut({ scope: 'local' })
+    if (!error) return
     throw new ShowcaseAuthSessionError(
       error.message || 'Failed to sign out.',
       error.name || 'auth_sign_out_failed',
       typeof error.status === 'number' ? error.status : null
     )
+  } catch (error) {
+    clearShowcaseAuthLocalStorage()
+    throw error
+  }
+}
+
+function clearShowcaseAuthLocalStorage(): void {
+  if (typeof window === 'undefined') return
+  try {
+    for (const suffix of ['', '-code-verifier', '-user']) {
+      window.localStorage.removeItem(SHOWCASE_SUPABASE_AUTH_STORAGE_KEY + suffix)
+    }
+  } catch {
+    // Storage may be unavailable in restricted browser contexts.
+  }
+}
+
+export type ShowcasePasswordVerification = 'verified' | 'incorrect' | 'unavailable' | 'identity_mismatch'
+
+export async function verifyShowcaseCurrentPassword(input: {
+  email: string
+  password: string
+  authUserId: string
+}): Promise<ShowcasePasswordVerification> {
+  const { supabaseUrl, supabaseAnonKey } = requireShowcaseAuthConfig()
+  const verifier = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: 'ndjc_showcase_password_verification'
+    }
+  })
+  try {
+    const { data, error } = await verifier.auth.signInWithPassword({
+      email: input.email,
+      password: input.password
+    })
+    if (error) {
+      return error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)
+        ? 'incorrect' : 'unavailable'
+    }
+    if (!data.user?.id) return 'unavailable'
+    return data.user.id.toLowerCase() === input.authUserId.toLowerCase() ? 'verified' : 'identity_mismatch'
+  } catch {
+    return 'unavailable'
+  } finally {
+    try { await verifier.auth.signOut({ scope: 'local' }) } catch { /* Temporary session only. */ }
   }
 }
 

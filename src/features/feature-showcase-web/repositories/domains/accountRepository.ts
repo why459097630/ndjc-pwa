@@ -1,5 +1,6 @@
 import type { MerchantAuthSession, MerchantStoreMembership, ShowcaseRepositoryHttpResult, ShowcaseRepositoryRequestOptions } from '../showcaseRepositoryCommon'
 import { refreshShowcaseAuthSession, requireFreshShowcaseAccessToken, signInShowcaseAuthWithPassword, signOutShowcaseAuth } from '../showcaseRepositoryCommon'
+import { isMissingShowcaseAuthSessionError, isShowcaseAuthSessionError, requireFreshShowcaseAuthSession, verifyShowcaseCurrentPassword, type ShowcasePasswordVerification } from '../../auth/showcaseAuthSessionManager'
 import { jsonNullableString, jsonString } from '../shared/responseParser'
 import { tokenExpiresAt } from '../shared/authHelpers'
 import { isMerchantAuthExpiredResponse } from '../shared/authHelpers'
@@ -31,7 +32,7 @@ export class AccountRepository {
     password: string
   }): Promise<MerchantAuthSession | null> {
     const loginName = String(input.loginName || '').trim()
-    const password = String(input.password || '').trim()
+    const password = String(input.password || '')
 
     if (!loginName || !password) return null
 
@@ -194,25 +195,40 @@ export class AccountRepository {
     }, null)
   }
 
+  async verifyMerchantCurrentPassword(input: {
+    email: string
+    password: string
+    authUserId: string
+  }): Promise<ShowcasePasswordVerification> {
+    return verifyShowcaseCurrentPassword(input)
+  }
+
   async updateMerchantPassword(input: {
     newPassword: string
-  }): Promise<boolean> {
-    const newPassword = String(input.newPassword || '').trim()
-    if (!newPassword) return false
+    currentPassword: string
+    authUserId: string
+  }): Promise<'updated' | 'session_expired' | 'failed'> {
+    const newPassword = String(input.newPassword || '')
+    if (!newPassword || !input.currentPassword || !input.authUserId) return 'failed'
 
     let accessToken: string
 
     try {
-      accessToken = await requireFreshShowcaseAccessToken()
-    } catch {
-      return false
+      const session = await requireFreshShowcaseAuthSession()
+      if (session.authUserId.toLowerCase() !== input.authUserId.toLowerCase()) return 'session_expired'
+      accessToken = session.accessToken
+    } catch (error) {
+      return isMissingShowcaseAuthSessionError(error) ||
+        (isShowcaseAuthSessionError(error) && [400, 401, 403].includes(error.status || 0))
+        ? 'session_expired' : 'failed'
     }
 
     const first = await this.context.request(this.context.authUrl('/user'), {
       method: 'PUT',
       authorization: `Bearer ${accessToken}`,
       body: {
-        password: newPassword
+        password: newPassword,
+        current_password: input.currentPassword
       }
     })
 
@@ -220,38 +236,41 @@ export class AccountRepository {
     this.context.setAuthBody(first.body)
 
     if (first.code >= 200 && first.code <= 299) {
-      return true
+      return 'updated'
     }
 
     if (!isMerchantAuthExpiredResponse(first.code, first.body)) {
-      return false
+      return 'failed'
     }
 
     let retryAccessToken = ''
 
     try {
       const refreshed = await refreshShowcaseAuthSession()
-      retryAccessToken = refreshed?.accessToken || ''
+      if (refreshed?.authUserId.toLowerCase() !== input.authUserId.toLowerCase()) return 'session_expired'
+      retryAccessToken = refreshed.accessToken
     } catch {
-      return false
+      return 'session_expired'
     }
 
     if (!retryAccessToken || retryAccessToken === accessToken) {
-      return false
+      return 'session_expired'
     }
 
     const second = await this.context.request(this.context.authUrl('/user'), {
       method: 'PUT',
       authorization: `Bearer ${retryAccessToken}`,
       body: {
-        password: newPassword
+        password: newPassword,
+        current_password: input.currentPassword
       }
     })
 
     this.context.setAuthCode(second.code)
     this.context.setAuthBody(second.body)
 
-    return second.code >= 200 && second.code <= 299
+    return second.code >= 200 && second.code <= 299 ? 'updated'
+      : isMerchantAuthExpiredResponse(second.code, second.body) ? 'session_expired' : 'failed'
   }
 
   async updateMerchantLoginName(input: {

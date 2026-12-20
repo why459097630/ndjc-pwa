@@ -107,6 +107,7 @@ export type ShowcaseSystemRepository = Pick<
   | 'fetchMerchantBindingForCurrentStore'
   | 'fetchMerchantBindingForStoreAndAuthUser'
   | 'updateMerchantPassword'
+  | 'verifyMerchantCurrentPassword'
   | 'updateMerchantLoginName'
   | 'fetchStoreServiceStatus'
   | 'isStoreWriteAllowed'
