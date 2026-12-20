@@ -1,5 +1,7 @@
 'use client'
 
+import { prepareShowcaseImageVariants } from './showcaseImageProcessing'
+
 import { queueAnnouncementImageCleanup, flushAnnouncementImageCleanup } from './showcaseAnnouncementImageCleanup'
 import { setMerchantPushAccess } from '../push/merchantPushAccess'
 
@@ -19,8 +21,6 @@ import {
   type AppointmentCloudQueryFilters,
   ndjcTrace,
   isBrowser,
-  uploadImageProfileForBucket,
-  compressImage,
   normalizeImageContentType,
   buildImageUploadFileName,
   buildImageVariantSpecs,
@@ -3181,9 +3181,8 @@ export async function runShowcaseCloudImageUploadWithVariants(
     setStoreMerchantSessionFromAuthSession(validSession)
     bindMerchantSessionToRepository(repository)
 
-    const profile = uploadImageProfileForBucket(input.bucket, input.pathPrefix)
-    const compressed = await compressImage(input.file, profile.maxLongEdge, profile.jpegQuality)
-    const contentType = normalizeImageContentType(compressed.type || input.contentType || input.file.type || 'image/jpeg')
+    const compressed = input.file
+    const contentType = normalizeImageContentType(compressed.type || input.contentType || 'image/jpeg')
     const fileName = buildImageUploadFileName(input.fileName, contentType)
 
     const payload = {
@@ -3279,19 +3278,28 @@ export async function runShowcaseCloudImageUploadWithVariants(
       }
     }
     try {
+      const prepared = await prepareShowcaseImageVariants(input.file, specs, input.bucket === 'store' && input.pathPrefix === 'logo')
+      const uploadedBlobs = new Map<Blob, string>()
       for (const spec of specs) {
-        const compressed = await compressImage(input.file, spec.maxLongEdge, spec.jpegQuality)
+        const compressed = prepared.get(spec.name)
+        if (!compressed) throw new Error('Image compression failed.')
+        const existingUrl = uploadedBlobs.get(compressed)
+        if (existingUrl) {
+          uploaded[spec.name] = existingUrl
+          continue
+        }
         const uploadedUrl = await pickAndUploadImage({
           bucket: input.bucket,
           pathPrefix: input.pathPrefix,
           file: compressed,
-          fileName: buildImageVariantFileName(fileName, spec.name),
-          contentType: 'image/jpeg'
+          fileName: buildImageVariantFileName(fileName, spec.name, compressed.type),
+          contentType: compressed.type
         })
 
         if (uploadedUrl) {
           uploaded[spec.name] = uploadedUrl
-        } else if (input.bucket === 'store' || input.bucket === 'announcement') {
+          uploadedBlobs.set(compressed, uploadedUrl)
+        } else {
           throw new Error('Image upload failed.')
         }
       }

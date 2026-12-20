@@ -1235,13 +1235,13 @@ export function buildImageVariantSpecs(bucket: 'dish' | 'store' | 'announcement'
   ]
 }
 
-export function buildImageVariantFileName(inputFileName: string | null | undefined, variantName: ShowcaseImageVariantName): string {
+export function buildImageVariantFileName(inputFileName: string | null | undefined, variantName: ShowcaseImageVariantName, contentType = 'image/jpeg'): string {
   const cleanFileName = String(inputFileName || '').trim()
   const baseName = cleanFileName
     ? cleanFileName.replace(/\.[a-zA-Z0-9]+$/, '')
     : createId('image')
 
-  return `${baseName}-${variantName}.jpg`
+  return `${baseName}-${variantName}.${imageExtensionFromContentType(contentType)}`
 }
 
 export async function blobToDataImageUrl(blob: Blob): Promise<string | null> {

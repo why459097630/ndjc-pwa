@@ -1,5 +1,7 @@
 'use client'
 
+import { prepareShowcaseImageVariants, rememberImageDraftSource, imageDraftSource } from './showcaseImageProcessing'
+
 import { setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { buildMerchantThreadsWithLocalMeta as buildMerchantThreadsWithLocalMetaInDomain, cloudThreadSummaryToLegacyChatThread, mergeMerchantThreadSummariesByConversationId, removeMerchantThread, buildMerchantThreadDeleteResetPlan, buildMerchantThreadPinOperationResult, buildMerchantThreadAliasOperationResult, buildMerchantThreadsFromCloudSummaries } from '../chat/showcaseChatListDomain'
@@ -24,7 +26,7 @@ import type { ChatMessage } from '../showcaseCloudRepository'
 import type { ShowcaseChatUiStateDomain, ChatSearchResult } from '../chat/showcaseChatModels'
 import type { ShowcaseChatRepository } from '../chat/showcaseChatRepository'
 import type { ShowcaseAppointmentCard, ShowcaseChatProductShare, ShowcaseChatAppointmentShare, ShowcaseScreenName } from '../showcaseUiContract'
-import { readChatDraft, writeChatDraft, type ShowcasePaginationRuntimeState, type ShowcaseImageVariantName, CHAT_IMAGE_LONG_EDGE, CHAT_IMAGE_JPEG_QUALITY, validateShowcaseImageUploadFile, compressImage, blobToDataImageUrl, rememberLocalTempImage, deletePendingChatCameraFile, createRemoteOnlyImageVariants, buildImageVariantSpecs, normalizeImageContentType } from './showcaseViewModelUtils'
+import { readChatDraft, writeChatDraft, type ShowcasePaginationRuntimeState, type ShowcaseImageVariantName, validateShowcaseImageUploadFile, blobToDataImageUrl, rememberLocalTempImage, deletePendingChatCameraFile, createRemoteOnlyImageVariants, buildImageVariantSpecs, normalizeImageContentType } from './showcaseViewModelUtils'
 import { applyChatDraftImagePicked, applyChatDraftImagesPicked, parseNdjcProductSharePayload } from '../chat/showcaseChatDomain'
 
 import type {
@@ -3322,8 +3324,10 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       throw new Error(uploadGuardMessage)
     }
 
-    const compressed = await compressImage(fileOrUrl, CHAT_IMAGE_LONG_EDGE, CHAT_IMAGE_JPEG_QUALITY)
-    return blobToDataImageUrl(compressed)
+    const preview = await prepareShowcaseImageVariants(fileOrUrl, [{ name: 'large', maxLongEdge: 1080, jpegQuality: 0.84 }])
+    const url = await blobToDataImageUrl(preview.get('large')!)
+    if (url) rememberImageDraftSource(url, fileOrUrl)
+    return url
   }
 
   async function handleChatImagePicked(fileOrUrl: File | Blob | string): Promise<void> {
@@ -3401,7 +3405,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       throw new Error('Chat image unavailable.')
     }
 
-    const blob = await response.blob()
+    const blob = imageDraftSource(sourceUrl) || await response.blob()
     const specs = buildImageVariantSpecs('chat', 'chat')
     const uploaded: Record<ShowcaseImageVariantName, string | null> = {
       original: null,
@@ -3411,8 +3415,16 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       blur: null
     }
 
+    const prepared = await prepareShowcaseImageVariants(blob, specs)
+    const uploadedBlobs = new Map<Blob, string>()
     for (const spec of specs) {
-      const compressed = await compressImage(blob, spec.maxLongEdge, spec.jpegQuality)
+      const compressed = prepared.get(spec.name)
+      if (!compressed) throw new Error('Image compression failed.')
+      const existingUrl = uploadedBlobs.get(compressed)
+      if (existingUrl) {
+        uploaded[spec.name] = existingUrl
+        continue
+      }
       const contentType = normalizeImageContentType(compressed.type || blob.type || 'image/jpeg')
       const variantIndex = input.index * 10 + specs.findIndex(item => item.name === spec.name)
 
@@ -3430,7 +3442,10 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       if (uploadedUrl) {
         uploaded[spec.name] = uploadedUrl
+        uploadedBlobs.set(compressed, uploadedUrl)
         input.onUploaded(uploadedUrl)
+      } else {
+        throw new Error('Chat image upload failed.')
       }
     }
 

@@ -1,11 +1,10 @@
 'use client'
 
+import { prepareShowcaseImageVariants, rememberImageDraftSource, imageDraftSource } from './showcaseImageProcessing'
+
 import { type ShowcaseBottomNavigationActions, type ShowcaseAnnouncementsActions, type ShowcaseAnnouncementEditActions } from '../showcaseUiContract'
 import {
-  ANNOUNCEMENT_IMAGE_LONG_EDGE,
-  ANNOUNCEMENT_IMAGE_JPEG_QUALITY,
   blobToDataImageUrl,
-  compressImage,
   createRemoteOnlyImageVariants,
   isBrowser,
   loadAdminAnnouncementEditorDraftLocally,
@@ -289,7 +288,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         return null
       }
 
-      const blob = await response.blob()
+      const blob = imageDraftSource(value) || await response.blob()
       const uploadedImage = await pickAndUploadImageWithVariants({
         bucket: 'announcement',
         pathPrefix: 'covers',
@@ -319,13 +318,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       throw new Error(uploadGuardMessage)
     }
   
-    const compressed = await compressImage(
-      fileOrUrl,
-      ANNOUNCEMENT_IMAGE_LONG_EDGE,
-      ANNOUNCEMENT_IMAGE_JPEG_QUALITY
-    )
-  
-    return blobToDataImageUrl(compressed)
+    const preview = await prepareShowcaseImageVariants(fileOrUrl, [{ name: 'large', maxLongEdge: 1280, jpegQuality: 0.86 }])
+    const url = await blobToDataImageUrl(preview.get('large')!)
+    if (url) rememberImageDraftSource(url, fileOrUrl)
+    return url
   }
 
   async function onAnnouncementPushArrived(
