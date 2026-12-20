@@ -174,33 +174,38 @@ export class CatalogRepository {
     }
   }
 
-  async fetchCategories(storeIdInput?: string | null): Promise<CloudCategory[]> {
+  async fetchCategories(storeIdInput?: string | null, merchant = false): Promise<CloudCategory[]> {
     const storeId = this.context.requireStoreId(storeIdInput)
     const query = [
       'select=id,store_id,name,name_i18n,sort_order,created_at',
       `store_id=${this.context.encodeEq(storeId)}`,
       'order=sort_order.asc.nullslast,created_at.asc.nullslast,id.asc'
     ].join('&')
-
     const url = this.context.buildSelectUrl(this.context.categoriesTable(), query)
-
-    return this.context.executeOnce('fetchCategories', async () => {
-      const [code, body] = await this.context.httpGet(url, storeId)
-      if (code < 200 || code > 299) return []
+    const load = async () => {
+      const [code, body] = merchant
+        ? await this.context.httpAuthGet(url, storeId)
+        : await this.context.httpGet(url, storeId)
+      if (code < 200 || code > 299 || body == null) {
+        if (merchant) throw new Error('Unable to load item categories. Please retry.')
+        return []
+      }
       return this.context.parseObjectArray(body)
         .map(item => this.parseCategory(item))
         .filter(item => item.id && item.name.trim())
-    }, [])
+    }
+    return merchant ? load() : this.context.executeOnce('fetchCategories', load, [])
   }
 
-  async fetchCategoryMap(storeIdInput?: string | null): Promise<Map<string, CloudCategory>> {
-    const categories = await this.fetchCategories(storeIdInput)
+  async fetchCategoryMap(storeIdInput?: string | null, merchant = false): Promise<Map<string, CloudCategory>> {
+    const categories = await this.fetchCategories(storeIdInput, merchant)
     return new Map(categories.map(item => [item.id, item]))
   }
 
   async fetchDishImagesByDishIds(
     storeIdInput: string | null | undefined,
-    dishIds: string[]
+    dishIds: string[],
+    merchant = false
   ): Promise<Map<string, string[]>> {
     const storeId = this.context.requireStoreId(storeIdInput)
     const ids = dishIds
@@ -219,11 +224,16 @@ export class CatalogRepository {
 
     const url = this.context.buildSelectUrl(this.context.dishImagesTable(), query)
 
-    return this.context.executeOnce('fetchDishImagesByDishIds', async () => {
-      const [code, body] = await this.context.httpGet(url, storeId)
+    const load = async () => {
+      const [code, body] = merchant
+        ? await this.context.httpAuthGet(url, storeId)
+        : await this.context.httpGet(url, storeId)
       const result = new Map<string, string[]>()
 
-      if (code < 200 || code > 299) return result
+      if (code < 200 || code > 299 || body == null) {
+        if (merchant) throw new Error('Unable to load item images. Please retry.')
+        return result
+      }
 
       this.context.parseObjectArray(body).forEach(row => {
         const dishId = jsonString(row, 'dish_id')
@@ -236,7 +246,8 @@ export class CatalogRepository {
       })
 
       return result
-    }, new Map())
+    }
+    return merchant ? load() : this.context.executeOnce('fetchDishImagesByDishIds', load, new Map())
   }
 
   async enrichDishesWithImages(storeIdInput: string | null | undefined, dishes: CloudDish[]): Promise<CloudDish[]> {
@@ -270,7 +281,8 @@ export class CatalogRepository {
   private async parseDishesArray(
     storeIdInput: string | null | undefined,
     body: string | null,
-    categoriesById: Map<string, CloudCategory>
+    categoriesById: Map<string, CloudCategory>,
+    merchant = false
   ): Promise<DemoDish[]> {
     const storeId = this.context.requireStoreId(storeIdInput)
     const rows = this.context.parseObjectArray(body)
@@ -278,7 +290,7 @@ export class CatalogRepository {
       .map(row => jsonNullableString(row, 'id'))
       .filter((id): id is string => Boolean(id))
 
-    const imagesByDishId = await this.fetchDishImagesByDishIds(storeId, dishIds)
+    const imagesByDishId = await this.fetchDishImagesByDishIds(storeId, dishIds, merchant)
 
     return rows.map(row => {
       const dishId = jsonNullableString(row, 'id')
@@ -423,7 +435,7 @@ const orQuery = [
     offset?: number
   } = {}): Promise<DemoDish[]> {
     const storeId = this.context.requireStoreId(input.storeId)
-    const categoriesById = await this.fetchCategoryMap(storeId)
+    const categoriesById = await this.fetchCategoryMap(storeId, Boolean(input.includeHidden))
     if (input.includeHidden) {
       const [code, body] = await this.context.httpAuthPost(
         this.context.restUrl('rpc/ndjc_admin_catalog_page'),
@@ -446,7 +458,7 @@ const orQuery = [
       if (code < 200 || code > 299 || body == null) {
         throw new Error('Unable to load merchant items. Please retry.')
       }
-      return this.parseDishesArray(storeId, body, categoriesById)
+      return this.parseDishesArray(storeId, body, categoriesById, true)
     }
     const categoryName = String(input.categoryName || '').trim()
     const searchQuery = String(input.searchQuery || '').trim()

@@ -207,7 +207,7 @@ test('G-X09 后台组合筛选可查询未加载商品', async ({ context, page 
   await dialog.getByRole('button', { name: 'Apply' }).click()
   await expect(page.getByText('Supplement 42', { exact: true })).toBeVisible()
   await expect(page.locator('article')).toHaveCount(1)
-  expect(f.requests.some(r => r.path === '/rest/v1/dishes' && r.query.includes('Supplement'))).toBe(true)
+  expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_admin_catalog_page' && JSON.stringify(r.body).includes('Supplement'))).toBe(true)
 })
 
 test('G-X11 修改商品折扣和服务时长后顾客读取新值', async ({ context, page }) => {

@@ -1,4 +1,4 @@
-import type { BrowserContext, Route } from '@playwright/test'
+import { expect, type BrowserContext, type Route } from '@playwright/test'
 import { defaultGuestId, guestToken, fixtureOrigin, fixtureStore, installCloudFixture } from './cloud-fixture.ts'
 
 export const otherStore = 'store_test_000002'
@@ -488,4 +488,5 @@ export async function signIn(page: import('@playwright/test').Page, email = merc
   await page.getByPlaceholder('Enter email').fill(email)
   await page.getByPlaceholder('Enter password').fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Admin', exact: true })).toBeVisible()
 }

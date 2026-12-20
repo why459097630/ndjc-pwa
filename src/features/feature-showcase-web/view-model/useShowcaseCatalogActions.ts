@@ -1238,6 +1238,12 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     }))
   }
 
+  function refreshCatalogViewsAfterCategoryChange(): void {
+    const homeSeq = invalidateHomeFilterRequests()
+    void refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters(), homeSeq)
+    void refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
+  }
+
   async function removeCategory(nameInput: string): Promise<void> {
     if (categorySubmittingAction) return
 
@@ -1312,8 +1318,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       const sortedFinalDishes = sortedDishesForStorage(finalDishes)
 
       mergeDishEntities(sortedFinalDishes)
-      setAdminItemIds(dishIdsFromItems(sortedFinalDishes))
-      setHomeDishIds(dishIdsFromItems(sortedDishesForStorage(sortedFinalDishes.filter((item: any) => !item.isHidden))))
       setDishes(sortedFinalDishes)
       setCategories(cloudCategories)
       replaceDishPendingSyncOperations(sortedFinalDishes)
@@ -1325,6 +1329,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       persistDishesLocally(storeId, finalDishes)
       saveManualCategoriesToStorage(storeId, allCategoryNames)
       setLastSyncAt(nowMillis())
+      refreshCatalogViewsAfterCategoryChange()
     } catch {
       setStatusMessage('Failed to delete category.')
     } finally {
@@ -1400,8 +1405,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       const sortedFinalDishes = sortedDishesForStorage(finalDishes)
 
       mergeDishEntities(sortedFinalDishes)
-      setAdminItemIds(dishIdsFromItems(sortedFinalDishes))
-      setHomeDishIds(dishIdsFromItems(sortedDishesForStorage(sortedFinalDishes.filter((item: any) => !item.isHidden))))
       setDishes(sortedFinalDishes)
       setCategories(cloudCategories)
       replaceDishPendingSyncOperations(sortedFinalDishes)
@@ -1410,6 +1413,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       persistDishesLocally(storeId, finalDishes)
       saveManualCategoriesToStorage(storeId, allCategoryNames)
       setLastSyncAt(nowMillis())
+      refreshCatalogViewsAfterCategoryChange()
     } catch (error) {
       console.error('[CategoryTrace] addCategory failed', error)
       setStatusMessage(
@@ -1533,8 +1537,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       const sortedFinalDishes = sortedDishesForStorage(finalDishes)
 
       mergeDishEntities(sortedFinalDishes)
-      setAdminItemIds(dishIdsFromItems(sortedFinalDishes))
-      setHomeDishIds(dishIdsFromItems(sortedDishesForStorage(sortedFinalDishes.filter((item: any) => !item.isHidden))))
       setDishes(sortedFinalDishes)
       setCategories(cloudCategories)
       replaceDishPendingSyncOperations(sortedFinalDishes)
@@ -1545,6 +1547,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       persistDishesLocally(storeId, finalDishes)
       saveManualCategoriesToStorage(storeId, allCategoryNames)
       setLastSyncAt(nowMillis())
+      refreshCatalogViewsAfterCategoryChange()
     } catch {
       setStatusMessage('Failed to update category.')
     } finally {
@@ -1748,19 +1751,11 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       mergeDishEntities(finalDishes)
       setDishes(finalDishes)
 
-      setHomeDishIds((current: any) => {
-        if (selected.isHidden) {
-          return removeDishIdFromList(current, selected.id)
-        }
-
-        const currentItems = dishesFromIds(current)
-        const nextItems = sortedDishesForStorage([
-          ...currentItems.filter((item: any) => item.id !== selected.id),
-          selected
-        ]).filter((item: any) => !item.isHidden)
-
-        return dishIdsFromItems(nextItems)
-      })
+      const homeSeq = invalidateHomeFilterRequests()
+      if (selected.isHidden) {
+        setHomeDishIds((current: any) => removeDishIdFromList(current, selected.id))
+      }
+      void refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters(), homeSeq)
 
       await refreshAdminItemsFilteredFirstPage(updateAdminItemsCloudFilters())
 
@@ -1943,17 +1938,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
 
-      const imageUrls = resolveDishImages(dish)
-        .map((item: any) => item.trim())
-        .filter(Boolean)
-        .filter((item: any, index: number, all: any[]) => all.indexOf(item) === index)
-
-      for (const url of imageUrls) {
-        if (!isLocalImageUri(url)) {
-          await repository.deleteDishImageByUrl(storeId, url)
-        }
-      }
-
       let ok = await repository.deleteDishById(storeId, dish.id)
 
       if (!ok) {
@@ -2101,11 +2085,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       let allOk = true
 
       for (const dish of toDelete) {
-        const imageUrls = resolveDishImages(dish)
-          .map((item: any) => item.trim())
-          .filter(Boolean)
-          .filter((item: any, index: number, all: any[]) => all.indexOf(item) === index)
-
         let ok = await repository.deleteDishById(storeId, dish.id)
 
         if (!ok) {
@@ -2129,14 +2108,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
           continue
         }
         deleted.push(dish)
-        // The database cascades image rows after the dish is deleted. Only
-        // remove storage objects once that deletion has succeeded.
-        for (const url of imageUrls) {
-          if (!isLocalImageUri(url)) {
-            try { await repository.deleteDishImageByUrl(storeId, url) }
-            catch (error) { console.warn('Deleted item image cleanup failed.', error) }
-          }
-        }
+        // Published images can still be referenced by chat history or other items.
+        // Keep the storage objects when removing the catalog record.
       }
 
       preserveFavoriteSnapshotsBeforeDishDelete(deleted)

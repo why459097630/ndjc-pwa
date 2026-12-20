@@ -62,7 +62,7 @@ test('后台搜索首批以外商品 @ITEM-06', async ({ context, page }) => {
   await page.getByPlaceholder('Search by item name').fill('Service 34')
   await expect(page.getByText('Service 34', { exact: true })).toBeVisible()
   await expect(page.locator('article')).toHaveCount(1)
-  expect(f.requests.some(r => r.path === '/rest/v1/dishes' && r.query.includes('Service'))).toBeTruthy()
+  expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_admin_catalog_page' && JSON.stringify(r.body).includes('Service'))).toBeTruthy()
 })
 
 test('取消所有收藏显示空状态 @FAV-03', async ({ context, page }) => {
