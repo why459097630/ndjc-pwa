@@ -1334,7 +1334,7 @@ export function ShowcaseStoreProfileView({
                   merchantEmail={state.merchantEmail}
                   privacyUrl={state.privacyUrl}
                   poweredByUrl={state.poweredByUrl}
-                  onOpenPrivacy={actions.onOpenMap}
+                  onOpenPrivacy={actions.onOpenWebsite}
                   onOpenPoweredBy={actions.onOpenWebsite}
                 />
               </section>

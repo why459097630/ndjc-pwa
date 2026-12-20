@@ -326,3 +326,19 @@ test('清空副标题后继续编辑不会恢复默认文案', async ({ context,
   await expect.poll(() => profile(f.data).title).toBe('Second title')
   expect(profile(f.data).subtitle).toBe('')
 })
+
+test('隐私政策入口不受商家地图链接影响', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  profile(f.data).map_url = 'https://maps.example.test/studio'
+  await page.addInitScript(() => {
+    window.open = url => { (window as unknown as { opened: string }).opened = String(url); return null }
+  })
+  await page.goto(storeUrl)
+  await publicView(page)
+  await page.getByRole('button', { name: 'Open Privacy Policy' }).click()
+  expect(await page.evaluate(() => (window as unknown as { opened: string }).opened))
+    .toBe('/privacy/' + fixtureStore)
+  await page.getByRole('button', { name: /Address.*10 Test Street/ }).click()
+  expect(await page.evaluate(() => (window as unknown as { opened: string }).opened))
+    .toBe('https://maps.example.test/studio')
+})
