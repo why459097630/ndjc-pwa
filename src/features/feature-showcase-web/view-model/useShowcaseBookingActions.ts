@@ -60,6 +60,7 @@ type ShowcaseBookingActionsContext = {
   setRescheduleError: Dispatch<SetStateAction<string | null>>
   refreshReschedule: () => void
   rescheduleUi: ShowcaseRescheduleUiState | null
+  bookingListRequestSeqRef: { current: { storeId: string; merchant: number; customer: number } }
   bookingMutationRef: { current: symbol | null }
   bookingMutationStoreRef: { current: string }
   isMountedRef: { current: boolean }
@@ -166,6 +167,7 @@ const {
     refreshReschedule,
     rescheduleUi,
     calendarRequestsRef,
+    bookingListRequestSeqRef,
     bookingMutationRef,
     bookingMutationStoreRef,
     setUnavailableBookingDish,
@@ -1472,11 +1474,16 @@ const {
     statusMessageOverride: string | null = null,
     filtersInput: AppointmentCloudQueryFilters = currentAdminAppointmentCloudFilters()
   ): Promise<void> {
+    const requests = bookingListRequestSeqRef.current
+    const seq = ++requests.merchant
+    const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.merchant === seq
     setAppointmentsRefreshing(true)
+    setAdminAppointmentsPagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
 
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
 
+      if (!isCurrent()) return
       if (!validSession) {
         setStatusMessage(merchantSessionEnsureFailureMessage())
         setAdminAppointmentFilterRows([])
@@ -1488,6 +1495,7 @@ const {
 
       const cloudSettings = await repository.fetchAppointmentSettings(storeId)
 
+      if (!isCurrent()) return
       if (cloudSettings) {
         applyCloudAppointmentSettings(cloudSettings)
       }
@@ -1497,9 +1505,11 @@ const {
         merchant: true
       })
 
+      if (!isCurrent()) return
       setAdminAppointmentFilterRows(filterRows)
 
       const items = await repository.fetchAppointmentRequests({
+        orderedForList: true,
         storeId,
         merchant: true,
         preferredDate: filtersInput.preferredDate,
@@ -1512,6 +1522,7 @@ const {
         limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
         offset: 0
       })
+      if (!isCurrent()) return
       const sortedItems = sortedAppointmentsForStorage(items)
 
       setAppointmentRequests(sortedItems)
@@ -1521,21 +1532,12 @@ const {
       resetAdminAppointmentsPaginationForFirstPage(sortedItems.length)
       setStatusMessage(statusMessageOverride || 'Appointments refreshed.')
     } catch (error) {
-      const cachedItems = loadAppointmentsFromStorage(storeId)
-
-      if (cachedItems.length) {
-        setAppointmentRequests(cachedItems)
-      }
-
-      resetAdminAppointmentsPaginationForFirstPage(cachedItems.length)
-
-      const message = error instanceof Error
-        ? error.message
-        : 'Appointments refresh failed.'
-
-      setStatusMessage(message || 'Appointments refresh failed.')
+      if (!isCurrent()) return
+      const message = error instanceof Error ? error.message : 'Appointments refresh failed.'
+      setStatusMessage(message)
+      showSnackbar(message)
     } finally {
-      setAppointmentsRefreshing(false)
+      if (isCurrent()) setAppointmentsRefreshing(false)
     }
   }
 
@@ -1543,11 +1545,16 @@ const {
     statusMessageOverride: string | null = null,
     filtersInput: AppointmentCloudQueryFilters = currentCustomerAppointmentCloudFilters()
   ): Promise<void> {
+    const requests = bookingListRequestSeqRef.current
+    const seq = ++requests.customer
+    const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.customer === seq
     setAppointmentsRefreshing(true)
+    setCustomerAppointmentsPagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
 
     try {
       const cloudSettings = await repository.fetchAppointmentSettings(storeId)
 
+      if (!isCurrent()) return
       if (cloudSettings) {
         applyCloudAppointmentSettings(cloudSettings)
       }
@@ -1558,9 +1565,11 @@ const {
         merchant: false
       })
 
+      if (!isCurrent()) return
       setCustomerAppointmentFilterRows(filterRows)
 
       const items = await repository.fetchAppointmentRequests({
+        orderedForList: true,
         storeId,
         clientId,
         merchant: false,
@@ -1574,6 +1583,7 @@ const {
         limit: SHOWCASE_PAGE_SIZE.clientAppointments,
         offset: 0
       })
+      if (!isCurrent()) return
       const sortedItems = sortedAppointmentsForStorage(items)
 
       setAppointmentRequests(sortedItems)
@@ -1581,18 +1591,13 @@ const {
       void hydrateAppointmentLinkedDishesFromRequests(sortedItems)
       resetCustomerAppointmentsPaginationForFirstPage(sortedItems.length)
       setStatusMessage(statusMessageOverride || 'Bookings refreshed.')
-    } catch {
-      const cachedItems = loadAppointmentsFromStorage(storeId)
-
-      if (cachedItems.length) {
-        setAppointmentRequests(cachedItems)
-      }
-
-      resetCustomerAppointmentsPaginationForFirstPage(cachedItems.length)
-
-      setStatusMessage('Bookings refresh failed.')
+    } catch (error) {
+      if (!isCurrent()) return
+      const message = error instanceof Error ? error.message : 'Appointments refresh failed.'
+      setStatusMessage(message)
+      showSnackbar(message)
     } finally {
-      setAppointmentsRefreshing(false)
+      if (isCurrent()) setAppointmentsRefreshing(false)
     }
   }
 
@@ -1667,6 +1672,9 @@ const {
     }
 
     async function loadMoreCustomerAppointments(): Promise<void> {
+      const requests = bookingListRequestSeqRef.current
+      const seq = requests.customer
+      const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.customer === seq
       if (customerAppointmentsPagination.isLoadingMore || !customerAppointmentsPagination.hasMore) return
 
       setCustomerAppointmentsPagination(current => ({
@@ -1678,6 +1686,7 @@ const {
       try {
         const filters = currentCustomerAppointmentCloudFilters()
         const nextItems = await repository.fetchAppointmentRequests({
+          orderedForList: true,
           storeId,
           clientId,
           merchant: false,
@@ -1691,6 +1700,7 @@ const {
           limit: SHOWCASE_PAGE_SIZE.clientAppointments,
           offset: customerAppointmentsPagination.nextOffset
         })
+        if (!isCurrent()) return
         const merged = sortedAppointmentsForStorage(mergeUniqueById(appointmentRequests, nextItems))
 
         setAppointmentRequests(merged)
@@ -1712,6 +1722,7 @@ const {
           isLoadingMore: false
         })
       } catch (error) {
+        if (!isCurrent()) return
         setCustomerAppointmentsPagination(current => ({
           nextOffset: current.nextOffset,
           hasMore: current.hasMore,
@@ -1722,6 +1733,9 @@ const {
     }
 
     async function loadMoreAdminAppointments(): Promise<void> {
+      const requests = bookingListRequestSeqRef.current
+      const seq = requests.merchant
+      const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.merchant === seq
       if (adminAppointmentsPagination.isLoadingMore || !adminAppointmentsPagination.hasMore) return
 
       setAdminAppointmentsPagination(current => ({
@@ -1748,6 +1762,7 @@ const {
 
         const filters = currentAdminAppointmentCloudFilters()
         const nextItems = await repository.fetchAppointmentRequests({
+          orderedForList: true,
           storeId,
           merchant: true,
           preferredDate: filters.preferredDate,
@@ -1760,6 +1775,7 @@ const {
           limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
           offset: adminAppointmentsPagination.nextOffset
         })
+        if (!isCurrent()) return
         const merged = sortedAppointmentsForStorage(mergeUniqueById(appointmentRequests, nextItems))
 
         setAppointmentRequests(merged)
@@ -1772,6 +1788,7 @@ const {
           isLoadingMore: false
         })
       } catch (error) {
+        if (!isCurrent()) return
         setAdminAppointmentsPagination(current => ({
           nextOffset: current.nextOffset,
           hasMore: current.hasMore,
@@ -2055,6 +2072,7 @@ const {
 
       while (hasMore && !found) {
         const latest = await repository.fetchAppointmentRequests({
+          orderedForList: true,
           storeId,
           merchant: true,
           preferredDate: pushFilters.preferredDate,
@@ -2176,6 +2194,7 @@ const {
 
       while (hasMore && !found) {
         const latest = await repository.fetchAppointmentRequests({
+          orderedForList: true,
           storeId,
           clientId,
           merchant: false,

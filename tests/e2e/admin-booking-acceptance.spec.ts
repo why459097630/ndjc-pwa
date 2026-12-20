@@ -53,8 +53,9 @@ test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN
   if (day.getMonth() !== new Date().getMonth()) await sheet.getByRole('button', { name: /Prev/ }).click()
   const filteredResponse = page.waitForResponse(response => {
     const url = new URL(response.url())
-    return url.pathname === '/rest/v1/appointment_requests' &&
-      url.searchParams.get('preferred_date') === 'eq.' + date && url.searchParams.get('offset') === '0'
+    const body = response.request().postDataJSON()
+    return url.pathname === '/rest/v1/rpc/ndjc_appointment_list_page' &&
+      body?.p_date === date && body?.p_offset === 0
   })
   await sheet.getByRole('button', { name: String(day.getDate()), exact: true }).click()
   await filteredResponse
@@ -63,7 +64,7 @@ test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN
   const more = page.getByRole('button', { name: 'Load more' })
   await expect(more).toBeVisible()
   await more.press('Enter')
-  await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/appointment_requests' &&
-    new URLSearchParams(r.query).get('offset') === '20')).toBe(true)
+  await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_appointment_list_page' &&
+    (r.body as any)?.p_offset === 20)).toBe(true)
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)
 })

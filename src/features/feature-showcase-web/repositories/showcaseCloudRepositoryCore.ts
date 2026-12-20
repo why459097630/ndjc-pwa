@@ -963,6 +963,7 @@ async renameCategoryById(input: {
     serviceTitle?: string | null
     limit?: number
     offset?: number
+    orderedForList?: boolean
   } = {}): Promise<CloudAppointmentRequest[]> {
     return this.bookingRepository.fetchAppointmentRequests(input)
   }

@@ -932,6 +932,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   if (calendarRequestsRef.current.storeId !== storeId) {
     calendarRequestsRef.current = { storeId, rows: new Map() }
   }
+  const bookingListRequestSeqRef = useRef({ storeId, merchant: 0, customer: 0 })
+  if (bookingListRequestSeqRef.current.storeId !== storeId) {
+    bookingListRequestSeqRef.current = { storeId, merchant: 0, customer: 0 }
+  }
   const bookingMutationRef = useRef<symbol | null>(null)
   const bookingMutationStoreRef = useRef(storeId)
   if (bookingMutationStoreRef.current !== storeId) {
@@ -2903,6 +2907,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     depositQuote: bookingDeposit.quote,
     employeeBookingId: employeeBooking.employeeId,
     calendarRequestsRef,
+    bookingListRequestSeqRef,
     bookingMutationRef,
     bookingMutationStoreRef,
     isMountedRef,

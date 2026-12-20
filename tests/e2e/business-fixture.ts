@@ -331,6 +331,38 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       return reply(route, Array.from(grouped, ([category_id, tags]) => ({ category_id, tags: [...tags] })))
     }
+    if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
+      if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
+        return reply(route, { message: 'Forbidden' }, 403)
+      let rows = data.appointment_requests.filter(r => r.store_id === body.p_store_id &&
+        (body.p_merchant || r.client_id === body.p_client_id))
+      if (path.endsWith('filter_options')) {
+        const distinct = new Map<string, Row>()
+        for (const r of rows) {
+          const row = { preferred_date: r.preferred_date, service_title: r.service_title,
+            status: r.status, cancelled_by: r.cancelled_by || null }
+          distinct.set(JSON.stringify(row), row)
+        }
+        rows = [...distinct.values()].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+      } else {
+        if (body.p_status) rows = rows.filter(r => r.status === body.p_status)
+        if (body.p_cancelled_by) rows = rows.filter(r => r.cancelled_by === body.p_cancelled_by)
+        if (body.p_cancelled_by_not) rows = rows.filter(r => r.cancelled_by !== body.p_cancelled_by_not)
+        if (body.p_date) rows = rows.filter(r => r.preferred_date === body.p_date)
+        if (body.p_date_gte) rows = rows.filter(r => String(r.preferred_date) >= body.p_date_gte)
+        if (body.p_date_lt) rows = rows.filter(r => String(r.preferred_date) < body.p_date_lt)
+        if (body.p_service) rows = rows.filter(r => r.service_title === body.p_service)
+        rows.sort((a, b) => {
+          if (!body.p_history_order && (a.status === 'pending') !== (b.status === 'pending')) return a.status === 'pending' ? -1 : 1
+          const date = String(a.preferred_date).localeCompare(String(b.preferred_date)) ||
+            String(a.preferred_time).localeCompare(String(b.preferred_time))
+          return (body.p_history_order ? -date : date) ||
+            String(b.created_at).localeCompare(String(a.created_at)) || String(a.id).localeCompare(String(b.id))
+        })
+      }
+      const offset = Number(body.p_offset || 0)
+      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
+    }
     if (path === '/rest/v1/rpc/ndjc_public_catalog_page' && method === 'POST') {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Store unavailable' }, 403)
       let rows = data.dishes.filter(r => r.store_id === body.p_store_id && !r.hidden)

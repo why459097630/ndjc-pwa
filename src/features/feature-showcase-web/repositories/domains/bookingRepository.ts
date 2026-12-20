@@ -369,6 +369,7 @@ export class BookingRepository {
     serviceTitle?: string | null
     limit?: number
     offset?: number
+    orderedForList?: boolean
   } = {}): Promise<CloudAppointmentRequest[]> {
     const storeId = this.context.requireStoreId(input.storeId)
     const clientId = String(input.clientId || '').trim()
@@ -385,6 +386,25 @@ export class BookingRepository {
       : SHOWCASE_PAGE_SIZE.clientAppointments
     const limit = Math.max(1, Math.min(Number(input.limit || defaultLimit), 200))
     const offset = Math.max(0, Number(input.offset || 0))
+
+    if (input.orderedForList) {
+      const historyOrder = merchant
+        ? ['cancelled', 'completed', 'no_show'].includes(status)
+        : Boolean(preferredDateLt)
+      const payload = {
+        p_store_id: storeId, p_client_id: merchant ? null : clientId || null, p_merchant: merchant,
+        p_status: status || null, p_cancelled_by: cancelledBy || null, p_cancelled_by_not: cancelledByNot || null,
+        p_date: preferredDate || null, p_date_gte: preferredDateGte || null, p_date_lt: preferredDateLt || null,
+        p_service: serviceTitle || null, p_history_order: historyOrder, p_limit: limit, p_offset: offset
+      }
+      const url = this.context.restUrl('rpc/ndjc_appointment_list_page')
+      const [code, body] = merchant
+        ? await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
+        : await this.context.httpPost(url, payload, 'return=representation', storeId, clientId)
+      if (code < 200 || code > 299 || body == null) throw new Error('Unable to refresh appointments. Please retry.')
+      const rows = this.context.parseObjectArray(body).map(row => this.parseAppointmentRequest(row, storeId))
+      return this.attachDepositSummaries(rows, storeId, merchant, clientId)
+    }
 
     const query = [
       'select=id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,note,source_dish_id,source_price_snapshot,source_image_url_snapshot,source_category_snapshot,source_recommended_snapshot,status,cancelled_by,cancelled_at,created_at,booking_start_local,booking_end_local,booking_duration_minutes,booking_time_zone,employee_id,updated_at',
@@ -404,16 +424,12 @@ export class BookingRepository {
 
     const url = this.context.buildSelectUrl(this.context.appointmentRequestsTable(), query)
 
-    return this.context.executeOnce(merchant ? 'fetchAppointmentRequestsForMerchant' : 'fetchAppointmentRequestsForClient', async () => {
-      const [code, body] = merchant
-        ? await this.context.httpAuthGet(url, storeId)
-        : await this.context.httpGet(url, storeId, clientId || null)
-
-      if (code < 200 || code > 299) return []
-
-      const rows = this.context.parseObjectArray(body).map(row => this.parseAppointmentRequest(row, storeId))
-      return this.attachDepositSummaries(rows, storeId, merchant, clientId)
-    }, [])
+    const [code, body] = merchant
+      ? await this.context.httpAuthGet(url, storeId)
+      : await this.context.httpGet(url, storeId, clientId || null)
+    if (code < 200 || code > 299 || body == null) throw new Error('Unable to refresh appointments. Please retry.')
+    const rows = this.context.parseObjectArray(body).map(row => this.parseAppointmentRequest(row, storeId))
+    return this.attachDepositSummaries(rows, storeId, merchant, clientId)
   }
 
   async fetchMerchantCalendarRequests(storeIdInput: string, startDate: string, endDate: string): Promise<CloudAppointmentRequest[]> {
@@ -472,49 +488,26 @@ export class BookingRepository {
 
     if (!merchant && !clientId) return []
 
-    const pageSize = Math.max(1, Math.min(Number(input.limit || 500), 1000))
-    const maxRows = 5000
-
-    return this.context.executeOnce(merchant ? 'fetchAppointmentFilterRowsForMerchant' : 'fetchAppointmentFilterRowsForClient', async () => {
-      const result: CloudAppointmentFilterRow[] = []
-      let offset = 0
-
-      while (offset < maxRows) {
-        const query = [
-          'select=preferred_date,service_title,status,cancelled_by',
-          `store_id=${this.context.encodeEq(storeId)}`,
-          !merchant && clientId ? `client_id=${this.context.encodeEq(clientId)}` : '',
-          'order=created_at.desc',
-          `limit=${pageSize}`,
-          `offset=${offset}`
-        ].filter(Boolean).join('&')
-
-        const url = this.context.buildSelectUrl(this.context.appointmentRequestsTable(), query)
-
-        const [code, body] = merchant
-          ? await this.context.httpAuthGet(url, storeId)
-          : await this.context.httpGet(url, storeId, clientId)
-
-        if (code < 200 || code > 299) break
-
-        const rows = this.context.parseObjectArray(body)
-
-        rows.forEach(row => {
-          result.push({
-            preferredDate: jsonString(row, 'preferred_date'),
-            serviceTitle: jsonString(row, 'service_title'),
-            status: jsonString(row, 'status', 'pending'),
-            cancelledBy: jsonNullableString(row, 'cancelled_by')
-          })
-        })
-
-        if (rows.length < pageSize) break
-
-        offset += rows.length
-      }
-
-      return result
-    }, [])
+    const pageSize = Math.max(1, Math.min(Number(input.limit || 200), 200))
+    const result: CloudAppointmentFilterRow[] = []
+    let offset = 0
+    while (true) {
+      const url = this.context.restUrl('rpc/ndjc_appointment_filter_options')
+      const payload = { p_store_id: storeId, p_client_id: merchant ? null : clientId, p_merchant: merchant,
+        p_limit: pageSize, p_offset: offset }
+      const [code, body] = merchant
+        ? await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
+        : await this.context.httpPost(url, payload, 'return=representation', storeId, clientId)
+      if (code < 200 || code > 299 || body == null) throw new Error('Unable to load appointment filters. Please retry.')
+      const rows = this.context.parseObjectArray(body)
+      if (!rows.length) break
+      rows.forEach(row => result.push({
+        preferredDate: jsonString(row, 'preferred_date'), serviceTitle: jsonString(row, 'service_title'),
+        status: jsonString(row, 'status', 'pending'), cancelledBy: jsonNullableString(row, 'cancelled_by')
+      }))
+      offset += rows.length
+    }
+    return result
   }
 
   async fetchAppointmentRequestsForMerchant(storeIdInput?: string | null): Promise<CloudAppointmentRequest[]> {
