@@ -397,6 +397,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setCategories,
     homeDishFilterRows,
     setHomeDishFilterRows,
+    homeFilterMetadataResolved,
+    setHomeFilterMetadataResolved,
     favoriteIds,
     favoriteAddedAt,
     favoriteSnapshots,
@@ -1033,10 +1035,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const allTags = useMemo(() => {
   const metadataTags = dishFilterRowsToTags(homeDishFilterRows)
 
-  if (metadataTags.length) return metadataTags
+  if (homeFilterMetadataResolved) return metadataTags
 
   return allTagsFromDishes(homeListDishes)
-}, [homeDishFilterRows, homeListDishes])
+}, [homeDishFilterRows, homeListDishes, homeFilterMetadataResolved])
 
   const [unavailableBookingDish, setUnavailableBookingDish] = useState<{ storeId: string; id: string } | null>(null)
 
@@ -1121,13 +1123,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   const homeVisibleCategories = useMemo(() => {
     const metadataCategories = dishFilterRowsToCategoryNames(homeDishFilterRows)
-    const visible = metadataCategories.length
+    const visible = homeFilterMetadataResolved
       ? metadataCategories
       : categoryOptionsFromDishes(dishes.filter(item => !item.isHidden))
     const visibleSet = new Set(visible)
     const ordered = categories.map(category => category.name).filter(name => visibleSet.has(name))
     return [...new Set([...ordered, ...visible])]
-  }, [categories, dishes, homeDishFilterRows])
+  }, [categories, dishes, homeDishFilterRows, homeFilterMetadataResolved])
 
 
   const adminVisibleDishes = useMemo(() => {
@@ -2665,6 +2667,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     storeId,
     visibleDishesForUi,
     setHomeDishFilterRows,
+    setHomeFilterMetadataResolved,
     isBrowserOfflineNow,
   })
 

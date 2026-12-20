@@ -26,7 +26,7 @@ type StateSetter = {
 
 type MutableRefLike<T = any> = { current: T }
 
-type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogState>, 'setHomeDishFilterRows'> & {
+type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogState>, 'setHomeDishFilterRows' | 'setHomeFilterMetadataResolved'> & {
   isBrowserOfflineNow: () => boolean
   repository: ShowcaseCloudRepository
   bindMerchantSessionToRepository: (repository: ShowcaseCloudRepository) => void
@@ -229,6 +229,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   const {
     isBrowserOfflineNow,
     setHomeDishFilterRows,
+    setHomeFilterMetadataResolved,
     homePagination,
     adminItemsPagination,
     setHomePagination,
@@ -891,6 +892,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       if (homeFilterMetadataRef.current !== currentEntry) return
       currentEntry.fetchedAt = Date.now()
       setHomeDishFilterRows(rows)
+      setHomeFilterMetadataResolved(true)
     }).catch(() => {
       if (homeFilterMetadataRef.current === currentEntry) showSnackbar('Unable to refresh item filters. Please retry.')
     }).finally(() => {

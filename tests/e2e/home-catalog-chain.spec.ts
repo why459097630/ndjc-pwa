@@ -102,3 +102,29 @@ test('断网后重新联网可以继续查询商品', async ({ context, page }) 
   await expect(page.getByText('Test Facial', { exact: true })).toBeVisible()
   await expect(page.getByText('Test Haircut', { exact: true })).toHaveCount(0)
 })
+
+test('显示译名可以搜索且空分类刷新后清除旧分类', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  const item = f.data.dishes.find(r => r.id === 'dish-hair')!
+  item.name_i18n = { en: 'Precision Cut', default: 'Test Haircut' }
+  await page.goto('/pwa/' + fixtureStore)
+  await expect(page.getByText('Precision Cut', { exact: true })).toBeVisible()
+  await page.getByPlaceholder('Search by item name').fill('Precision Cut')
+  await expect.poll(() => f.requests.some(r => r.path === pageRpc &&
+    (r.body as { p_search?: string })?.p_search === 'Precision Cut')).toBeTruthy()
+  await expect(page.getByText('Precision Cut', { exact: true })).toBeVisible()
+  await page.getByPlaceholder('Search by item name').fill('')
+  await expect(page.getByRole('button', { name: 'Hair', exact: true })).toBeVisible()
+  const before = f.requests.filter(r => r.path === filterRpc).length
+  f.data.dishes.splice(0)
+  await page.locator('.ndjc-pull-refresh-container').evaluate(el => {
+    const send = (type: string, y: number) => {
+      const touch = new Touch({ identifier: 1, target: el, clientX: 100, clientY: y })
+      el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [touch], changedTouches: [touch] }))
+    }
+    send('touchstart', 100); send('touchmove', 220); send('touchend', 220)
+  })
+  await expect.poll(() => f.requests.filter(r => r.path === filterRpc).length).toBeGreaterThan(before)
+  await expect(page.getByText('No items yet', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hair', exact: true })).toHaveCount(0)
+})

@@ -123,6 +123,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
   })
 
   const [homeDishFilterRows, setHomeDishFilterRows] = useState<CloudDishFilterRow[]>([])
+  const [homeFilterMetadataResolved, setHomeFilterMetadataResolved] = useState(false)
 
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavoriteIdsFromStorage(storeId))
 
@@ -430,6 +431,8 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     setCategories,
     homeDishFilterRows,
     setHomeDishFilterRows,
+    homeFilterMetadataResolved,
+    setHomeFilterMetadataResolved,
     favoriteIds,
     setFavoriteIds,
     favoriteAddedAt,

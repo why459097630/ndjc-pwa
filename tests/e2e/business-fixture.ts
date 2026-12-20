@@ -336,13 +336,17 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       let rows = data.dishes.filter(r => r.store_id === body.p_store_id && !r.hidden)
       const category = String(body.p_category || '').trim().toLowerCase()
       const search = String(body.p_search || '').trim().toLowerCase()
+      const displayName = (r: Row) => {
+        const names = r.name_i18n || {}
+        return String(names[body.p_language] || names.default || names.en || names.zh || r.name || '')
+      }
       const amount = (r: Row) => {
         const price = Number(r.price ?? r.original_price ?? 0), discount = Number(r.discount_price || 0)
         return discount > 0 && discount < price ? discount : price
       }
       if (category) rows = rows.filter(r => data.categories.some(c => c.id === r.category_id && c.store_id === body.p_store_id &&
         [c.name, ...Object.values(c.name_i18n || {})].some(n => String(n).trim().toLowerCase() === category)))
-      if (search) rows = rows.filter(r => String(r.name || '').toLowerCase().includes(search))
+      if (search) rows = rows.filter(r => (displayName(r) + ' ' + String(r.name || '')).toLowerCase().includes(search))
       if (body.p_tags?.length) rows = rows.filter(r => body.p_tags.every((tag: string) => Array.isArray(r.tags) && r.tags.includes(tag)))
       if (body.p_recommended) rows = rows.filter(r => r.recommended)
       if (body.p_on_sale) rows = rows.filter(r => Number(r.discount_price || 0) > 0 && Number(r.discount_price) < Number(r.price ?? r.original_price ?? 0))
@@ -351,7 +355,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       rows.sort((a, b) => {
         const mode = String(body.p_sort || 'Default')
         const diff = mode === 'PriceAsc' ? amount(a) - amount(b) : mode === 'PriceDesc' ? amount(b) - amount(a)
-          : mode === 'NameAsc' ? String(a.name).localeCompare(String(b.name)) : mode === 'NameDesc' ? String(b.name).localeCompare(String(a.name)) : 0
+          : mode === 'NameAsc' ? displayName(a).localeCompare(displayName(b)) : mode === 'NameDesc' ? displayName(b).localeCompare(displayName(a)) : 0
         return diff || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id))
       })
       const offset = Number(body.p_offset || 0)
@@ -362,13 +366,17 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       let rows = data.dishes.filter(r => r.store_id === actor.store)
       const category = String(body.p_category_name || '').trim().toLowerCase()
       const search = String(body.p_search || '').trim().toLowerCase()
+      const displayName = (r: Row) => {
+        const names = r.name_i18n || {}
+        return String(names[body.p_language] || names.default || names.en || names.zh || r.name || '')
+      }
       const amount = (r: Row) => {
         const price = Number(r.price ?? r.original_price ?? 0)
         const discount = Number(r.discount_price || 0)
         return discount > 0 && discount < price ? discount : price
       }
       if (category) rows = rows.filter(r => data.categories.some(c => c.id === r.category_id && c.store_id === actor.store && String(c.name).trim().toLowerCase() === category))
-      if (search) rows = rows.filter(r => String(r.name || '').toLowerCase().includes(search))
+      if (search) rows = rows.filter(r => (displayName(r) + ' ' + String(r.name || '')).toLowerCase().includes(search))
       if (body.p_recommended) rows = rows.filter(r => r.recommended)
       if (body.p_hidden) rows = rows.filter(r => r.hidden)
       if (body.p_on_sale) rows = rows.filter(r => Number(r.discount_price || 0) > 0 && Number(r.discount_price) < Number(r.price ?? r.original_price ?? 0))
@@ -377,7 +385,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       rows.sort((a, b) => {
         const mode = String(body.p_sort || 'Default')
         const diff = mode === 'PriceAsc' ? amount(a) - amount(b) : mode === 'PriceDesc' ? amount(b) - amount(a)
-          : mode === 'NameAsc' ? String(a.name).localeCompare(String(b.name)) : mode === 'NameDesc' ? String(b.name).localeCompare(String(a.name)) : 0
+          : mode === 'NameAsc' ? displayName(a).localeCompare(displayName(b)) : mode === 'NameDesc' ? displayName(b).localeCompare(displayName(a)) : 0
         return diff || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id))
       })
       const offset = Number(body.p_offset || 0)

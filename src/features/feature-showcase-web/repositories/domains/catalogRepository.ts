@@ -178,25 +178,32 @@ export class CatalogRepository {
 
   async fetchCategories(storeIdInput?: string | null, merchant = false): Promise<CloudCategory[]> {
     const storeId = this.context.requireStoreId(storeIdInput)
-    const query = [
-      'select=id,store_id,name,name_i18n,sort_order,created_at',
-      `store_id=${this.context.encodeEq(storeId)}`,
-      'order=sort_order.asc.nullslast,created_at.asc.nullslast,id.asc'
-    ].join('&')
-    const url = this.context.buildSelectUrl(this.context.categoriesTable(), query)
-    const load = async () => {
+    const categories: CloudCategory[] = []
+    const seen = new Set<string>()
+    let offset = 0
+    while (true) {
+      const query = [
+        'select=id,store_id,name,name_i18n,sort_order,created_at',
+        `store_id=${this.context.encodeEq(storeId)}`,
+        'order=sort_order.asc.nullslast,created_at.asc.nullslast,id.asc',
+        `limit=${SHOWCASE_PAGE_SIZE.categories}`, `offset=${offset}`
+      ].join('&')
+      const url = this.context.buildSelectUrl(this.context.categoriesTable(), query)
       const [code, body] = merchant
         ? await this.context.httpAuthGet(url, storeId)
         : await this.context.httpGet(url, storeId)
-      if (code < 200 || code > 299 || body == null) {
-        if (merchant) throw new Error('Unable to load item categories. Please retry.')
-        return []
+      if (code < 200 || code > 299 || body == null) throw new Error('Unable to load item categories. Please retry.')
+      const rows = this.context.parseObjectArray(body)
+      if (!rows.length) break
+      for (const row of rows) {
+        const category = this.parseCategory(row)
+        if (!category.id || seen.has(category.id)) throw new Error('Unable to load complete item categories. Please retry.')
+        seen.add(category.id)
+        if (category.name.trim()) categories.push(category)
       }
-      return this.context.parseObjectArray(body)
-        .map(item => this.parseCategory(item))
-        .filter(item => item.id && item.name.trim())
+      offset += rows.length
     }
-    return merchant ? load() : this.context.executeOnce('fetchCategories', load, [])
+    return categories
   }
 
   async fetchCategoryMap(storeIdInput?: string | null, merchant = false): Promise<Map<string, CloudCategory>> {
@@ -457,6 +464,7 @@ const orQuery = [
         this.context.restUrl('rpc/ndjc_admin_catalog_page'),
         {
           p_store_id: storeId,
+          p_language: resolveShowcaseDisplayLanguage(),
           p_category_name: input.categoryName?.trim() || null,
           p_search: input.searchQuery?.trim() || null,
           p_recommended: Boolean(input.recommendedOnly),
@@ -480,6 +488,7 @@ const orQuery = [
       this.context.restUrl('rpc/ndjc_public_catalog_page'),
       {
         p_store_id: storeId,
+        p_language: resolveShowcaseDisplayLanguage(),
         p_category: input.categoryName?.trim() || null,
         p_search: input.searchQuery?.trim() || null,
         p_tags: Array.from(new Set((input.selectedTags || []).map(t => t.trim()).filter(Boolean))),
