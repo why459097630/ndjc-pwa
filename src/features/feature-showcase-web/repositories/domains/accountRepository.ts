@@ -207,7 +207,7 @@ export class AccountRepository {
     newPassword: string
     currentPassword: string
     authUserId: string
-  }): Promise<'updated' | 'session_expired' | 'failed'> {
+  }): Promise<'updated' | 'session_expired' | 'unconfirmed' | 'failed'> {
     const newPassword = String(input.newPassword || '')
     if (!newPassword || !input.currentPassword || !input.authUserId) return 'failed'
 
@@ -239,6 +239,8 @@ export class AccountRepository {
       return 'updated'
     }
 
+    if (first.code === 0 || first.code >= 500) return 'unconfirmed'
+
     if (!isMerchantAuthExpiredResponse(first.code, first.body)) {
       return 'failed'
     }
@@ -249,8 +251,10 @@ export class AccountRepository {
       const refreshed = await refreshShowcaseAuthSession()
       if (refreshed?.authUserId.toLowerCase() !== input.authUserId.toLowerCase()) return 'session_expired'
       retryAccessToken = refreshed.accessToken
-    } catch {
-      return 'session_expired'
+    } catch (error) {
+      return isMissingShowcaseAuthSessionError(error) ||
+        (isShowcaseAuthSessionError(error) && [400, 401, 403].includes(error.status || 0))
+        ? 'session_expired' : 'failed'
     }
 
     if (!retryAccessToken || retryAccessToken === accessToken) {
@@ -270,7 +274,8 @@ export class AccountRepository {
     this.context.setAuthBody(second.body)
 
     return second.code >= 200 && second.code <= 299 ? 'updated'
-      : isMerchantAuthExpiredResponse(second.code, second.body) ? 'session_expired' : 'failed'
+      : second.code === 0 || second.code >= 500 ? 'unconfirmed'
+        : isMerchantAuthExpiredResponse(second.code, second.body) ? 'session_expired' : 'failed'
   }
 
   async updateMerchantLoginName(input: {

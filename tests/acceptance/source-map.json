@@ -55,6 +55,8 @@
     "src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseStoreProfileEditScreen.tsx"
   ],
   "ChangePassword": [
+    "src/contracts/showcasePasswordRules.ts",
+    "src/features/feature-showcase-web/auth/showcaseAuthSessionManager.ts",
     "src/features/feature-showcase-web/view-model/useShowcaseAuthState.ts",
     "src/features/feature-showcase-web/repositories/domains/accountRepository.ts",
     "src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseChangePasswordScreen.tsx"

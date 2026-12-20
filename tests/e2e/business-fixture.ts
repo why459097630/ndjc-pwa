@@ -87,8 +87,13 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   const requests: { method: string; path: string; body: unknown; actor: string | null; query: string }[] = []
   let checkoutCount = 0
   const failures = new Map<string, number>()
+  const responses = new Map<string, { status: number; body: unknown }[]>()
+  let substitutedPasswordIdentity: string | null = null
+  let failLogoutAfterPasswordUpdate = false
+  let failPasswordResponseAfterWrite = false
   const failuresAfterWrite = new Set<string>()
   const delays = new Map<string, number>()
+  const holds = new Map<string, Promise<void>>()
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
     'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' }
   const reply = (route: Route, body: unknown, status = 200) => route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) })
@@ -136,12 +141,18 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     const wildcardKey = method + ' /storage/v1/object/*'
     const failKey = (path.startsWith('/storage/v1/object/') && (failures.get(wildcardKey) || 0) > 0)
       ? wildcardKey : method + ' ' + path
+    const hold = holds.get(failKey)
+    if (hold) { holds.delete(failKey); await hold }
     const delay = delays.get(failKey) || 0
     if (delay) { delays.delete(failKey); await new Promise((resolve) => setTimeout(resolve, delay)) }
     if ((failures.get(failKey) || 0) > 0) {
       failures.set(failKey, failures.get(failKey)! - 1)
       return reply(route, { message: 'Injected failure' }, 503)
     }
+    const responseKey = path === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token'
+      ? method + ' ' + path + '?refresh_token' : method + ' ' + path
+    const response = responses.get(responseKey)?.shift()
+    if (response) return reply(route, response.body, response.status)
     if (path === '/storage/v1/object/sign/chat-images' && method === 'POST') {
       const paths: string[] = Array.isArray(body?.paths) ? body.paths : []
       const allowed = paths.filter(p => {
@@ -166,11 +177,24 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return identities.some((a) => a.id === id) ? reply(route, session(id)) : reply(route, { message: 'Invalid refresh token' }, 400)
       }
       const account = identities.find((a) => a.email === body?.email && passwords.get(a.id) === body?.password)
-      return account ? reply(route, session(account.id)) : reply(route, { message: 'Invalid login credentials' }, 400)
+      const id = substitutedPasswordIdentity
+      substitutedPasswordIdentity = null
+      return account ? reply(route, session(id || account.id)) : reply(route, { message: 'Invalid login credentials', code: 'invalid_credentials' }, 400)
     }
     if (path === '/auth/v1/user' && method === 'GET') return actor ? reply(route, user(actor.id)) : reply(route, { message: 'Invalid token' }, 401)
     if (path === '/auth/v1/user' && method === 'PUT' && actor) {
-      if (typeof body?.password === 'string') passwords.set(actor.id, body.password)
+      if (typeof body?.password === 'string') {
+        if (body.current_password !== passwords.get(actor.id)) return reply(route, { message: 'Current password is incorrect' }, 422)
+        passwords.set(actor.id, body.password)
+        if (failPasswordResponseAfterWrite) {
+          failPasswordResponseAfterWrite = false
+          return reply(route, { message: 'Response lost after update' }, 503)
+        }
+        if (failLogoutAfterPasswordUpdate) {
+          failures.set('POST /auth/v1/logout', 1)
+          failLogoutAfterPasswordUpdate = false
+        }
+      }
       return reply(route, user(actor.id))
     }
     if (path === '/auth/v1/logout' && method === 'POST') return reply(route, {})
@@ -478,6 +502,19 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     clearFailure(method: string, path: string) { failures.delete(method + ' ' + path) },
     failAlways(method: string, path: string) { failures.set(method + ' ' + path, Infinity) },
     delayNext(method: string, path: string, ms: number) { delays.set(method + ' ' + path, ms) },
+    holdNext(method: string, path: string) {
+      let release!: () => void
+      const promise = new Promise<void>(resolve => { release = resolve })
+      holds.set(method + ' ' + path, promise)
+      return release
+    },
+    respondNext(method: string, path: string, status: number, body: unknown = { message: 'Injected failure' }) {
+      const key = method + ' ' + path
+      responses.set(key, [...(responses.get(key) || []), { status, body }])
+    },
+    substituteNextPasswordIdentity() { substitutedPasswordIdentity = otherId },
+    failLogoutAfterPasswordUpdate() { failLogoutAfterPasswordUpdate = true },
+    failPasswordResponseAfterWrite() { failPasswordResponseAfterWrite = true },
     failNext(method: string, path: string) { failures.set(method + ' ' + path, (failures.get(method + ' ' + path) || 0) + 1) },
     resetPassword() { for (const a of identities) passwords.set(a.id, merchantPassword) }
   }

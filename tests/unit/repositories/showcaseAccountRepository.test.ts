@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 import type { Session } from '@supabase/supabase-js'
+import { validateShowcasePasswordChange } from '../../../src/contracts/showcasePasswordRules'
 import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/auth/showcaseAuthSessionManager'
 import {
   createShowcaseCloudRepository,
@@ -134,4 +135,47 @@ test('account changes preserve token refresh, request payloads and facade sessio
   assert.equal(requests[2].method, 'PUT')
   assert.match(requests[2].url, /\/auth\/v1\/user$/)
   assert.deepEqual(JSON.parse(String(requests[2].body)), { email: 'new@example.com' })
+})
+
+test('password rules preserve exact input and enforce boundaries', () => {
+  assert.equal(validateShowcasePasswordChange('old', '1234567', '1234567'), 'New password must be at least 8 characters.')
+  assert.equal(validateShowcasePasswordChange('old', '12345678', '12345678'), null)
+  assert.equal(validateShowcasePasswordChange('old', '        ', '        '), 'Please fill all fields.')
+  assert.equal(validateShowcasePasswordChange('old', ' new-pass ', 'new-pass'), 'Passwords do not match.')
+  assert.equal(validateShowcasePasswordChange('same-pass', 'same-pass', 'same-pass'), 'New password must differ from the current password.')
+  assert.equal(validateShowcasePasswordChange('old', ' new-pass ', ' new-pass '), null)
+})
+
+test('password update refuses a different current session identity', async t => {
+  mockSession(t)
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected request') })
+  const result = await createRepository().updateMerchantPassword({
+    newPassword: 'new-password', currentPassword: 'old-password', authUserId: 'other-user'
+  })
+  assert.equal(result, 'session_expired')
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('password update refuses a different identity after token refresh', async t => {
+  mockSession(t)
+  const other = authSession('other-token')
+  other.user.id = 'other-user'
+  t.mock.method(getShowcaseSupabaseClient().auth, 'refreshSession', async () => ({
+    data: { session: other, user: other.user }, error: null
+  }))
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('JWT expired', { status: 401 }))
+  const result = await createRepository().updateMerchantPassword({
+    newPassword: 'new-password', currentPassword: 'old-password', authUserId: 'user-1'
+  })
+  assert.equal(result, 'session_expired')
+  assert.equal(fetch.mock.callCount(), 1)
+})
+
+test('password update treats a server failure as an unconfirmed outcome', async t => {
+  mockSession(t)
+  t.mock.method(globalThis, 'fetch', async () => new Response('Unavailable', { status: 503 }))
+  const result = await createRepository().updateMerchantPassword({
+    newPassword: 'new-password', currentPassword: 'old-password', authUserId: 'user-1'
+  })
+  assert.equal(result, 'unconfirmed')
 })

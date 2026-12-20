@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { validateShowcasePasswordChange } from '@/contracts/showcasePasswordRules'
+import { SHOWCASE_MIN_PASSWORD_LENGTH, validateShowcasePasswordChange } from '@/contracts/showcasePasswordRules'
 import type {
   ShowcaseChangePasswordActions,
   ShowcaseChangePasswordUiState
@@ -27,6 +27,16 @@ export function ShowcaseChangePassword({
   const [confirmPasswordVisible, setConfirmPasswordVisible] = React.useState(false)
 
   const canSubmitPasswordChange = !validateShowcasePasswordChange(state.current, state.next, state.confirm) && !state.isSaving
+  const fieldError = state.next && !state.next.trim()
+    ? 'Password cannot contain only spaces.'
+    : state.next && state.next.length < SHOWCASE_MIN_PASSWORD_LENGTH
+      ? 'New password must be at least 8 characters.'
+      : state.confirm && state.next !== state.confirm
+      ? 'Passwords do not match.'
+      : state.current && state.next && state.current === state.next
+        ? 'New password must differ from the current password.'
+        : null
+  const error = state.error || fieldError
 
   return (
     <NdjcUnifiedBackground
@@ -191,7 +201,7 @@ export function ShowcaseChangePassword({
               Must match the new password.
             </p>
 
-            {state.error ? (
+            {error ? (
               <>
                 <div style={{ height: 10, flexShrink: 0 }} />
 
@@ -205,7 +215,7 @@ export function ShowcaseChangePassword({
                     fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
                   }}
                 >
-                  {state.error}
+                  {error}
                 </p>
               </>
             ) : null}

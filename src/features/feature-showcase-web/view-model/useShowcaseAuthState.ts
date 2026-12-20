@@ -432,11 +432,11 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
 
   async function signOutMerchant(): Promise<void> {
     await disableMerchantPushAccess(storeId)
-    await clearMerchantChatCache()
+    try { await clearMerchantChatCache() } catch { /* Continue clearing the local session. */ }
     const preservedLoginName = getPreferredLoginNameForLoginScreen()
 
     try {
-      await unregisterMerchantPushDevice('merchant-sign-out')
+      try { await unregisterMerchantPushDevice('merchant-sign-out') } catch { /* Continue signing out. */ }
       await repository.signOutMerchant()
     } finally {
       setStoreMerchantSessionFromAuthSession(null)
@@ -524,6 +524,11 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
       if (result === 'session_expired') {
         try { await signOutMerchant() } catch { /* Local state is cleared in finally. */ }
         setLoginError('Session expired. Please sign in again.')
+        return
+      }
+      if (result === 'unconfirmed') {
+        try { await signOutMerchant() } catch { /* Local state is cleared in finally. */ }
+        setLoginError('Unable to confirm password update. Please sign in again.')
         return
       }
       if (result !== 'updated') {

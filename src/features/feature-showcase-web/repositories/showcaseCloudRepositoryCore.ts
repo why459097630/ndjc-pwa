@@ -1232,7 +1232,7 @@ async dispatchAppointmentPush(input: {
     newPassword: string
     currentPassword: string
     authUserId: string
-  }): Promise<'updated' | 'session_expired' | 'failed'> {
+  }): Promise<'updated' | 'session_expired' | 'unconfirmed' | 'failed'> {
     return this.accountRepository.updateMerchantPassword(input)
   }
 

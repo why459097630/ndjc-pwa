@@ -2,7 +2,7 @@
 
 本文件由 `tests/acceptance/catalog.json` 生成。修改清单后运行 `npm run acceptance:generate`，并提交生成结果。
 
-共 134 个场景，覆盖 24 个页面类型。已有自动测试关联 134 项，其余 0 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
+共 148 个场景，覆盖 24 个页面类型。已有自动测试关联 148 项，其余 0 项需人工验收或补充自动测试。关联文件仅供定位，不代表该场景已自动验证。
 
 优先级 P0 为权限、资金或关键写入风险，P1 为常规功能。实际验收须同时检查预期和测试结果。
 
@@ -116,14 +116,28 @@
 
 ## 修改密码
 
-相关源码 `src/features/feature-showcase-web/view-model/useShowcaseAuthState.ts`，`src/features/feature-showcase-web/repositories/domains/accountRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseChangePasswordScreen.tsx`
+相关源码 `src/contracts/showcasePasswordRules.ts`，`src/features/feature-showcase-web/auth/showcaseAuthSessionManager.ts`，`src/features/feature-showcase-web/view-model/useShowcaseAuthState.ts`，`src/features/feature-showcase-web/repositories/domains/accountRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/admin/showcaseChangePasswordScreen.tsx`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | PASSWORD-01 修改成功 | 商家 / ChangePassword | 输入符合要求的密码并确认 | 提示成功且新密码可用于登录 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
-| PASSWORD-02 密码不一致 | 商家 / ChangePassword | 输入不同的确认密码 | 提示不一致且不提交 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
-| PASSWORD-03 密码过短 | 商家 / ChangePassword | 输入不符合规则的密码 | 显示校验错误 | P1 | e2e `tests/e2e/auth-profile.spec.ts` |
-| PASSWORD-04 会话过期 | 商家 / ChangePassword | 会话过期时提交修改 | 要求重新登录 | P1 | e2e `tests/e2e/session-expiry.spec.ts` |
+| PASSWORD-02 密码不一致 | 商家 / ChangePassword | 输入不同的确认密码 | 提示不一致且不提交 | P1 | e2e `tests/e2e/auth-profile.spec.ts`，e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-03 密码过短 | 商家 / ChangePassword | 输入不符合规则的密码 | 显示校验错误 | P1 | e2e `tests/e2e/auth-profile.spec.ts`，e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-04 会话过期 | 商家 / ChangePassword | 会话过期时提交修改 | 要求重新登录 | P1 | e2e `tests/e2e/session-expiry.spec.ts`，e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-05 旧密码错误 | 商家 / ChangePassword | 输入错误的当前密码后提交 | 提示旧密码错误，保留会话且不更新 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-06 验证服务异常 | 商家 / ChangePassword | 验证接口返回服务异常 | 提示稍后重试，保留输入且不更新 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-07 密码边界 | 商家 / ChangePassword | 输入七位、八位、纯空格及不一致的密码 | 仅符合规则的输入可提交并显示校验提示 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-08 密码空格 | 商家 / ChangePassword | 使用带首尾空格的新密码并重新登录 | 原样保存密码且仅原始密码可登录 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-09 新旧密码相同 | 商家 / ChangePassword | 输入与当前密码相同的新密码 | 提示错误且不能提交 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-10 保存期间导航 | 商家 / ChangePassword | 保存中尝试返回、Home 和重复提交 | 留在页面且仅发送一次更新 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-11 更新被拒绝 | 商家 / ChangePassword | 服务端拒绝更新后重试 | 保留输入并可重试 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-12 令牌刷新失败 | 商家 / ChangePassword | 更新时令牌过期且刷新失败 | 清理会话并要求重新登录 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-13 身份不一致 | 商家 / ChangePassword | 验证返回其他账户身份 | 拒绝更新且保留原会话 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-14 退出失败 | 商家 / ChangePassword | 密码更新成功后模拟退出接口失败 | 清理本机登录并可用新密码登录 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-15 离开清理 | 商家 / ChangePassword | 输入密码后返回并重新进入 | 三个密码字段均为空 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-16 离线保护 | 商家 / ChangePassword | 离线状态提交修改 | 提示联网且不发送更新 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-17 重新登录 | 商家 / ChangePassword | 修改后分别使用旧密码和新密码登录 | 旧密码失败，新密码进入所属商户 | P1 | e2e `tests/e2e/password-change.spec.ts` |
+| PASSWORD-18 更新响应丢失 | 商家 / ChangePassword | 更新成功但响应丢失 | 提示重新登录确认状态并清理本机会话 | P1 | e2e `tests/e2e/password-change.spec.ts` |
 
 ## 会话列表
 
