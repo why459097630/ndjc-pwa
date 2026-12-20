@@ -18,6 +18,7 @@ import {
   loadFavoriteIdsFromStorage,
   loadFavoriteSnapshotsFromStorage,
   loadFavoritesFromStorage,
+  isFavoritesStorageKey,
   loadManualCategoriesFromStorage,
   saveFavoritesToStorage,
   type DemoDish,
@@ -127,6 +128,21 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
   const [favoriteAddedAt, setFavoriteAddedAt] = useState<Record<string, number>>(() => loadFavoriteAddedAtFromStorage(storeId))
 
   const [favoriteSnapshots, setFavoriteSnapshots] = useState<Record<string, ShowcaseFavoriteSnapshot>>(() => loadFavoriteSnapshotsFromStorage(storeId))
+
+  useEffect(() => {
+    const syncFavorites = () => {
+      const stored = loadFavoritesFromStorage(storeId)
+      setFavoriteIds(stored.favoriteIds)
+      setFavoriteAddedAt(stored.favoriteAddedAt)
+      setFavoriteSnapshots(stored.favoriteSnapshots)
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea === window.localStorage && isFavoritesStorageKey(event.key)) syncFavorites()
+    }
+    syncFavorites()
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [storeId])
 
   const [selectedDishId, setSelectedDishId] = useState<string | null>(null)
 

@@ -5,7 +5,7 @@ import { buildPendingDishSyncOperations, type PendingSyncOperation } from '../sy
 import { buildCatalogFirstPagePaginationState, buildCatalogNextPagePaginationState, filterLocalAdminItems as filterCatalogLocalAdminItems, filterLocalHomeDishes as filterCatalogLocalHomeDishes, mergeCatalogItemsById, sortedHomeDishesForDisplay } from '../catalog/showcaseCatalogDomain'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { ndjcTrace, ndjcTraceError, normalizeText, normalizeNullableText, normalizeNumber, createUuidLikeId, loadItemEditorDraftLocally, clearItemEditorDraftLocally, formatPlainNumber, manualCategoryNamesToCloudCategories } from './showcaseViewModelUtils'
-import { loadManualCategoriesFromStorage, mergeUniqueById, normalizeDishBookingDurationMinutes, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
+import { loadFavoritesFromStorage, loadManualCategoriesFromStorage, mergeUniqueById, normalizeDishBookingDurationMinutes, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
 import type { ShowcaseEditDishUiState, ShowcaseHomeSortMode, ShowcaseScreenName } from '../showcaseUiContract'
 import type { CloudCategory } from '../repositories/showcaseRepositoryCommon'
 import type { CloudStoreServiceStatus, MerchantAuthSession, ShowcaseCloudRepository } from '../showcaseCloudRepository'
@@ -2229,8 +2229,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const dishId = dishIdInput.trim()
     if (!dishId) return
 
-    const current = { favoriteIds, favoriteAddedAt, favoriteSnapshots }
-    const isRemoving = isFavorite(favoriteIds, dishId)
+    const current = loadFavoritesFromStorage(storeId)
+    const isRemoving = isFavorite(current.favoriteIds, dishId)
     const next = isRemoving
       ? removeFavorites(current, [dishId])
       : addFavorite(current, dishId, getDishEntityById(dishId), nowMillis())
@@ -2264,7 +2264,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
     if (!selected.length) return
 
-    const next = removeFavorites({ favoriteIds, favoriteAddedAt, favoriteSnapshots }, selected)
+    const next = removeFavorites(loadFavoritesFromStorage(storeId), selected)
     persistFavoritesState(next.favoriteIds, next.favoriteAddedAt, next.favoriteSnapshots)
     setFavoritesSelectedIds([])
 

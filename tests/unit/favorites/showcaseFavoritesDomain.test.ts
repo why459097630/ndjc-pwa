@@ -68,7 +68,7 @@ test('favorite normalization limits timestamps and the original saved fields to 
     favoriteSnapshots: {
       b: {
         dishId: 'b', title: 'old', category: null, originalPriceText: '$0',
-        discountPriceText: null, priceText: '$0', imageUrl: null
+        discountPriceText: null, priceText: '$0', imageUrl: null, imageVariants: null, createdAt: 91
       }
     }
   })
@@ -188,7 +188,7 @@ test('favorite filters combine category, availability, title, discount and inclu
   assert.deepEqual(cards.map(card => card.dishId), ['a'])
 })
 
-test('favorite storage keeps the existing keys, store isolation, ID order and snapshot limit', () => {
+test('favorite storage keeps all snapshots and isolates stores', () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
   const values = new Map<string, string>()
   const localStorage: Pick<Storage, 'getItem' | 'setItem'> = {
@@ -214,9 +214,9 @@ test('favorite storage keeps the existing keys, store isolation, ID order and sn
     const restored = loadFavoritesFromStorage(' shop ')
     assert.deepEqual(restored.favoriteIds, ['a', 'b'])
     assert.deepEqual(restored.favoriteAddedAt, { a: 4 })
-    assert.equal(restored.favoriteSnapshots.a.createdAt, 0)
+    assert.equal(restored.favoriteSnapshots.a.createdAt, 35)
     assert.equal(restored.favoriteSnapshots.a.imageVariants, null)
-    assert.deepEqual(Object.keys(loadFavoritesFromStorage('other').favoriteSnapshots), ids.slice(1))
+    assert.deepEqual(Object.keys(loadFavoritesFromStorage('other').favoriteSnapshots), ids)
     assert.deepEqual(loadFavoritesFromStorage('empty'), normalizeFavoritesData([], {}, {}))
     assert.throws(() => loadFavoritesFromStorage(' '), /storeId is required/)
     values.set('ndjc_showcase_models_favorite_snapshots', 'broken JSON')

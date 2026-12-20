@@ -45,7 +45,6 @@ export function normalizeFavoritesData(
     }
   })
 
-  // Keep the original persisted field set, distinct from a live dish snapshot.
   const normalizedSnapshots: Record<string, ShowcaseFavoriteSnapshot> = {}
   Object.entries(nextSnapshots).forEach(([idInput, snapshot]) => {
     const id = idInput.trim()
@@ -58,7 +57,9 @@ export function normalizeFavoritesData(
         originalPriceText: snapshot.originalPriceText,
         discountPriceText: snapshot.discountPriceText ?? null,
         priceText: snapshot.priceText,
-        imageUrl: snapshot.imageUrl ?? null
+        imageUrl: snapshot.imageUrl ?? null,
+        ...(snapshot.imageVariants !== undefined ? { imageVariants: snapshot.imageVariants } : {}),
+        ...(snapshot.createdAt !== undefined ? { createdAt: snapshot.createdAt } : {})
       }
     }
   })
@@ -222,7 +223,7 @@ export function buildFavoriteRows(
       priceValue: favoritePriceValueFromText(
         stored.discountPriceText || stored.priceText || stored.originalPriceText
       ),
-      createdAt: Number(stored.createdAt ?? favoriteAddedAt[id] ?? 0),
+      createdAt: Number(stored.createdAt || favoriteAddedAt[id] || 0),
       isRecommended: false,
       isOnSale: Boolean(stored.discountPriceText),
       itemAvailable: true

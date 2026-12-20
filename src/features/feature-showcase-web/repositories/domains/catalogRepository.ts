@@ -216,6 +216,16 @@ export class CatalogRepository {
 
     if (!ids.length) return new Map()
 
+    // Keep PostgREST URLs and its per-request row limit bounded.
+    if (ids.length > 100) {
+      const result = new Map<string, string[]>()
+      for (let offset = 0; offset < ids.length; offset += 100) {
+        const batch = await this.fetchDishImagesByDishIds(storeId, ids.slice(offset, offset + 100), merchant)
+        batch.forEach((images, id) => result.set(id, images))
+      }
+      return result
+    }
+
     const inValue = `in.(${ids.map(id => `"${id.replace(/"/g, '\\"')}"`).join(',')})`
     const query = [
       'select=dish_id,image_url,sort_order',
@@ -363,26 +373,30 @@ const query = [
     if (!ids.length) return []
 
     const categoriesById = await this.fetchCategoryMap(storeId)
-    const inValue = `in.(${ids.map(id => `"${id.replace(/"/g, '\\"')}"`).join(',')})`
-    const query = [
-      'select=*',
-      `store_id=${this.context.encodeEq(storeId)}`,
-      `id=${encodeURIComponent(inValue)}`,
-      'order=created_at.asc.nullslast,id.asc'
-    ].join('&')
-
-    const url = this.context.buildSelectUrl(this.context.dishesTable(), query)
 
     const load = async () => {
-      const [code, body] = await this.context.httpGet(url, storeId)
-      if (code < 200 || code > 299) {
-        if (requireSuccess) throw new Error('Could not verify item availability.')
-        return []
+      const results: DemoDish[] = []
+      for (let offset = 0; offset < ids.length; offset += 100) {
+        const batch = ids.slice(offset, offset + 100)
+        const inValue = `in.(${batch.map(id => `"${id.replace(/"/g, '\\"')}"`).join(',')})`
+        const query = [
+          'select=*',
+          `store_id=${this.context.encodeEq(storeId)}`,
+          `id=${encodeURIComponent(inValue)}`,
+          'order=created_at.asc.nullslast,id.asc'
+        ].join('&')
+        const url = this.context.buildSelectUrl(this.context.dishesTable(), query)
+        const [code, body] = await this.context.httpGet(url, storeId)
+        if (code < 200 || code > 299 || !body) {
+          if (requireSuccess) throw new Error('Could not verify item availability.')
+          return []
+        }
+        if (requireSuccess && !Array.isArray(JSON.parse(body))) {
+          throw new Error('Invalid item availability response.')
+        }
+        results.push(...await this.parseDishesArray(storeId, body, categoriesById))
       }
-      if (requireSuccess && (!body || !Array.isArray(JSON.parse(body)))) {
-        throw new Error('Invalid item availability response.')
-      }
-      return this.parseDishesArray(storeId, body, categoriesById)
+      return results
     }
     return requireSuccess ? load() : this.context.executeOnce('fetchDishesByIds', load, [])
   }

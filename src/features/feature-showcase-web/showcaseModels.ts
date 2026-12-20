@@ -861,7 +861,6 @@ export function saveFavoriteSnapshotsToStorage(
   const normalized: Record<string, ShowcaseFavoriteSnapshot> = {}
 
   Object.entries(value || {})
-    .slice(-300)
     .forEach(([key, snapshot]) => {
       const id = key.trim()
       if (!id) return
@@ -880,6 +879,11 @@ export function saveFavoriteSnapshotsToStorage(
     })
 
   writeStoreScopedValue(SHOWCASE_FAVORITE_SNAPSHOTS_STORAGE_KEY, storeId, normalized)
+}
+
+export function isFavoritesStorageKey(key: string | null): boolean {
+  return key === null || key === SHOWCASE_FAVORITE_IDS_STORAGE_KEY ||
+    key === SHOWCASE_FAVORITE_ADDED_AT_STORAGE_KEY || key === SHOWCASE_FAVORITE_SNAPSHOTS_STORAGE_KEY
 }
 
 export function loadFavoritesFromStorage(storeId: string): ShowcaseFavoritesData {

@@ -5,7 +5,7 @@ import { dishEditFingerprint, EMPTY_DISH_EDIT_FINGERPRINT } from './catalog/show
 import { useCloudRenewal } from './view-model/useCloudRenewal'
 import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
 import { useShowcaseAnnouncementImageAccess, resolveAnnouncementCardImages } from './view-model/useShowcaseAnnouncementImageAccess'
-import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
+import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
 import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type CloudAppointmentRequest, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
   SHOWCASE_PAGE_SIZE
@@ -2799,10 +2799,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setStoreMerchantSessionFromAuthSession(merchantSession)
     bindMerchantSessionToRepository(repository)
   }, [merchantSession, repository])
-
-  useEffect(() => {
-    saveFavoritesToStorage(storeId, { favoriteIds, favoriteAddedAt, favoriteSnapshots })
-  }, [favoriteIds, favoriteAddedAt, favoriteSnapshots, storeId])
 
   useEffect(persistStoreProfileDraft, [storeId, storeProfileDraft])
 

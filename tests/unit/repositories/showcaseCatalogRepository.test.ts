@@ -140,9 +140,35 @@ test('catalog writes the service duration and clears it for the store default', 
   const repository = createRepository()
   for (const duration of [90, null]) {
     const dish = createDefaultDemoDish({ id: 'dish-1', name: 'Color', bookingDurationMinutes: duration })
-    assert.equal(await repository.upsertDishFromDemo('store-1', dish), true)
+    assert.equal(await repository.upsertDishFromDemo('store-1', dish, {
+      expectedUpdatedAt: null, categoryId: 'cat-1', nameChanged: true, descriptionChanged: true
+    }), true)
   }
   assert.equal(payloads.length, 2)
   assert.deepEqual(payloads.map(payload => typeof payload === 'object' && payload !== null && 'booking_duration_minutes' in payload
     ? payload.booking_duration_minutes : undefined), [90, null])
+})
+
+
+test('favorite lookups batch all IDs and reject incomplete availability checks', async t => {
+  const ids = Array.from({ length: 301 }, (_, i) => 'dish-' + i)
+  const batches: number[] = []
+  let fail = false
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    const url = new URL(String(input))
+    if (url.pathname.endsWith('/categories') || url.pathname.endsWith('/dish_images')) return Response.json([])
+    if (url.pathname.endsWith('/dishes')) {
+      const batch = (url.searchParams.get('id') || '').slice(4, -1).split(',').map(id => id.replace(/^"|"$/g, ''))
+      batches.push(batch.length)
+      if (fail && batches.length === 2) return Response.json({ message: 'Unavailable' }, { status: 503 })
+      return Response.json(batch.map(id => ({ id, name: id })))
+    }
+    throw new Error('Unexpected request: ' + url.pathname)
+  })
+  const repository = createRepository()
+  assert.equal((await repository.fetchDishesByIds('store-1', ids, true)).length, 301)
+  assert.deepEqual(batches, [100, 100, 100, 1])
+  batches.length = 0
+  fail = true
+  await assert.rejects(repository.fetchDishesByIds('store-1', ids, true), /availability/)
 })
