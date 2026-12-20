@@ -69,5 +69,9 @@ test('checkout requires a matching quote and protects unpaid bookings @APPT-06 @
     assert.equal((await q('select ndjc_deposit_cancel_unpaid($1) as v',[id2]))[0].v,'expired')
     assert.equal((await q('select status from appointment_requests where id=$1',[id2]))[0].status,'cancelled')
     assert.equal((await q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6) as v',[id2,'acct_a','cs_2','pi_2',1000,'usd']))[0].v,'refund_pending')
+    assert.equal((await q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6) as v',[id2,'acct_a','cs_2','pi_2',1000,'usd']))[0].v,'refund_pending')
+    await assert.rejects(q('select ndjc_deposit_apply_payment($1,$2,$3,$4,$5,$6)',[id2,'acct_a','cs_2','pi_2',999,'usd']),/mismatch/)
+    assert.equal((await q('select count(*)::int as n from booking_deposit_payments where booking_id=$1',[id2]))[0].n,1)
+    assert.equal((await q('select status from appointment_requests where id=$1',[id2]))[0].status,'cancelled')
   } finally { await db.close() }
 })

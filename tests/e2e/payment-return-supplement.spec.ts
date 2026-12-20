@@ -5,7 +5,7 @@ import { installBusinessFixture, signIn } from './business-fixture'
 for (const outcome of ['success', 'cancel'] as const) {
   test('G-APPT-0' + (outcome === 'success' ? '6 G-PAY-02 G-X60' : '7') +
     ' 订金支付返回 ' + outcome, async ({ context, page }) => {
-    await page.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T08:00:00Z'))
+    await page.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z'))
     const f = await installBusinessFixture(context)
     f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
     f.data.fixture_deposit_services = [{ dish_id: 'dish-hair', amount_minor: 1500 }]
@@ -25,13 +25,12 @@ for (const outcome of ['success', 'cancel'] as const) {
     expect(f.data.fixture_deposits[0]).toMatchObject({ booking_id: id, state: 'awaiting', amount_minor: 1500 })
     if (outcome === 'success') {
       f.data.fixture_deposits[0].state = 'paid'
-      f.data.appointment_requests[0].status = 'confirmed'
     }
     await page.goto('/pwa/' + fixtureStore + '?ndjc_checkout=' + outcome + '&booking_id=' + id)
     await expect.poll(() => f.requests.some(r => r.path === '/functions/v1/booking_payments' &&
       (r.body as { action?: string })?.action === (outcome === 'success' ? 'payment_status' : 'cancel_checkout'))).toBeTruthy()
     await expect.poll(() => f.data.fixture_deposits[0].state).toBe(outcome === 'success' ? 'paid' : 'expired')
-    expect(f.data.appointment_requests[0].status).toBe(outcome === 'success' ? 'confirmed' : 'cancelled')
+    expect(f.data.appointment_requests[0].status).toBe(outcome === 'success' ? 'pending' : 'cancelled')
     await expect.poll(() => new URL(page.url()).searchParams.has('ndjc_checkout')).toBe(false)
     await page.goto('/pwa/' + fixtureStore)
     await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
