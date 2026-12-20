@@ -116,6 +116,7 @@ type ShowcaseLifecycleRecoveryContext = {
   customerAppointmentsRefreshRef: { current: (() => Promise<void>) | null }
   adminAppointmentsRefreshRef: { current: (() => Promise<void>) | null }
   tryLoadFromCloud: (reason?: ShowcaseRetryOp) => Promise<void>
+  refreshCurrentPageRef: RefObject<() => Promise<void>>
 }
 
 export async function recoverShowcaseAfterLifecycleResume(
@@ -139,6 +140,7 @@ export async function recoverShowcaseAfterLifecycleResume(
     customerAppointmentsRefreshRef,
     adminAppointmentsRefreshRef,
     tryLoadFromCloud,
+    refreshCurrentPageRef,
   } = context
 
   if (!isBrowser()) return
@@ -170,36 +172,7 @@ export async function recoverShowcaseAfterLifecycleResume(
       setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
     }
 
-    if (currentScreenRef.current === ShowcaseScreens.Home) {
-      await refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters())
-      void refreshHomeBadgeData()
-      return
-    }
-
-    if (currentScreenRef.current === ShowcaseScreens.AdminItems) {
-      await refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
-      return
-    }
-
-    if (currentScreenRef.current === ShowcaseScreens.CustomerBookings) {
-      const refreshCustomerAppointments = customerAppointmentsRefreshRef.current
-
-      if (refreshCustomerAppointments) {
-        await refreshCustomerAppointments()
-        return
-      }
-    }
-
-    if (currentScreenRef.current === ShowcaseScreens.AdminAppointmentManager) {
-      const refreshAdminAppointments = adminAppointmentsRefreshRef.current
-
-      if (refreshAdminAppointments) {
-        await refreshAdminAppointments()
-        return
-      }
-    }
-
-    await tryLoadFromCloud(ShowcaseRetryOps.LoadFromCloud)
+    await refreshCurrentPageRef.current()
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error || 'Recovery failed.')
 
@@ -919,7 +892,9 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     const localManualCategories = loadManualCategoriesFromStorage(storeId)
     const localStoreProfile = loadStoreProfileFromStorage(storeId)
     const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-    const localAppointments = loadAppointmentsFromStorage(storeId)
+    const localAppointments = loadAppointmentsFromStorage(storeId).filter(item =>
+    item.storeId === storeId && (isAdminLoggedIn || Boolean(context.clientId) && item.clientId === context.clientId)
+  )
 
     applyCachedFirstScreenData(context, {
       localDishes,
@@ -1320,7 +1295,9 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     const localManualCategories = loadManualCategoriesFromStorage(storeId)
     const localStoreProfile = loadStoreProfileFromStorage(storeId)
     const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-    const localAppointments = loadAppointmentsFromStorage(storeId)
+    const localAppointments = loadAppointmentsFromStorage(storeId).filter(item =>
+    item.storeId === storeId && (isAdminLoggedIn || Boolean(context.clientId) && item.clientId === context.clientId)
+  )
 
     applyCachedFirstScreenData(context, {
       localDishes,
@@ -2456,17 +2433,7 @@ export function installShowcaseBootstrapRecovery(context: ShowcaseRecoveryLifecy
   window.addEventListener(NDJC_SHOWCASE_APP_LIFECYCLE_EVENT, handleLifecycle)
   document.addEventListener('visibilitychange', handleVisibilityChange)
 
-  const snapshot = readShowcaseAppLifecycleSnapshot()
-
-  if (snapshot.lastPhase === 'app-start' || snapshot.lastPhase === 'background') {
-    const recoveryKey = `${storeId}:${snapshot.lastPhase}`
-
-    if (lastAppStartLifecycleRecoveryKeyRef.current !== recoveryKey) {
-      lastAppStartLifecycleRecoveryKeyRef.current = recoveryKey
-      void recoverShowcaseAfterLifecycleResume('app-start')
-    }
-  }
-
+  // Initial loading is owned by the bootstrap startup effect.
   runPendingSyncIfPossible()
 
   return () => {

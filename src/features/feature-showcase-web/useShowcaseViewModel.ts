@@ -1382,6 +1382,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     fetchLatestMerchantThreadsForMerge,
     acknowledgeVisibleClientConversation,
     refreshChatEntryDotOnce,
+    refreshChatLatest,
+    refreshMerchantChatListByUser,
+    rebuildChatSearchResultsForQuery,
+    loadInitialChatMediaItems,
     snapshotCurrentChatContext,
     restoreClientChatContext,
     restoreMerchantChatContext,
@@ -2370,6 +2374,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       customerAppointmentsRefreshRef,
       adminAppointmentsRefreshRef,
       tryLoadFromCloud,
+      refreshCurrentPageRef,
     })
   }, [
     adminItemsAppliedMaxPrice,
@@ -2476,6 +2481,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     currentAdminItemsCloudFilters,
     refreshHomeDishesFilteredFirstPage,
     refreshAdminItemsFilteredFirstPage,
+    refreshAdminCategoriesData,
     buildShowcaseCatalogUiActions,
     confirmDeleteCategory,
     uploadDishImageIfNeeded,
@@ -2684,6 +2690,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setDetailImageIndex(clampIndex(index, selectedDishImages.length))
   }
 
+  const refreshCurrentPageRef = useRef<() => Promise<void>>(async () => {})
+  refreshCurrentPageRef.current = refresh
+
   async function refresh(): Promise<void> {
     if (screen === ShowcaseScreens.Admin) {
       await refreshAdminHomeCloudState(true)
@@ -2711,11 +2720,31 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       return
     }
 
-    await tryLoadFromCloud(ShowcaseRetryOps.LoadFromCloud)
-
-    if (isAdminLoggedIn) {
-      await refreshAdminHomeCloudState(false)
+    if (screen === ShowcaseScreens.AdminCategories) {
+      await refreshAdminCategoriesData()
+    } else if (screen === ShowcaseScreens.Announcements) {
+      await refreshAnnouncements()
+    } else if (screen === ShowcaseScreens.MerchantChatList) {
+      await refreshMerchantChatListByUser()
+    } else if (screen === ShowcaseScreens.Chat) {
+      await refreshChatLatest()
+    } else if (screen === ShowcaseScreens.ChatSearchResults) {
+      await rebuildChatSearchResultsForQuery(chatFindQuery)
+    } else if (screen === ShowcaseScreens.ChatMedia) {
+      await loadInitialChatMediaItems()
+    } else if (screen === ShowcaseScreens.StoreProfileView) {
+      await refreshStoreProfile()
+    } else if (screen === ShowcaseScreens.Favorites) {
+      if (favoriteIds.length) {
+        const items = await repository.fetchDishesByIds(storeId, favoriteIds, true)
+        mergeDishEntities(items)
+        refreshFavoritesList(items)
+      }
+    } else if (screen === ShowcaseScreens.Detail && selectedDishId) {
+      const items = await repository.fetchDishesByIds(storeId, [selectedDishId], true)
+      mergeDishEntities(items)
     }
+    // Forms and settings retain their local drafts until explicitly saved or reopened.
   }
 
   
@@ -3092,6 +3121,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     toPublishedAnnouncementEntity,
     getAdminDraftCardsForUi,
     refreshAnnouncementsEntryDotOnce,
+    refreshAnnouncements,
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
     setAnnouncementNotificationsEnabled,
@@ -4604,9 +4634,7 @@ const editDishState = buildShowcaseEditDishUiState({
       void adminLogout()
     },
 
-    onRefresh: () => {
-      void refresh()
-    },
+    onRefresh: () => refresh(),
 
     onOpenStoreProfile: () => {
       void openStoreProfile()

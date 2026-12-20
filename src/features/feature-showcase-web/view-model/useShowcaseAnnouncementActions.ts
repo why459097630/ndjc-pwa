@@ -2012,9 +2012,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
       onBack: handleShowcaseBack,
 
-      onRefresh: () => {
-        void refreshAnnouncements()
-      },
+      onRefresh: () => refreshAnnouncements(),
 
       onLoadMore: () => {
         void loadMorePublicAnnouncements()

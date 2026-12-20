@@ -1241,9 +1241,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
 
     onDismissExitConfirm: () => setStoreProfilePendingExitTarget(null),
 
-    onRefresh: () => {
-      void refreshStoreProfile()
-    },
+    onRefresh: () => refreshStoreProfile(),
 
     onEdit: () => {
       if (!isWriteAllowed) {

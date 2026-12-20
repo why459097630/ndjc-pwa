@@ -3840,9 +3840,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       void retryChatMessage(messageId)
     },
 
-    onRefresh: () => {
-      void refreshChatLatest()
-    },
+    onRefresh: () => refreshChatLatest(),
 
     onLoadOlderMessages: () => {
       void loadOlderChatMessages()
@@ -3964,9 +3962,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     onBack: ctx.handleShowcaseBack,
 
-    onRefresh: () => {
-      void refreshMerchantChatListByUser()
-    },
+    onRefresh: () => refreshMerchantChatListByUser(),
 
     onLoadMore: () => {
       void loadMoreMerchantChatThreads()
@@ -4015,6 +4011,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     onChatScreenVisible,
     onChatScreenHidden,
     refreshChatLatest,
+    loadInitialChatMediaItems,
     acknowledgeVisibleClientConversation,
     refreshChatEntryDotOnce,
     snapshotCurrentChatContext,

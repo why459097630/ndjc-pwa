@@ -1478,7 +1478,7 @@ const {
     const seq = ++requests.merchant
     const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.merchant === seq
     setAppointmentsRefreshing(true)
-    setAdminAppointmentsPagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
+    setAdminAppointmentsPagination(current => ({ ...current, isLoadingMore: false }))
 
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
@@ -1549,7 +1549,7 @@ const {
     const seq = ++requests.customer
     const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.customer === seq
     setAppointmentsRefreshing(true)
-    setCustomerAppointmentsPagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
+    setCustomerAppointmentsPagination(current => ({ ...current, isLoadingMore: false }))
 
     try {
       const cloudSettings = await repository.fetchAppointmentSettings(storeId)
@@ -1908,9 +1908,7 @@ const {
 
       onBack: handleShowcaseBack,
 
-      onRefresh: () => {
-        void refreshCustomerAppointmentsFromCloud()
-      },
+      onRefresh: () => refreshCustomerAppointmentsFromCloud(),
 
       onCopy: copyText,
 
@@ -1946,9 +1944,7 @@ const {
 
       onBack: handleShowcaseBack,
 
-      onRefresh: () => {
-        void refreshAdminAppointmentsFromCloud()
-      },
+      onRefresh: () => refreshAdminAppointmentsFromCloud(),
 
       onCopy: copyText,
 

@@ -2000,12 +2000,13 @@ export function NdjcPullRefreshContainer({
   showIndicator?: boolean
   showHint?: boolean
 }) {
-  const activeRefreshing = refreshing ?? isRefreshing
   const [pullHintState, setPullHintState] = React.useState<'idle' | 'pull' | 'release'>('idle')
   const touchStartYRef = React.useRef<number | null>(null)
   const touchStartXRef = React.useRef<number | null>(null)
   const pullDistanceRef = React.useRef(0)
   const refreshLockedRef = React.useRef(false)
+  const [pullRefreshing, setPullRefreshing] = React.useState(false)
+  const activeRefreshing = Boolean(refreshing ?? isRefreshing) || pullRefreshing
 
   function resetPullState(): void {
     touchStartYRef.current = null
@@ -2098,13 +2099,17 @@ export function NdjcPullRefreshContainer({
 
     refreshLockedRef.current = true
 
-    try {
-      onRefresh()
-    } finally {
-      window.setTimeout(() => {
+    setPullRefreshing(true)
+    void (async () => {
+      try {
+        await onRefresh()
+      } catch (error) {
+        console.warn('Refresh failed', error)
+      } finally {
         refreshLockedRef.current = false
-      }, 900)
-    }
+        setPullRefreshing(false)
+      }
+    })()
   }
 
   function handleTouchCancel(): void {

@@ -2712,9 +2712,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const homeActions: ShowcaseHomeActions = {
       ...bottomNavigationActions,
 
-      onRefresh: () => {
-        void refresh()
-      },
+      onRefresh: () => refresh(),
 
       onLoadMore: () => {
         void loadMoreHomeDishes()
@@ -2948,6 +2946,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     currentAdminItemsCloudFilters,
     refreshHomeDishesFilteredFirstPage,
     refreshAdminItemsFilteredFirstPage,
+    refreshAdminCategoriesData,
     buildShowcaseCatalogUiActions,
     requestEditDishExit,
     confirmEditDishExit,

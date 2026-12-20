@@ -483,7 +483,7 @@ export function ShowcaseAdminAppointmentManager({
       >
         <NdjcAdminPullRefreshContainer
           isRefreshing={state.isRefreshing}
-          onRefresh={() => { actions.onRefresh(); refreshCalendar() }}
+          onRefresh={async () => { await actions.onRefresh(); refreshCalendar() }}
         >
           <section
             ref={listScrollRef}
