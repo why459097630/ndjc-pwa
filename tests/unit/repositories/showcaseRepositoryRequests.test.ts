@@ -163,7 +163,7 @@ test('repository facade preserves scoped read requests and network failure repor
   assert.equal(requests[0].headers.get('x-ndjc-store-id'), 'store-1')
 
   t.mock.method(globalThis, 'fetch', async () => { throw new Error('network unavailable') })
-  assert.deepEqual(await repository.fetchCategories('store-1'), [])
+  await assert.rejects(repository.fetchCategories('store-1'), /Unable to load item categories/)
   assert.equal(repository.lastReadFailureLabel, 'request')
   assert.equal(repository.lastReadFailureMessage, 'network unavailable')
   assert.match(repository.lastReadFailureUrl || '', /\/rest\/v1\/categories\?/)

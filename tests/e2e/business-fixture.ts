@@ -407,7 +407,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const category = String(body.p_category || '').trim().toLowerCase()
       const search = String(body.p_search || '').trim().toLowerCase()
       const displayName = (r: Row) => {
-        const names = r.name_i18n || {}
+        const names = (r.name_i18n || {}) as Record<string, string>
         return String(names[body.p_language] || names.default || names.en || names.zh || r.name || '')
       }
       const amount = (r: Row) => {
@@ -437,7 +437,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const category = String(body.p_category_name || '').trim().toLowerCase()
       const search = String(body.p_search || '').trim().toLowerCase()
       const displayName = (r: Row) => {
-        const names = r.name_i18n || {}
+        const names = (r.name_i18n || {}) as Record<string, string>
         return String(names[body.p_language] || names.default || names.en || names.zh || r.name || '')
       }
       const amount = (r: Row) => {
@@ -553,7 +553,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const row: Row = { id: body.p_id, store_id: actor.store, cover_url: body.p_cover,
         cover_image_variants: body.p_variants || null, body: body.p_body || '',
         body_i18n: { default: body.p_body || '' }, status: publishing ? 'published' : 'draft',
-        revision: old ? (old.revision || 1) + (same && !publishing ? 0 : 1) : 1,
+        revision: old ? Number(old.revision || 1) + (same && !publishing ? 0 : 1) : 1,
         updated_at: new Date().toISOString() }
       if (old) Object.assign(old, row)
       else data.announcements.push(row)

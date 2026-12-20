@@ -96,18 +96,20 @@ test('booking settings and customer lists preserve scoped queries and mapping @M
 
 test('booking filters retain pagination and merchant authorization', async t => {
   mockMerchantSession(t)
-  const requests: { url: URL; headers: Headers }[] = []
+  const requests: { url: URL; headers: Headers; body: BodyInit | null | undefined }[] = []
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input))
-    requests.push({ url, headers: new Headers(init?.headers) })
-    return Response.json(url.searchParams.get('offset') === '0'
+    requests.push({ url, headers: new Headers(init?.headers), body: init?.body })
+    const payload = JSON.parse(String(init?.body))
+    assert.equal(url.pathname, '/rest/v1/rpc/ndjc_appointment_filter_options')
+    return Response.json(payload.p_offset === 0
       ? [{ preferred_date: '2026-12-20', service_title: 'Hair', status: 'confirmed' }]
       : [])
   })
   const repository = createRepository()
   const rows = await repository.fetchAppointmentFilterRows({ storeId: 'store-1', merchant: true, limit: 1 })
   assert.deepEqual(rows, [{ preferredDate: '2026-12-20', serviceTitle: 'Hair', status: 'confirmed', cancelledBy: null }])
-  assert.deepEqual(requests.map(r => r.url.searchParams.get('offset')), ['0', '1'])
+  assert.deepEqual(requests.map(r => JSON.parse(String(r.body)).p_offset), [0, 1])
   for (const r of requests) assert.equal(r.headers.get('authorization'), 'Bearer test-token')
   assert.deepEqual(await repository.fetchAppointmentFilterRows({ storeId: 'store-1' }), [])
   assert.equal(requests.length, 2)
@@ -126,6 +128,7 @@ test('booking writes retain payloads, validation and shared diagnostics', async 
       const payload = JSON.parse(String(init.body))
       return Response.json([{ id: 'booking-1', status: payload.status, cancelled_by: payload.cancelled_by }])
     }
+    if (url.pathname.endsWith('/appointment_settings')) return Response.json([{ store_id: 'store-1' }])
     return new Response('saved', { status: 200 })
   })
   const repository = createRepository()

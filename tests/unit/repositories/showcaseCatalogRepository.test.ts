@@ -19,7 +19,7 @@ test('catalog facade loads categories, dishes and images with the existing store
     requests.push({ url, headers: new Headers(init?.headers), method: init?.method })
 
     if (url.pathname.endsWith('/categories')) {
-      return Response.json([{ id: 'cat-1', name: 'Tea', sort_order: 1 }])
+      return Response.json(url.searchParams.get('offset') === '0' ? [{ id: 'cat-1', name: 'Tea', sort_order: 1 }] : [])
     }
     if (url.pathname.endsWith('/dishes')) {
       return Response.json([{ id: 'dish-1', name: 'Tea cup', price: 12, category_id: 'cat-1' }])
@@ -40,6 +40,7 @@ test('catalog facade loads categories, dishes and images with the existing store
   assert.deepEqual(dishes[0].imageUrls, ['https://images.invalid/tea.png'])
   assert.deepEqual(requests.map(item => item.url.pathname), [
     '/rest/v1/categories',
+    '/rest/v1/categories',
     '/rest/v1/dishes',
     '/rest/v1/dish_images'
   ])
@@ -49,8 +50,8 @@ test('catalog facade loads categories, dishes and images with the existing store
     assert.equal(request.headers.get('apikey'), 'test-anon-key')
     assert.equal(request.url.searchParams.get('store_id'), 'eq.store-1')
   }
-  assert.equal(requests[1].url.searchParams.get('limit'), '8')
-  assert.equal(requests[1].url.searchParams.get('offset'), '2')
+  assert.equal(requests[2].url.searchParams.get('limit'), '8')
+  assert.equal(requests[2].url.searchParams.get('offset'), '2')
 })
 
 test('catalog write results remain on the facade and rejected storage paths stay local', async t => {
@@ -92,7 +93,7 @@ test('category validation and failed catalog reads preserve their fallbacks', as
     errorBody: null
   })
   assert.equal(requests, 0)
-  assert.deepEqual(await repository.fetchCategories('store-1'), [])
+  await assert.rejects(repository.fetchCategories('store-1'), /Unable to load item categories/)
   assert.equal(requests, 1)
   assert.equal(repository.lastReadFailureLabel, 'request')
   assert.equal(repository.lastReadFailureMessage, 'offline')
