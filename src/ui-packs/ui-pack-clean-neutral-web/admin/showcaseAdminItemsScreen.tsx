@@ -13,6 +13,7 @@ import {
   NDJC_ADMIN_TOOL_UI,
   APK_SHOWCASE_ITEM_UI,
   NdjcTextField,
+  NdjcSnackbarHost,
   NdjcUnifiedBackground,
   NdjcControlPillButton,
   NdjcFilterIconButton,
@@ -443,6 +444,8 @@ export function ShowcaseAdminItems({
         </section>
         </NdjcAdminPullRefreshContainer>
       </section>
+
+      <NdjcSnackbarHost message={state.snackbarMessage} />
 
       <NdjcFilterBottomSheet
         open={showItemsFilterSheet}

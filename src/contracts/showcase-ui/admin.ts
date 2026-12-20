@@ -39,6 +39,7 @@ export type ShowcaseLoginActions = {
 }
 
 export type ShowcaseAdminUiState = {
+  snackbarMessage?: string | null
   isLoading: boolean
   statusMessage: string | null
   cloudStatus: ShowcaseCloudStatusUi | null

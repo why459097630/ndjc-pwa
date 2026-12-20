@@ -867,8 +867,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       offset
     })
 
-    mergeDishEntities(items)
-
     return items
   }
 
@@ -959,84 +957,52 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     }
   }
 
+  function invalidateAdminItemsRequests(clearSelection = false): number {
+    adminItemsSearchRequestSeqRef.current += 1
+    if (adminItemsSearchDebounceTimerRef.current != null && isBrowser()) {
+      window.clearTimeout(adminItemsSearchDebounceTimerRef.current)
+      adminItemsSearchDebounceTimerRef.current = null
+    }
+    if (clearSelection) setAdminSelectedDishIds([])
+    setAdminItemsPagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
+    return adminItemsSearchRequestSeqRef.current
+  }
+
+  function refreshAdminItemsForChangedFilters(filters: DishCloudQueryFilters): void {
+    const requestSeq = invalidateAdminItemsRequests(true)
+    void refreshAdminItemsFilteredFirstPage(filters, requestSeq)
+  }
+
   async function refreshAdminItemsFilteredFirstPage(
     filtersInput: DishCloudQueryFilters = currentAdminItemsCloudFilters(),
     requestSeq?: number
   ): Promise<void> {
+    const seq = requestSeq ?? invalidateAdminItemsRequests()
+    if (seq !== adminItemsSearchRequestSeqRef.current) return
     try {
-      const cloudLoadStartedAt = Date.now()
-      const localDishes = loadDishesFromStorage(storeId)
-      const localFallbackDishes = filterLocalAdminItems(localDishes, filtersInput)
-
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
+      if (seq !== adminItemsSearchRequestSeqRef.current) return
       if (!validSession) {
-        if (localFallbackDishes.length) {
-          const merged = sortedDishesForStorage(localFallbackDishes)
-
-          setAdminItemIds(dishIdsFromItems(merged))
-          setDishes(current => mergeCatalogItemsById(current, merged))
-          refreshFavoritesList(merged)
-          replaceDishPendingSyncOperations(merged)
-          resetAdminItemsPaginationForFirstPage(localFallbackDishes.length)
-          setStatusMessage('Cloud unavailable, loaded from local cache.')
-          return
-        }
-
         setStatusMessage(merchantSessionEnsureFailureMessage())
+        showSnackbar(merchantSessionEnsureSnackbarMessage())
         return
       }
-
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-
       const items = await fetchAdminItemsFilteredPage(filtersInput, 0)
-
-      if (requestSeq != null && requestSeq !== adminItemsSearchRequestSeqRef.current) return
-
-      const browserOffline = isBrowserOfflineNow()
-      const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
-      const cloudUnavailable = browserOffline || cloudReadFailed
-      const shouldUseLocalDishCache = cloudUnavailable && !items.length && localFallbackDishes.length > 0
-      const sourceItems = shouldUseLocalDishCache ? localFallbackDishes : items
-      const merged = sourceItems
-
-      setAdminItemIds(dishIdsFromItems(merged))
-      setDishes(current => mergeCatalogItemsById(current, merged))
-      refreshFavoritesList(merged)
-      replaceDishPendingSyncOperations(merged)
-      resetAdminItemsPaginationForFirstPage(sourceItems.length)
-      setStatusMessage(
-        shouldUseLocalDishCache
-          ? 'Cloud unavailable, loaded from local cache.'
-          : items.length
-            ? 'Loaded from cloud.'
-            : 'No data.'
-      )
+      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      mergeDishEntities(items)
+      setAdminItemIds(dishIdsFromItems(items))
+      setDishes(current => mergeCatalogItemsById(current, items))
+      refreshFavoritesList(items)
+      replaceDishPendingSyncOperations(items)
+      resetAdminItemsPaginationForFirstPage(items.length)
+      setStatusMessage(items.length ? 'Loaded from cloud.' : 'No data.')
     } catch (error) {
-      if (requestSeq != null && requestSeq !== adminItemsSearchRequestSeqRef.current) return
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const localFallbackDishes = filterLocalAdminItems(localDishes, filtersInput)
-
-      if (localFallbackDishes.length) {
-        const merged = sortedDishesForStorage(localFallbackDishes)
-
-        setAdminItemIds(dishIdsFromItems(merged))
-        setDishes(current => mergeCatalogItemsById(current, merged))
-        refreshFavoritesList(merged)
-        replaceDishPendingSyncOperations(merged)
-        resetAdminItemsPaginationForFirstPage(localFallbackDishes.length)
-        setStatusMessage('Cloud unavailable, loaded from local cache.')
-        return
-      }
-
-      setAdminItemsPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
-      setStatusMessage(error instanceof Error ? error.message : 'Failed to refresh items.')
+      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      const message = error instanceof Error ? error.message : 'Failed to refresh items.'
+      setStatusMessage(message)
+      showSnackbar(message)
     }
   }
 
@@ -1083,61 +1049,36 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 }
 
   async function loadMoreAdminItems(): Promise<void> {
-  if (adminItemsPagination.isLoadingMore || !adminItemsPagination.hasMore) return
-
-  setAdminItemsPagination(current => ({
-    nextOffset: current.nextOffset,
-    hasMore: current.hasMore,
-    isLoadingMore: true
-  }))
-
-  try {
-    const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-    if (!validSession) {
-      setStatusMessage(merchantSessionEnsureFailureMessage())
-      setAdminItemsPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
-      return
-    }
-
-    setStoreMerchantSessionFromAuthSession(validSession)
-    bindMerchantSessionToRepository(repository)
-
+    if (adminItemsPagination.isLoadingMore || !adminItemsPagination.hasMore) return
+    const seq = adminItemsSearchRequestSeqRef.current
     const filters = currentAdminItemsCloudFilters()
-    const nextItems = await fetchAdminItemsFilteredPage(
-      filters,
-      adminItemsPagination.nextOffset
-    )
-    const currentItems = dishesFromIds(adminItemIds)
-    const merged = filters.sortMode === 'Default'
-      ? sortedDishesForStorage(mergeUniqueById(currentItems, nextItems))
-      : mergeUniqueById(currentItems, nextItems)
-
-    setAdminItemIds(dishIdsFromItems(merged))
-    setDishes(current => mergeCatalogItemsById(current, merged))
-    refreshFavoritesList(merged)
-    replaceDishPendingSyncOperations(merged)
-
-    setAdminItemsPagination(
-      buildCatalogNextPagePaginationState(
-        adminItemsPagination,
-        nextItems.length,
-        SHOWCASE_PAGE_SIZE.adminItems
-      )
-    )
-  } catch (error) {
-    setAdminItemsPagination(current => ({
-      nextOffset: current.nextOffset,
-      hasMore: current.hasMore,
-      isLoadingMore: false
-    }))
-    setStatusMessage(error instanceof Error ? error.message : 'Failed to load more items.')
+    const pagination = adminItemsPagination
+    setAdminItemsPagination(current => ({ ...current, isLoadingMore: true }))
+    try {
+      const validSession = await ensureValidMerchantSessionLoadedForCloud()
+      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      if (!validSession) {
+        setAdminItemsPagination(current => ({ ...current, isLoadingMore: false }))
+        showSnackbar(merchantSessionEnsureSnackbarMessage())
+        return
+      }
+      setStoreMerchantSessionFromAuthSession(validSession)
+      bindMerchantSessionToRepository(repository)
+      const nextItems = await fetchAdminItemsFilteredPage(filters, pagination.nextOffset)
+      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      const merged = mergeUniqueById(dishesFromIds(adminItemIds), nextItems)
+      mergeDishEntities(nextItems)
+      setAdminItemIds(dishIdsFromItems(merged))
+      setDishes(current => mergeCatalogItemsById(current, merged))
+      refreshFavoritesList(merged)
+      replaceDishPendingSyncOperations(merged)
+      setAdminItemsPagination(buildCatalogNextPagePaginationState(pagination, nextItems.length, SHOWCASE_PAGE_SIZE.adminItems))
+    } catch (error) {
+      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      setAdminItemsPagination(current => ({ ...current, isLoadingMore: false }))
+      showSnackbar(error instanceof Error ? error.message : 'Failed to load more items.')
+    }
   }
-}
 
   function openEditDish(dishIdInput: string): void {
     const dishId = dishIdInput.trim()
@@ -1195,7 +1136,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsAppliedMinPrice(nextMin)
     setAdminItemsAppliedMaxPrice(nextMax)
 
-    void refreshAdminItemsFilteredFirstPage(updateAdminItemsCloudFilters({
+    refreshAdminItemsForChangedFilters(updateAdminItemsCloudFilters({
       minPrice: nextMin,
       maxPrice: nextMax
     }))
@@ -1207,7 +1148,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsAppliedMinPrice(null)
     setAdminItemsAppliedMaxPrice(null)
 
-    void refreshAdminItemsFilteredFirstPage(updateAdminItemsCloudFilters({
+    refreshAdminItemsForChangedFilters(updateAdminItemsCloudFilters({
       minPrice: null,
       maxPrice: null
     }))
@@ -1249,7 +1190,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsAppliedMinPrice(nextMin)
     setAdminItemsAppliedMaxPrice(nextMax)
 
-    void refreshAdminItemsFilteredFirstPage(updateAdminItemsCloudFilters({
+    refreshAdminItemsForChangedFilters(updateAdminItemsCloudFilters({
       recommendedOnly: value.recommendedOnly,
       hiddenOnly: value.hiddenOnly,
       onSaleOnly: value.discountOnly,
@@ -1269,13 +1210,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   function onAdminItemsSearchQueryChange(value: string): void {
     setAdminItemsSearchQuery(value)
 
-    adminItemsSearchRequestSeqRef.current += 1
-    const requestSeq = adminItemsSearchRequestSeqRef.current
-
-    if (adminItemsSearchDebounceTimerRef.current != null && isBrowser()) {
-      window.clearTimeout(adminItemsSearchDebounceTimerRef.current)
-      adminItemsSearchDebounceTimerRef.current = null
-    }
+    const requestSeq = invalidateAdminItemsRequests(true)
 
     const nextFilters = updateAdminItemsCloudFilters({
       searchQuery: value
@@ -1298,7 +1233,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsSortMode(nextMode)
     setAdminItemsSortAscending(nextAscending)
 
-    void refreshAdminItemsFilteredFirstPage(updateAdminItemsCloudFilters({
+    refreshAdminItemsForChangedFilters(updateAdminItemsCloudFilters({
       sortMode: nextMode
     }))
   }
@@ -2774,7 +2709,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
     setAdminItemsSelectedCategory(nextCategory)
 
-    void refreshAdminItemsFilteredFirstPage(updateAdminItemsCloudFilters({
+    refreshAdminItemsForChangedFilters(updateAdminItemsCloudFilters({
       categoryName: nextCategory
     }))
   }
@@ -3233,7 +3168,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       },
       onItemsSortModeChange: onAdminItemsSortModeChange,
       onItemsSearchQueryChange: onAdminItemsSearchQueryChange,
-      onClearItemsSearchQuery: clearAdminItemsSearchQuery,
+      onClearItemsSearchQuery: () => onAdminItemsSearchQueryChange(''),
       onItemsFilterRecommendedChange: onAdminItemsFilterRecommendedChange,
       onItemsFilterHiddenOnlyChange: onAdminItemsFilterHiddenOnlyChange,
       onItemsFilterDiscountOnlyChange: onAdminItemsFilterDiscountOnlyChange,

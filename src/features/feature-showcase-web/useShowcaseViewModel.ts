@@ -4149,6 +4149,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const adminState: ShowcaseAdminUiState = {
+    snackbarMessage,
     isLoading,
     statusMessage,
     cloudStatus: cloudStatusUi,
