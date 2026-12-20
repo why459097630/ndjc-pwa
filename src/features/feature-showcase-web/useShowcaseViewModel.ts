@@ -576,6 +576,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   const {
     storeProfileCloud,
+    storeProfileEditVersionRef,
     setStoreProfileCloud,
     storePwaProfileCloud,
     setStorePwaProfileCloud,
@@ -3720,6 +3721,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     resetStoreProfileDraftDirty,
     storeProfileBackTargetRef,
     isSavingStoreProfile,
+    isEditingStoreProfile,
     storeProfilePendingExitTarget,
     setStoreProfilePendingExitTarget,
     hasLoadedInitialCloudRef,
@@ -3745,6 +3747,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setDraftStoreProfileExtraContacts,
     setStoreProfileDraft,
     storeProfileCloud,
+    storeProfileEditVersionRef,
     setIsEditingStoreProfile,
     screen,
     ShowcaseScreens,

@@ -161,15 +161,6 @@ export function parsePendingSyncOperation(raw: unknown, nowMillis: () => number)
     }, nowMillis)
   }
 
-  if (type === 'store-profile-upsert') {
-    return normalizePendingSyncOperation({
-      id,
-      type,
-      createdAt,
-      ...metadata
-    }, nowMillis)
-  }
-
   if (type === 'announcement-upsert') {
     const announcementId = String(record.announcementId || '').trim()
     if (!announcementId) return null

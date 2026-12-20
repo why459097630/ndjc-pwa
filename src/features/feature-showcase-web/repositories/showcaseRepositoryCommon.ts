@@ -131,6 +131,7 @@ export type CloudStoreProfile = {
   logoImageVariants?: ShowcaseImageVariants | null
   businessStatus: string
   updatedAt: number | null
+  version?: string | null
 }
 
 export type CloudStorePwaProfile = {

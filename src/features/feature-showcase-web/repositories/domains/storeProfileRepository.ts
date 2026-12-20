@@ -1,5 +1,5 @@
 import type { CloudStoreProfile, CloudStorePwaProfile, CloudStoreServiceStatus, ShowcaseRepositoryJson, UploadBytesInput } from '../showcaseRepositoryCommon'
-import { buildI18nValue, getFreshShowcaseAccessToken, jsonRecord, pickI18nText } from '../showcaseRepositoryCommon'
+import { getFreshShowcaseAccessToken, jsonRecord, pickI18nText } from '../showcaseRepositoryCommon'
 import { jsonBoolean, jsonNullableString, jsonString, isCloudImageVariantSchemaError, parseCloudImageVariants, stripCloudImageVariantColumns } from '../shared/responseParser'
 import { parseIsoMillis } from '../../showcaseDateTime'
 
@@ -49,15 +49,16 @@ export class StoreProfileRepository {
       mapUrl: jsonString(raw, 'map_url'),
       extraContactsJson: typeof raw.extra_contacts_json === 'string'
         ? raw.extra_contacts_json
-        : JSON.stringify(raw.extra_contacts || []),
+        : JSON.stringify(raw.extra_contacts_json ?? raw.extra_contacts ?? []),
       servicesJson: typeof raw.services_json === 'string'
         ? raw.services_json
-        : JSON.stringify(raw.services || []),
+        : JSON.stringify(raw.services_json ?? raw.services ?? []),
       coverUrl: jsonString(raw, 'cover_url'),
       logoUrl: jsonString(raw, 'logo_url'),
       coverImageVariants: parseCloudImageVariants(raw.cover_image_variants),
       logoImageVariants: parseCloudImageVariants(raw.logo_image_variants),
       businessStatus: pickI18nText(jsonRecord(raw, 'business_status_i18n'), businessStatusFallback),
+      version: typeof raw.updated_at === 'string' ? raw.updated_at : null,
       updatedAt: parseIsoMillis(raw.updated_at)
     }
   }
@@ -88,36 +89,18 @@ export class StoreProfileRepository {
     return {
       store_id: profile.storeId,
       title: profile.title,
-      title_i18n: buildI18nValue({
-        default: profile.title
-      }),
       subtitle: profile.subtitle,
-      subtitle_i18n: buildI18nValue({
-        default: profile.subtitle
-      }),
       description: profile.description,
-      description_i18n: buildI18nValue({
-        default: profile.description
-      }),
       address: profile.address,
-      address_i18n: buildI18nValue({
-        default: profile.address
-      }),
       hours: profile.hours,
-      hours_i18n: buildI18nValue({
-        default: profile.hours
-      }),
       map_url: profile.mapUrl,
-      extra_contacts_json: profile.extraContactsJson || '[]',
-      services_json: profile.servicesJson || '[]',
+      extra_contacts_json: JSON.parse(profile.extraContactsJson || '[]'),
+      services_json: JSON.parse(profile.servicesJson || '[]'),
       cover_url: profile.coverUrl,
       logo_url: profile.logoUrl,
       cover_image_variants: profile.coverImageVariants || null,
       logo_image_variants: profile.logoImageVariants || null,
       business_status: profile.businessStatus,
-      business_status_i18n: buildI18nValue({
-        default: profile.businessStatus
-      }),
       updated_at: new Date().toISOString()
     }
   }
@@ -193,111 +176,28 @@ export class StoreProfileRepository {
     const table = this.context.storeProfileTable()
     const payload = this.storeProfilePayload(profile)
 
-    const checkQuery = [
-      'select=store_id',
-      `store_id=${this.context.encodeEq(storeId)}`,
-      'limit=1'
-    ].join('&')
+    // A missing version means a new profile. Never overwrite an existing row on conflict.
+    const version = profile.version || null
+    const patchUrl = version
+      ? this.context.restUrl(`${table}?store_id=${this.context.encodeEq(storeId)}&updated_at=${this.context.encodeEq(version)}`)
+      : null
+    const send = (body: Record<string, ShowcaseRepositoryJson>) => patchUrl
+      ? this.context.httpAuthPatch(patchUrl, body, 'return=representation', storeId)
+      : this.context.httpAuthPost(this.context.restUrl(table), body, 'return=representation', storeId)
 
-    const checkUrl = this.context.buildSelectUrl(table, checkQuery)
-    const [checkCode, checkBody] = await this.context.httpAuthGet(checkUrl, storeId)
-
-    const exists = checkCode >= 200 &&
-      checkCode <= 299 &&
-      this.context.parseObjectArray(checkBody).length > 0
-
-    let code = 0
-    let body: string | null = null
-
-    if (exists) {
-      const patchUrl = this.context.restUrl(`${table}?store_id=${this.context.encodeEq(storeId)}`)
-      const result = await this.context.httpAuthPatch(
-        patchUrl,
-        payload,
-        'return=representation',
-        storeId
-      )
-
-      code = result[0]
-      body = result[1]
-    } else {
-      const postUrl = this.context.restUrl(table)
-      const result = await this.context.httpAuthPost(
-        postUrl,
-        payload,
-        'return=representation',
-        storeId
-      )
-
-      code = result[0]
-      body = result[1]
-
-      if (
-        code === 409 ||
-        body?.includes('duplicate key value violates unique constraint') ||
-        body?.includes('uq_store_profiles_store_id')
-      ) {
-        const patchUrl = this.context.restUrl(`${table}?store_id=${this.context.encodeEq(storeId)}`)
-        const retryResult = await this.context.httpAuthPatch(
-          patchUrl,
-          payload,
-          'return=representation',
-          storeId
-        )
-
-        code = retryResult[0]
-        body = retryResult[1]
-      }
-    }
-
+    let [code, body] = await send(payload)
     if ((code < 200 || code > 299) && isCloudImageVariantSchemaError(body)) {
-      const legacyPayload = stripCloudImageVariantColumns(payload)
-
-      if (exists) {
-        const patchUrl = this.context.restUrl(`${table}?store_id=${this.context.encodeEq(storeId)}`)
-        const legacyResult = await this.context.httpAuthPatch(
-          patchUrl,
-          legacyPayload,
-          'return=representation',
-          storeId
-        )
-
-        code = legacyResult[0]
-        body = legacyResult[1]
-      } else {
-        const postUrl = this.context.restUrl(table)
-        const legacyResult = await this.context.httpAuthPost(
-          postUrl,
-          legacyPayload,
-          'return=representation',
-          storeId
-        )
-
-        code = legacyResult[0]
-        body = legacyResult[1]
-
-        if (
-          code === 409 ||
-          body?.includes('duplicate key value violates unique constraint') ||
-          body?.includes('uq_store_profiles_store_id')
-        ) {
-          const patchUrl = this.context.restUrl(`${table}?store_id=${this.context.encodeEq(storeId)}`)
-          const retryResult = await this.context.httpAuthPatch(
-            patchUrl,
-            legacyPayload,
-            'return=representation',
-            storeId
-          )
-
-          code = retryResult[0]
-          body = retryResult[1]
-        }
-      }
+      ;[code, body] = await send(stripCloudImageVariantColumns(payload))
     }
 
+    const rows = this.context.parseObjectArray(body)
+    const saved = rows.length === 1 && rows[0].store_id === storeId && typeof rows[0].updated_at === 'string'
+    if (code >= 200 && code <= 299 && !saved) {
+      this.context.recordUpsertResult(409, 'Store profile changed or is no longer writable. Refresh and try again.')
+      return false
+    }
     this.context.recordUpsertResult(code, body)
-
-    return code >= 200 && code <= 299
+    return code >= 200 && code <= 299 && saved
   }
 
   private parseStoreServiceStatus(raw: Record<string, unknown>, storeIdFallback: string): CloudStoreServiceStatus {

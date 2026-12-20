@@ -1782,35 +1782,9 @@ export async function runShowcaseRetryPendingSync(context: ShowcaseCloudLifecycl
       }
 
       if (op.type === 'store-profile-upsert') {
-        const payload = buildCloudStoreProfileFromDraft()
-        let ok = await repository.upsertStoreProfile(payload)
-
-        if (!ok) {
-          const detail = [
-            repository.lastUpsertCode != null ? `code=${repository.lastUpsertCode}` : '',
-            repository.lastUpsertBody ? `body=${repository.lastUpsertBody.slice(0, 300)}` : ''
-          ].filter(Boolean).join(' ')
-
-          const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-            errorInput: new Error(detail || 'Cloud save failed.'),
-            operation: () => repository.upsertStoreProfile(payload),
-            isSuccess: value => value
-          })
-
-          if (retry.status === 'handled_without_retry') {
-            setSyncOverviewState(SyncOverviewStates.Failed)
-            setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-            return
-          }
-
-          if (retry.status === 'retried_success') {
-            ok = true
-          }
-        }
-
-        if (ok) {
-          removePendingSync(op.id)
-        }
+        // Legacy profile jobs must never publish a mutable or discarded draft.
+        removePendingSync(op.id)
+        continue
       }
 
       if (op.type === 'announcement-upsert') {

@@ -80,6 +80,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   data.stores.push({ store_id: otherStore, service_status: 'active', is_write_allowed: true })
   data.store_pwa_profiles.push({ store_id: otherStore, app_name: 'Other Studio', short_name: 'Other Studio' })
   data.store_profiles.push({ store_id: otherStore, title: 'Other Studio', subtitle: '', address: '20 Test Street', hours: '' })
+  for (const row of data.store_profiles) row.updated_at ||= '2026-01-01T00:00:00.000Z'
   data.dishes.push({ id: 'dish-other', store_id: otherStore, name: 'Other Service', original_price: 15, hidden: false })
   data.chat_thread_summaries = []
   data.store_employees = []
@@ -484,7 +485,14 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         if (scopedClient !== guest) return reply(route, { message: 'Forbidden' }, 403)
         if (method === 'PATCH') {
           const matched = filterRows(data[table].filter(r => r.store_id === store && r.client_id === guest), url.searchParams)
-          for (const row of matched) table === 'appointment_requests' ? applyBookingPatch(row, body) : Object.assign(row, body)
+          for (const row of matched) {
+          if (table === 'appointment_requests') applyBookingPatch(row, body)
+          else {
+            const oldVersion = String(row.updated_at || '')
+            Object.assign(row, body)
+            if (table === 'store_profiles') row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
+          }
+        }
           return reply(route, matched)
         }
         if (method === 'POST') {
@@ -505,12 +513,14 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       if (method === 'POST') {
         const values: Row[] = Array.isArray(body) ? body : [body]
+        if (table === 'store_profiles' && data[table].some(r => r.store_id === store))
+          return reply(route, { code: '23505', message: 'Duplicate profile' }, 409)
         if (values.some((v) => !v || v.store_id !== actor.store)) return reply(route, { message: 'Invalid store' }, 403)
         const inserted = values.map((v) => {
           const existing = req.headers()['prefer']?.includes('resolution=merge-duplicates')
             ? data[table].find((r) => r.id === v.id && r.store_id === actor.store) : undefined
           if (existing) { Object.assign(existing, v); applyChatInsert(table, existing); return existing }
-          const row = { ...v, id: v.id || crypto.randomUUID() }
+          const row = { ...v, id: v.id || crypto.randomUUID(), ...(table === 'store_profiles' ? { updated_at: new Date().toISOString() } : {}) }
           applyChatInsert(table, row)
           data[table].push(row)
           return row
@@ -521,7 +531,14 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const matched = filterRows(data[table].filter((r) => r.store_id === actor.store), url.searchParams)
       if (method === 'PATCH') {
         if (body?.store_id && body.store_id !== actor.store) return reply(route, { message: 'Invalid store' }, 403)
-        for (const row of matched) table === 'appointment_requests' ? applyBookingPatch(row, body) : Object.assign(row, body)
+        for (const row of matched) {
+          if (table === 'appointment_requests') applyBookingPatch(row, body)
+          else {
+            const oldVersion = String(row.updated_at || '')
+            Object.assign(row, body)
+            if (table === 'store_profiles') row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
+          }
+        }
       } else data[table] = data[table].filter((r) => !matched.includes(r))
       return reply(route, matched)
     }

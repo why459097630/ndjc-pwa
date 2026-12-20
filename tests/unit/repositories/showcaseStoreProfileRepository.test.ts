@@ -100,39 +100,43 @@ test('unauthenticated writes do not send requests and retain facade diagnostics'
   assert.equal(requests, 0)
 })
 
-test('profile saves retain legacy image fallback and shared write diagnostics', async t => {
+test('profile writes require a returned scoped version and preserve legacy fallback', async t => {
   const client = getShowcaseSupabaseClient()
   const session: Session = {
-    access_token: 'test-token',
-    refresh_token: 'test-refresh',
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: {
-      id: 'user-1',
-      aud: 'authenticated',
-      role: 'authenticated',
-      app_metadata: {},
-      user_metadata: {},
-      created_at: '2026-01-01T00:00:00Z'
-    }
+    access_token: 'test-token', refresh_token: 'test-refresh', token_type: 'bearer',
+    expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: 'user-1', aud: 'authenticated', role: 'authenticated',
+      app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
   }
   t.mock.method(client.auth, 'getSession', async () => ({ data: { session }, error: null }))
-  const requests: { method: string | undefined; headers: Headers; body: BodyInit | null | undefined }[] = []
-  t.mock.method(globalThis, 'fetch', async (_input: string | URL | Request, init?: RequestInit) => {
-    requests.push({ method: init?.method, headers: new Headers(init?.headers), body: init?.body })
-    if (requests.length === 1) return Response.json([{ store_id: 'store-1' }])
-    if (requests.length === 2) return new Response('column cover_image_variants does not exist', { status: 400 })
-    return new Response('saved', { status: 200 })
+  const requests: { url: URL; method: string | undefined; body: BodyInit | null | undefined }[] = []
+  let mode: 'fallback' | 'empty' | 'wrong' | 'create' = 'fallback'
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ url: new URL(String(input)), method: init?.method, body: init?.body })
+    if (mode === 'fallback' && requests.length === 1)
+      return new Response('column cover_image_variants does not exist', { status: 400 })
+    if (mode === 'empty') return Response.json([])
+    if (mode === 'wrong') return Response.json([{ store_id: 'other', updated_at: '2026-01-02T00:00:00Z' }])
+    return Response.json([{ store_id: 'store-1', updated_at: '2026-01-02T00:00:00Z' }])
   })
   const repository = createRepository()
+  const version = '2026-01-01T00:00:00.123456+00:00'
+  assert.equal(await repository.upsertStoreProfile({ ...profile, version }), true)
+  assert.deepEqual(requests.map(r => r.method), ['PATCH', 'PATCH'])
+  for (const r of requests) {
+    assert.equal(r.url.searchParams.get('store_id'), 'eq.store-1')
+    assert.equal(r.url.searchParams.get('updated_at'), 'eq.' + version)
+    assert.deepEqual(JSON.parse(String(r.body)).services_json, [])
+    assert.equal('title_i18n' in JSON.parse(String(r.body)), false)
+  }
+  assert.match(String(requests[0].body), /cover_image_variants/)
+  assert.doesNotMatch(String(requests[1].body), /cover_image_variants/)
+  mode = 'empty'
+  assert.equal(await repository.upsertStoreProfile({ ...profile, version }), false)
+  assert.equal(repository.lastUpsertCode, 409)
+  mode = 'wrong'
+  assert.equal(await repository.upsertStoreProfile({ ...profile, version }), false)
+  mode = 'create'
   assert.equal(await repository.upsertStoreProfile(profile), true)
-  assert.equal(repository.lastUpsertCode, 200)
-  assert.equal(repository.lastUpsertBody, 'saved')
-  assert.deepEqual(requests.map(r => r.method), ['GET', 'PATCH', 'PATCH'])
-  for (const r of requests) assert.equal(r.headers.get('authorization'), 'Bearer test-token')
-  assert.equal(typeof requests[1].body, 'string')
-  assert.equal(typeof requests[2].body, 'string')
-  assert.match(String(requests[1].body), /"cover_image_variants"/)
-  assert.doesNotMatch(String(requests[2].body), /"cover_image_variants"/)
+  assert.equal(requests[requests.length - 1]?.method, 'POST')
 })

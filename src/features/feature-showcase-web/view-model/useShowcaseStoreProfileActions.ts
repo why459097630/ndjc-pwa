@@ -93,6 +93,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     resetStoreProfileDraftDirty,
     storeProfileBackTargetRef,
     isSavingStoreProfile,
+    isEditingStoreProfile,
     storeProfilePendingExitTarget,
     setStoreProfilePendingExitTarget,
     hasLoadedInitialCloudRef,
@@ -118,6 +119,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     setDraftStoreProfileExtraContacts,
     setStoreProfileDraft,
     storeProfileCloud,
+    storeProfileEditVersionRef,
     setIsEditingStoreProfile,
     screen,
     ShowcaseScreens,
@@ -278,7 +280,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       if (!profile) {
         const cached = loadStoreProfileFromStorage(storeId)
 
-        if (cached) {
+        if (cached && !isEditingStoreProfile) {
           const cachedForUi = storeProfileFromCachedProfile(cached)
 
           setStoreProfile(cachedForUi)
@@ -306,8 +308,8 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         }
 
         if (cached) {
-          setStatusMessage('Profile refreshed.')
-          setSyncErrorMessage(null)
+          setStatusMessage('Showing cached profile. Refresh failed.')
+          setSyncErrorMessage('Profile refresh failed.')
         } else {
           setStatusMessage('Profile refresh failed.')
           setSyncErrorMessage('Profile refresh failed.')
@@ -316,33 +318,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         return
       }
 
-      const local = loadStoreProfileFromStorage(storeId)
-      const localServices = local?.services || storeProfileServices
-      const localExtraContacts = local?.extraContacts || storeProfileExtraContacts.map(item => ({
-        name: item.name,
-        value: item.value
-      }))
-
-      const cloudServices = parseJsonStringArray(profile.servicesJson)
-      const cloudExtraContacts = parseExtraContacts(profile.extraContactsJson)
-
-      const mergedProfile: CloudStoreProfile = {
-        ...profile,
-        coverUrl: profile.coverUrl.trim() || storeProfileCoverUrl || local?.coverUrl || '',
-        logoUrl: profile.logoUrl.trim() || storeProfileLogoUrl || local?.logoUrl || '',
-        servicesJson: cloudServices.length
-          ? profile.servicesJson
-          : serializeServices(localServices),
-        extraContactsJson: cloudExtraContacts.length
-          ? profile.extraContactsJson
-          : serializeExtraContacts(
-              localExtraContacts.map((item, index) => ({
-                id: `extra_contact_${index + 1}`,
-                name: item.name,
-                value: item.value
-              }))
-            )
-      }
+      const mergedProfile: CloudStoreProfile = profile
 
       applyCloudStoreProfile(mergedProfile)
 
@@ -536,6 +512,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         coverImageVariants,
         logoImageVariants,
         businessStatus: normalizedBusinessStatus,
+        version: storeProfileEditVersionRef.current,
         updatedAt: nowMillis()
       }
 
@@ -546,6 +523,8 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
           repository.lastUpsertCode != null ? `code=${repository.lastUpsertCode}` : '',
           repository.lastUpsertBody ? `body=${repository.lastUpsertBody.slice(0, 300)}` : ''
         ].filter(Boolean).join(' ')
+
+        if (repository.lastUpsertCode === 409) throw new Error('Store profile changed or is no longer writable. Refresh and try again.')
 
         const retry = await retryMerchantCloudOperationAfterAuthRefresh({
           errorInput: new Error(detail || 'Cloud save failed.'),
@@ -564,10 +543,12 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
 
       clearStoreProfileDraftLocalImages(storeId)
 
-      const nextProfile = storeProfileFromCloud(payload)
+      const savedRow = JSON.parse(repository.lastUpsertBody || '[]')[0]
+      const savedPayload = { ...payload, version: savedRow.updated_at as string }
+      const nextProfile = storeProfileFromCloud(savedPayload)
 
       setStoreProfile(nextProfile)
-      setStoreProfileCloud(payload)
+      setStoreProfileCloud(savedPayload)
       setStoreProfileServices(normalizedServices)
       setStoreProfileExtraContacts(
         cleanedExtraContacts.map(item => ({
@@ -625,7 +606,9 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         message.includes('Image is too large') ||
         message.includes('Only JPG, PNG, or WebP images are supported') ||
         message.includes('Image compression failed')
-      const failureMessage = isImageGuardFailure
+      const failureMessage = message.startsWith('Store profile changed')
+        ? message
+        : isImageGuardFailure
         ? message
         : message.startsWith('Cloud save failed')
           ? message
@@ -637,16 +620,11 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       setStatusMessage(isImageGuardFailure ? failureMessage : "Couldn't save store profile. Please try again.")
       showSnackbar(failureMessage)
 
-      if (!isImageGuardFailure) {
-        pushPendingSync({
-          id: 'store-profile-upsert',
-          type: 'store-profile-upsert',
-          createdAt: nowMillis()
-        })
-      }
+
     }
   }
   function startEditStoreProfile(): void {
+    storeProfileEditVersionRef.current = storeProfileCloud?.version || null
     const baseProfile = storeProfile || storeProfileFromCloud(storeProfileCloud)
     const nextDraft = storeProfileDraftFromProfile(baseProfile)
 
