@@ -4,7 +4,6 @@ import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
 import { type ShowcaseAppointmentsActions, type ShowcaseBottomNavigationActions, type ShowcaseCustomerBookingsActions, type ShowcaseAdminAppointmentsActions } from '../showcaseUiContract'
 import { type Dispatch, type SetStateAction } from 'react'
 import { saveSeenAppointmentStatusAlertKeys, appointmentStatusPushTitle } from './showcaseViewModelUtils'
-import { customerAppointmentAlertKeys } from '../booking/showcaseBookingDomain'
 import type { DemoDish } from '../showcaseModels'
 import { redirectToBookingCheckout, type BookingDepositQuote } from './useShowcaseBookingDeposit'
 import type { ShowcaseRescheduleDraft } from './useShowcaseBookingState'
@@ -223,15 +222,6 @@ const {
 
   function openCustomerBookings(): void {
     if (clientId.trim() && !isAdminLoggedIn) void markCustomerBookingsViewed()
-    const alertKeys = customerAppointmentAlertKeys(customerAppointmentCards)
-
-    if (alertKeys.length) {
-      const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, clientId)
-      saveSeenAppointmentStatusAlertKeys(storeId, clientId, [...seenKeys, ...alertKeys])
-    }
-
-    setBookingsEntryDotVisible(false)
-
     if (!isAdminLoggedIn && currentChatRole() !== 'merchant') {
       void registerAppointmentClientPushDevice('customer-bookings-opened', true)
     }
@@ -1797,12 +1787,13 @@ const {
       const currentClientId = clientId.trim()
       if (!currentClientId) return
       try {
-        const badge = await repository.fetchBookingBadge({
-          storeId, clientId: currentClientId, merchant: false,
-          today: appointmentLocalDateKey(new Date()), includeKeys: true
+        const badge = await repository.notificationReceipts({
+          storeId, clientId: currentClientId, kind: 'booking', mark: true,
+          localKeys: loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
         })
         const seen = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
         saveSeenAppointmentStatusAlertKeys(storeId, currentClientId, [...seen, ...badge.keys])
+        setBookingsEntryDotVisible(badge.count > 0)
       } catch {
         // An unsuccessful read must not mark alerts as viewed.
       }
@@ -1833,14 +1824,11 @@ const {
 
       try {
         const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
-        const badge = await repository.fetchBookingBadge({
-          storeId, clientId: currentClientId, merchant: false,
-          today: appointmentLocalDateKey(new Date()), seenKeys,
-          includeKeys: isCustomerBookingsScreen
+        const badge = await repository.notificationReceipts({
+          storeId, clientId: currentClientId, kind: 'booking', localKeys: seenKeys
         })
-        if (isCustomerBookingsScreen && currentScreenRef.current === ShowcaseScreens.CustomerBookings) {
-          const currentSeen = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
-          saveSeenAppointmentStatusAlertKeys(storeId, currentClientId, [...currentSeen, ...badge.keys])
+        if (currentScreenRef.current !== ShowcaseScreens.CustomerBookings) {
+          saveSeenAppointmentStatusAlertKeys(storeId, currentClientId, [...seenKeys, ...badge.keys])
         }
         setBookingsEntryDotVisible(
           latestAdminLoggedIn || currentScreenRef.current === ShowcaseScreens.CustomerBookings ? false : badge.count > 0
@@ -2327,6 +2315,7 @@ const {
     saveAppointmentSettingsToCloud,
     loadMoreCustomerAppointments,
     loadMoreAdminAppointments,
-    refreshBookingsEntryDotOnce
+    refreshBookingsEntryDotOnce,
+    refreshAdminBookingBadge
   }
 }

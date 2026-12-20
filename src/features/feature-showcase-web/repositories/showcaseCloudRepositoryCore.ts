@@ -968,6 +968,19 @@ async renameCategoryById(input: {
     return this.bookingRepository.fetchAppointmentRequests(input)
   }
 
+  async notificationReceipts(input: {
+    storeId: string; clientId: string; kind: 'booking' | 'announcement'; mark?: boolean; localKeys?: string[]
+  }): Promise<{ count: number; keys: string[] }> {
+    const [code, body] = await this.httpPost(this.restUrl('rpc/ndjc_notification_receipts'), {
+      p_store_id: input.storeId, p_client_id: input.clientId, p_kind: input.kind,
+      p_mark: Boolean(input.mark), p_local_keys: input.localKeys || []
+    }, null, input.storeId, input.clientId)
+    if (code < 200 || code >= 300 || !body) throw new Error('Unable to refresh notification receipts.')
+    const row = JSON.parse(body) as { count?: unknown; keys?: unknown }
+    if (typeof row.count !== 'number' || !Array.isArray(row.keys)) throw new Error('Invalid notification receipts.')
+    return { count: Math.max(0, row.count), keys: row.keys.filter((k): k is string => typeof k === 'string') }
+  }
+
   async fetchBookingBadge(input: {
     storeId: string; clientId?: string; merchant: boolean; today: string
     seenKeys?: string[]; includeKeys?: boolean

@@ -32,6 +32,7 @@ type ShowcasePaginationRuntimeStateLike = {
 type StateSetter<T> = (value: T | ((current: T) => T)) => void
 
 type ShowcaseAnnouncementActionsContext = {
+  clientId: string
   announcementsEntryPollingTimerRef: { current: number | null }
   setPendingShowcasePushRoute: (route: { type: 'announcement'; announcementId: string } | null) => void
   pickAndUploadImageWithVariants: (input: { bucket: 'announcement'; pathPrefix: string; file: Blob }) => Promise<UploadedShowcaseImage | null>
@@ -135,6 +136,7 @@ type ShowcaseAnnouncementUiActionsInput = {
 
 export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementActionsContext) {
   const {
+    clientId,
     announcementsEntryPollingTimerRef,
     setPendingShowcasePushRoute,
     pickAndUploadImageWithVariants,
@@ -334,6 +336,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setUnavailableAnnouncementId(null)
     setFocusedAnnouncementId(null)
     announcementsBackTargetRef.current = ShowcaseScreens.Home
+    if (currentScreenRef.current !== ShowcaseScreens.Announcements) void markAnnouncementPageViewed()
     setPendingShowcasePushRoute({ type: 'announcement', announcementId: id })
     setPreviousScreen(ShowcaseScreens.Home)
     setScreen(ShowcaseScreens.Announcements)
@@ -347,7 +350,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       }
       setAnnouncements(current => sortedAnnouncementsForStorage(mergeUniqueById(current, [item])))
       setFocusedAnnouncementId(id)
-      markAnnouncementViewedLocally(id)
       void trackAnnouncementClickOnce(id)
     } catch {
       if (!isCurrent()) return
@@ -430,6 +432,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   function openAnnouncementsFromBottomBar(): void {
     announcementRetryTargetRef.current = null
     setUnavailableAnnouncementId(null)
+    if (screen !== ShowcaseScreens.Announcements) void markAnnouncementPageViewed()
     if (screen === ShowcaseScreens.Announcements) {
       setFocusedAnnouncementId(null)
       void syncPublicAnnouncementsFromCloud(true)
@@ -1024,7 +1027,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     if (!exists) return
 
     setFocusedAnnouncementId(current => current === id ? null : id)
-    markAnnouncementViewedLocally(id)
     await trackAnnouncementClickOnce(id)
   }
 
@@ -1139,7 +1141,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       }))
 
     setAnnouncements(published)
-    setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
     setAdminAnnouncementDraftItems(drafts)
     persistPublishedAnnouncementsLocally(storeId, published)
   }
@@ -1167,7 +1168,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       announcementCloudLoadedStoreRef.current = storeId
       const published = latest.filter(item => item.status === 'published').map(toPublishedAnnouncementEntity)
       setAnnouncements(published)
-      setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
       persistPublishedAnnouncementsLocally(storeId, published)
       pruneAnnouncementMarksWhenCompletePageLoaded(storeId, published, latest.length, SHOWCASE_PAGE_SIZE.publicAnnouncements)
       setPublicAnnouncementsPagination({
@@ -1178,7 +1178,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       const cached = loadPublishedAnnouncementsLocally(storeId).map(toPublishedAnnouncementEntity)
       setAnnouncementLoadError('Could not load announcements. Please try again.')
       setAnnouncements(current => current.length ? current : cached)
-      setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(cached))
       setPublicAnnouncementsPagination({ nextOffset: 0, hasMore: false, isLoadingMore: false })
     }
   }
@@ -1225,7 +1224,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       const published = latest.filter(item => item.status === 'published').map(toPublishedAnnouncementEntity)
       const merged = sortedAnnouncementsForStorage(mergeUniqueById(announcements, published))
       setAnnouncements(merged)
-      setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(merged))
       persistPublishedAnnouncementsLocally(storeId, merged)
       setPublicAnnouncementsPagination({
         nextOffset: offset + latest.length, hasMore: latest.length >= SHOWCASE_PAGE_SIZE.publicAnnouncements, isLoadingMore: false
@@ -1292,21 +1290,29 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     await syncPublicAnnouncementsFromCloud(false)
   }
 
-  async function refreshAnnouncementsEntryDotOnce(): Promise<void> {
-    const generation = announcementListRequestsRef.current.generation
+  async function markAnnouncementPageViewed(): Promise<void> {
+    if (!clientId.trim()) return
     try {
-      const latest = await repository.fetchAnnouncements({
-        storeId, includeDrafts: false, limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-        offset: 0, throwOnError: true
+      const badge = await repository.notificationReceipts({
+        storeId, clientId, kind: 'announcement', mark: true
       })
-      if (!announcementListIsCurrent(generation)) return
-      const published = latest.filter(item => item.status === 'published').map(toPublishedAnnouncementEntity)
-      setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
-      if (currentScreenRef.current === ShowcaseScreens.Home) {
-        persistPublishedAnnouncementsLocally(storeId, published)
-      }
+      markAnnouncementsViewedLocally(badge.keys)
+      setAnnouncementsEntryDotVisible(badge.count > 0)
     } catch {
-      // Keep the last known badge and cached list while offline.
+      // Retain the previous badge until a successful refresh.
+    }
+  }
+
+  async function refreshAnnouncementsEntryDotOnce(): Promise<void> {
+    if (!clientId.trim()) return
+    try {
+      const badge = await repository.notificationReceipts({
+        storeId, clientId, kind: 'announcement'
+      })
+      markAnnouncementsViewedLocally(badge.keys)
+      setAnnouncementsEntryDotVisible(badge.count > 0)
+    } catch {
+      // Retain the previous badge while offline.
     }
   }
 
@@ -1531,7 +1537,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
     if (!exists) return
 
-    markAnnouncementViewedLocally(clean)
     void trackAnnouncementClickOnce(clean)
   }
 
@@ -1555,7 +1560,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     const id = idInput.trim()
     if (!id) return
 
-    markAnnouncementViewedLocally(id)
     await trackAnnouncementClickOnce(id)
   }
 
@@ -1564,6 +1568,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     if (!id) return
 
     announcementsBackTargetRef.current = ShowcaseScreens.Home
+    if (currentScreenRef.current !== ShowcaseScreens.Announcements) void markAnnouncementPageViewed()
 
     await syncPublicAnnouncementsFromCloud(false)
 

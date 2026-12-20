@@ -187,7 +187,6 @@ import {
   appointmentProductFromDish,
   appointmentToCard,
   buildPendingAppointmentFromCard,
-  customerAppointmentAlertKeys,
   defaultAppointmentSettings,
   encodeAppointmentPriceSnapshotFromDish,
   hydrateChatAppointmentShareFromCard,
@@ -1221,18 +1220,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     void hydrateAppointmentLinkedDishesFromRequests(appointmentRequests)
   }, [appointmentLinkedDishesById, appointmentRequests, dishes, storeId])
 
-  useEffect(() => {
-    if (screen !== ShowcaseScreens.CustomerBookings) return
-    if (!customerAppointmentCards.length) return
-
-    const alertKeys = customerAppointmentAlertKeys(customerAppointmentCards)
-
-    if (!alertKeys.length) return
-
-    const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, clientId)
-    saveSeenAppointmentStatusAlertKeys(storeId, clientId, [...seenKeys, ...alertKeys])
-    setBookingsEntryDotVisibleAndPersist(false)
-  }, [screen, customerAppointmentCards, storeId, clientId])
 
   const activeChatProductMap = useMemo(() => {
     const map = new Map<string, ShowcaseChatProductShare>()
@@ -3120,6 +3107,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshAnnouncements,
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
+    clientId,
     setAnnouncementNotificationsEnabled,
     setAnnouncementNotificationsBusy,
     setAnnouncementLoadError,

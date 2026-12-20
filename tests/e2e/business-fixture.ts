@@ -369,6 +369,23 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const offset = Number(body.p_offset || 0)
       return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
     }
+    if (method === 'POST' && path === '/rest/v1/rpc/ndjc_notification_receipts') {
+      if (!guest || guest !== body.p_client_id || body.p_store_id !== fixtureStore)
+        return reply(route, { message: 'Forbidden' }, 403)
+      const receipts = data.fixture_notification_receipts ||= []
+      const keys = body.p_kind === 'booking'
+        ? data.appointment_requests.filter(r => r.store_id === body.p_store_id && r.client_id === guest &&
+            ['confirmed', 'cancelled', 'canceled'].includes(String(r.status)))
+          .map(r => String(r.id) + ':' + (r.status === 'confirmed' ? 'Confirmed' : 'Cancelled'))
+        : data.announcements.filter(r => r.store_id === body.p_store_id && r.status === 'published').map(r => String(r.id))
+      const matches = (r: Row) => r.store_id === body.p_store_id && r.client_id === guest && r.kind === body.p_kind
+      if (body.p_mark) for (const key of keys) {
+        if (!receipts.some(r => matches(r) && r.key === key))
+          receipts.push({ store_id: body.p_store_id, client_id: guest, kind: body.p_kind, key })
+      }
+      const seen = keys.filter(key => receipts.some(r => matches(r) && r.key === key) || (body.p_local_keys || []).includes(key))
+      return reply(route, { count: keys.length - seen.length, keys: seen })
+    }
     if (method === 'POST' && path === '/rest/v1/rpc/ndjc_booking_badge') {
       if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
         return reply(route, { message: 'Forbidden' }, 403)
