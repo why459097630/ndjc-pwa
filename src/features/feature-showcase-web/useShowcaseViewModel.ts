@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { dishEditFingerprint, EMPTY_DISH_EDIT_FINGERPRINT } from './catalog/showcaseDishEditFingerprint'
 import { useCloudRenewal } from './view-model/useCloudRenewal'
 import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
+import { useShowcaseAnnouncementImageAccess, resolveAnnouncementCardImages } from './view-model/useShowcaseAnnouncementImageAccess'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
 import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type CloudAppointmentRequest, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
@@ -4000,12 +4001,24 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     reschedule: rescheduleDraft?.role === 'merchant' ? rescheduleUi : null
   }
 
+  const resolveAnnouncementImage = useShowcaseAnnouncementImageAccess({
+    storeId,
+    merchantId: isAdminLoggedIn ? merchantSession?.authUserId || null : null,
+    urls: [
+      ...announcementCards.flatMap(card => [card.coverUrl, card.cardCoverUrl, card.feedCoverUrl]),
+      ...adminAnnouncementCards.flatMap(card => [card.coverUrl, card.cardCoverUrl, card.feedCoverUrl]),
+      adminAnnouncementCoverDraftUrl
+    ]
+  })
+  const displayAnnouncementCards = announcementCards.map(card => resolveAnnouncementCardImages(card, resolveAnnouncementImage))
+  const displayAdminAnnouncementCards = adminAnnouncementCards.map(card => resolveAnnouncementCardImages(card, resolveAnnouncementImage))
+
   const announcementsState = buildShowcaseAnnouncementsUiState({
     announcementNotificationsEnabled,
     announcementNotificationsBusy,
     bottomBarState,
     storeProfileForUi,
-    announcementCards,
+    announcementCards: displayAnnouncementCards,
     isLoading,
     statusMessage,
     snackbarMessage,
@@ -4023,7 +4036,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const announcementEditState = buildShowcaseAnnouncementEditUiState({
     adminAnnouncementSelectedIds,
     adminAnnouncementComposerExpanded,
-    adminAnnouncementCoverDraftUrl,
+    adminAnnouncementCoverDraftUrl: resolveAnnouncementImage(adminAnnouncementCoverDraftUrl),
     adminAnnouncementBodyDraft,
     adminAnnouncementEditingId,
     adminAnnouncementError,
@@ -4033,7 +4046,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminAnnouncementIsSubmitting,
     adminAnnouncementIsBlocking,
     adminAnnouncementSubmittingAction,
-    adminAnnouncementCards,
+    adminAnnouncementCards: displayAdminAnnouncementCards,
     adminAnnouncementPreviewId,
     hasUnsavedAdminAnnouncementDraft,
     adminAnnouncementPendingExitTarget,

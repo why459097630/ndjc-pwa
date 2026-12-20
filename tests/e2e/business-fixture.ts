@@ -135,7 +135,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     const req = route.request(), url = new URL(req.url()), method = req.method(), path = url.pathname
     if (method === 'OPTIONS') return reply(route, {})
     if ((path === '/fixture-image.png' || path.startsWith('/storage/v1/object/public/') ||
-        path.startsWith('/storage/v1/object/sign/chat-images/')) && method === 'GET') return route.fulfill({
+        path.startsWith('/storage/v1/object/sign/chat-images/') || path.startsWith('/storage/v1/object/sign/announcement-images/')) && method === 'GET') return route.fulfill({
       contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
     })
     let body: any = null
@@ -175,6 +175,11 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       ? method + ' ' + path + '?refresh_token' : method + ' ' + path
     const response = responses.get(responseKey)?.shift()
     if (response) return reply(route, response.body, response.status)
+    if (path === '/storage/v1/object/sign/announcement-images' && method === 'POST') {
+      const paths: string[] = Array.isArray(body?.paths) ? body.paths : []
+      const allowed = paths.filter(p => p.split('/')[0] === (actor?.store || fixtureStore))
+      return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/announcement-images/' + p + '?token=test' })))
+    }
     if (path === '/storage/v1/object/sign/chat-images' && method === 'POST') {
       const paths: string[] = Array.isArray(body?.paths) ? body.paths : []
       const allowed = paths.filter(p => {

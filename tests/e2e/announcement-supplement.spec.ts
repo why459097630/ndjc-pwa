@@ -25,7 +25,9 @@ test('G-X21 G-X22 草稿不公开且预览关闭不写入', async ({ context, pa
   await expect.poll(() => f.data.announcements.filter(r => r.body === 'Private draft' && r.status === 'draft').length).toBe(1)
   const writes = () => f.requests.filter(r => r.path === '/rest/v1/announcements' && r.method !== 'GET').length
   const before = writes()
-  await page.getByText('Private draft', { exact: true }).first().click()
+  const draftCard = page.getByRole('button', { name: /Draft announcement.*Private draft/ })
+  await expect(draftCard).toBeVisible()
+  await draftCard.click()
   await expect(page.locator('.ndjc-admin-announcement-preview-dialog-card')).toBeVisible()
   await page.locator('.ndjc-admin-announcement-preview-dialog-backdrop').click({ position: { x: 2, y: 2 } })
   await expect(page.locator('.ndjc-admin-announcement-preview-dialog-card')).toHaveCount(0)
