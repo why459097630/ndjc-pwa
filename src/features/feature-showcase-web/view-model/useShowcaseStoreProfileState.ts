@@ -116,6 +116,7 @@ export function useShowcaseStoreProfileState(
 
   const storeProfileDraftDirtyRef = useRef(false)
   const storeProfileEditVersionRef = useRef<string | null>(null)
+  const storeProfileSaveInFlightRef = useRef(false)
 
   const [isSavingStoreProfile, setIsSavingStoreProfile] = useState(defaultUiState.isSavingStoreProfile)
 
@@ -285,6 +286,7 @@ export function useShowcaseStoreProfileState(
   return {
     storeProfileCloud,
     storeProfileEditVersionRef,
+    storeProfileSaveInFlightRef,
     setStoreProfileCloud,
     storePwaProfileCloud,
     setStorePwaProfileCloud,

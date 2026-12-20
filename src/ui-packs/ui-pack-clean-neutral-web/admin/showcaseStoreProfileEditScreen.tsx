@@ -160,6 +160,7 @@ export function ShowcaseStoreProfileEdit({
   const [extraNewName, setExtraNewName] = React.useState('')
   const [extraNewValue, setExtraNewValue] = React.useState('')
   const [extraLocalError, setExtraLocalError] = React.useState<string | null>(null)
+  const [serviceLocalError, setServiceLocalError] = React.useState(false)
   const [isDraggingCoverImages, setIsDraggingCoverImages] = React.useState(false)
   const [imagePreview, setImagePreview] = React.useState<{
     images: string[]
@@ -172,6 +173,7 @@ export function ShowcaseStoreProfileEdit({
   const addressFieldRef = React.useRef<HTMLElement | null>(null)
   const mapUrlFieldRef = React.useRef<HTMLElement | null>(null)
   const contactsFieldRef = React.useRef<HTMLElement | null>(null)
+  const serviceFieldRef = React.useRef<HTMLElement | null>(null)
 
   const storeProfileErrorMessage = state.errorMessage || state.validationError || null
   const titleRequiredError = storeProfileErrorMessage === 'Store title is required.'
@@ -179,7 +181,7 @@ export function ShowcaseStoreProfileEdit({
   const contactRequiredError = storeProfileErrorMessage === 'Contact name and value must both be filled, or both be empty.'
   const contactDuplicateError = storeProfileErrorMessage === 'This contact is already added.'
   const businessScopeDuplicateError = storeProfileErrorMessage === 'This business scope is already added.'
-  const mapUrlInvalidError = storeProfileErrorMessage === 'Map URL must start with http:// or https://.'
+  const mapUrlInvalidError = storeProfileErrorMessage === 'Enter a valid http or https map URL.'
 
   React.useEffect(() => {
     const target = titleRequiredError
@@ -240,6 +242,7 @@ export function ShowcaseStoreProfileEdit({
 
       <input
         ref={logoInputRef}
+        disabled={state.isSaving}
         type="file"
         accept="image/*"
         style={{ display: 'none' }}
@@ -248,6 +251,7 @@ export function ShowcaseStoreProfileEdit({
 
       <input
         ref={coverInputRef}
+        disabled={state.isSaving}
         type="file"
         accept="image/*"
         multiple
@@ -283,6 +287,8 @@ export function ShowcaseStoreProfileEdit({
           }}
         >
           <section
+            inert={state.isSaving}
+            aria-busy={state.isSaving}
             className="ndjc-apk-store-edit-card-column"
             style={{
               width: '100%',
@@ -379,6 +385,7 @@ export function ShowcaseStoreProfileEdit({
             <div style={{ height: 10, flexShrink: 0 }} />
 
             <section
+              ref={serviceFieldRef}
               className="ndjc-store-service-new-row"
               style={{
                 width: '100%',
@@ -391,11 +398,18 @@ export function ShowcaseStoreProfileEdit({
                 value={serviceDraft}
                 onChange={value => {
                   setServiceDraft(value)
+                  setServiceLocalError(false)
                 }}
                 label="Add new service"
                 placeholder="Enter service name"
                 singleLine
               />
+
+              {serviceLocalError ? (
+                <p className="ndjc-error-text" style={{ margin: 0 }}>
+                  Add or clear the new service before saving.
+                </p>
+              ) : null}
 
               {businessScopeDuplicateError ? (
                 <p
@@ -483,7 +497,7 @@ Sun: Closed`}
                 onChange={actions.onMapUrlChange}
                 placeholder="Paste map URL"
                 isError={mapUrlInvalidError}
-                errorText={mapUrlInvalidError ? 'Map URL must start with http:// or https://.' : null}
+                errorText={mapUrlInvalidError ? 'Enter a valid http or https map URL.' : null}
               />
             </section>
 
@@ -671,14 +685,21 @@ Sun: Closed`}
               fullWidth
               disabled={state.isSaving}
               onClick={() => {
+                if (serviceDraft.trim()) {
+                  setServiceLocalError(true)
+                  serviceFieldRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  return
+                }
                 const name = extraNewName.trim()
                 const value = extraNewValue.trim()
                 const halfFilled =
                   (name.length === 0 && value.length > 0) ||
                   (name.length > 0 && value.length === 0)
 
-                if (halfFilled) {
-                  setExtraLocalError('A contact item is incomplete (Name/Value). Please complete it or remove it before saving.')
+                if (name || value) {
+                  setExtraLocalError(halfFilled
+                    ? 'A contact item is incomplete (Name/Value). Please complete it or remove it before saving.'
+                    : 'Add or clear the new contact before saving.')
                   contactsFieldRef.current?.scrollIntoView({
                     behavior: 'smooth',
                     block: 'center'

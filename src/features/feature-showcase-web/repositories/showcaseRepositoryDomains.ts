@@ -90,6 +90,7 @@ export type ShowcaseContentRepository = Pick<
   | 'fetchStoreProfile'
   | 'fetchStorePwaProfile'
   | 'upsertStoreProfile'
+  | 'deleteStoreProfileImageByUrl'
   | 'fetchAnnouncements'
   | 'upsertAnnouncement'
   | 'publishAnnouncement'

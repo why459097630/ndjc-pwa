@@ -3444,6 +3444,8 @@ export async function runShowcaseCloudImageUploadWithVariants(
       const urls = Array.from(new Set(Object.values(uploaded).filter((url): url is string => Boolean(url))))
       if (input.bucket === 'dish') {
         await Promise.allSettled(urls.map(url => repository.deleteDishImageByUrl(storeId, url)))
+      } else if (input.bucket === 'store') {
+        await Promise.allSettled(urls.map(url => repository.deleteStoreProfileImageByUrl(storeId, url)))
       } else if (input.bucket === 'announcement') {
         await Promise.allSettled(urls.map(url => repository.deleteUnpublishedAnnouncementUpload(storeId, url)))
       }
@@ -3461,6 +3463,8 @@ export async function runShowcaseCloudImageUploadWithVariants(
 
         if (uploadedUrl) {
           uploaded[spec.name] = uploadedUrl
+        } else if (input.bucket === 'store') {
+          throw new Error('Store image upload failed.')
         }
       }
 

@@ -1,3 +1,4 @@
+import { hasOnlyRemoteStoreProfileImages } from '../../storeProfile/showcaseStoreProfileDomain'
 import type { CloudStoreProfile, CloudStorePwaProfile, CloudStoreServiceStatus, ShowcaseRepositoryJson, UploadBytesInput } from '../showcaseRepositoryCommon'
 import { getFreshShowcaseAccessToken, jsonRecord, pickI18nText } from '../showcaseRepositoryCommon'
 import { jsonBoolean, jsonNullableString, jsonString, isCloudImageVariantSchemaError, parseCloudImageVariants, stripCloudImageVariantColumns } from '../shared/responseParser'
@@ -11,6 +12,7 @@ type StoreProfileRepositoryContext = {
   storePwaProfileTable: () => string
   storesTable: () => string
   storeImagesBucket: () => string
+  removeStorageObject: (bucket: string, path: string, storeId: string) => Promise<[number, string | null]>
   restUrl: (path: string) => string
   storageObjectUrl: (bucket: string, path: string) => string
   buildStorageUploadPath: (input: UploadBytesInput) => string
@@ -124,6 +126,26 @@ export class StoreProfileRepository {
     return this.context.buildStoragePublicObjectUrl(bucket, path)
   }
 
+  async deleteStoreProfileImageByUrl(storeIdInput: string, imageUrl: string): Promise<boolean> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const bucket = this.context.storeImagesBucket()
+    try {
+      const url = new URL(imageUrl)
+      const marker = '/storage/v1/object/public/' + encodeURIComponent(bucket) + '/'
+      if (!url.pathname.startsWith(marker) || url.search || url.hash) return false
+      const path = decodeURIComponent(url.pathname.slice(marker.length))
+      const parts = path.split('/')
+      if (parts.length !== 3 || parts[0] !== storeId ||
+          !['logo', 'cover'].includes(parts[1]) || !/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(parts[2])) return false
+      if (url.origin !== new URL(this.context.storageObjectUrl(bucket, path)).origin ||
+          imageUrl !== this.context.buildStoragePublicObjectUrl(bucket, path)) return false
+      const [code, body] = await this.context.removeStorageObject(bucket, path, storeId)
+      return code >= 200 && code <= 299 && this.context.parseObjectArray(body).some(row => row.name === path)
+    } catch {
+      return false
+    }
+  }
+
   async fetchStoreProfile(storeIdInput?: string | null): Promise<CloudStoreProfile | null> {
     const storeId = this.context.requireStoreId(storeIdInput)
     const query = [
@@ -171,6 +193,11 @@ export class StoreProfileRepository {
     const profile: CloudStoreProfile = {
       ...profileInput,
       storeId
+    }
+
+    if (!hasOnlyRemoteStoreProfileImages(profile.logoUrl, profile.coverUrl, profile.logoImageVariants, profile.coverImageVariants)) {
+      this.context.recordUpsertResult(400, 'Local image addresses cannot be saved.')
+      return false
     }
 
     const table = this.context.storeProfileTable()

@@ -148,6 +148,10 @@ export class ShowcaseCloudRepository {
       restUrl: (...args) => this.restUrl(...args),
       storageObjectUrl: (...args) => this.storageObjectUrl(...args),
       storeImagesBucket: (...args) => this.storeImagesBucket(...args),
+      removeStorageObject: async (bucket, path, storeId) => {
+        const url = this.storageObjectUrl(bucket, 'placeholder').replace(/\/placeholder$/, '')
+        return this.httpAuthRequest(url, 'DELETE', { prefixes: [path] }, 'return=representation', storeId)
+      },
       storeProfileTable: (...args) => this.storeProfileTable(...args),
       storePwaProfileTable: (...args) => this.storePwaProfileTable(...args),
       storesTable: (...args) => this.storesTable(...args),
@@ -848,6 +852,10 @@ async renameCategoryById(input: {
 
   async uploadStoreImageBytes(input: UploadBytesInput): Promise<string | null> {
     return this.storeProfileRepository.uploadStoreImageBytes(input)
+  }
+
+  async deleteStoreProfileImageByUrl(storeId: string, url: string): Promise<boolean> {
+    return this.storeProfileRepository.deleteStoreProfileImageByUrl(storeId, url)
   }
 
   async fetchStoreProfile(storeIdInput?: string | null): Promise<CloudStoreProfile | null> {

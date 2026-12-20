@@ -1,5 +1,6 @@
 'use client'
 
+import { hasOnlyRemoteStoreProfileImages, isStoreProfileWebUrl, storeProfileImageUrls, storeProfileMapUrl } from '../storeProfile/showcaseStoreProfileDomain'
 import type { ShowcaseBottomNavigationActions, ShowcaseScreenName, ShowcaseStoreProfileActions } from '../showcaseUiContract'
 
 // Store profile operation flow only. UI rendering stays in the UI pack.
@@ -120,6 +121,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     setStoreProfileDraft,
     storeProfileCloud,
     storeProfileEditVersionRef,
+    storeProfileSaveInFlightRef,
     setIsEditingStoreProfile,
     screen,
     ShowcaseScreens,
@@ -350,6 +352,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     }
   }
   async function saveStoreProfile(): Promise<void> {
+    if (storeProfileSaveInFlightRef.current) return
     const draft = storeProfileDraft
 
     if (!draft) {
@@ -396,9 +399,9 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         return
       }
 
-      if (!mapUrl.startsWith('http://') && !mapUrl.startsWith('https://')) {
+      if (!isStoreProfileWebUrl(mapUrl)) {
         setIsSavingStoreProfile(false)
-        setStoreProfileSaveError('Map URL must start with http:// or https://.')
+        setStoreProfileSaveError('Enter a valid http or https map URL.')
         return
       }
     }
@@ -422,6 +425,8 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       return
     }
 
+    storeProfileSaveInFlightRef.current = true
+    const uploadedUrls = new Set<string>()
     setIsSavingStoreProfile(true)
     setStoreProfileSaveError(null)
     setStoreProfileSaveSuccess(false)
@@ -455,6 +460,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
 
         logoUrl = uploadedLogo.url
         logoImageVariants = uploadedLogo.variants
+        storeProfileImageUrls(logoUrl, '', logoImageVariants).forEach(url => uploadedUrls.add(url))
       } else if (logoUrl) {
         logoImageVariants = createRemoteOnlyImageVariants(logoUrl)
       }
@@ -478,6 +484,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
           }
 
           uploadedCoverImages.push(uploadedCover)
+          storeProfileImageUrls('', uploadedCover.url, null, uploadedCover.variants).forEach(url => uploadedUrls.add(url))
         } else {
           uploadedCoverImages.push({
             url: rawCoverUrl,
@@ -489,13 +496,17 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       const uploadedCoverUrls = uploadedCoverImages.map(item => item.url)
       const coverImageVariants = uploadedCoverImages[0]?.variants ?? null
 
-      const cloudLogoUrl = logoUrl && !isLocalImageUri(logoUrl) ? logoUrl : ''
+      const cloudLogoUrl = logoUrl
       const cloudCoverUrl = uploadedCoverUrls
         .map((item: string) => item.trim())
-        .filter(item => item && !isLocalImageUri(item))
+        .filter(Boolean)
         .filter((item: string, index: number, all: string[]) => all.indexOf(item) === index)
         .slice(0, 9)
         .join('\n')
+
+      if (!hasOnlyRemoteStoreProfileImages(cloudLogoUrl, cloudCoverUrl, logoImageVariants, coverImageVariants)) {
+        throw new Error('Image upload failed.')
+      }
 
       const payload = {
         storeId,
@@ -524,7 +535,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
           repository.lastUpsertBody ? `body=${repository.lastUpsertBody.slice(0, 300)}` : ''
         ].filter(Boolean).join(' ')
 
-        if (repository.lastUpsertCode === 409) throw new Error('Store profile changed or is no longer writable. Refresh and try again.')
+        if (repository.lastUpsertCode === 409) throw new Error('Store profile changed or is no longer writable. Discard and reopen to load the latest version.')
 
         const retry = await retryMerchantCloudOperationAfterAuthRefresh({
           errorInput: new Error(detail || 'Cloud save failed.'),
@@ -540,6 +551,14 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
           throw new Error(detail ? `Cloud save failed. ${detail}` : 'Cloud save failed.')
         }
       }
+
+      const referenced = new Set(storeProfileImageUrls(cloudLogoUrl, cloudCoverUrl, logoImageVariants, coverImageVariants))
+      const previous = storeProfileImageUrls(
+        storeProfileCloud?.logoUrl || '', storeProfileCloud?.coverUrl || '',
+        storeProfileCloud?.logoImageVariants, storeProfileCloud?.coverImageVariants
+      )
+      const unused = Array.from(new Set([...previous, ...uploadedUrls])).filter(url => !referenced.has(url))
+      await Promise.allSettled(unused.map(url => repository.deleteStoreProfileImageByUrl(storeId, url)))
 
       clearStoreProfileDraftLocalImages(storeId)
 
@@ -602,6 +621,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       removePendingSync('store-profile-upsert')
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error || 'Cloud save failed.')
+      if (message.startsWith('Store profile changed')) await refreshStoreProfile()
       const isImageGuardFailure =
         message.includes('Image is too large') ||
         message.includes('Only JPG, PNG, or WebP images are supported') ||
@@ -619,8 +639,11 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       setStoreProfileSaveSuccess(false)
       setStatusMessage(isImageGuardFailure ? failureMessage : "Couldn't save store profile. Please try again.")
       showSnackbar(failureMessage)
-
-
+      // Storage policy protects objects that may have been committed despite a lost response.
+      await Promise.allSettled(Array.from(uploadedUrls, url => repository.deleteStoreProfileImageByUrl(storeId, url)))
+    } finally {
+      storeProfileSaveInFlightRef.current = false
+      setIsSavingStoreProfile(false)
     }
   }
   function startEditStoreProfile(): void {
@@ -741,29 +764,15 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
 
   function addStoreService(valueInput: string): boolean {
     const value = valueInput.trim()
-
     if (!value) return false
-
-    let added = false
-
-    setDraftStoreProfileServices(current => {
-      const valueKey = normalizeBusinessScopeDuplicateKey(value)
-      const duplicated = current.some((item: string) => {
-        return normalizeBusinessScopeDuplicateKey(item) === valueKey
-      })
-
-      if (duplicated) {
-        setStoreProfileSaveError('This business scope is already added.')
-        return current
-      }
-
-      added = true
-      setStoreProfileSaveError(null)
-
-      return [...current, value]
-    })
-
-    return added
+    if (draftStoreProfileServices.some((item: string) =>
+      normalizeBusinessScopeDuplicateKey(item) === normalizeBusinessScopeDuplicateKey(value))) {
+      setStoreProfileSaveError('This business scope is already added.')
+      return false
+    }
+    setDraftStoreProfileServices((current: string[]) => [...current, value])
+    setStoreProfileSaveError(null)
+    return true
   }
 
   function removeStoreService(indexInput: number): void {
@@ -778,38 +787,17 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
   function addExtraContact(nameInput: string, valueInput: string): boolean {
     const name = nameInput.trim()
     const value = valueInput.trim()
-
     if (!name || !value) return false
-
-    let added = false
-
-    setDraftStoreProfileExtraContacts(current => {
-      const nameKey = normalizeContactNameDuplicateKey(name)
-      const valueKey = normalizeContactValueDuplicateKey(value)
-      const duplicated = current.some((item: any) => {
-        return normalizeContactNameDuplicateKey(item.name) === nameKey &&
-          normalizeContactValueDuplicateKey(item.value) === valueKey
-      })
-
-      if (duplicated) {
-        setStoreProfileSaveError('This contact is already added.')
-        return current
-      }
-
-      added = true
-      setStoreProfileSaveError(null)
-
-      return [
-        ...current,
-        {
-          id: createId('extra_contact'),
-          name,
-          value
-        }
-      ]
-    })
-
-    return added
+    if (hasDuplicateExtraContactItems([...draftStoreProfileExtraContacts, { name, value }]) &&
+        draftStoreProfileExtraContacts.some((item: any) =>
+          normalizeContactNameDuplicateKey(item.name) === normalizeContactNameDuplicateKey(name) &&
+          normalizeContactValueDuplicateKey(item.value) === normalizeContactValueDuplicateKey(value))) {
+      setStoreProfileSaveError('This contact is already added.')
+      return false
+    }
+    setDraftStoreProfileExtraContacts((current: any[]) => [...current, { id: createId('extra_contact'), name, value }])
+    setStoreProfileSaveError(null)
+    return true
   }
 
   function removeExtraContact(idInput: string): void {
@@ -1157,7 +1145,10 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     profile: ShowcaseStoreProfile | ShowcaseStoreProfileDraft | null,
     description: string,
     services: string[],
-    contacts: Array<ShowcaseExtraContact | DraftExtraContact>
+    contacts: Array<ShowcaseExtraContact | DraftExtraContact>,
+    coverUrl: string,
+    logoUrl: string,
+    businessStatus: string
   ): string {
     if (!profile) return ''
 
@@ -1173,9 +1164,9 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         name: item.name.trim(),
         value: item.value.trim()
       })).filter(item => item.name || item.value),
-      coverUrl: draftStoreProfileCoverUrl.trim(),
-      logoUrl: draftStoreProfileLogoUrl.trim(),
-      businessStatus: draftBusinessStatus.trim()
+      coverUrl: coverUrl.trim(),
+      logoUrl: logoUrl.trim(),
+      businessStatus: businessStatus.trim()
     })
   }
 
@@ -1187,14 +1178,20 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       currentProfile,
       storeProfileCloud?.description || '',
       storeProfileServices,
-      storeProfileExtraContacts
+      storeProfileExtraContacts,
+      storeProfileCoverUrl,
+      storeProfileLogoUrl,
+      storeProfileCloud?.businessStatus || ''
     )
 
     const draft = normalizeStoreProfileForCompare(
       draftProfile,
       draftStoreProfileDescription,
       draftStoreProfileServices,
-      draftStoreProfileExtraContacts
+      draftStoreProfileExtraContacts,
+      draftStoreProfileCoverUrl,
+      draftStoreProfileLogoUrl,
+      draftBusinessStatus
     )
 
     return current !== draft
@@ -1373,7 +1370,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       onStoreProfileExtraContactValueChange(id, value)
     },
 
-    onOpenMap: openMap,
+    onOpenMap: value => openMap(storeProfileMapUrl(storeProfile?.address || value, storeProfile?.mapUrl || (isStoreProfileWebUrl(value) ? value : ''))),
 
     onOpenWebsite: openWebsite,
 
