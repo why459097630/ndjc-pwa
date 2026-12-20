@@ -200,7 +200,9 @@ test('draft deletion requires every requested row and cleanup rejects foreign ob
   const requests: { url: URL; headers: Headers }[] = []
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
     requests.push({ url: new URL(String(input)), headers: new Headers(init?.headers) })
-    return Response.json([{ id: 'a1' }])
+    return new URL(String(input)).pathname.includes('/storage/')
+      ? Response.json([{ name: 'store-1/image_abcd-large.jpg' }])
+      : Response.json([{ id: 'a1' }])
   })
   const repository = createRepository()
   assert.equal(await repository.deleteAnnouncements('store-1', ['a1', 'a2']), false)
@@ -240,14 +242,17 @@ test('image-only announcements survive caching and failed image cleanup is retri
     const requests: RequestInit[] = []
     t.mock.method(globalThis, 'fetch', async (_input: string | URL | Request, init?: RequestInit) => {
       requests.push(init || {})
-      return requests.length === 1 ? new Response('unavailable', { status: 503 }) : Response.json([{ name: 'image' }])
+      return requests.length === 1 ? new Response('unavailable', { status: 503 })
+        : requests.length === 2 ? Response.json([])
+        : Response.json([{ name: 'store-1/image_11111111-1111-4111-8111-111111111111-large.jpg' }])
     })
     const repo = createRepository()
     queueAnnouncementImageCleanup('store-1', [url, url, 'https://other.invalid/unrelated.jpg'])
     await flushAnnouncementImageCleanup('store-1', repo)
     await flushAnnouncementImageCleanup('store-1', repo)
     await flushAnnouncementImageCleanup('store-1', repo)
-    assert.equal(requests.length, 2)
+    await flushAnnouncementImageCleanup('store-1', repo)
+    assert.equal(requests.length, 3)
     assert.equal(requests[1].method, 'DELETE')
     assert.deepEqual(JSON.parse(String(requests[1].body)), { prefixes: ['store-1/image_11111111-1111-4111-8111-111111111111-large.jpg'] })
   } finally {

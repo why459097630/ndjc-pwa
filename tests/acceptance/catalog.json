@@ -2106,6 +2106,16 @@
         "kind": "e2e",
         "file": "tests/e2e/showcase.spec.ts",
         "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-cross-session.spec.ts",
+        "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-resilience.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2158,6 +2168,11 @@
         "kind": "e2e",
         "file": "tests/e2e/announcement-workflows.spec.ts",
         "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-resilience.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -2184,6 +2199,11 @@
         "kind": "e2e",
         "file": "tests/e2e/announcement-workflows.spec.ts",
         "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-resilience.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -2210,6 +2230,11 @@
         "kind": "e2e",
         "file": "tests/e2e/announcement-workflows.spec.ts",
         "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-resilience.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -2872,7 +2897,7 @@
     "role": "商家",
     "area": "活动发布",
     "title": "发布活动",
-    "action": "填写标题内容并发布",
+    "action": "上传封面，可选填写正文后发布",
     "expected": "顾客可看到该商户活动",
     "priority": "P0",
     "method": "e2e",
@@ -2880,6 +2905,11 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/announcement-workflows.spec.ts"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-cross-session.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2891,15 +2921,20 @@
     "screen": "AdminAnnouncementEdit",
     "role": "商家",
     "area": "活动发布",
-    "title": "必填校验",
-    "action": "缺少标题时提交",
-    "expected": "提示错误且不发布",
+    "title": "封面必填校验",
+    "action": "未选择封面时尝试发布",
+    "expected": "发布按钮不可用且不发布",
     "priority": "P1",
     "method": "e2e",
     "tests": [
       {
         "kind": "e2e",
         "file": "tests/e2e/announcement-workflows.spec.ts"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-cross-session.spec.ts",
+        "scope": "partial"
       }
     ],
     "related": [
@@ -2911,9 +2946,9 @@
     "screen": "AdminAnnouncementEdit",
     "role": "商家",
     "area": "活动发布",
-    "title": "编辑活动",
-    "action": "修改已发布活动",
-    "expected": "顾客看到更新内容",
+    "title": "编辑草稿",
+    "action": "修改草稿后保存，尝试覆盖已发布公告",
+    "expected": "草稿保存成功，已发布公告不可编辑",
     "priority": "P1",
     "method": "e2e",
     "tests": [
@@ -2926,6 +2961,16 @@
         "kind": "e2e",
         "file": "tests/e2e/boundary-acceptance.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-cross-session.spec.ts",
+        "scope": "scenario"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/announcementWriteConflicts.test.cjs",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2973,6 +3018,16 @@
         "kind": "db",
         "file": "tests/integration/announcementPush.test.cjs",
         "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-cross-session.spec.ts",
+        "scope": "scenario"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/announcementWriteConflicts.test.cjs",
+        "scope": "scenario"
       }
     ],
     "related": [
@@ -2984,9 +3039,9 @@
     "screen": "AdminAnnouncementEdit",
     "role": "商家",
     "area": "活动发布",
-    "title": "删除活动",
-    "action": "删除测试活动后打开旧链接",
-    "expected": "提示已不可用",
+    "title": "删除草稿",
+    "action": "选择并删除草稿后查看公告列表",
+    "expected": "仅删除所选草稿，已发布公告保留",
     "priority": "P1",
     "method": "unit",
     "tests": [
@@ -2998,6 +3053,16 @@
       {
         "kind": "e2e",
         "file": "tests/e2e/announcement-workflows.spec.ts",
+        "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/announcement-cross-session.spec.ts",
+        "scope": "partial"
+      },
+      {
+        "kind": "db",
+        "file": "tests/integration/announcementWriteConflicts.test.cjs",
         "scope": "scenario"
       }
     ],

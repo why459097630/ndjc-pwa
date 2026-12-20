@@ -87,6 +87,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   }
   data.fixture_store_objects ||= []
   data.fixture_chat_objects ||= []
+  data.fixture_announcement_objects ||= []
   const requests: { method: string; path: string; body: unknown; actor: string | null; query: string }[] = []
   let checkoutCount = 0
   const failures = new Map<string, number>()
@@ -97,6 +98,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   const failuresAfterWrite = new Set<string>()
   const delays = new Map<string, number>()
   let uploadFailureWindow: { skip: number; count: number } | null = null
+  let announcementUploadFailure: { skip: number; count: number } | null = null
   const queryFailures: { method: string; path: string; param: string; value: string }[] = []
   const queryHolds: { method: string; path: string; param: string; value: string; promise: Promise<void> }[] = []
   const holds = new Map<string, Promise<void>>()
@@ -153,6 +155,13 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       queryFailures.splice(queryFailureIndex, 1)
       return reply(route, { message: 'Injected query failure' }, 503)
     }
+    if (announcementUploadFailure && ['PUT', 'POST'].includes(method) && path.startsWith('/storage/v1/object/announcement-images/')) {
+      if (announcementUploadFailure.skip > 0) announcementUploadFailure.skip--
+      else if (announcementUploadFailure.count-- > 0) {
+        if (announcementUploadFailure.count === 0) announcementUploadFailure = null
+        return reply(route, { message: 'Injected announcement upload failure' }, 503)
+      }
+    }
     if (uploadFailureWindow && method === 'POST' && path.startsWith('/storage/v1/object/chat-images/')) {
       if (uploadFailureWindow.skip > 0) uploadFailureWindow.skip--
       else if (uploadFailureWindow.count-- > 0) {
@@ -177,7 +186,12 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (response) return reply(route, response.body, response.status)
     if (path === '/storage/v1/object/sign/announcement-images' && method === 'POST') {
       const paths: string[] = Array.isArray(body?.paths) ? body.paths : []
-      const allowed = paths.filter(p => p.split('/')[0] === (actor?.store || fixtureStore))
+      const allowed = paths.filter(p => {
+        const store = p.split('/')[0]
+        if (actor?.store === store) return true
+        return store === fixtureStore && data.announcements.some(row => row.store_id === store &&
+          row.status === 'published' && JSON.stringify([row.cover_url, row.cover_image_variants]).includes('/' + p))
+      })
       return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/announcement-images/' + p + '?token=test' })))
     }
     if (path === '/storage/v1/object/sign/chat-images' && method === 'POST') {
@@ -187,6 +201,18 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return actor ? actor.store === store : Boolean(guest && guest === client && store === fixtureStore)
       })
       return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/chat-images/' + p + '?token=test' })))
+    }
+    if (path === '/storage/v1/object/announcement-images' && method === 'DELETE') {
+      const paths: string[] = Array.isArray(body?.prefixes) ? body.prefixes : []
+      if (!actor || paths.some(p => !p.startsWith(actor.store + '/'))) return reply(route, { message: 'Forbidden' }, 403)
+      const removed: Row[] = []
+      for (const name of paths) {
+        if (data.announcements.some(row => row.store_id === actor.store &&
+          JSON.stringify([row.cover_url, row.cover_image_variants]).includes('/' + name))) continue
+        const index = data.fixture_announcement_objects.findIndex(r => r.name === name)
+        if (index >= 0) removed.push(...data.fixture_announcement_objects.splice(index, 1))
+      }
+      return reply(route, removed)
     }
     if (path === '/storage/v1/object/chat-images' && method === 'DELETE') {
       const paths: string[] = Array.isArray(body?.prefixes) ? body.prefixes : []
@@ -223,6 +249,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (path.startsWith('/storage/v1/object/') && ['PUT', 'POST'].includes(method)) {
       const parts = decodeURIComponent(path).split('/')
       const allowed = actor ? parts[5] === actor.store : guest && parts[5] === fixtureStore && parts[6] === guest
+      if (allowed && parts[4] === 'announcement-images') {
+        const name = parts.slice(5).join('/')
+        if (!data.fixture_announcement_objects.some(r => r.name === name)) data.fixture_announcement_objects.push({ name })
+      }
       if (allowed && parts[4] === 'chat-images') {
         const name = parts.slice(5).join('/')
         if (!data.fixture_chat_objects.some(r => r.name === name)) data.fixture_chat_objects.push({ name })
@@ -696,6 +726,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     return route.fallback()
   })
   return { data, requests, unexpected: base.unexpected,
+    failAnnouncementUploadsAfter(skip: number, count: number) { announcementUploadFailure = { skip, count } },
     failChatUploadsAfter(skip: number, count: number) { uploadFailureWindow = { skip, count } },
     failQueryNext(method: string, path: string, param: string, value: string) {
       queryFailures.push({ method, path, param, value })

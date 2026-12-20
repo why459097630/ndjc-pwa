@@ -331,7 +331,7 @@ const legacyQuery = [
     return code >= 200 && code <= 299
   }
 
-  // Used only for freshly generated uploads that failed before being returned to the editor.
+  // Storage enforces ownership and refuses to remove referenced objects.
   async deleteUnpublishedAnnouncementUpload(storeIdInput: string, imageUrl: string): Promise<boolean> {
     const storeId = this.context.requireStoreId(storeIdInput)
     const safeStore = normalizePathPart(storeId)
@@ -340,8 +340,8 @@ const legacyQuery = [
     const path = `${safeStore}/${fileName}`
     const bucket = this.context.announcementImagesBucket()
     if (imageUrl !== this.context.buildStoragePublicObjectUrl(bucket, path)) return false
-    const [code] = await this.context.removeStorageObject(bucket, path, storeId)
-    return code >= 200 && code <= 299
+    const [code, body] = await this.context.removeStorageObject(bucket, path, storeId)
+    return code >= 200 && code <= 299 && this.context.parseObjectArray(body).some(row => row.name === path)
   }
 
   async uploadAnnouncementImageBytes(input: UploadBytesInput): Promise<string | null> {

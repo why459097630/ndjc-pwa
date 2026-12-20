@@ -229,11 +229,11 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| NEWS-01 查看公告 | 顾客 / Announcements | 打开活动公告列表 | 显示当前商户已发布公告 | P1 | e2e `tests/e2e/showcase.spec.ts` |
+| NEWS-01 查看公告 | 顾客 / Announcements | 打开活动公告列表 | 显示当前商户已发布公告 | P1 | e2e `tests/e2e/showcase.spec.ts`，e2e `tests/e2e/announcement-cross-session.spec.ts`，e2e `tests/e2e/announcement-resilience.spec.ts` |
 | NEWS-02 打开公告 | 顾客 / Announcements | 点击公告后返回 | 显示对应内容且已读状态正确 | P1 | e2e 部分验证 `tests/e2e/showcase.spec.ts`，e2e `tests/e2e/announcement-workflows.spec.ts` |
-| NEWS-03 分页公告 | 顾客 / Announcements | 加载更多公告 | 无重复并保持顺序 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts`，e2e `tests/e2e/announcement-workflows.spec.ts` |
-| NEWS-04 推送进入 | 顾客 / Announcements | 从测试通知打开公告 | 定位正确商户和公告 | P1 | integration 部分验证 `tests/integration/announcementNavigation.test.cjs`，e2e `tests/e2e/announcement-workflows.spec.ts` |
-| NEWS-05 公告已删除 | 顾客 / Announcements | 打开旧通知中的已删除公告 | 显示不可用并能返回 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts`，e2e `tests/e2e/announcement-workflows.spec.ts` |
+| NEWS-03 分页公告 | 顾客 / Announcements | 加载更多公告 | 无重复并保持顺序 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts`，e2e `tests/e2e/announcement-workflows.spec.ts`，e2e 部分验证 `tests/e2e/announcement-resilience.spec.ts` |
+| NEWS-04 推送进入 | 顾客 / Announcements | 从测试通知打开公告 | 定位正确商户和公告 | P1 | integration 部分验证 `tests/integration/announcementNavigation.test.cjs`，e2e `tests/e2e/announcement-workflows.spec.ts`，e2e 部分验证 `tests/e2e/announcement-resilience.spec.ts` |
+| NEWS-05 公告已删除 | 顾客 / Announcements | 打开旧通知中的已删除公告 | 显示不可用并能返回 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts`，e2e `tests/e2e/announcement-workflows.spec.ts`，e2e 部分验证 `tests/e2e/announcement-resilience.spec.ts` |
 
 ## 员工管理
 
@@ -301,12 +301,12 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| EDITNEWS-01 发布活动 | 商家 / AdminAnnouncementEdit | 填写标题内容并发布 | 顾客可看到该商户活动 | P0 | e2e `tests/e2e/announcement-workflows.spec.ts` |
-| EDITNEWS-02 必填校验 | 商家 / AdminAnnouncementEdit | 缺少标题时提交 | 提示错误且不发布 | P1 | e2e `tests/e2e/announcement-workflows.spec.ts` |
-| EDITNEWS-03 编辑活动 | 商家 / AdminAnnouncementEdit | 修改已发布活动 | 顾客看到更新内容 | P1 | e2e 部分验证 `tests/e2e/announcement-workflows.spec.ts`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
+| EDITNEWS-01 发布活动 | 商家 / AdminAnnouncementEdit | 上传封面，可选填写正文后发布 | 顾客可看到该商户活动 | P0 | e2e `tests/e2e/announcement-workflows.spec.ts`，e2e `tests/e2e/announcement-cross-session.spec.ts` |
+| EDITNEWS-02 封面必填校验 | 商家 / AdminAnnouncementEdit | 未选择封面时尝试发布 | 发布按钮不可用且不发布 | P1 | e2e `tests/e2e/announcement-workflows.spec.ts`，e2e 部分验证 `tests/e2e/announcement-cross-session.spec.ts` |
+| EDITNEWS-03 编辑草稿 | 商家 / AdminAnnouncementEdit | 修改草稿后保存，尝试覆盖已发布公告 | 草稿保存成功，已发布公告不可编辑 | P1 | e2e 部分验证 `tests/e2e/announcement-workflows.spec.ts`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts`，e2e `tests/e2e/announcement-cross-session.spec.ts`，db `tests/integration/announcementWriteConflicts.test.cjs` |
 | EDITNEWS-04 发送通知 | 商家 / AdminAnnouncementEdit | 在隔离环境发布并选择通知 | 仅目标测试订阅收到对应通知 | P1 | db 部分验证 `tests/integration/announcementPush.test.cjs`，e2e 部分验证 `tests/e2e/announcement-workflows.spec.ts` |
-| EDITNEWS-05 重复发布 | 商家 / AdminAnnouncementEdit | 连续点击发布或重试 | 不重复创建活动或发送通知 | P0 | db `tests/integration/announcementPush.test.cjs` |
-| EDITNEWS-06 删除活动 | 商家 / AdminAnnouncementEdit | 删除测试活动后打开旧链接 | 提示已不可用 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts`，e2e `tests/e2e/announcement-workflows.spec.ts` |
+| EDITNEWS-05 重复发布 | 商家 / AdminAnnouncementEdit | 连续点击发布或重试 | 不重复创建活动或发送通知 | P0 | db `tests/integration/announcementPush.test.cjs`，e2e `tests/e2e/announcement-cross-session.spec.ts`，db `tests/integration/announcementWriteConflicts.test.cjs` |
+| EDITNEWS-06 删除草稿 | 商家 / AdminAnnouncementEdit | 选择并删除草稿后查看公告列表 | 仅删除所选草稿，已发布公告保留 | P1 | unit 部分验证 `tests/unit/repositories/showcaseAnnouncementRepository.test.ts`，e2e `tests/e2e/announcement-workflows.spec.ts`，e2e 部分验证 `tests/e2e/announcement-cross-session.spec.ts`，db `tests/integration/announcementWriteConflicts.test.cjs` |
 
 ## 安装与离线
 

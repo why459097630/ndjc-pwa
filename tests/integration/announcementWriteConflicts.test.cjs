@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('announcement draft versions, publication retries and atomic deletion', async () => {
+test('announcement draft versions, publication retries and atomic deletion @EDITNEWS-03 @EDITNEWS-05 @EDITNEWS-06', async () => {
   const db = new PGlite()
   try {
     await db.exec(`
@@ -41,6 +41,7 @@ test('announcement draft versions, publication retries and atomic deletion', asy
     assert.equal(result.announcement.status, 'published')
     assert.equal((await publish('second',2)).rows[0].a.event_id, result.event_id)
     await assert.rejects(publish('different',2), /different content/)
+    await assert.rejects(save(id,'changed after publication',3), /published/)
     await save(id2,'other draft',null)
     await assert.rejects(db.query("select public.ndjc_delete_announcement_drafts('store-a',$1)", [JSON.stringify([{id:id2,revision:1},{id,revision:2}])]))
     assert.equal((await db.query('select count(*)::int as n from public.announcements where id=$1',[id2])).rows[0].n, 1)
