@@ -105,6 +105,12 @@ export function ShowcaseAnnouncementsScreen({
             </NdjcControlPillButton>
           ) : null}
         </div>
+        {state.announcementLoadError ? (
+          <>
+            <NdjcInlineEmptyState title="Unable to load announcements" message={state.announcementLoadError} verticalPadding={0} />
+            <NdjcControlPillButton tone="adminAction" onClick={actions.onRefresh}>Try again</NdjcControlPillButton>
+          </>
+        ) : null}
         {state.unavailableAnnouncementId ? (
           <NdjcInlineEmptyState
             title="Announcement unavailable"
@@ -112,7 +118,7 @@ export function ShowcaseAnnouncementsScreen({
             verticalPadding={0}
           />
         ) : null}
-        {state.items.length === 0 && !state.isLoading && !state.focusedAnnouncementId && !state.unavailableAnnouncementId ? (
+        {state.items.length === 0 && !state.isLoading && !state.focusedAnnouncementId && !state.unavailableAnnouncementId && !state.announcementLoadError ? (
           <NdjcInlineEmptyState
             title="No updates yet"
             message="New announcements will appear here when the business posts them."

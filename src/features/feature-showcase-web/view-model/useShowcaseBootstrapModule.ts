@@ -1,5 +1,6 @@
 'use client'
 
+import { queueAnnouncementImageCleanup, flushAnnouncementImageCleanup } from './showcaseAnnouncementImageCleanup'
 import { setMerchantPushAccess } from '../push/merchantPushAccess'
 
 import { isMerchantLoggedIn as isMerchantLoggedInInStoreSession, setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
@@ -578,6 +579,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 }
 
 export type ShowcaseCloudLifecycleContext = {
+  announcementCloudLoadedStoreRef: RefObject<string | null>
   isAdminLoggedIn: boolean
   sortedDishesForStorage: (items: ShowcaseCatalogItem[]) => ShowcaseCatalogItem[]
   sortedHomeDishesForDisplay: (items: ShowcaseCatalogItem[]) => ShowcaseCatalogItem[]
@@ -1069,6 +1071,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
 
     applyCloudAppointmentSettings(cloudAppointmentSettings)
     setAppointmentRequests(appointmentRequests)
+    if (publishedAnnouncements !== null) context.announcementCloudLoadedStoreRef.current = storeId
     setAnnouncements(effectiveAnnouncements)
 
     if (!cloudUnavailable || effectiveDishes.length) {
@@ -1079,7 +1082,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       saveManualCategoriesToStorage(storeId, effectiveManualCategories)
     }
 
-    if (effectiveAnnouncements.length) {
+    if (publishedAnnouncements !== null) {
       persistPublishedAnnouncementsLocally(storeId, effectiveAnnouncements)
     }
 
@@ -1463,6 +1466,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     }
 
     applyCloudAppointmentSettings(cloudAppointmentSettings)
+    if (publishedAnnouncements !== null) context.announcementCloudLoadedStoreRef.current = storeId
     setAnnouncements(effectiveAnnouncements)
 
     if (!cloudUnavailable || effectiveDishes.length) {
@@ -1473,7 +1477,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
       saveManualCategoriesToStorage(storeId, effectiveManualCategories)
     }
 
-    if (effectiveAnnouncements.length) {
+    if (publishedAnnouncements !== null) {
       persistPublishedAnnouncementsLocally(storeId, effectiveAnnouncements)
     }
 
@@ -2611,16 +2615,22 @@ export function installShowcaseBootstrapRecovery(context: ShowcaseRecoveryLifecy
 type ShowcasePushSubscriptionContext = {
   handlePushRouteRef: { current: ((route: PendingShowcasePushRoute) => Promise<void>) | null }
   pushLocationSearchConsumedRef: { current: boolean }
+  announcementPushRoutesSeenRef: { current: WeakSet<object> }
 }
 
 export function installShowcaseBootstrapPushRoutes(context: ShowcasePushSubscriptionContext): () => void {
   const {
     handlePushRouteRef,
     pushLocationSearchConsumedRef,
+    announcementPushRoutesSeenRef,
   } = context
 
   const uninstall = installShowcasePushRouter()
   const unsubscribe = subscribeShowcasePushRoute(route => {
+    if (route.pushType === 'announcement') {
+      if (announcementPushRoutesSeenRef.current.has(route)) return
+      announcementPushRoutesSeenRef.current.add(route)
+    }
     const viewModelRoute = showcasePushRouteToViewModelRoute(route)
     if (!viewModelRoute) return
 
@@ -3399,7 +3409,8 @@ export async function runShowcaseCloudImageUploadWithVariants(
       } else if (input.bucket === 'store') {
         await Promise.allSettled(urls.map(url => repository.deleteStoreProfileImageByUrl(storeId, url)))
       } else if (input.bucket === 'announcement') {
-        await Promise.allSettled(urls.map(url => repository.deleteUnpublishedAnnouncementUpload(storeId, url)))
+        queueAnnouncementImageCleanup(storeId, urls)
+        await flushAnnouncementImageCleanup(storeId, repository)
       }
     }
     try {
@@ -3415,8 +3426,8 @@ export async function runShowcaseCloudImageUploadWithVariants(
 
         if (uploadedUrl) {
           uploaded[spec.name] = uploadedUrl
-        } else if (input.bucket === 'store') {
-          throw new Error('Store image upload failed.')
+        } else if (input.bucket === 'store' || input.bucket === 'announcement') {
+          throw new Error('Image upload failed.')
         }
       }
 
@@ -3472,6 +3483,7 @@ type ShowcaseBusinessCacheHydrationContext = Pick<ShowcaseCloudLifecycleContext,
   | 'setDraftStoreProfileDescription'
   | 'setDraftBusinessStatus'
   | 'setAnnouncements'
+  | 'announcementCloudLoadedStoreRef'
   | 'setAppointmentRequests'
 > & {
   previewMode: boolean | undefined
@@ -3583,14 +3595,14 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
         }
       }
 
-      if (cachedAnnouncements.length) {
+      if (cachedAnnouncements.length && context.announcementCloudLoadedStoreRef.current !== storeId) {
         const published = cachedAnnouncements
           .filter(item => item.status === 'published')
           .sort((left, right) => {
             return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
           })
 
-        setAnnouncements(published)
+        setAnnouncements(current => current.length ? current : published)
         setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
       }
 

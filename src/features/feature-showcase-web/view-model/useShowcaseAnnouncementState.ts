@@ -79,6 +79,9 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
   const [seenAnnouncementIds, setSeenAnnouncementIds] = useState<string[]>(() => loadViewedAnnouncementIdsLocally(storeId))
 
   const [focusedAnnouncementId, setFocusedAnnouncementId] = useState<string | null>(null)
+  const [announcementLoadError, setAnnouncementLoadError] = useState<string | null>(null)
+  const announcementRetryTargetRef = useRef<string | null>(null)
+  const announcementCloudLoadedStoreRef = useRef<string | null>(null)
   const [unavailableAnnouncementId, setUnavailableAnnouncementId] = useState<string | null>(null)
 
   const [publicAnnouncementsPagination, setPublicAnnouncementsPagination] = useState<ShowcasePaginationRuntimeState>({
@@ -146,6 +149,10 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
     setSeenAnnouncementIds,
     focusedAnnouncementId,
     setFocusedAnnouncementId,
+    announcementLoadError,
+    setAnnouncementLoadError,
+    announcementRetryTargetRef,
+    announcementCloudLoadedStoreRef,
     unavailableAnnouncementId,
     setUnavailableAnnouncementId,
     publicAnnouncementsPagination,
@@ -169,6 +176,7 @@ type ShowcaseAnnouncementsUiInput = {
   snackbarMessage: string | null
   focusedAnnouncementId: string | null
   unavailableAnnouncementId: string | null
+  announcementLoadError: string | null
   publicAnnouncementsPagination: ShowcasePaginationRuntimeState
 }
 
@@ -184,6 +192,7 @@ export function buildShowcaseAnnouncementsUiState(input: ShowcaseAnnouncementsUi
     snackbarMessage,
     focusedAnnouncementId,
     unavailableAnnouncementId,
+    announcementLoadError,
     publicAnnouncementsPagination,
   } = input
 
@@ -198,6 +207,7 @@ export function buildShowcaseAnnouncementsUiState(input: ShowcaseAnnouncementsUi
     statusMessage: statusMessage || snackbarMessage,
     focusedAnnouncementId,
     unavailableAnnouncementId,
+    announcementLoadError,
 
     pagination: pageStateForUi(publicAnnouncementsPagination)
   }

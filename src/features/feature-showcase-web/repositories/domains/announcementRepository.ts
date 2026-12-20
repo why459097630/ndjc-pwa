@@ -20,6 +20,7 @@ type AnnouncementRepositoryContext = {
   httpPost: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   httpAuthGet: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   httpAuthPost: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  removeStorageObject: (bucket: string, path: string, storeId: string) => Promise<[number, string | null]>
   httpAuthDelete: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null, prefer?: string) => Promise<[number, string | null]>
   httpAuthPutBytes: (url: string, bytes: Blob | ArrayBuffer | Uint8Array, contentType: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   recordAnnouncementUpsertResult: (code: number, body: string | null) => void
@@ -150,7 +151,7 @@ const legacyQuery = [
     const [code, body] = await this.context.httpGet(
       this.context.buildSelectUrl(this.context.announcementsTable(), query), storeId
     )
-    if (code < 200 || code > 299) return null
+    if (code < 200 || code > 299) throw new Error('Failed to load announcement.')
     const row = this.context.parseFirstObject(body)
     return row ? this.parseAnnouncement(row, storeId) : null
   }
@@ -339,7 +340,7 @@ const legacyQuery = [
     const path = `${safeStore}/${fileName}`
     const bucket = this.context.announcementImagesBucket()
     if (imageUrl !== this.context.buildStoragePublicObjectUrl(bucket, path)) return false
-    const [code] = await this.context.httpAuthDelete(this.context.storageObjectUrl(bucket, path), storeId)
+    const [code] = await this.context.removeStorageObject(bucket, path, storeId)
     return code >= 200 && code <= 299
   }
 

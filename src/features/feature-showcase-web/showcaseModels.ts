@@ -711,6 +711,14 @@ export function saveManualCategoriesToStorage(storeId: string, categories: strin
   writeStoreScopedValue(SHOWCASE_MANUAL_CATEGORIES_STORAGE_KEY, storeId, normalizeStringList(categories))
 }
 
+export function loadAnnouncementImageCleanupQueue(storeId: string): string[] {
+  return normalizeStringList(readStoreScopedValue<string[]>('ndjc_announcement_image_cleanup', storeId, []))
+}
+
+export function saveAnnouncementImageCleanupQueue(storeId: string, urls: string[]): void {
+  writeStoreScopedValue('ndjc_announcement_image_cleanup', storeId, normalizeStringList(urls))
+}
+
 export function loadPublishedAnnouncementsFromStorage(storeId: string): CachedPublishedAnnouncement[] {
   const raw = readStoreScopedValue<unknown[]>(SHOWCASE_PUBLISHED_ANNOUNCEMENTS_STORAGE_KEY, storeId, [])
   if (!Array.isArray(raw)) return []
@@ -722,7 +730,7 @@ return raw
     const record = item as Record<string, unknown>
     const id = String(record.id || '').trim()
     const body = String(record.body || '').trim()
-    if (!id || !body) return null
+    if (!id || (!body && !normalizeStorageNullableString(record.coverUrl))) return null
 
     return {
       id,
@@ -751,7 +759,7 @@ export function savePublishedAnnouncementsToStorage(storeId: string, items: Cach
       viewCount: normalizeStorageNumber(item.viewCount, 0)
     }))
     .filter(item => {
-      if (!item.id || !item.body) return false
+      if (!item.id || (!item.body && !item.coverUrl)) return false
       if (item.updatedAt <= 0) return true
       return now - item.updatedAt <= maxAgeMs
     })

@@ -12,6 +12,7 @@ import {
   validateShowcaseImageUploadFile
 } from './showcaseViewModelUtils'
 
+import { announcementImageUrls, queueAnnouncementImageCleanup, flushAnnouncementImageCleanup } from './showcaseAnnouncementImageCleanup'
 import { selectAnnouncementCoverUrl } from '../showcaseImageVariants'
 import { updateShowcaseAnnouncementSubscription } from '../push/showcasePushRegistrationService'
 import type { ShowcaseImageVariants } from '../showcaseModels'
@@ -54,6 +55,9 @@ type ShowcaseAnnouncementActionsContext = {
   adminAnnouncementPreviewId: string | null
   adminAnnouncementSelectedIds: string[]
   adminAnnouncementsPagination: ShowcasePaginationRuntimeStateLike
+  setAnnouncementLoadError: StateSetter<string | null>
+  announcementRetryTargetRef: { current: string | null }
+  announcementCloudLoadedStoreRef: { current: string | null }
   setAnnouncementNotificationsEnabled: StateSetter<boolean | null>
   setAnnouncementNotificationsBusy: StateSetter<boolean>
   announcementClickCountInFlightRef: { current: Set<string> }
@@ -152,6 +156,9 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     adminAnnouncementsPagination,
     setAnnouncementNotificationsEnabled,
     setAnnouncementNotificationsBusy,
+    setAnnouncementLoadError,
+    announcementRetryTargetRef,
+    announcementCloudLoadedStoreRef,
     announcementClickCountInFlightRef,
     announcementListRequestsRef,
     announcementEditorRef,
@@ -326,6 +333,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   ): Promise<void> {
     const id = announcementIdInput.trim()
     if (!id || !isCurrent()) return
+    announcementRetryTargetRef.current = null
+    setAnnouncementLoadError(null)
     setUnavailableAnnouncementId(null)
     setFocusedAnnouncementId(null)
     announcementsBackTargetRef.current = ShowcaseScreens.Home
@@ -344,6 +353,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       setFocusedAnnouncementId(id)
       markAnnouncementViewedLocally(id)
       void trackAnnouncementClickOnce(id)
+    } catch {
+      if (!isCurrent()) return
+      announcementRetryTargetRef.current = id
+      setAnnouncementLoadError('Could not load this announcement. Please try again.')
     } finally {
       if (isCurrent()) setPendingShowcasePushRoute(null)
     }
@@ -419,6 +432,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   function openAnnouncementsFromBottomBar(): void {
+    announcementRetryTargetRef.current = null
     setUnavailableAnnouncementId(null)
     if (screen === ShowcaseScreens.Announcements) {
       setFocusedAnnouncementId(null)
@@ -682,6 +696,12 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         }
       }
 
+      if (existingEntity) {
+        const retained = new Set(announcementImageUrls(uploadedCoverUrl, coverImageVariants))
+        queueAnnouncementImageCleanup(storeId, announcementImageUrls(existingEntity.coverUrl, existingEntity.coverImageVariants).filter(url => !retained.has(url)))
+        void flushAnnouncementImageCleanup(storeId, repository)
+      }
+
       if (nextStatus === 'published') {
         setAdminAnnouncementDraftItems(current => current.filter(item => item.id !== targetId))
         setAdminAnnouncementSelectedIds(current => current.filter(id => id !== targetId))
@@ -784,6 +804,9 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       const deleteDrafts = () => repository.deleteAnnouncementDrafts(storeId, versions)
       let deleteOk = await deleteDrafts()
 
+      if (!deleteOk && /"code"\s*:\s*"40001"/.test(repository.lastDeleteBody || '')) {
+        throw new Error('A draft changed on another device. Refresh and review it before deleting.')
+      }
       if (!deleteOk) {
         const detail = [
           repository.lastDeleteCode != null ? `code=${repository.lastDeleteCode}` : '',
@@ -805,6 +828,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         }
       }
 
+      queueAnnouncementImageCleanup(storeId, adminAnnouncementDraftItems
+        .filter(item => selected.includes(item.id))
+        .flatMap(item => announcementImageUrls(item.coverUrl, item.coverImageVariants)))
+      void flushAnnouncementImageCleanup(storeId, repository)
       setAdminAnnouncementDraftItems(current => {
         return current.filter(item => {
           return item.status !== 'draft' || !selected.includes(item.id)
@@ -1134,12 +1161,14 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
   async function syncPublicAnnouncementsFromCloud(_markViewedAfterSync = false): Promise<void> {
     const generation = beginAnnouncementListRefresh()
+    setAnnouncementLoadError(null)
     try {
       const latest = await repository.fetchAnnouncements({
         storeId, includeDrafts: false, limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
         offset: 0, throwOnError: true
       })
       if (!announcementListIsCurrent(generation)) return
+      announcementCloudLoadedStoreRef.current = storeId
       const published = latest.filter(item => item.status === 'published').map(toPublishedAnnouncementEntity)
       setAnnouncements(published)
       setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
@@ -1151,7 +1180,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     } catch {
       if (!announcementListIsCurrent(generation)) return
       const cached = loadPublishedAnnouncementsLocally(storeId).map(toPublishedAnnouncementEntity)
-      setAnnouncements(cached)
+      setAnnouncementLoadError('Could not load announcements. Please try again.')
+      setAnnouncements(current => current.length ? current : cached)
       setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(cached))
       setPublicAnnouncementsPagination({ nextOffset: 0, hasMore: false, isLoadingMore: false })
     }
@@ -1168,6 +1198,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     }
     setStoreMerchantSessionFromAuthSession(validSession)
     bindMerchantSessionToRepository(repository)
+    void flushAnnouncementImageCleanup(storeId, repository)
     try {
       const latest = await repository.fetchAnnouncements({
         storeId, includeDrafts: true, limit: SHOWCASE_PAGE_SIZE.adminAnnouncements,
@@ -1258,6 +1289,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   async function refreshAnnouncements(): Promise<void> {
+    if (announcementRetryTargetRef.current) {
+      await onAnnouncementPushArrived(announcementRetryTargetRef.current)
+      return
+    }
     await syncPublicAnnouncementsFromCloud(false)
   }
 

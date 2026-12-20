@@ -766,6 +766,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setFocusedAnnouncementId,
     unavailableAnnouncementId,
     setUnavailableAnnouncementId,
+    announcementLoadError,
+    setAnnouncementLoadError,
+    announcementRetryTargetRef,
+    announcementCloudLoadedStoreRef,
     publicAnnouncementsPagination,
     setPublicAnnouncementsPagination,
     adminAnnouncementsPagination,
@@ -940,6 +944,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const adminHomePollingTimerRef = useRef<number | null>(null)
   const adminHomePollingIntervalMsRef = useRef(0)
   const pushLocationSearchConsumedRef = useRef(false)
+  const announcementPushRoutesSeenRef = useRef(new WeakSet<object>())
   const pushRouteSeqRef = useRef(0)
   function beginPushRouteTask(): number {
     pushRouteSeqRef.current += 1
@@ -1616,6 +1621,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   useShowcaseBusinessCacheHydration({
     previewMode: input.previewMode,
+    announcementCloudLoadedStoreRef,
     isAdminLoggedIn,
     isEditingStoreProfile,
     storeId,
@@ -2129,6 +2135,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setDraftStoreProfileServices,
     setDraftStoreProfileExtraContacts,
     setAnnouncements,
+    announcementCloudLoadedStoreRef,
     setAppointmentRequests,
     setStatusMessage,
     loadingSeqRef,
@@ -3069,6 +3076,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   } = createShowcaseAnnouncementActions({
     setAnnouncementNotificationsEnabled,
     setAnnouncementNotificationsBusy,
+    setAnnouncementLoadError,
+    announcementRetryTargetRef,
+    announcementCloudLoadedStoreRef,
     announcementsEntryPollingTimerRef,
     setPendingShowcasePushRoute,
     pickAndUploadImageWithVariants,
@@ -3316,6 +3326,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   useEffect(() => installShowcaseBootstrapPushRoutes({
       handlePushRouteRef,
       pushLocationSearchConsumedRef,
+      announcementPushRoutesSeenRef,
     }), [storeId])
 
   
@@ -4024,6 +4035,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     snackbarMessage,
     focusedAnnouncementId,
     unavailableAnnouncementId,
+    announcementLoadError,
     publicAnnouncementsPagination,
   })
 

@@ -196,6 +196,10 @@ export class ShowcaseCloudRepository {
       }
     })
     this.announcementRepository = new AnnouncementRepository({
+      removeStorageObject: async (bucket, path, storeId) => {
+        const url = this.storageObjectUrl(bucket, 'placeholder').replace(/\/placeholder$/, '')
+        return this.httpAuthRequest(url, 'DELETE', { prefixes: [path] }, 'return=representation', storeId)
+      },
       announcementImagesBucket: (...args) => this.announcementImagesBucket(...args),
       announcementsTable: (...args) => this.announcementsTable(...args),
       buildSelectUrl: (...args) => this.buildSelectUrl(...args),

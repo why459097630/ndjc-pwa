@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 import type { Session } from '@supabase/supabase-js'
+import { loadPublishedAnnouncementsFromStorage, savePublishedAnnouncementsToStorage } from '../../../src/features/feature-showcase-web/showcaseModels'
+import { queueAnnouncementImageCleanup, flushAnnouncementImageCleanup } from '../../../src/features/feature-showcase-web/view-model/showcaseAnnouncementImageCleanup'
 import { getShowcaseSupabaseClient } from '../../../src/features/feature-showcase-web/auth/showcaseAuthSessionManager'
 import {
   createShowcaseCloudRepository,
@@ -207,5 +209,49 @@ test('draft deletion requires every requested row and cleanup rejects foreign ob
   assert.equal(await repository.deleteUnpublishedAnnouncementUpload('store-1', 'https://example.invalid/storage/v1/object/public/announcement-images/other/image_abcd-large.jpg'), false)
   assert.equal(requests.length, 1)
   assert.equal(await repository.deleteUnpublishedAnnouncementUpload('store-1', 'https://example.invalid/storage/v1/object/public/announcement-images/store-1/image_abcd-large.jpg'), true)
-  assert.equal(requests[1].url.pathname, '/storage/v1/object/announcement-images/store-1/image_abcd-large.jpg')
+  assert.equal(requests[1].url.pathname, '/storage/v1/object/announcement-images')
+})
+
+test('notification lookup distinguishes a server error from an absent announcement', async t => {
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async () => ++calls === 1
+    ? new Response('unavailable', { status: 503 }) : Response.json([]))
+  const repo = createRepository()
+  await assert.rejects(repo.fetchPublishedAnnouncementById('store-1', 'a1'), /Failed to load announcement/)
+  assert.equal(await repo.fetchPublishedAnnouncementById('store-1', 'a1'), null)
+})
+
+test('image-only announcements survive caching and failed image cleanup is retried', async t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const values = new Map<string, string>()
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage: {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value) },
+    removeItem: (key: string) => { values.delete(key) }
+  } } })
+  try {
+    const url = 'https://example.invalid/storage/v1/object/public/announcement-images/store-1/image_11111111-1111-4111-8111-111111111111-large.jpg'
+    savePublishedAnnouncementsToStorage('store-1', [{ id: 'a1', coverUrl: url, body: '', updatedAt: Date.now(), viewCount: 0 }])
+    assert.equal(loadPublishedAnnouncementsFromStorage('store-1')[0]?.coverUrl, url)
+    assert.deepEqual(loadPublishedAnnouncementsFromStorage('store-2'), [])
+    savePublishedAnnouncementsToStorage('store-1', [])
+    assert.deepEqual(loadPublishedAnnouncementsFromStorage('store-1'), [])
+    mockMerchantSession(t)
+    const requests: RequestInit[] = []
+    t.mock.method(globalThis, 'fetch', async (_input: string | URL | Request, init?: RequestInit) => {
+      requests.push(init || {})
+      return requests.length === 1 ? new Response('unavailable', { status: 503 }) : Response.json([{ name: 'image' }])
+    })
+    const repo = createRepository()
+    queueAnnouncementImageCleanup('store-1', [url, url, 'https://other.invalid/unrelated.jpg'])
+    await flushAnnouncementImageCleanup('store-1', repo)
+    await flushAnnouncementImageCleanup('store-1', repo)
+    await flushAnnouncementImageCleanup('store-1', repo)
+    assert.equal(requests.length, 2)
+    assert.equal(requests[1].method, 'DELETE')
+    assert.deepEqual(JSON.parse(String(requests[1].body)), { prefixes: ['store-1/image_11111111-1111-4111-8111-111111111111-large.jpg'] })
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'window', previous)
+    else Reflect.deleteProperty(globalThis, 'window')
+  }
 })
