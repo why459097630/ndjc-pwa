@@ -55,7 +55,7 @@ test('normalization preserves valid metadata and defaults invalid fields', () =>
   assert.equal(normalizePendingSyncStatus(null), 'pending')
 })
 
-test('legacy and IndexedDB parsing retain all five operation types and field coercion', () => {
+test('legacy and IndexedDB parsing retain supported operations and discard retired profile writes', () => {
   const common = { createdAt: '12', status: ' FAILED ', retryCount: '2', lastError: 9, nextRetryAt: '30', updatedAt: '20' }
   const rows = [
     { ...common, id: ' u ', type: ' dish-upsert ', dishId: ' d ' },
@@ -64,11 +64,11 @@ test('legacy and IndexedDB parsing retain all five operation types and field coe
     { ...common, id: 'a', type: 'announcement-upsert', announcementId: ' ann ' },
     { ...common, id: 'settings', type: 'appointment-settings-upsert' }
   ]
+  assert.equal(parsePendingSyncOperation(rows[2], clock), null)
   const metadata = { createdAt: 12, status: 'failed', retryCount: 2, lastError: '9', nextRetryAt: 30, updatedAt: 20 }
   assert.deepEqual(parsePendingSyncOperationsFromUnknownList(rows, clock), [
     { ...metadata, id: 'u', type: 'dish-upsert', dishId: 'd' },
     { ...metadata, id: 'del', type: 'dish-delete', dishId: 'd' },
-    { ...metadata, id: 'store', type: 'store-profile-upsert' },
     { ...metadata, id: 'a', type: 'announcement-upsert', announcementId: 'ann' },
     { ...metadata, id: 'settings', type: 'appointment-settings-upsert' }
   ])
@@ -79,9 +79,9 @@ test('malformed queue records are rejected with the existing timestamp fallback'
     { id: 'a', type: 'dish-delete', dishId: ' ' }, { id: 'a', type: 'unknown' },
     { id: 'a', type: 'announcement-upsert' }]
   assert.deepEqual(parsePendingSyncOperationsFromUnknownList(invalid, clock), [])
-  const parsed = parsePendingSyncOperation({ id: 'a', type: 'store-profile-upsert', updatedAt: 'bad', nextRetryAt: 'bad' }, clock)
+  const parsed = parsePendingSyncOperation({ id: 'a', type: 'appointment-settings-upsert', updatedAt: 'bad', nextRetryAt: 'bad' }, clock)
   assert.deepEqual(parsed, {
-    id: 'a', type: 'store-profile-upsert', createdAt: 1000, status: 'pending',
+    id: 'a', type: 'appointment-settings-upsert', createdAt: 1000, status: 'pending',
     retryCount: 0, lastError: null, nextRetryAt: null, updatedAt: 1000
   })
 })
