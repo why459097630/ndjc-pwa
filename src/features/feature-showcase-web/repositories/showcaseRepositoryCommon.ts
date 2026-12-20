@@ -252,6 +252,11 @@ export type CategoryWriteResult = {
   errorBody: string | null
 }
 
+export type CategoryMutationResult = CategoryWriteResult & {
+  category: CloudCategory | null
+  reason: 'in_use' | 'duplicate' | 'stale' | 'uncertain' | 'failed' | null
+}
+
 export type PushDeviceUpsert = {
   storeId: string
   audience: PushDeviceAudience | string

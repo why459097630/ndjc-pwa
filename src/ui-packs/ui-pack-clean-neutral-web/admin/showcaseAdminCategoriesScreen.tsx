@@ -35,6 +35,10 @@ export function ShowcaseAdminCategories({
   const categorySubmitting = Boolean(categorySubmittingAction)
   const selectedIndex = selectedCategoryName ? state.adminCategories.indexOf(selectedCategoryName) : -1
 
+  React.useEffect(() => {
+    if (!categorySubmitting && selectedCategoryName && selectedIndex < 0) setSelectedCategoryName(null)
+  }, [categorySubmitting, selectedCategoryName, selectedIndex])
+
   function closeRenameDialog(): void {
     setShowRenameDialog(false)
     setRenameFrom(null)
@@ -171,10 +175,12 @@ export function ShowcaseAdminCategories({
                 active={Boolean(newCategory.trim()) && !categorySubmitting}
                 tone="adminAction"
                 fullWidth
-                onClick={() => {
+                onClick={async () => {
                   if (categorySubmitting) return
-                  actions.onAddCategory(newCategory)
-                  setNewCategory('')
+                  const submitted = newCategory
+                  if (await actions.onAddCategory(submitted)) {
+                    setNewCategory(current => current === submitted ? '' : current)
+                  }
                 }}
               >
                 {categorySubmittingAction === 'add' ? 'Adding...' : 'Add category'}
@@ -368,7 +374,7 @@ export function ShowcaseAdminCategories({
           </section>
         </NdjcAdminPullRefreshContainer>
 
-        <NdjcSnackbarHost message={state.statusMessage} />
+        <NdjcSnackbarHost message={state.snackbarMessage || state.statusMessage} />
       </section>
 
       {showRenameDialog && renameFrom ? (
@@ -376,12 +382,15 @@ export function ShowcaseAdminCategories({
           title="Rename category"
           confirmText="Rename"
           dismissText="Cancel"
-          confirmEnabled={renameTo.trim().length > 0 && !categorySubmitting}
+          confirmEnabled={renameTo.trim().length > 0 && renameTo.trim() !== renameFrom && !categorySubmitting}
           confirmLoading={categorySubmittingAction === 'rename'}
-          onConfirmClick={() => {
+          onConfirmClick={async () => {
             if (categorySubmitting) return
-            actions.onRenameCategory(renameFrom, renameTo)
-            closeRenameDialog()
+            const nextName = renameTo.trim()
+            if (await actions.onRenameCategory(renameFrom, nextName)) {
+              setSelectedCategoryName(nextName)
+              closeRenameDialog()
+            }
           }}
           onDismissClick={() => {
             if (categorySubmitting) return

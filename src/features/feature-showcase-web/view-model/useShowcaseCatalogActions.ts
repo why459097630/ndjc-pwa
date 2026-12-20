@@ -695,28 +695,22 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
 
-      const localManualCategories = loadManualCategoriesFromStorage(storeId)
-
       const [serviceStatus, cloudCategories] = await Promise.all([
         repository.fetchStoreServiceStatus(storeId),
-        repository.fetchCategories(storeId)
+        repository.fetchCategories(storeId, Boolean(validSession))
       ])
 
       const cloudManualCategories = cloudCategories
         .map(item => item.name.trim())
         .filter(Boolean)
 
-      const effectiveManualCategories = cloudManualCategories.length
-        ? cloudManualCategories
-        : localManualCategories
+      const effectiveManualCategories = cloudManualCategories
 
       setCloudStatus(serviceStatus)
       setIsWriteAllowed(serviceStatus ? serviceStatus.isWriteAllowed : await repository.isStoreWriteAllowed(storeId))
-      setCategories(cloudCategories.length ? cloudCategories : manualCategoryNamesToCloudCategories(effectiveManualCategories))
+      setCategories(cloudCategories)
 
-      if (effectiveManualCategories.length) {
-        saveManualCategoriesToStorage(storeId, effectiveManualCategories)
-      }
+      saveManualCategoriesToStorage(storeId, effectiveManualCategories)
 
       if (selectedCategory && !effectiveManualCategories.includes(selectedCategory)) {
         setSelectedCategory(null)
@@ -732,12 +726,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         storeId
       })
 
-      const localManualCategories = loadManualCategoriesFromStorage(storeId)
-
-      if (localManualCategories.length) {
-        setCategories(manualCategoryNamesToCloudCategories(localManualCategories))
-      }
-
+      if (screen === 'AdminCategories') showSnackbar('Failed to refresh categories from cloud.')
       setSyncErrorMessage('Failed to refresh categories from cloud.')
       setSyncOverviewState(SyncOverviewStates.Failed)
       setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
@@ -1244,320 +1233,138 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     void refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
   }
 
-  async function removeCategory(nameInput: string): Promise<void> {
-    if (categorySubmittingAction) return
-
-    const name = nameInput.trim()
-    if (!name) return
-
-    if (guardOfflineWriteOperation()) {
-      return
+  function updateCategoryReferences(oldName: string, newName: string | null): void {
+    const replace = (value: string | null | undefined) => value === oldName ? newName : value
+    const home = currentHomeDishCloudFilters()
+    const admin = currentAdminItemsCloudFilters()
+    if (home.categoryName === oldName) {
+      setSelectedCategory(newName)
+      updateHomeDishCloudFilters({ categoryName: newName })
     }
+    if (admin.categoryName === oldName) {
+      setAdminItemsSelectedCategory(newName)
+      updateAdminItemsCloudFilters({ categoryName: newName })
+    }
+    setEditDishCategory((current: string | null) => replace(current))
+    setFavoritesSelectedCategory((current: string | null) => replace(current))
 
-    setCategorySubmittingAction('delete')
+    if (newName != null) {
+      const change = (items: DemoDish[]) => items.map(item =>
+        item.category === oldName ? { ...item, category: newName } : item)
+      mergeDishEntities(dishes.filter(item => item.category === oldName).map(item => ({ ...item, category: newName })))
+      setDishes(current => change(current))
+      persistDishesLocally(storeId, change(loadDishesFromStorage(storeId)))
+    }
+  }
 
+  async function reloadMerchantCategories(): Promise<boolean> {
     try {
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
+      const refreshed = await repository.fetchCategories(storeId, true)
+      setCategories(refreshed)
+      saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(refreshed))
+      return true
+    } catch {
+      showSnackbar('Unable to refresh categories. Pull to refresh and try again.')
+      return false
+    }
+  }
 
-      if (!validSession) {
-        setStatusMessage(merchantSessionEnsureFailureMessage())
+  async function runCategoryMutation(
+    action: 'create' | 'rename' | 'delete', oldName: string | null, name: string | null
+  ): Promise<boolean> {
+    if (categorySubmittingAction || guardOfflineWriteOperation()) return false
+    const category = oldName == null ? null : categories.find(item => item.name === oldName)
+    if (action !== 'create' && (!category || category.id.startsWith('local-category-'))) {
+      showSnackbar('Refresh categories from cloud before making changes.')
+      return false
+    }
+    if (action !== 'delete' && !name?.trim()) return false
+    setCategorySubmittingAction(action === 'create' ? 'add' : action)
+    try {
+      const session = await ensureValidMerchantSessionLoadedForCloud()
+      if (!session) {
         showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
+        return false
       }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
+      setStoreMerchantSessionFromAuthSession(session)
       bindMerchantSessionToRepository(repository)
-
-      const categoryId = await repository.getCategoryIdByName(storeId, name)
-
-      if (!categoryId) {
-        setStatusMessage('Failed to delete category.')
-        return
-      }
-
-      const hasRef = await repository.hasAnyDishReferencingCategoryId(storeId, categoryId)
-
-      if (hasRef) {
-        setAdminCannotDeleteCategory(name)
-        setAdminPendingDeleteCategory(null)
-        setStatusMessage(null)
-        return
-      }
-
-      let result = await repository.deleteCategoryByName(storeId, name)
-
-      if (!result.ok) {
-        const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-          errorInput: new Error(`${result.errorCode} ${result.errorBody || ''}`),
-          operation: () => repository.deleteCategoryByName(storeId, name),
-          isSuccess: (value: any) => value.ok
-        })
-
-        if (retry.status === 'handled_without_retry') return
-
-        if (retry.status === 'retried_success' && retry.value) {
-          result = retry.value
+      const result = await repository.mutateCategory({
+        storeId, action, categoryId: category?.id, expectedName: oldName, name: name?.trim() || null
+      })
+      if (!result.ok || !result.category) {
+        if (result.reason === 'in_use' && oldName) {
+          setAdminCannotDeleteCategory(oldName)
+          setAdminPendingDeleteCategory(null)
         } else {
-          setStatusMessage(result.errorMessage || 'Failed to delete category.')
-          return
+          showSnackbar(result.errorMessage || 'Category change failed.')
         }
+        if (result.reason === 'stale' || result.reason === 'uncertain') {
+          await reloadMerchantCategories()
+        }
+        return false
       }
 
-      const [cloudDishes, cloudCategories] = await Promise.all([
-        repository.fetchDishes(storeId),
-        repository.fetchCategories(storeId)
-      ])
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const finalDishes = cloudDishes.length
-        ? mergeRemoteAndLocal(cloudDishes, localDishes)
-        : dishes
-
-      const allCategoryNames = cloudCategoriesToManualCategoryNames(cloudCategories)
-
-      const sortedFinalDishes = sortedDishesForStorage(finalDishes)
-
-      mergeDishEntities(sortedFinalDishes)
-      setDishes(sortedFinalDishes)
-      setCategories(cloudCategories)
-      replaceDishPendingSyncOperations(sortedFinalDishes)
-      setSelectedCategory((current: any) => String(current || '').trim() === name ? null : current)
-      setEditDishCategory((current: any) => String(current || '').trim() === name ? null : current)
-      setAdminPendingDeleteCategory(null)
+      const saved = result.category
+      const next = action === 'delete'
+        ? categories.filter(item => item.id !== saved.id)
+        : [...categories.filter(item => item.id !== saved.id), saved]
+          .sort((a, b) => (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER))
+      setCategories(next)
+      saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(next))
+      if (oldName && action === 'rename') updateCategoryReferences(oldName, saved.name)
+      if (oldName && action === 'delete') {
+        updateCategoryReferences(oldName, null)
+        setAdminPendingDeleteCategory(null)
+      }
       setStatusMessage(null)
-
-      persistDishesLocally(storeId, finalDishes)
-      saveManualCategoriesToStorage(storeId, allCategoryNames)
       setLastSyncAt(nowMillis())
       refreshCatalogViewsAfterCategoryChange()
+      // The mutation is already committed. A failed refresh must not turn it into a failed save.
+      await reloadMerchantCategories()
+      return true
     } catch {
-      setStatusMessage('Failed to delete category.')
+      showSnackbar('Unable to confirm the category change. Refresh before retrying.')
+      await reloadMerchantCategories()
+      return false
     } finally {
       setCategorySubmittingAction(null)
     }
   }
 
-  async function addCategory(nameInput: string): Promise<void> {
-    if (categorySubmittingAction) return
+  async function removeCategory(nameInput: string): Promise<boolean> {
+    return runCategoryMutation('delete', nameInput.trim(), null)
+  }
 
-    const name = nameInput.trim()
-    if (!name) return
-
-    const existing = Array.from(
-      new Set(
-        manualCategories
-          .map((item: any) => item.trim())
-          .filter(Boolean)
-      )
-    )
-
-    if (existing.includes(name)) return
-
-    if (guardOfflineWriteOperation()) {
-      return
-    }
-
-    setCategorySubmittingAction('add')
-
-    try {
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      let result = await repository.ensureCategoryExists(storeId, name)
-
-      if (!result.ok) {
-        const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-          errorInput: new Error(`${result.errorCode} ${result.errorBody || ''}`),
-          operation: () => repository.ensureCategoryExists(storeId, name),
-          isSuccess: (value: any) => value.ok
-        })
-
-        if (retry.status === 'handled_without_retry') return
-
-        if (retry.status === 'retried_success' && retry.value) {
-          result = retry.value
-        } else {
-          setStatusMessage(result.errorMessage || 'Failed to add category.')
-          return
-        }
-      }
-
-      const [cloudDishes, cloudCategories] = await Promise.all([
-        repository.fetchDishes(storeId),
-        repository.fetchCategories(storeId)
-      ])
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const finalDishes = cloudDishes.length
-        ? mergeRemoteAndLocal(cloudDishes, localDishes)
-        : dishes
-
-      const allCategoryNames = cloudCategoriesToManualCategoryNames(cloudCategories)
-
-      const sortedFinalDishes = sortedDishesForStorage(finalDishes)
-
-      mergeDishEntities(sortedFinalDishes)
-      setDishes(sortedFinalDishes)
-      setCategories(cloudCategories)
-      replaceDishPendingSyncOperations(sortedFinalDishes)
-      setStatusMessage(null)
-
-      persistDishesLocally(storeId, finalDishes)
-      saveManualCategoriesToStorage(storeId, allCategoryNames)
-      setLastSyncAt(nowMillis())
-      refreshCatalogViewsAfterCategoryChange()
-    } catch (error) {
-      console.error('[CategoryTrace] addCategory failed', error)
-      setStatusMessage(
-        error instanceof Error
-          ? `Failed to add category. ${error.message}`
-          : 'Failed to add category.'
-      )
-    } finally {
-      setCategorySubmittingAction(null)
-    }
+  async function addCategory(nameInput: string): Promise<boolean> {
+    return runCategoryMutation('create', null, nameInput.trim())
   }
 
   function requestDeleteCategory(nameInput: string): void {
     const name = nameInput.trim()
     if (!name) return
-
-    setAdminPendingDeleteCategory({
-      name,
-      id: null
-    })
+    setAdminPendingDeleteCategory({ name, id: null })
     setAdminCannotDeleteCategory(null)
   }
 
   async function confirmDeleteCategory(): Promise<void> {
     if (categorySubmittingAction) return
-
-    const pending = adminPendingDeleteCategory
-    if (!pending) return
-
-    const name = pending.name.trim()
+    const name = adminPendingDeleteCategory?.name.trim()
     if (!name) {
       setAdminPendingDeleteCategory(null)
       return
     }
-
     await removeCategory(name)
   }
 
-  async function renameCategory(oldName: string, newName: string): Promise<void> {
-    if (categorySubmittingAction) return
-
+  async function renameCategory(oldName: string, newName: string): Promise<boolean> {
     const from = oldName.trim()
     const to = newName.trim()
-
-    if (!from || !to || from === to) return
-
-    if (guardOfflineWriteOperation()) {
-      return
-    }
-
-    setCategorySubmittingAction('rename')
-
-    try {
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      const categoryId = await repository.getCategoryIdByName(storeId, from)
-
-      if (!categoryId) {
-        setStatusMessage('Update category failed. Category id was not found in cloud.')
-        return
-      }
-
-      let result = await repository.renameCategoryById({
-        storeId,
-        categoryId,
-        newName: to
-      })
-
-      if (!result.ok) {
-        const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-          errorInput: new Error(`${result.errorCode} ${result.errorBody || ''}`),
-          operation: () => repository.renameCategoryById({
-            storeId,
-            categoryId,
-            newName: to
-          }),
-          isSuccess: (value: any) => value.ok
-        })
-
-        if (retry.status === 'handled_without_retry') return
-
-        if (retry.status === 'retried_success' && retry.value) {
-          result = retry.value
-        } else {
-          setStatusMessage(result.errorMessage || 'Failed to update category.')
-          return
-        }
-      }
-
-      const [cloudDishes, cloudCategories] = await Promise.all([
-        repository.fetchDishes(storeId),
-        repository.fetchCategories(storeId)
-      ])
-
-      const localDishes = loadDishesFromStorage(storeId)
-      const mergedDishes = cloudDishes.length
-        ? mergeRemoteAndLocal(cloudDishes, localDishes)
-        : dishes
-
-      const finalDishes = mergedDishes.map((item: any) => {
-        if (String(item.category || '').trim() !== from) return item
-
-        return {
-          ...item,
-          category: to,
-          updatedAt: item.updatedAt || nowMillis()
-        }
-      })
-
-      const allCategoryNames = cloudCategoriesToManualCategoryNames(cloudCategories)
-
-      const sortedFinalDishes = sortedDishesForStorage(finalDishes)
-
-      mergeDishEntities(sortedFinalDishes)
-      setDishes(sortedFinalDishes)
-      setCategories(cloudCategories)
-      replaceDishPendingSyncOperations(sortedFinalDishes)
-      setSelectedCategory((current: any) => String(current || '').trim() === from ? to : current)
-      setEditDishCategory((current: any) => String(current || '').trim() === from ? to : current)
-      setStatusMessage(null)
-
-      persistDishesLocally(storeId, finalDishes)
-      saveManualCategoriesToStorage(storeId, allCategoryNames)
-      setLastSyncAt(nowMillis())
-      refreshCatalogViewsAfterCategoryChange()
-    } catch {
-      setStatusMessage('Failed to update category.')
-    } finally {
-      setCategorySubmittingAction(null)
-    }
+    if (!from || !to || from === to) return false
+    return runCategoryMutation('rename', from, to)
   }
 
   async function moveCategory(name: string, direction: -1 | 1): Promise<void> {
     if (categorySubmittingAction || guardOfflineWriteOperation()) return
-
     const index = categories.findIndex(category => category.name === name)
     const target = index + direction
     if (index < 0 || target < 0 || target >= categories.length) return
@@ -1565,39 +1372,33 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       showSnackbar('Refresh categories from cloud before reordering.')
       return
     }
-
-    const expectedIds: string[] = categories.map(category => category.id)
+    const expectedIds = categories.map(category => category.id)
     const orderedIds = [...expectedIds]
-    const previousId = orderedIds[index]
-    orderedIds[index] = orderedIds[target]
-    orderedIds[target] = previousId
+    ;[orderedIds[index], orderedIds[target]] = [orderedIds[target], orderedIds[index]]
     setCategorySubmittingAction('reorder')
-
     try {
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-      if (!validSession) {
+      const session = await ensureValidMerchantSessionLoadedForCloud()
+      if (!session) {
         showSnackbar(merchantSessionEnsureSnackbarMessage())
         return
       }
-      setStoreMerchantSessionFromAuthSession(validSession)
+      setStoreMerchantSessionFromAuthSession(session)
       bindMerchantSessionToRepository(repository)
-      const operation = () => repository.reorderCategories({ storeId, expectedIds, orderedIds })
-      let result = await operation()
-      if (!result.ok) {
-        const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-          errorInput: new Error(`${result.errorCode} ${result.errorBody || result.errorMessage || ''}`),
-          operation,
-          isSuccess: (value: any) => value.ok
-        })
-        if (retry.status === 'handled_without_retry') return
-        if (retry.status === 'retried_success' && retry.value) result = retry.value
+      const result = await repository.reorderCategories({ storeId, expectedIds, orderedIds })
+      if (result.ok) {
+        const ordered = orderedIds.map((id, position) => ({
+          ...categories.find(category => category.id === id)!,
+          sortOrder: position + 1
+        }))
+        setCategories(ordered)
+        saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(ordered))
+      } else {
+        showSnackbar(result.errorMessage || 'Update category order failed.')
       }
-      if (!result.ok) showSnackbar(result.errorMessage || 'Update category order failed.')
-      const cloudCategories = await repository.fetchCategories(storeId)
-      if (cloudCategories.length) {
-        setCategories(cloudCategories)
-        saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(cloudCategories))
-      }
+      await reloadMerchantCategories()
+    } catch {
+      showSnackbar('Unable to confirm category order. Refresh before retrying.')
+      await reloadMerchantCategories()
     } finally {
       setCategorySubmittingAction(null)
     }
@@ -3151,18 +2952,14 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       onApplyPriceRange: onAdminItemsApplyPriceRange,
       onClearPriceRange: onAdminItemsClearPriceRange,
       onSelectCategory: onAdminItemsCategorySelected,
-      onAddCategory: value => {
-        void addCategory(value)
-      },
+      onAddCategory: value => addCategory(value),
       onDeleteCategory: value => {
         void requestDeleteCategory(value)
       },
       onMoveCategory: (name, direction) => {
         void moveCategory(name, direction)
       },
-      onRenameCategory: (oldName, newName) => {
-        void renameCategory(oldName, newName)
-      },
+      onRenameCategory: (oldName, newName) => renameCategory(oldName, newName),
       onOpenItemsManager: () => {
         void openAdminItemsScreen()
       },

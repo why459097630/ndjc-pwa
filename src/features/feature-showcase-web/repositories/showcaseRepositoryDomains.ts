@@ -3,6 +3,7 @@ import type { ShowcaseCloudRepository } from './showcaseCloudRepositoryCore'
 export type {
   AuthRequestKind,
   CategoryWriteResult,
+  CategoryMutationResult,
   ChatConversation,
   ChatMessage,
   ChatThreadSummary,
@@ -43,6 +44,7 @@ export type ShowcaseCatalogRepository = Pick<
   | 'searchDishes'
   | 'fetchDishesFilteredPage'
   | 'fetchDishFilterRows'
+  | 'mutateCategory'
   | 'getCategoryIdByName'
   | 'hasAnyDishReferencingCategoryId'
   | 'replaceDishImages'

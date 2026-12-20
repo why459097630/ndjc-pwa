@@ -116,9 +116,9 @@ export type ShowcaseAdminActions = {
   onClearPriceRange: () => void
 
   onSelectCategory: (value: string | null) => void
-  onAddCategory: (value: string) => void
+  onAddCategory: (value: string) => Promise<boolean>
   onDeleteCategory: (value: string) => void
-  onRenameCategory: (oldName: string, newName: string) => void
+  onRenameCategory: (oldName: string, newName: string) => Promise<boolean>
   onMoveCategory: (name: string, direction: -1 | 1) => void
 
   onOpenItemsManager: () => void

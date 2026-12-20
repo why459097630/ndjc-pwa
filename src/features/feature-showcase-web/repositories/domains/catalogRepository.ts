@@ -1,5 +1,6 @@
 import type {
   CategoryWriteResult,
+  CategoryMutationResult,
   CloudCategory,
   CloudDish,
   CloudDishFilterRow,
@@ -701,6 +702,44 @@ const orQuery = [
       if (code < 200 || code > 299) return false
       return this.context.parseObjectArray(body).length > 0
     }, false)
+  }
+
+  async mutateCategory(input: {
+    storeId: string
+    action: 'create' | 'rename' | 'delete'
+    categoryId?: string | null
+    expectedName?: string | null
+    name?: string | null
+  }): Promise<CategoryMutationResult> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const [code, body] = await this.context.httpAuthPost(this.context.restUrl('rpc/ndjc_mutate_category'), {
+      p_store_id: storeId,
+      p_action: input.action,
+      p_category_id: input.categoryId || null,
+      p_expected_name: input.expectedName ?? null,
+      p_name: input.name ?? null
+    }, null, storeId)
+    let payload: Record<string, unknown> = {}
+    try { payload = JSON.parse(body || '{}') as Record<string, unknown> } catch { /* Invalid response */ }
+    if (code >= 200 && code < 300) {
+      const category = this.parseCategory(payload)
+      if (category.id && category.name) return {
+        ok: true, category, reason: null, errorCode: code, errorBody: null, errorMessage: null
+      }
+      return { ok: false, category: null, reason: 'uncertain', errorCode: code, errorBody: body,
+        errorMessage: 'Unable to confirm the category change. Refresh before retrying.' }
+    }
+    const sqlCode = String(payload.code || '')
+    const reason = sqlCode === '23503' ? 'in_use'
+      : sqlCode === '23505' ? 'duplicate'
+        : sqlCode === '40001' || sqlCode === 'P0002' ? 'stale'
+          : code === 0 || code >= 500 ? 'uncertain' : 'failed'
+    const errorMessage = reason === 'in_use' ? 'This category still has items. Remove or move them first.'
+      : reason === 'duplicate' ? 'A category with this name already exists.'
+        : reason === 'stale' ? 'Categories changed on another device. Refresh and try again.'
+          : reason === 'uncertain' ? 'Unable to confirm the category change. Refresh before retrying.'
+            : buildCategoryWriteErrorMessage('Update category', code, body)
+    return { ok: false, category: null, reason, errorCode: code, errorBody: body, errorMessage }
   }
 
   async ensureCategoryExists(storeIdInput: string | null | undefined, nameInput: string): Promise<CategoryWriteResult> {

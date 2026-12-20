@@ -29,6 +29,7 @@ import type {
   MerchantStoreMembership,
   CloudStoreServiceStatus,
   CategoryWriteResult,
+  CategoryMutationResult,
   PushDeviceUpsert,
   PushDeviceUnregister,
   ChatConversation,
@@ -677,8 +678,8 @@ export class ShowcaseCloudRepository {
     return parseStringArray(value)
   }
 
-async fetchCategories(storeIdInput?: string | null): Promise<CloudCategory[]> {
-    return this.catalogRepository.fetchCategories(storeIdInput)
+async fetchCategories(storeIdInput?: string | null, merchant = false): Promise<CloudCategory[]> {
+    return this.catalogRepository.fetchCategories(storeIdInput, merchant)
   }
 
   async fetchCategoryMap(storeIdInput?: string | null): Promise<Map<string, CloudCategory>> {
@@ -758,7 +759,17 @@ async fetchDishes(storeIdInput?: string | null): Promise<DemoDish[]> {
     return this.catalogRepository.hasAnyDishReferencingCategoryId(storeIdInput, categoryIdInput)
   }
 
-async ensureCategoryExists(storeIdInput: string | null | undefined, nameInput: string): Promise<CategoryWriteResult> {
+  async mutateCategory(input: {
+    storeId: string
+    action: 'create' | 'rename' | 'delete'
+    categoryId?: string | null
+    expectedName?: string | null
+    name?: string | null
+  }): Promise<CategoryMutationResult> {
+    return this.catalogRepository.mutateCategory(input)
+  }
+
+  async ensureCategoryExists(storeIdInput: string | null | undefined, nameInput: string): Promise<CategoryWriteResult> {
     return this.catalogRepository.ensureCategoryExists(storeIdInput, nameInput)
   }
 async resolveOrCreateCategoryId(storeIdInput: string | null | undefined, categoryNameInput: string | null | undefined): Promise<string | null> {
