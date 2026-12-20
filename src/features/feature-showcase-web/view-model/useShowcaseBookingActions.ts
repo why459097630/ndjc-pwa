@@ -104,7 +104,7 @@ type ShowcaseBookingActionsContext = {
   loadSeenAppointmentStatusAlertKeys: (storeId: string, clientId: string) => string[]
   mergeUniqueById: <T extends { id: string }>(current: T[], incoming: T[]) => T[]
   persistAppointmentsLocally: (storeId: string, items: CloudAppointmentRequest[]) => void
-  updateAdminPendingAppointmentCountSnapshotFromItems: (items: CloudAppointmentRequest[]) => void
+  applyAdminPendingAppointmentCount: (count: number) => void
   sortedAppointmentsForStorage: (items: CloudAppointmentRequest[]) => CloudAppointmentRequest[]
   setAdminAppointmentFilterRows: StateSetter
   setAdminAppointmentsPagination: StateSetter
@@ -193,7 +193,7 @@ const {
   formatDateTimeText, formatShowcaseDateAndTimeParts, getDishEntityById, getDishTitle, guardOfflineWriteOperation, hydrateAppointmentLinkedDishesFromRequests,
   mergeDishEntities, isWriteAllowed, isAdminLoggedIn, isAdminLoggedInRef, isCustomerBookingAlertStatus, isMerchantLoggedInInStoreSession, loadAppointmentsFromStorage, loadSeenAppointmentStatusAlertKeys,
   merchantSessionEnsureFailureMessage, merchantSessionEnsureSnackbarMessage, mergeUniqueById, nowMillis, parseShowcaseDateInput, persistAppointmentsLocally,
-  updateAdminPendingAppointmentCountSnapshotFromItems, pruneBookingSeenWhenCompletePageLoaded, pushPendingSync, registerAppointmentClientPushDevice, removePendingSync, repository, resolveDishImage,
+  applyAdminPendingAppointmentCount, pruneBookingSeenWhenCompletePageLoaded, pushPendingSync, registerAppointmentClientPushDevice, removePendingSync, repository, resolveDishImage,
   retryMerchantCloudOperationAfterAuthRefresh, screen, setAdminAppointmentFilterRows, setAdminAppointmentsPagination, setAppointmentAdminDateFilter, setAppointmentAdminHistoryDateFilter,
   setAppointmentAdminServiceFilter, setAppointmentAdminStatusFilter, setAppointmentAvailableHoursText, setAppointmentBookingWindowDays, setAppointmentClosedDays, setAppointmentContactDraft,
   setAppointmentCustomerDateFilter, setAppointmentCustomerServiceFilter, setAppointmentCustomerStatusFilter, setAppointmentDateDraft, setAppointmentError, setAppointmentMinimumNotice,
@@ -222,6 +222,7 @@ const {
   }
 
   function openCustomerBookings(): void {
+    if (clientId.trim() && !isAdminLoggedIn) void markCustomerBookingsViewed()
     const alertKeys = customerAppointmentAlertKeys(customerAppointmentCards)
 
     if (alertKeys.length) {
@@ -1527,7 +1528,7 @@ const {
 
       setAppointmentRequests(sortedItems)
       persistAppointmentsLocally(storeId, sortedItems)
-      updateAdminPendingAppointmentCountSnapshotFromItems(sortedItems)
+      void refreshAdminBookingBadge()
       void hydrateAppointmentLinkedDishesFromRequests(sortedItems)
       resetAdminAppointmentsPaginationForFirstPage(sortedItems.length)
       setStatusMessage(statusMessageOverride || 'Appointments refreshed.')
@@ -1706,13 +1707,7 @@ const {
         setAppointmentRequests(merged)
         if (nextItems.length) {
           persistAppointmentsLocally(storeId, merged)
-          pruneBookingSeenWhenCompletePageLoaded(
-            storeId,
-            clientId,
-            merged,
-            nextItems.length,
-            SHOWCASE_PAGE_SIZE.clientAppointments
-          )
+          // A filtered page cannot establish which alert keys are still valid.
         }
         void hydrateAppointmentLinkedDishesFromRequests(merged)
 
@@ -1798,6 +1793,32 @@ const {
       }
     }
 
+    async function markCustomerBookingsViewed(): Promise<void> {
+      const currentClientId = clientId.trim()
+      if (!currentClientId) return
+      try {
+        const badge = await repository.fetchBookingBadge({
+          storeId, clientId: currentClientId, merchant: false,
+          today: appointmentLocalDateKey(new Date()), includeKeys: true
+        })
+        const seen = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
+        saveSeenAppointmentStatusAlertKeys(storeId, currentClientId, [...seen, ...badge.keys])
+      } catch {
+        // An unsuccessful read must not mark alerts as viewed.
+      }
+    }
+
+    async function refreshAdminBookingBadge(): Promise<void> {
+      try {
+        const badge = await repository.fetchBookingBadge({
+          storeId, merchant: true, today: appointmentLocalDateKey(new Date())
+        })
+        if (isAdminLoggedInRef.current) applyAdminPendingAppointmentCount(badge.count)
+      } catch {
+        // Keep the last successful count on a failed refresh.
+      }
+    }
+
     async function refreshBookingsEntryDotOnce(): Promise<void> {
       const currentClientId = clientId.trim()
 
@@ -1811,34 +1832,18 @@ const {
       const isCustomerBookingsScreen = latestScreen === ShowcaseScreens.CustomerBookings
 
       try {
-        const latest = await repository.fetchAppointmentRequests({
-          storeId,
-          clientId: currentClientId,
-          merchant: false,
-          limit: SHOWCASE_PAGE_SIZE.clientAppointments,
-          offset: 0
-        })
-        const sortedItems = sortedAppointmentsForStorage(latest)
-
-        pruneBookingSeenWhenCompletePageLoaded(
-          storeId,
-          currentClientId,
-          sortedItems,
-          latest.length,
-          SHOWCASE_PAGE_SIZE.clientAppointments
-        )
-
         const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
-        const hasUnseenAlert = sortedItems
-          .filter((item: CloudAppointmentRequest) => isCustomerBookingAlertStatus(appointmentsStatusFromCloud(item.status)))
-          .map((item: CloudAppointmentRequest) => appointmentStatusAlertKey(item.id, appointmentsStatusFromCloud(item.status)))
-          .filter(Boolean)
-          .some((key: string) => !seenKeys.includes(key))
-
+        const badge = await repository.fetchBookingBadge({
+          storeId, clientId: currentClientId, merchant: false,
+          today: appointmentLocalDateKey(new Date()), seenKeys,
+          includeKeys: isCustomerBookingsScreen
+        })
+        if (isCustomerBookingsScreen && currentScreenRef.current === ShowcaseScreens.CustomerBookings) {
+          const currentSeen = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
+          saveSeenAppointmentStatusAlertKeys(storeId, currentClientId, [...currentSeen, ...badge.keys])
+        }
         setBookingsEntryDotVisible(
-          latestAdminLoggedIn || isCustomerBookingsScreen
-            ? false
-            : hasUnseenAlert
+          latestAdminLoggedIn || currentScreenRef.current === ShowcaseScreens.CustomerBookings ? false : badge.count > 0
         )
       } catch {
       }
@@ -2112,7 +2117,7 @@ const {
 
       setAppointmentRequests(sortedItems)
       persistAppointmentsLocally(storeId, sortedItems)
-      updateAdminPendingAppointmentCountSnapshotFromItems(sortedItems)
+      void refreshAdminBookingBadge()
       void hydrateAppointmentLinkedDishesFromRequests(sortedItems)
       setAdminAppointmentsPagination({
         nextOffset: offset,

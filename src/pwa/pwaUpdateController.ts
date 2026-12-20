@@ -87,6 +87,7 @@ export function createPwaUpdateController(): PwaUpdateController {
   let lastUpdateCheckAt = 0
   let reloadTimer: number | null = null
   let reloadStarted = false
+  let activationRequested = false
   let controllerChangeListening = false
 
   function publish(nextState: PwaUpdateControllerState): void {
@@ -106,6 +107,9 @@ export function createPwaUpdateController(): PwaUpdateController {
   }
 
   function handleControllerChange(): void {
+    // First control and updates activated by another tab must not discard this tab's drafts.
+    if (!activationRequested) return
+    activationRequested = false
     if (typeof window !== 'undefined' && reloadTimer !== null) {
       window.clearTimeout(reloadTimer)
       reloadTimer = null
@@ -184,6 +188,7 @@ export function createPwaUpdateController(): PwaUpdateController {
   function activate(): void {
     if (disposed || !state.updateAvailable || state.refreshing) return
 
+    activationRequested = true
     markPwaUpdateActivationRequested()
     publish({
       ...state,
@@ -204,6 +209,7 @@ export function createPwaUpdateController(): PwaUpdateController {
       didRequestActivation = activateWaitingServiceWorker(registration)
     } catch (error) {
       console.warn('NDJC service worker activation request failed', error)
+      activationRequested = false
       clearPwaUpdateActivationRequested()
       publish({
         ...state,

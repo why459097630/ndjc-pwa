@@ -45,6 +45,7 @@ export async function registerServiceWorker(
       updateViaCache: 'none'
     })
 
+    if (!registration) return null
     notifyWaitingServiceWorkerIfAvailable(registration, options)
     observeServiceWorkerUpdate(registration, options)
 

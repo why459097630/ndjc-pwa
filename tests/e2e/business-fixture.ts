@@ -369,6 +369,19 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const offset = Number(body.p_offset || 0)
       return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
     }
+    if (method === 'POST' && path === '/rest/v1/rpc/ndjc_booking_badge') {
+      if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
+        return reply(route, { message: 'Forbidden' }, 403)
+      const rows = data.appointment_requests.filter(r => r.store_id === body.p_store_id &&
+        (body.p_merchant || r.client_id === body.p_client_id))
+      if (body.p_merchant) return reply(route, {
+        count: rows.filter(r => r.status === 'pending' && String(r.preferred_date) >= body.p_today).length, keys: []
+      })
+      const keys = rows.filter(r => ['confirmed', 'cancelled', 'canceled'].includes(String(r.status)))
+        .map(r => String(r.id) + ':' + (r.status === 'confirmed' ? 'Confirmed' : 'Cancelled')).sort()
+      return reply(route, { count: keys.filter(key => !(body.p_seen_keys || []).includes(key)).length,
+        keys: body.p_include_keys ? keys : [] })
+    }
     if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
       if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
         return reply(route, { message: 'Forbidden' }, 403)

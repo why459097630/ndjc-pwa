@@ -968,6 +968,13 @@ async renameCategoryById(input: {
     return this.bookingRepository.fetchAppointmentRequests(input)
   }
 
+  async fetchBookingBadge(input: {
+    storeId: string; clientId?: string; merchant: boolean; today: string
+    seenKeys?: string[]; includeKeys?: boolean
+  }): Promise<{ count: number; keys: string[] }> {
+    return this.bookingRepository.fetchBookingBadge(input)
+  }
+
   async fetchAppointmentFilterRows(input: {
     storeId?: string | null
     clientId?: string | null

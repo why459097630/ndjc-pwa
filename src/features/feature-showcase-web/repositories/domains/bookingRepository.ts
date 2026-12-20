@@ -27,6 +27,26 @@ type BookingRepositoryContext = {
 export class BookingRepository {
   constructor(private readonly context: BookingRepositoryContext) {}
 
+  async fetchBookingBadge(input: {
+    storeId: string; clientId?: string; merchant: boolean; today: string
+    seenKeys?: string[]; includeKeys?: boolean
+  }): Promise<{ count: number; keys: string[] }> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const payload = {
+      p_store_id: storeId, p_client_id: input.merchant ? null : input.clientId || null,
+      p_merchant: input.merchant, p_today: input.today,
+      p_seen_keys: input.seenKeys || [], p_include_keys: Boolean(input.includeKeys)
+    }
+    const url = this.context.restUrl('rpc/ndjc_booking_badge')
+    const [code, body] = input.merchant
+      ? await this.context.httpAuthPost(url, payload, null, storeId)
+      : await this.context.httpPost(url, payload, null, storeId, input.clientId)
+    if (code < 200 || code >= 300 || !body) throw new Error('Unable to refresh booking alerts.')
+    const row = safeParseJsonObject(body)
+    if (!row || typeof row.count !== 'number' || !Array.isArray(row.keys)) throw new Error('Invalid booking alert response.')
+    return { count: Math.max(0, row.count), keys: row.keys.filter((key): key is string => typeof key === 'string') }
+  }
+
   async fetchDepositQuote(storeId: string, clientId: string, dishId: string): Promise<unknown> {
     const [code, body] = await this.context.httpPost(this.context.restUrl('rpc/ndjc_booking_deposit_quote'),
       { p_store_id: storeId, p_dish_id: dishId }, null, storeId, clientId)

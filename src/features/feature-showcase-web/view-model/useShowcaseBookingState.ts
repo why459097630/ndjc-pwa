@@ -313,10 +313,7 @@ export function useShowcaseBookingState(
     })
   }
 
-  function updateAdminPendingAppointmentCountSnapshotFromItems(items: CloudAppointmentRequest[]): void {
-    const todayDateKey = appointmentLocalDateKey(new Date())
-    const nextCount = pendingAppointmentCount(items, todayDateKey)
-
+  function applyAdminPendingAppointmentCount(nextCount: number): void {
     setAdminPendingAppointmentCountSnapshot(nextCount)
     saveAdminPendingAppointmentCountLocally(storeId, nextCount)
   }
@@ -424,7 +421,7 @@ export function useShowcaseBookingState(
     appointmentCardsById,
     customerAppointmentCards,
     setBookingsEntryDotVisibleAndPersist,
-    updateAdminPendingAppointmentCountSnapshotFromItems,
+    applyAdminPendingAppointmentCount,
     hydrateAppointmentLinkedDishesFromRequests
   }
 }

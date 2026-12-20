@@ -28,6 +28,7 @@ import {
   type ShowcaseImageVariantName,
   canUseLocalStorage,
   nowMillis,
+  appointmentLocalDateKey,
   type DishCloudQueryFilters,
   type UploadedShowcaseImage,
   loadAppointmentsFromStorage,
@@ -192,6 +193,7 @@ export async function recoverShowcaseAfterLifecycleResume(
 
 type ShowcaseBootstrapContext = {
   adminHomeRefreshInFlightRef: { current: boolean }
+  applyAdminPendingAppointmentCount: (count: number) => void
   bindMerchantSessionToRepository: (repository: ShowcaseCloudRepository) => void
   chatRepository: ShowcaseChatRepository
   dishIdsFromItems: (itemsInput: DemoDish[]) => string[]
@@ -250,6 +252,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 }) {
   const {
     adminHomeRefreshInFlightRef,
+    applyAdminPendingAppointmentCount,
     bindMerchantSessionToRepository,
     chatRepository,
     dishIdsFromItems,
@@ -347,7 +350,8 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
       const [
         serviceStatus,
         merchantAppointments,
-        merchantThreads
+        merchantThreads,
+        bookingBadge
       ] = await Promise.all([
         repository.fetchStoreServiceStatus(storeId),
         repository.fetchAppointmentRequestsForMerchant(storeId),
@@ -359,7 +363,10 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
             console.warn('[AdminHome] chat thread refresh failed', chatError)
             return merchantChatThreads
           }
-        })()
+        })(),
+        repository.fetchBookingBadge({
+          storeId, merchant: true, today: appointmentLocalDateKey(new Date())
+        }).catch(() => null)
       ])
 
       const writeAllowed = serviceStatus
@@ -372,6 +379,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 
       setCloudStatus(serviceStatus)
       setIsWriteAllowed(writeAllowed)
+      if (bookingBadge) applyAdminPendingAppointmentCount(bookingBadge.count)
       setAppointmentRequests(sortedAppointments)
       setMerchantChatThreads((current) => mergeMerchantThreadSummariesByConversationId(
         current,
@@ -2423,8 +2431,9 @@ export function installShowcaseBootstrapRecovery(context: ShowcaseRecoveryLifecy
 
     if (!detail || detail.phase !== 'foreground') return
 
-    void cleanupShowcaseBusinessCache(storeId)
-    void recoverShowcaseAfterLifecycleResume('foreground')
+    if (detail.shouldRecoverFromBackground) {
+      void recoverShowcaseAfterLifecycleResume('foreground')
+    }
     runPendingSyncIfPossible()
   }
 

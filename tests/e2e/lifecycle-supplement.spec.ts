@@ -12,7 +12,7 @@ test('G-X73 前后台恢复后刷新当前商户商品', async ({ context, page 
   })))
   await expect.poll(async () => {
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('ndjc:showcase-app-lifecycle', {
-      detail: { phase: 'foreground' }
+      detail: { phase: 'foreground', shouldRecoverFromBackground: true }
     })))
     return page.getByText('Updated after background', { exact: true }).count()
   }, { timeout: 20000, intervals: [1000] }).toBe(1)

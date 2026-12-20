@@ -721,7 +721,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentCardsById,
     customerAppointmentCards,
     setBookingsEntryDotVisibleAndPersist,
-    updateAdminPendingAppointmentCountSnapshotFromItems,
+    applyAdminPendingAppointmentCount,
     hydrateAppointmentLinkedDishesFromRequests
   } = useShowcaseBookingState(
     storeId,
@@ -1304,9 +1304,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       return
     }
 
-    const nextCount = merchantChatThreads.reduce((sum, item) => {
-      return sum + Math.max(0, Number(item.unreadCount || 0))
-    }, 0)
+    const nextCount = merchantChatThreads.filter(item => Number(item.unreadCount || 0) > 0).length
 
     setAdminUnreadMessageCountSnapshot(nextCount)
     saveAdminUnreadMessageCountLocally(storeId, nextCount)
@@ -2304,6 +2302,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     retryLast,
   } = useShowcaseBootstrapModule({
     adminHomeRefreshInFlightRef,
+    applyAdminPendingAppointmentCount,
     bindMerchantSessionToRepository,
     chatRepository,
     dishIdsFromItems,
@@ -3028,7 +3027,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     nowMillis,
     parseShowcaseDateInput,
     persistAppointmentsLocally,
-    updateAdminPendingAppointmentCountSnapshotFromItems,
+    applyAdminPendingAppointmentCount,
     pruneBookingSeenWhenCompletePageLoaded,
     pushPendingSync,
     registerAppointmentClientPushDevice: (reason: string, force?: boolean) => registerAppointmentClientPushDevice(reason, force),
@@ -4238,14 +4237,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     appointmentsEnabled,
     appointmentCount: appointmentRequests.length,
-    pendingAppointmentCount: Math.max(
-      pendingAppointmentCount(appointmentCards, adminTodayDateKey),
-      adminPendingAppointmentCountSnapshot
-    ),
+    pendingAppointmentCount: adminPendingAppointmentCountSnapshot,
     unreadMessageCount: merchantChatThreads.length > 0
-      ? merchantChatThreads.reduce((sum, item) => {
-        return sum + Math.max(0, Number(item.unreadCount || 0))
-      }, 0)
+      ? merchantChatThreads.filter(item => Number(item.unreadCount || 0) > 0).length
       : adminUnreadMessageCountSnapshot,
 
     itemsPagination: pageStateForUi(adminItemsPagination)
