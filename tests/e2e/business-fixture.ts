@@ -342,12 +342,11 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const images = body.p_image_urls as string[]
       const name = String(body.p_category_name || '').trim()
       if (!dish?.id || !name || !Array.isArray(images) || !images.length) return reply(route, { message: 'Invalid item' }, 400)
-      let category = data.categories.find(r => r.store_id === actor.store && String(r.name).trim().toLowerCase() === name.toLowerCase())
-      if (!category) {
-        category = { id: crypto.randomUUID(), store_id: actor.store, name, sort_order: data.categories.filter(r => r.store_id === actor.store).length + 1 }
-        data.categories.push(category)
-      }
+      const category = data.categories.find(r => r.store_id === actor.store && r.id === dish.category_id &&
+        (String(r.name).toLowerCase() === name.toLowerCase() || Object.values(r.name_i18n || {}).some(v => String(v).toLowerCase() === name.toLowerCase())))
       const existing = data.dishes.find(r => r.id === dish.id && r.store_id === actor.store)
+      if (!category || (existing && Number(existing.updated_at || 0) !== body.p_dish.expected_updated_at) ||
+          (!existing && body.p_dish.expected_updated_at != null)) return reply(route, { code: '40001', message: 'Item or category changed' }, 409)
       const row = { ...dish, store_id: actor.store, category_id: category.id, image_url: images[0] }
       if (existing) Object.assign(existing, row)
       else data.dishes.push(row)
@@ -355,6 +354,15 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       images.forEach((url, index) => data.dish_images.push({ id: crypto.randomUUID(), store_id: actor.store,
         dish_id: dish.id, image_url: url, sort_order: index + 1 }))
       if (failuresAfterWrite.delete(method + ' ' + path)) return reply(route, { message: 'Response lost after write' }, 503)
+      return reply(route, true)
+    }
+    if (path === '/rest/v1/rpc/ndjc_delete_catalog_item' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
+      const index = data.dishes.findIndex(r => r.id === body.p_id && r.store_id === actor.store &&
+        Number(r.updated_at || 0) === body.p_expected_updated_at)
+      if (index < 0) return reply(route, { code: '40001', message: 'Item changed or removed' }, 409)
+      data.dishes.splice(index, 1)
+      data.dish_images = data.dish_images.filter(r => r.dish_id !== body.p_id || r.store_id !== actor.store)
       return reply(route, true)
     }
     if (path === '/rest/v1/rpc/ndjc_mutate_category' && method === 'POST') {

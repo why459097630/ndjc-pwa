@@ -2429,6 +2429,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const editDishBaselineRef = useRef<string | null>(null)
+  const editDishSourceRef = useRef<DemoDish | null>(null)
 
   function hasUnsavedEditDraft(): boolean {
     return dishEditFingerprint({
@@ -2480,6 +2481,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     editDishPendingExitTarget,
     hasUnsavedEditDraft,
     editDishBaselineRef,
+    editDishSourceRef,
     categories,
     setEditDishPendingExitTarget,
     closeToHome,

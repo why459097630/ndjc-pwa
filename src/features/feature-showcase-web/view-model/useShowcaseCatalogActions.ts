@@ -41,6 +41,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   currentScreenRef: { current: ShowcaseScreenName }
   categories: CloudCategory[]
   editDishBaselineRef: { current: string | null }
+  editDishSourceRef: { current: DemoDish | null }
   itemEditorImageDraftDirtyRef: { current: boolean }
   editDishRecommended: boolean
   editDishHidden: boolean
@@ -232,6 +233,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     currentScreenRef,
     itemEditorImageDraftDirtyRef,
     editDishBaselineRef,
+    editDishSourceRef,
     categories,
     isSavingEditDish,
     isBlockingEditDish,
@@ -564,8 +566,10 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   function fillEditDishForm(dish: DemoDish): void {
+    editDishSourceRef.current = { ...dish }
     const cached = loadItemEditorDraftLocally(storeId, 'edit')
     const useCachedForEdit = Boolean(cached && cached.editingId === dish.id)
+    if (useCachedForEdit) editDishSourceRef.current = { ...dish, updatedAt: cached?.baseVersion ?? -1 }
     const shouldKeepCurrentImages = shouldProtectEditDishImagesFromExternalHydration(dish.id)
 
     editDishBaselineRef.current = dishEditFingerprint({
@@ -604,6 +608,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   function persistCurrentItemEditorDraftLocally(): void {
     persistItemEditorDraftLocally(storeId, {
       editingId: editDishId?.trim() || null,
+      baseVersion: editDishSourceRef.current?.updatedAt,
       isNew: !editDishId,
       name: editDishName.trim(),
       price: editDishOriginalPrice.trim(),
@@ -1089,6 +1094,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   function startNewDish(): void {
+    editDishSourceRef.current = null
     resetEditDishForm()
     setSelectedDishId(null)
 
@@ -1283,6 +1289,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   async function runCategoryMutation(
     action: 'create' | 'rename' | 'delete', oldName: string | null, name: string | null
   ): Promise<boolean> {
+    if (!isWriteAllowed) { showSnackbar('Store is read-only.'); return false }
     if (categorySubmittingAction || guardOfflineWriteOperation()) return false
     const category = oldName == null ? null : categories.find(item => item.name === oldName)
     if (action !== 'create' && (!category || category.id.startsWith('local-category-'))) {
@@ -1375,6 +1382,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   async function moveCategory(name: string, direction: -1 | 1): Promise<void> {
+    if (!isWriteAllowed) { showSnackbar('Store is read-only.'); return }
     if (categorySubmittingAction || guardOfflineWriteOperation()) return
     const index = categories.findIndex(category => category.name === name)
     const target = index + direction
@@ -1428,7 +1436,21 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     }
 
     const wasNew = !editDishId
-    const existing = editDishId ? getAdminEditableDishById(editDishId) : null
+    const existing = editDishId ? editDishSourceRef.current : null
+    let selectedCategory = categories.find(item => item.name === editDishCategory)
+    if (!selectedCategory || selectedCategory.id.startsWith('local-category-')) {
+      try {
+        const currentCategories = await repository.fetchCategories(storeId, true)
+        selectedCategory = currentCategories.find(item => item.name === editDishCategory)
+      } catch {
+        setEditValidationError('Unable to verify the current category. Please retry.')
+        return
+      }
+    }
+    if (!selectedCategory || selectedCategory.id.startsWith('local-category-') || (editDishId && !existing)) {
+      setEditValidationError('Refresh the item and select a current category before saving.')
+      return
+    }
     const draftDish = buildDishFromEditForm(existing)
     const backTarget = previousScreen && previousScreen !== 'Edit'
       ? previousScreen
@@ -1504,7 +1526,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         imageVariants: existing && draftDish.imageUrls[0] === resolveDishImages(existing)[0]
           ? existing.imageVariants ?? uploadedImages[0]?.variants ?? null
           : uploadedImages[0]?.variants ?? null,
-        updatedAt: nowMillis(),
+        updatedAt: Math.max(nowMillis(), (existing?.updatedAt ?? 0) + 1),
         syncState: 'Pending',
         dirty: true
       }
@@ -1520,13 +1542,23 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
       retainedUploadUrls = publishedUrls
       saveAttempted = true
-      let ok = await repository.upsertDishFromDemo(storeId, nextDish)
+      let ok = await repository.upsertDishFromDemo(storeId, nextDish, {
+        expectedUpdatedAt: existing ? existing.updatedAt ?? 0 : null,
+        categoryId: selectedCategory.id,
+        nameChanged: !existing || nextDish.name !== existing.name,
+        descriptionChanged: !existing || nextDish.description !== (existing.description || '')
+      })
 
       if (!ok) {
         const detail = repository.lastUpsertBody || 'Cloud save failed.'
         const retry = await retryMerchantCloudOperationAfterAuthRefresh({
           errorInput: new Error(detail),
-          operation: () => repository.upsertDishFromDemo(storeId, nextDish),
+          operation: () => repository.upsertDishFromDemo(storeId, nextDish, {
+            expectedUpdatedAt: existing ? existing.updatedAt ?? 0 : null,
+            categoryId: selectedCategory.id,
+            nameChanged: !existing || nextDish.name !== existing.name,
+            descriptionChanged: !existing || nextDish.description !== (existing.description || '')
+          }),
           isSuccess: (value: any) => value
         })
 
@@ -1541,7 +1573,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
           ok = true
         } else {
           const code = repository.lastUpsertCode
-          canQueueCloudFailure = code === 0 || code === 408 || code === 429 || (code != null && code >= 500)
+          canQueueCloudFailure = false
           throw new Error('Cloud save failed.')
         }
       }
@@ -1615,98 +1647,26 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         rawMessage.includes('Image is too large') ||
         rawMessage.includes('Only JPG, PNG, or WebP images are supported') ||
         rawMessage.includes('Image compression failed')
-      const failureMessage = isImageGuardFailure
-        ? rawMessage
-        : isImageUploadFailure
-          ? 'Image upload failed. Please try again.'
-          : 'Cloud save failed.'
-
+      const conflict = repository.lastUpsertCode === 409 ||
+        /40001|another device|Category changed|no longer exists/i.test(repository.lastUpsertBody || '')
+      const failureMessage = conflict
+        ? 'Item or category changed on another device. Refresh and review your changes.'
+        : isImageGuardFailure ? rawMessage
+          : isImageUploadFailure ? 'Image upload failed. Please try again.'
+            : 'Cloud save failed. Refresh to verify before retrying.'
+      // A transport failure can occur after commit. Keep uploaded files until the result is known.
       if (!saveAttempted) await cleanUnpublishedUploads()
-      else if (canQueueCloudFailure) await cleanUnpublishedUploads(retainedUploadUrls)
-      if (isImageGuardFailure || isImageUploadFailure || !uploadedDraftDish || !canQueueCloudFailure) {
-        setStatusMessage(null)
-        setSyncOverviewState(SyncOverviewStates.Failed)
-        setSyncErrorMessage(failureMessage)
-        setLastRetryOp(null)
-
-        if (isImageGuardFailure) {
-          setEditImageUploadError(failureMessage)
-          setEditValidationError(null)
-        } else {
-          setEditValidationError(failureMessage)
-        }
-
-        setIsSavingEditDish(false)
-        setIsBlockingEditDish(false)
-        showSnackbar(failureMessage)
-        return
-      }
-
-      const queuedDish: DemoDish = {
-        ...uploadedDraftDish,
-        updatedAt: nowMillis(),
-        syncState: 'Pending',
-        dirty: true
-      }
-
-      const finalDishes = sortedDishesForStorage([
-        queuedDish,
-        ...loadDishesFromStorage(storeId).filter((item: any) => item.id !== queuedDish.id)
-      ])
-
-      persistDishesLocally(storeId, finalDishes)
-      mergeDishEntities(finalDishes)
-      setDishes(finalDishes)
-      refreshFavoritesList(finalDishes)
-
-      // Unsynced changes remain in the merchant list until the cloud accepts them.
-      setAdminItemIds((current: any) => {
-        const currentItems = dishesFromIds(current)
-        const nextItems = sortedDishesForStorage([
-          ...currentItems.filter((item: any) => item.id !== queuedDish.id),
-          queuedDish
-        ])
-
-        return dishIdsFromItems(nextItems)
-      })
-
-      pushPendingSync({
-        id: `dish-upsert:${queuedDish.id}`,
-        type: 'dish-upsert',
-        dishId: queuedDish.id,
-        createdAt: nowMillis()
-      })
-
-      setSelectedDishId(queuedDish.id)
-      setEditDishId(queuedDish.id)
-      setStatusMessage('Item saved locally. It will sync when the network is available.')
-      setSyncOverviewState(SyncOverviewStates.HasPending)
+      else if (repository.lastUpsertCode != null && repository.lastUpsertCode >= 400 &&
+        repository.lastUpsertCode < 500 && repository.lastUpsertCode !== 408) await cleanUnpublishedUploads()
+      setStatusMessage(null)
+      setSyncOverviewState(SyncOverviewStates.Failed)
       setSyncErrorMessage(failureMessage)
-      setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
-      setEditValidationError(null)
+      setLastRetryOp(null)
+      if (isImageGuardFailure) setEditImageUploadError(failureMessage)
+      else setEditValidationError(failureMessage)
       setIsSavingEditDish(false)
       setIsBlockingEditDish(false)
-      showSnackbar('Item queued for sync.')
-
-      const finishNavigation = () => {
-        if (backTarget === 'Detail') {
-          setSelectedDishId(queuedDish.id)
-          setScreen('Detail')
-        } else {
-          setSelectedDishId(null)
-          setScreen(backTarget)
-        }
-
-        setPreviousScreen('Admin')
-        setStatusMessage('Item saved locally. It will sync when the network is available.')
-        setEditValidationError(null)
-      }
-
-      if (isBrowser()) {
-        window.setTimeout(finishNavigation, 500)
-      } else {
-        finishNavigation()
-      }
+      showSnackbar(failureMessage)
     }
   }
 
@@ -1725,7 +1685,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       return
     }
 
-    if (guardOfflineWriteOperation()) {
+    if (!isWriteAllowed || guardOfflineWriteOperation()) {
+      if (!isWriteAllowed) showSnackbar('Store is read-only.')
       setPendingDeleteDishId(null)
       return
     }
@@ -1750,23 +1711,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
 
-      let ok = await repository.deleteDishById(storeId, dish.id)
-
-      if (!ok) {
-        const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-          errorInput: new Error('Cloud delete failed.'),
-          operation: () => repository.deleteDishById(storeId, dish.id),
-          isSuccess: (value: any) => value
-        })
-
-        if (retry.status === 'handled_without_retry') return
-
-        if (retry.status === 'retried_success') {
-          ok = true
-        } else {
-          throw new Error('Cloud delete failed.')
-        }
-      }
+      const ok = await repository.deleteDishById(storeId, dish.id, dish.updatedAt ?? 0)
+      if (!ok) throw new Error('Cloud delete failed. Refresh and review the item.')
 
       preserveFavoriteSnapshotsBeforeDishDelete([dish])
 
@@ -1793,14 +1739,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setStatusMessage('Cloud delete failed.')
       setSyncOverviewState(SyncOverviewStates.Failed)
       setSyncErrorMessage('Cloud delete failed.')
-      setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
-
-      pushPendingSync({
-        id: `dish-delete:${dish.id}`,
-        type: 'dish-delete',
-        dishId: dish.id,
-        createdAt: nowMillis()
-      })
+      setLastRetryOp(null)
+      showSnackbar('Delete failed. Refresh and review the item before retrying.')
     }
   }
 
@@ -1868,7 +1808,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       return
     }
 
-    if (guardOfflineWriteOperation()) {
+    if (!isWriteAllowed || guardOfflineWriteOperation()) {
+      if (!isWriteAllowed) showSnackbar('Store is read-only.')
       return
     }
 
@@ -1897,23 +1838,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       let allOk = true
 
       for (const dish of toDelete) {
-        let ok = await repository.deleteDishById(storeId, dish.id)
-
-        if (!ok) {
-          const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-            errorInput: new Error('Cloud delete failed.'),
-            operation: () => repository.deleteDishById(storeId, dish.id),
-            isSuccess: (value: any) => value
-          })
-
-          if (retry.status === 'handled_without_retry') {
-            allOk = false
-          } else if (retry.status === 'retried_success') {
-            ok = true
-          } else {
-            allOk = false
-          }
-        }
+        const ok = await repository.deleteDishById(storeId, dish.id, dish.updatedAt ?? 0)
 
         if (!ok) {
           allOk = false
@@ -1953,26 +1878,13 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setSyncOverviewState(allOk ? SyncOverviewStates.Idle : SyncOverviewStates.Failed)
       setSyncErrorMessage(allOk ? null : 'Some items could not be deleted.')
       setStatusMessage(allOk ? `Deleted ${deleted.length} item(s).` : `Deleted ${deleted.length} item(s). Some items could not be deleted.`)
-      if (!allOk) {
-        setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
-        for (const dish of toDelete.filter(item => !deletingIds.has(item.id))) {
-          pushPendingSync({ id: `dish-delete:${dish.id}`, type: 'dish-delete', dishId: dish.id, createdAt: nowMillis() })
-        }
-      }
+      if (!allOk) showSnackbar('Some items could not be deleted. Refresh and review before retrying.')
     } catch {
       setStatusMessage('Cloud delete failed.')
       setSyncOverviewState(SyncOverviewStates.Failed)
       setSyncErrorMessage('Cloud delete failed.')
-      setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
-
-      toDelete.filter(dish => !deleted.some(item => item.id === dish.id)).forEach(dish => {
-        pushPendingSync({
-          id: `dish-delete:${dish.id}`,
-          type: 'dish-delete',
-          dishId: dish.id,
-          createdAt: nowMillis()
-        })
-      })
+      setLastRetryOp(null)
+      showSnackbar('Delete failed. Refresh and review before retrying.')
     }
   }
 

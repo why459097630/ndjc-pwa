@@ -797,8 +797,10 @@ async resolveOrCreateCategoryId(storeIdInput: string | null | undefined, categor
     return this.catalogRepository.deleteDishImageByUrl(storeIdInput, imageUrlInput)
   }
 
-  async upsertDishFromDemo(storeIdInput: string | null | undefined, dish: DemoDish): Promise<boolean> {
-    return this.catalogRepository.upsertDishFromDemo(storeIdInput, dish)
+  async upsertDishFromDemo(storeIdInput: string | null | undefined, dish: DemoDish, guard?: {
+    expectedUpdatedAt: number | null; categoryId: string; nameChanged: boolean; descriptionChanged: boolean
+  }): Promise<boolean> {
+    return this.catalogRepository.upsertDishFromDemo(storeIdInput, dish, guard)
   }
 
   async upsertDishSchemeA(input: {
@@ -819,8 +821,8 @@ async resolveOrCreateCategoryId(storeIdInput: string | null | undefined, categor
     return this.catalogRepository.upsertDishSchemeA(input)
   }
 
-  async deleteDishById(storeIdInput: string | null | undefined, dishIdInput: string): Promise<boolean> {
-    return this.catalogRepository.deleteDishById(storeIdInput, dishIdInput)
+  async deleteDishById(storeIdInput: string | null | undefined, dishIdInput: string, expectedUpdatedAt?: number): Promise<boolean> {
+    return this.catalogRepository.deleteDishById(storeIdInput, dishIdInput, expectedUpdatedAt)
   }
 
   async deleteCategoryByName(storeIdInput: string | null | undefined, categoryNameInput: string): Promise<CategoryWriteResult> {

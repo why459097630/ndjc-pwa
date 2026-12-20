@@ -19,6 +19,7 @@ import {
 } from '../showcaseRepositoryCommon'
 import { firstNonBlankJsonString, jsonBoolean, jsonNullableNumber, jsonNullableString, jsonNumber, jsonString, parseStringArray, isCloudImageVariantSchemaError, parseCloudImageVariants, stripCloudImageVariantColumns } from '../shared/responseParser'
 import { parseIsoMillis } from '../../showcaseDateTime'
+import { resolveShowcaseDisplayLanguage } from '../../showcaseI18n'
 import { normalizeDishBookingDurationMinutes } from '../../showcaseModels'
 
 type CatalogRepositoryContext = {
@@ -140,7 +141,7 @@ export class CatalogRepository {
       tags: dish.tags,
       clickCount: dish.clickCount,
       createdAt: dish.createdAt,
-      updatedAt: dish.updatedAt || Date.now(),
+      updatedAt: dish.updatedAt ?? 0,
       syncState: 'Synced',
       isFavorite: false
     }
@@ -905,9 +906,18 @@ const orQuery = [
     return code >= 200 && code <= 299
   }
 
-  async upsertDishFromDemo(storeIdInput: string | null | undefined, dish: DemoDish): Promise<boolean> {
+  async upsertDishFromDemo(storeIdInput: string | null | undefined, dish: DemoDish, guard?: {
+    expectedUpdatedAt: number | null; categoryId: string; nameChanged: boolean; descriptionChanged: boolean
+  }): Promise<boolean> {
     const storeId = this.context.requireStoreId(storeIdInput)
-    const payload = this.demoDishToCloudPayload(storeId, dish, null)
+    if (!guard) return false
+    const payload = {
+      ...this.demoDishToCloudPayload(storeId, dish, guard.categoryId),
+      expected_updated_at: guard.expectedUpdatedAt,
+      name_changed: guard.nameChanged,
+      description_changed: guard.descriptionChanged,
+      edit_language: resolveShowcaseDisplayLanguage()
+    }
     const url = this.context.restUrl('rpc/ndjc_save_catalog_item')
     const [code, body] = await this.context.httpAuthPost(url, {
       p_store_id: storeId,
@@ -979,19 +989,17 @@ const orQuery = [
     return dishId
   }
 
-  async deleteDishById(storeIdInput: string | null | undefined, dishIdInput: string): Promise<boolean> {
+  async deleteDishById(storeIdInput: string | null | undefined, dishIdInput: string, expectedUpdatedAt?: number): Promise<boolean> {
     const storeId = this.context.requireStoreId(storeIdInput)
-    const dishId = String(dishIdInput || '').trim()
-    if (!dishId) return false
-
-    const dishDeleteUrl = this.context.restUrl(
-      `${this.context.dishesTable()}?store_id=${this.context.encodeEq(storeId)}&id=${this.context.encodeEq(dishId)}`
+    const id = dishIdInput.trim()
+    if (!id || expectedUpdatedAt == null) return false
+    const [code, body] = await this.context.httpAuthPost(
+      this.context.restUrl('rpc/ndjc_delete_catalog_item'),
+      { p_store_id: storeId, p_id: id, p_expected_updated_at: expectedUpdatedAt },
+      'return=representation', storeId
     )
-    const [code, body] = await this.context.httpAuthDelete(dishDeleteUrl, storeId)
-
     this.context.recordDeleteResult(code, body)
-
-    return code >= 200 && code <= 299
+    return code >= 200 && code < 300 && (body === 'true' || body === '"true"')
   }
 
   async deleteCategoryByName(storeIdInput: string | null | undefined, categoryNameInput: string): Promise<CategoryWriteResult> {

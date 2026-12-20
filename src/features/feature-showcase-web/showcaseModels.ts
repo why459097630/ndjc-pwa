@@ -209,6 +209,7 @@ export type CachedAdminAnnouncementEditorDraft = {
 
 export type CachedItemEditorDraft = {
   editingId: string | null
+  baseVersion?: number
   isNew: boolean
   name: string
   price: string
@@ -957,6 +958,7 @@ export function loadItemEditorDraftFromStorage(storeId: string): CachedItemEdito
 
   return {
     editingId,
+    ...(typeof raw.baseVersion === 'number' ? { baseVersion: raw.baseVersion } : {}),
     isNew,
     name,
     price,
@@ -973,6 +975,7 @@ export function saveItemEditorDraftToStorage(
 ): void {
   writeStoreScopedValue(SHOWCASE_ITEM_EDITOR_DRAFT_STORAGE_KEY, storeId, {
     editingId: draft.editingId ?? null,
+    ...(draft.baseVersion != null ? { baseVersion: draft.baseVersion } : {}),
     isNew: Boolean(draft.isNew),
     name: draft.name,
     price: draft.price,

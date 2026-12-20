@@ -635,6 +635,7 @@ export function persistItemEditorDraftLocally(
 
   saveItemEditorDraftToStorage(storeId, {
     editingId,
+    baseVersion: draft.baseVersion,
     isNew: draft.isNew,
     name,
     price,
