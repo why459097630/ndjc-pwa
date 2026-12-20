@@ -33,6 +33,7 @@ export function ShowcaseAdminCategories({
 
   const categorySubmittingAction = state.categorySubmittingAction
   const categorySubmitting = Boolean(categorySubmittingAction)
+  const selectedIndex = selectedCategoryName ? state.adminCategories.indexOf(selectedCategoryName) : -1
 
   function closeRenameDialog(): void {
     setShowRenameDialog(false)
@@ -122,7 +123,7 @@ export function ShowcaseAdminCategories({
                   fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
                 }}
               >
-                Create, rename, or delete item categories.
+                Create, reorder, rename, or delete item categories.
               </p>
 
               <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
@@ -204,7 +205,7 @@ export function ShowcaseAdminCategories({
                   fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
                 }}
               >
-                Select one category below, then rename or delete it.
+                Select a category to rename, delete, or move it.
               </p>
 
               <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
@@ -279,6 +280,33 @@ export function ShowcaseAdminCategories({
                   }}
                 >
                   {categorySubmittingAction === 'delete' ? 'Deleting...' : 'Delete'}
+                </NdjcControlPillButton>
+              </section>
+
+              <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
+
+              <section style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: APK_EDIT_ITEM_UI.fieldGap }}>
+                <NdjcControlPillButton
+                  disabled={selectedIndex <= 0 || categorySubmitting}
+                  active={selectedIndex > 0 && !categorySubmitting}
+                  tone="adminAction"
+                  fullWidth
+                  onClick={() => {
+                    if (selectedCategoryName && selectedIndex > 0 && !categorySubmitting) actions.onMoveCategory(selectedCategoryName, -1)
+                  }}
+                >
+                  Move up
+                </NdjcControlPillButton>
+                <NdjcControlPillButton
+                  disabled={selectedIndex < 0 || selectedIndex >= state.adminCategories.length - 1 || categorySubmitting}
+                  active={selectedIndex >= 0 && selectedIndex < state.adminCategories.length - 1 && !categorySubmitting}
+                  tone="adminAction"
+                  fullWidth
+                  onClick={() => {
+                    if (selectedCategoryName && selectedIndex < state.adminCategories.length - 1 && !categorySubmitting) actions.onMoveCategory(selectedCategoryName, 1)
+                  }}
+                >
+                  Move down
                 </NdjcControlPillButton>
               </section>
 

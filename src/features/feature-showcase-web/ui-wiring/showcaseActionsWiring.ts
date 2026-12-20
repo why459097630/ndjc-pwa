@@ -135,6 +135,7 @@ export function createNoopAdminActions(
     onAddCategory: noopString,
     onDeleteCategory: noopString,
     onRenameCategory: noopStringString,
+    onMoveCategory: noop,
     onOpenItemsManager: noop,
     onOpenCategoriesManager: noop,
     onOpenStoreProfile: noop,

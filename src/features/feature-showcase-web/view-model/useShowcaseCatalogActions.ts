@@ -1,11 +1,13 @@
 import { type ShowcaseBottomNavigationActions, type ShowcaseHomeActions, type ShowcaseChatProductShare, type ShowcaseChatAppointmentShare, type ShowcaseDetailActions, type ShowcaseFavoritesActions, type ShowcaseEditDishActions, type ShowcaseAdminActions } from '../showcaseUiContract'
 import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
+import { dishEditFingerprint } from '../catalog/showcaseDishEditFingerprint'
 import { buildPendingDishSyncOperations, type PendingSyncOperation } from '../sync/showcaseSyncDomain'
 import { buildCatalogFirstPagePaginationState, buildCatalogNextPagePaginationState, filterLocalAdminItems as filterCatalogLocalAdminItems, filterLocalHomeDishes as filterCatalogLocalHomeDishes, mergeCatalogItemsById, sortedHomeDishesForDisplay } from '../catalog/showcaseCatalogDomain'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { ndjcTrace, ndjcTraceError, normalizeText, normalizeNullableText, normalizeNumber, createUuidLikeId, loadItemEditorDraftLocally, clearItemEditorDraftLocally, formatPlainNumber, manualCategoryNamesToCloudCategories } from './showcaseViewModelUtils'
 import { loadManualCategoriesFromStorage, mergeUniqueById, normalizeDishBookingDurationMinutes, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
 import type { ShowcaseEditDishUiState, ShowcaseHomeSortMode, ShowcaseScreenName } from '../showcaseUiContract'
+import type { CloudCategory } from '../repositories/showcaseRepositoryCommon'
 import type { CloudStoreServiceStatus, MerchantAuthSession, ShowcaseCloudRepository } from '../showcaseCloudRepository'
 import type { useShowcaseCatalogState } from './useShowcaseCatalogState'
 import type { DishCloudQueryFilters, ShowcasePaginationRuntimeState, UploadedShowcaseImage } from './showcaseViewModelUtils'
@@ -37,6 +39,8 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   setAdminItemsPagination: (value: ShowcasePaginationRuntimeState | ((current: ShowcasePaginationRuntimeState) => ShowcasePaginationRuntimeState)) => void
   adminItemIds: string[]
   currentScreenRef: { current: ShowcaseScreenName }
+  categories: CloudCategory[]
+  editDishBaselineRef: { current: string | null }
   itemEditorImageDraftDirtyRef: { current: boolean }
   editDishRecommended: boolean
   editDishHidden: boolean
@@ -182,6 +186,7 @@ type ShowcaseAdminCatalogActions = Pick<ShowcaseAdminActions,
   | 'onAddCategory'
   | 'onDeleteCategory'
   | 'onRenameCategory'
+  | 'onMoveCategory'
   | 'onOpenItemsManager'
   | 'onOpenCategoriesManager'
   | 'onAddNewDish'
@@ -226,6 +231,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     adminItemIds,
     currentScreenRef,
     itemEditorImageDraftDirtyRef,
+    editDishBaselineRef,
+    categories,
     isSavingEditDish,
     isBlockingEditDish,
     editDishPendingExitTarget,
@@ -536,6 +543,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   function resetEditDishForm(): void {
+    editDishBaselineRef.current = null
     const draft = loadItemEditorDraftLocally(storeId, 'new')
 
     itemEditorImageDraftDirtyRef.current = false
@@ -559,6 +567,18 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const cached = loadItemEditorDraftLocally(storeId, 'edit')
     const useCachedForEdit = Boolean(cached && cached.editingId === dish.id)
     const shouldKeepCurrentImages = shouldProtectEditDishImagesFromExternalHydration(dish.id)
+
+    editDishBaselineRef.current = dishEditFingerprint({
+      name: dish.name || dish.title || '',
+      description: dish.description || '',
+      category: dish.category || null,
+      originalPrice: formatPlainNumber(dish.originalPrice),
+      discountPrice: dish.discountPrice ? formatPlainNumber(dish.discountPrice) : '',
+      bookingDuration: dish.bookingDurationMinutes?.toString() || '',
+      recommended: Boolean(dish.isRecommended),
+      hidden: Boolean(dish.isHidden),
+      images: resolveDishImages(dish)
+    })
 
     setEditDishId(dish.id)
     setEditDishName(useCachedForEdit ? cached?.name || '' : dish.name || dish.title || '')
@@ -1577,51 +1597,49 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     }
   }
 
-  async function reorderCategory(categoryId: string, sortOrder: number): Promise<void> {
-    if (categorySubmittingAction) return
+  async function moveCategory(name: string, direction: -1 | 1): Promise<void> {
+    if (categorySubmittingAction || guardOfflineWriteOperation()) return
 
+    const index = categories.findIndex(category => category.name === name)
+    const target = index + direction
+    if (index < 0 || target < 0 || target >= categories.length) return
+    if (categories.some(category => category.id.startsWith('local-category-'))) {
+      showSnackbar('Refresh categories from cloud before reordering.')
+      return
+    }
+
+    const expectedIds: string[] = categories.map(category => category.id)
+    const orderedIds = [...expectedIds]
+    const previousId = orderedIds[index]
+    orderedIds[index] = orderedIds[target]
+    orderedIds[target] = previousId
     setCategorySubmittingAction('reorder')
 
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
       if (!validSession) {
         showSnackbar(merchantSessionEnsureSnackbarMessage())
         return
       }
-
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-
-      let result = await repository.setCategorySortOrder({
-        storeId,
-        categoryId,
-        sortOrder
-      })
-
+      const operation = () => repository.reorderCategories({ storeId, expectedIds, orderedIds })
+      let result = await operation()
       if (!result.ok) {
         const retry = await retryMerchantCloudOperationAfterAuthRefresh({
           errorInput: new Error(`${result.errorCode} ${result.errorBody || result.errorMessage || ''}`),
-          operation: () => repository.setCategorySortOrder({
-            storeId,
-            categoryId,
-            sortOrder
-          }),
+          operation,
           isSuccess: (value: any) => value.ok
         })
-
         if (retry.status === 'handled_without_retry') return
-
-        if (retry.status === 'retried_success' && retry.value) {
-          result = retry.value
-        } else {
-          showSnackbar(result.errorMessage || 'Update category order failed.')
-          return
-        }
+        if (retry.status === 'retried_success' && retry.value) result = retry.value
       }
-
+      if (!result.ok) showSnackbar(result.errorMessage || 'Update category order failed.')
       const cloudCategories = await repository.fetchCategories(storeId)
-      setCategories(cloudCategories)
+      if (cloudCategories.length) {
+        setCategories(cloudCategories)
+        saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(cloudCategories))
+      }
     } finally {
       setCategorySubmittingAction(null)
     }
@@ -3260,6 +3278,9 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       onDeleteCategory: value => {
         void requestDeleteCategory(value)
       },
+      onMoveCategory: (name, direction) => {
+        void moveCategory(name, direction)
+      },
       onRenameCategory: (oldName, newName) => {
         void renameCategory(oldName, newName)
       },
@@ -3325,7 +3346,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     requestDeleteCategory,
     confirmDeleteCategory,
     renameCategory,
-    reorderCategory,
+    moveCategory,
     saveDishFromEditForm,
     deleteDish,
     visibleDishes,

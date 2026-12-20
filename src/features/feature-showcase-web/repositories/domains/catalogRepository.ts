@@ -1017,6 +1017,26 @@ const orQuery = [
     }
   }
 
+  async reorderCategories(input: {
+    storeId: string
+    expectedIds: string[]
+    orderedIds: string[]
+  }): Promise<CategoryWriteResult> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const [code, body] = await this.context.httpAuthPost(this.context.restUrl('rpc/ndjc_reorder_categories'), {
+      p_store_id: storeId,
+      p_expected_ids: input.expectedIds,
+      p_ordered_ids: input.orderedIds
+    }, null, storeId)
+    const ok = code >= 200 && code <= 299
+    return {
+      ok,
+      errorMessage: ok ? null : buildCategoryWriteErrorMessage('Update category order', code, body),
+      errorCode: code,
+      errorBody: body
+    }
+  }
+
   async setCategorySortOrder(input: {
     storeId: string
     categoryId: string

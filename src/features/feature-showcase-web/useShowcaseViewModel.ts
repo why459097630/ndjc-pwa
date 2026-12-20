@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { dishEditFingerprint, EMPTY_DISH_EDIT_FINGERPRINT } from './catalog/showcaseDishEditFingerprint'
 import { useCloudRenewal } from './view-model/useCloudRenewal'
 import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveFavoritesToStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
@@ -1109,10 +1110,14 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   const homeVisibleCategories = useMemo(() => {
     const metadataCategories = dishFilterRowsToCategoryNames(homeDishFilterRows)
-    return metadataCategories.length
+    const visible = metadataCategories.length
       ? metadataCategories
       : categoryOptionsFromDishes(dishes.filter(item => !item.isHidden))
-  }, [dishes, homeDishFilterRows])
+    const visibleSet = new Set(visible)
+    const ordered = categories.map(category => category.name).filter(name => visibleSet.has(name))
+    return [...new Set([...ordered, ...visible])]
+  }, [categories, dishes, homeDishFilterRows])
+
 
   const adminVisibleDishes = useMemo(() => {
     return adminListDishes
@@ -2452,16 +2457,20 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setAdminCannotDeleteCategory(null)
   }
 
+  const editDishBaselineRef = useRef<string | null>(null)
+
   function hasUnsavedEditDraft(): boolean {
-    return Boolean(
-      editDishName.trim() ||
-      editDishDescription.trim() ||
-      editDishCategory ||
-      editDishOriginalPrice.trim() ||
-      editDishDiscountPrice.trim() ||
-      editDishBookingDuration.trim() ||
-      editDishImageUrls.length
-    )
+    return dishEditFingerprint({
+      name: editDishName,
+      description: editDishDescription,
+      category: editDishCategory,
+      originalPrice: editDishOriginalPrice,
+      discountPrice: editDishDiscountPrice,
+      bookingDuration: editDishBookingDuration,
+      recommended: editDishRecommended,
+      hidden: editDishHidden,
+      images: editDishImageUrls
+    }) !== (editDishBaselineRef.current ?? EMPTY_DISH_EDIT_FINGERPRINT)
   }
 
   
@@ -2499,6 +2508,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     isBlockingEditDish,
     editDishPendingExitTarget,
     hasUnsavedEditDraft,
+    editDishBaselineRef,
+    categories,
     setEditDishPendingExitTarget,
     closeToHome,
     backToAdminFromEdit,

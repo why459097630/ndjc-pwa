@@ -52,6 +52,7 @@ export type ShowcaseCatalogRepository = Pick<
   | 'deleteDishById'
   | 'deleteCategoryByName'
   | 'setCategorySortOrder'
+  | 'reorderCategories'
   | 'incrementDishClickCount'
 >
 

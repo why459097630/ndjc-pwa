@@ -185,6 +185,19 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       return reply(route, { ok: false }, 400)
     }
+    if (path === '/rest/v1/rpc/ndjc_reorder_categories' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
+      const rows = filterRows(data.categories.filter(r => r.store_id === actor.store),
+        new URLSearchParams('order=sort_order.asc.nullslast,created_at.asc.nullslast,id.asc'))
+      const ids = rows.map(r => r.id)
+      if (JSON.stringify(ids) !== JSON.stringify(body.p_expected_ids))
+        return reply(route, { code: '40001', message: 'Category order changed. Refresh and try again.' }, 409)
+      const ordered: string[] = body.p_ordered_ids
+      if (!Array.isArray(ordered) || ordered.length !== ids.length || new Set(ordered).size !== ids.length ||
+          ordered.some(id => !ids.includes(id))) return reply(route, { message: 'Invalid category order' }, 400)
+      for (const row of rows) row.sort_order = ordered.indexOf(String(row.id)) + 1
+      return reply(route, true)
+    }
     if (path === '/rest/v1/rpc/ndjc_publish_announcement' && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id || !body?.p_id || !body?.p_cover_url)
         return reply(route, { message: 'Forbidden' }, 403)

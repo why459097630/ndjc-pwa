@@ -810,6 +810,14 @@ async renameCategoryById(input: {
     return this.catalogRepository.renameCategoryById(input)
   }
 
+  async reorderCategories(input: {
+    storeId: string
+    expectedIds: string[]
+    orderedIds: string[]
+  }): Promise<CategoryWriteResult> {
+    return this.catalogRepository.reorderCategories(input)
+  }
+
   async setCategorySortOrder(input: {
     storeId: string
     categoryId: string

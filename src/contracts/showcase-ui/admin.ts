@@ -118,6 +118,7 @@ export type ShowcaseAdminActions = {
   onAddCategory: (value: string) => void
   onDeleteCategory: (value: string) => void
   onRenameCategory: (oldName: string, newName: string) => void
+  onMoveCategory: (name: string, direction: -1 | 1) => void
 
   onOpenItemsManager: () => void
   onOpenCategoriesManager: () => void

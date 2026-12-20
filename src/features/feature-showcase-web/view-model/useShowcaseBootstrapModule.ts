@@ -3617,7 +3617,9 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
         refreshFavoritesList(sortedEffectiveDishes)
         setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveDishes.filter(item => !item.isHidden))))
         setAdminItemIds(dishIdsFromItems(sortedCachedDishes))
-        setCategories(manualCategoryNamesToCloudCategories(categoryNames))
+        setCategories(current => current.some(category => !category.id.startsWith('local-category-'))
+          ? current
+          : manualCategoryNamesToCloudCategories(categoryNames))
       }
 
       if (cachedProfile) {
