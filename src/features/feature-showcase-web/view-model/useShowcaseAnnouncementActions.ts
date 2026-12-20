@@ -57,7 +57,7 @@ type ShowcaseAnnouncementActionsContext = {
   setAnnouncementNotificationsEnabled: StateSetter<boolean | null>
   setAnnouncementNotificationsBusy: StateSetter<boolean>
   announcementClickCountInFlightRef: { current: Set<string> }
-  announcementEditorRef: { current: { generation: number; body: string; id: string | null; cover: string | null; variants: ShowcaseImageVariants | null } }
+  announcementEditorRef: { current: { generation: number; body: string; id: string | null; cover: string | null; variants: ShowcaseImageVariants | null; revision: number | null } }
   announcementListRequestsRef: { current: { generation: number; publicMore: boolean; adminMore: boolean } }
   currentScreenRef: { current: ShowcaseScreenName }
   announcements: CloudAnnouncement[]
@@ -389,7 +389,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       setAdminAnnouncementComposerExpanded(true)
       Object.assign(announcementEditorRef.current, {
         generation: announcementEditorRef.current.generation + 1, body: cached.body,
-        id: cached.id || null, cover: cached.coverUrl, variants: cached.coverImageVariants
+        id: cached.id || null, cover: cached.coverUrl, variants: cached.coverImageVariants, revision: cached.revision ?? null
       })
       setAdminAnnouncementCoverDraftUrl(cached.coverUrl)
       setAdminAnnouncementBodyDraft(cached.body)
@@ -436,9 +436,13 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     void syncPublicAnnouncementsFromCloud(true)
   }
 
+  function persistAnnouncementEditorDraft(storeId: string, draft: DraftAnnouncement): void {
+    persistAdminAnnouncementEditorDraftLocally(storeId, { ...draft, revision: announcementEditorRef.current.revision })
+  }
+
   function resetAnnouncementEditorRef(): void {
     const editor = announcementEditorRef.current
-    Object.assign(editor, { generation: editor.generation + 1, body: '', id: null, cover: null, variants: null })
+    Object.assign(editor, { generation: editor.generation + 1, body: '', id: null, cover: null, variants: null, revision: null })
   }
 
   function startNewAnnouncement(): void {
@@ -470,7 +474,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     if (!draft) return
 
     Object.assign(announcementEditorRef.current, {
-      generation: announcementEditorRef.current.generation + 1, id: draft.id,
+      generation: announcementEditorRef.current.generation + 1, id: draft.id, revision: draft.revision ?? null,
       body: draft.body, cover: draft.coverUrl, variants: draft.coverImageVariants ?? null
     })
     setAdminAnnouncementEditingId(draft.id)
@@ -483,7 +487,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setAdminAnnouncementSuccess(null)
     setAdminAnnouncementComposerExpanded(true)
 
-    persistAdminAnnouncementEditorDraftLocally(storeId, {
+    persistAnnouncementEditorDraft(storeId, {
       id: draft.id,
       coverUrl: draft.coverUrl,
       coverImageVariants: draft.coverImageVariants ?? null,
@@ -629,7 +633,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         })
         setAdminAnnouncementEditingId(targetId)
         setAdminAnnouncementCoverDraftUrl(uploadedCoverUrl)
-        persistAdminAnnouncementEditorDraftLocally(storeId, {
+        persistAnnouncementEditorDraft(storeId, {
           id: targetId, coverUrl: uploadedCoverUrl, coverImageVariants, body,
           status: 'draft', createdAt: now, updatedAt: now, viewCount: 0
         })
@@ -639,18 +643,22 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         if (nextStatus === 'published') {
           if (!uploadedCoverUrl) return null
           const result = await repository.publishAnnouncement({
-            id: targetId, storeId, coverUrl: uploadedCoverUrl, coverImageVariants, body
+            id: targetId, storeId, coverUrl: uploadedCoverUrl, coverImageVariants, body,
+            expectedRevision: selectedDraft?.revision ?? announcementEditorRef.current.revision
           })
           if (result) pushRecipientCount = result.total
           return result?.announcement || null
         }
-        return repository.upsertAnnouncement({
-          id: targetId, storeId, coverUrl: uploadedCoverUrl, coverImageVariants,
-          body, status: nextStatus, updatedAt: now, viewCount
+        return repository.saveAnnouncementDraft({
+          id: targetId, storeId, coverUrl: uploadedCoverUrl, coverImageVariants, body,
+          expectedRevision: announcementEditorRef.current.revision
         })
       }
 
       let saved = await saveToCloud()
+      if (!saved && /"code"\s*:\s*"40001"/.test(repository.lastAnnouncementUpsertBody || '')) {
+        throw new Error('This announcement changed on another device. Your edits are kept. Reopen the latest draft or create a new announcement.')
+      }
       if (!saved) {
         const detail = [
           repository.lastAnnouncementUpsertCode != null ? `code=${repository.lastAnnouncementUpsertCode}` : '',
@@ -772,7 +780,9 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
 
-      let deleteOk = await repository.deleteAnnouncements(storeId, selected)
+      const versions = selected.map(id => ({ id, revision: adminAnnouncementDraftItems.find(item => item.id === id)?.revision ?? null }))
+      const deleteDrafts = () => repository.deleteAnnouncementDrafts(storeId, versions)
+      let deleteOk = await deleteDrafts()
 
       if (!deleteOk) {
         const detail = [
@@ -782,7 +792,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
         const retry = await retryMerchantCloudOperationAfterAuthRefresh({
           errorInput: new Error(detail || 'Delete announcements failed.'),
-          operation: () => repository.deleteAnnouncements(storeId, selected),
+          operation: deleteDrafts,
           isSuccess: (value: boolean) => value
         })
 
@@ -836,7 +846,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
           viewCount: 0
         })
 
-        persistAdminAnnouncementEditorDraftLocally(storeId, draft)
+        persistAnnouncementEditorDraft(storeId, draft)
       }
     } catch (error) {
       void syncMerchantAnnouncementsFromCloud()
@@ -1095,6 +1105,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       })
       .map(item => ({
         id: item.id,
+        revision: item.revision ?? null,
         coverUrl: item.coverUrl,
         coverImageVariants: item.coverImageVariants ?? null,
         body: item.body,
@@ -1340,7 +1351,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       viewCount: 0
     })
 
-    persistAdminAnnouncementEditorDraftLocally(storeId, draft)
+    persistAnnouncementEditorDraft(storeId, draft)
   }
 
   function onAdminAnnouncementClearCover(): void {
@@ -1366,7 +1377,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       viewCount: 0
     })
 
-    persistAdminAnnouncementEditorDraftLocally(storeId, draft)
+    persistAnnouncementEditorDraft(storeId, draft)
   }
 
   function onAdminAnnouncementClearSelection(): void {
@@ -1431,7 +1442,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       viewCount: 0
     })
 
-    persistAdminAnnouncementEditorDraftLocally(storeId, draft)
+    persistAnnouncementEditorDraft(storeId, draft)
   }
 
   function onAdminAnnouncementDeleteSelected(): Promise<void> {
@@ -1672,7 +1683,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       viewCount: 0
     })
 
-    persistAdminAnnouncementEditorDraftLocally(storeId, draft)
+    persistAnnouncementEditorDraft(storeId, draft)
   }
 
   async function ensureAnnouncementDraftCleared(): Promise<void> {

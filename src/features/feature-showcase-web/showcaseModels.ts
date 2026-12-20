@@ -199,6 +199,7 @@ export type CachedPublishedAnnouncement = {
 }
 
 export type CachedAdminAnnouncementEditorDraft = {
+  revision?: number | null
   editingId: string | null
   body: string
   coverUrl?: string | null
@@ -897,7 +898,7 @@ export function loadAdminAnnouncementEditorDraftFromStorage(storeId: string): Ca
   if (!editingId && !body && !coverUrl) return null
 
   return {
-    editingId, body, coverUrl,
+    editingId, body, coverUrl, revision: normalizeStorageNumber(raw.revision, 0) || null,
     coverImageVariants: normalizeShowcaseImageVariants(raw.coverImageVariants) ?? null,
     updatedAt: normalizeStorageNumber(raw.updatedAt, 0)
   }
@@ -909,6 +910,7 @@ export function saveAdminAnnouncementEditorDraftToStorage(
 ): void {
   writeStoreScopedValue(SHOWCASE_ADMIN_ANNOUNCEMENT_EDITOR_DRAFT_STORAGE_KEY, storeId, {
     editingId: draft.editingId ?? null,
+    revision: draft.revision ?? null,
     body: draft.body,
     coverUrl: draft.coverUrl ?? null,
     coverImageVariants: draft.coverImageVariants ?? null,

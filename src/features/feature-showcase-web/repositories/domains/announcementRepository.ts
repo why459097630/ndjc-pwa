@@ -35,6 +35,7 @@ export class AnnouncementRepository {
     const body = pickI18nText(bodyI18n, bodyFallback)
 
     return {
+      revision: typeof raw.revision === 'number' ? raw.revision : null,
       id: jsonString(raw, 'id'),
       storeId: jsonString(raw, 'store_id', storeIdFallback),
       coverUrl: jsonNullableString(raw, 'cover_url'),
@@ -96,7 +97,7 @@ export class AnnouncementRepository {
     const offset = Math.max(0, Number(input.offset || 0))
 
 const query = [
-  'select=id,store_id,cover_url,cover_image_variants,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count',
+  'select=id,store_id,cover_url,cover_image_variants,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count,revision',
   `store_id=${this.context.encodeEq(storeId)}`,
   input.includeDrafts ? '' : `status=${encodeURIComponent('eq.published')}`,
   'order=updated_at.desc,id.desc',
@@ -105,7 +106,7 @@ const query = [
 ].filter(Boolean).join('&')
 
 const legacyQuery = [
-  'select=id,store_id,cover_url,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count',
+  'select=id,store_id,cover_url,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count,revision',
   `store_id=${this.context.encodeEq(storeId)}`,
   input.includeDrafts ? '' : `status=${encodeURIComponent('eq.published')}`,
   'order=updated_at.desc,id.desc',
@@ -142,7 +143,7 @@ const legacyQuery = [
     const id = idInput.trim()
     if (!id) return null
     const query = [
-      'select=id,store_id,cover_url,cover_image_variants,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count',
+      'select=id,store_id,cover_url,cover_image_variants,title,title_i18n,body,body_i18n,status,updated_at,created_at,view_count,revision',
       'store_id=' + this.context.encodeEq(storeId), 'id=' + this.context.encodeEq(id),
       'status=' + this.context.encodeEq('published'), 'limit=1'
     ].join('&')
@@ -216,20 +217,35 @@ const legacyQuery = [
     return this.parseAnnouncement(row, storeId)
   }
 
+  async saveAnnouncementDraft(input: {
+    storeId: string; id: string; coverUrl: string | null
+    coverImageVariants: ShowcaseImageVariants | null; body: string; expectedRevision: number | null
+  }): Promise<CloudAnnouncement | null> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    const [code, body] = await this.context.httpAuthPost(this.context.restUrl('rpc/ndjc_save_announcement_draft'), {
+      p_store: storeId, p_id: input.id, p_cover: input.coverUrl, p_variants: input.coverImageVariants,
+      p_body: input.body, p_expected: input.expectedRevision
+    }, null, storeId)
+    this.context.recordAnnouncementUpsertResult(code, body)
+    const row = code >= 200 && code < 300 ? this.context.parseFirstObject(body) : null
+    return row?.id ? this.parseAnnouncement(row, storeId) : null
+  }
+
   async publishAnnouncement(input: {
     storeId?: string | null
     id: string
     coverUrl: string
     coverImageVariants: ShowcaseImageVariants | null
     body: string
+    expectedRevision?: number | null
   }): Promise<{ announcement: CloudAnnouncement; total: number } | null> {
     const storeId = this.context.requireStoreId(input.storeId)
     const origin = resolveCurrentPushAppOrigin()
     const [code, body] = await this.context.httpAuthPost(
-      this.context.restUrl('rpc/ndjc_publish_announcement'),
+      this.context.restUrl('rpc/ndjc_publish_announcement_checked'),
       {
-        p_store_id: storeId, p_id: input.id, p_cover_url: input.coverUrl,
-        p_variants: input.coverImageVariants, p_body: input.body,
+        p_store: storeId, p_id: input.id, p_cover: input.coverUrl,
+        p_variants: input.coverImageVariants, p_body: input.body, p_expected: input.expectedRevision ?? null,
         p_origin: origin, p_environment: resolvePushEnvironmentFromOrigin(origin)
       },
       null, storeId
@@ -243,6 +259,14 @@ const legacyQuery = [
     } catch {
       return null
     }
+  }
+
+  async deleteAnnouncementDrafts(storeIdInput: string, items: Array<{ id: string; revision: number | null }>): Promise<boolean> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    const [code, body] = await this.context.httpAuthPost(this.context.restUrl('rpc/ndjc_delete_announcement_drafts'),
+      { p_store: storeId, p_items: items }, null, storeId)
+    this.context.recordDeleteResult(code, body)
+    return code >= 200 && code < 300 && body === 'true'
   }
 
   async deleteAnnouncement(storeIdInput: string | null | undefined, idInput: string): Promise<boolean> {

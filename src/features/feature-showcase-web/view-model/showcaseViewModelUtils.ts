@@ -157,6 +157,7 @@ export type DraftExtraContact = {
 }
 
 export type DraftAnnouncement = {
+  revision?: number | null
   id: string
   coverUrl: string | null
   coverImageVariants: ShowcaseImageVariants | null
@@ -654,6 +655,7 @@ export function loadAdminAnnouncementEditorDraftLocally(storeId: string): DraftA
 
   return {
     id: draft.editingId || '',
+    revision: draft.revision ?? null,
     coverUrl: draft.coverUrl ?? null,
     coverImageVariants: draft.coverImageVariants ?? null,
     body: draft.body,
@@ -667,6 +669,7 @@ export function loadAdminAnnouncementEditorDraftLocally(storeId: string): DraftA
 export function persistAdminAnnouncementEditorDraftLocally(storeId: string, draft: DraftAnnouncement): void {
   const nextDraft: CachedAdminAnnouncementEditorDraft = {
     editingId: draft.id || null,
+    revision: draft.revision ?? null,
     body: draft.body,
     coverUrl: draft.coverUrl,
     coverImageVariants: draft.coverImageVariants,

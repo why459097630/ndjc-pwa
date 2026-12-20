@@ -23,7 +23,7 @@ test('G-X21 G-X22 草稿不公开且预览关闭不写入', async ({ context, pa
   await page.getByPlaceholder('Write details').fill('Private draft')
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect.poll(() => f.data.announcements.filter(r => r.body === 'Private draft' && r.status === 'draft').length).toBe(1)
-  const writes = () => f.requests.filter(r => r.path === '/rest/v1/announcements' && r.method !== 'GET').length
+  const writes = () => f.requests.filter(r => r.path.startsWith('/rest/v1/rpc/ndjc_') && r.method !== 'GET').length
   const before = writes()
   const draftCard = page.getByRole('button', { name: /Draft announcement.*Private draft/ })
   await expect(draftCard).toBeVisible()
@@ -78,7 +78,7 @@ test('G-X25 G-EDITNEWS-02 清除封面后无法保存或发布', async ({ contex
   await page.getByRole('button', { name: 'Remove image' }).click()
   await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled()
-  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement')).toHaveLength(0)
+  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement_checked')).toHaveLength(0)
 })
 
 test('G-X26 G-X28 G-NEWS-04 活动通知定位展开查看后标记已读', async ({ context, page }) => {
@@ -112,15 +112,15 @@ test('G-EDITNEWS-05 发布失败重试保持同一草稿身份', async ({ contex
   await editor(page)
   await page.locator('input[type=file]').setInputFiles(cover)
   await page.getByPlaceholder('Write details').fill('Retry publication')
-  f.failNext('POST', '/rest/v1/rpc/ndjc_publish_announcement')
+  f.failNext('POST', '/rest/v1/rpc/ndjc_publish_announcement_checked')
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click()
-  await expect.poll(() => f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement').length).toBe(1)
+  await expect.poll(() => f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement_checked').length).toBe(1)
   await expect(page.getByText(/Couldn't publish announcement/).first()).toBeVisible()
   await page.getByRole('button', { name: 'Publish', exact: true }).first().click()
   await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click()
   await expect.poll(() => f.data.announcements.filter(r => r.body === 'Retry publication' && r.status === 'published').length).toBe(1)
-  const ids = f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement').map(r => (r.body as { p_id: string }).p_id)
+  const ids = f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement_checked').map(r => (r.body as { p_id: string }).p_id)
   expect(new Set(ids).size).toBe(1)
 })
 

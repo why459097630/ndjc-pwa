@@ -94,7 +94,7 @@ export function useShowcaseAnnouncementState(storeId: string, defaultUiState: Sh
   })
 
   const announcementEditorRef = useRef({
-    generation: 0, body: '', id: null as string | null, cover: null as string | null,
+    generation: 0, body: '', id: null as string | null, cover: null as string | null, revision: null as number | null,
     variants: null as import('../showcaseModels').ShowcaseImageVariants | null
   })
   const announcementListRequestsRef = useRef({ generation: 0, publicMore: false, adminMore: false })

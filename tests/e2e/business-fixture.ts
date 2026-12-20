@@ -370,16 +370,42 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       for (const row of rows) row.sort_order = ordered.indexOf(String(row.id)) + 1
       return reply(route, true)
     }
-    if (path === '/rest/v1/rpc/ndjc_publish_announcement' && method === 'POST') {
-      if (!actor || actor.store !== body?.p_store_id || !body?.p_id || !body?.p_cover_url)
-        return reply(route, { message: 'Forbidden' }, 403)
-      const old = data.announcements.find((r) => r.id === body.p_id && r.store_id === actor.store)
-      const row = { id: body.p_id, store_id: actor.store, cover_url: body.p_cover_url,
-        body: body.p_body || '', body_i18n: { default: body.p_body || '' },
-        status: 'published', updated_at: new Date().toISOString() }
+    if (path === '/rest/v1/rpc/ndjc_save_announcement_draft' && method === 'POST' ||
+        path === '/rest/v1/rpc/ndjc_publish_announcement_checked' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store || !body?.p_id || !body?.p_cover)
+        return reply(route, { code: '42501', message: 'Forbidden' }, 403)
+      const publishing = path.endsWith('_checked')
+      const old = data.announcements.find(r => r.id === body.p_id)
+      if (old && old.store_id !== actor.store) return reply(route, { code: '42501', message: 'Forbidden' }, 403)
+      const same = old && old.cover_url === body.p_cover && JSON.stringify(old.cover_image_variants || null) === JSON.stringify(body.p_variants || null) &&
+        String(old.body || '') === String(body.p_body || '').trim()
+      if (old?.status === 'published') {
+        if (!publishing || !same) return reply(route, { code: '40001', message: 'Already published with different content' }, 409)
+        return reply(route, { announcement: old, total: 0 })
+      }
+      if (old && !same && (body.p_expected == null || (old.revision || 1) !== body.p_expected) ||
+          publishing && old && (old.revision || 1) !== body.p_expected ||
+          !old && body.p_expected != null)
+        return reply(route, { code: '40001', message: 'Draft changed on another device' }, 409)
+      const row: Row = { id: body.p_id, store_id: actor.store, cover_url: body.p_cover,
+        cover_image_variants: body.p_variants || null, body: body.p_body || '',
+        body_i18n: { default: body.p_body || '' }, status: publishing ? 'published' : 'draft',
+        revision: old ? (old.revision || 1) + (same && !publishing ? 0 : 1) : 1,
+        updated_at: new Date().toISOString() }
       if (old) Object.assign(old, row)
       else data.announcements.push(row)
-      return reply(route, { announcement: row, total: 0 })
+      if (failuresAfterWrite.delete(method + ' ' + path)) return reply(route, { message: 'Response lost after write' }, 503)
+      return reply(route, publishing ? { announcement: row, total: 0 } : row)
+    }
+    if (path === '/rest/v1/rpc/ndjc_delete_announcement_drafts' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store || !Array.isArray(body.p_items))
+        return reply(route, { code: '42501', message: 'Forbidden' }, 403)
+      const items: Array<{ id: string; revision: number }> = body.p_items
+      if (items.some(i => !data.announcements.some(r => r.id === i.id && r.store_id === actor.store &&
+          r.status === 'draft' && (r.revision || 1) === i.revision)))
+        return reply(route, { code: '40001', message: 'Draft changed or was removed' }, 409)
+      data.announcements = data.announcements.filter(r => !items.some(i => i.id === r.id && r.store_id === actor.store))
+      return reply(route, true)
     }
     if (path === '/rest/v1/rpc/ndjc_merchant_chat_thread_action' && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id || !data.chat_conversations.some(c =>

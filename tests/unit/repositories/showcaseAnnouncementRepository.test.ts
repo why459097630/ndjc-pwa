@@ -146,7 +146,7 @@ test('transactional publication uses the merchant RPC and returns queued recipie
   })
   assert.equal(result?.announcement.id, 'a1')
   assert.equal(result?.total, 2)
-  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/ndjc_publish_announcement')
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/ndjc_publish_announcement_checked')
   assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
   assert.equal(JSON.parse(String(requests[0].body)).p_id, 'a1')
 })

@@ -1027,12 +1027,24 @@ async cancelAppointmentByCustomer(input: {
     return this.announcementRepository.upsertAnnouncement(input)
   }
 
+  async saveAnnouncementDraft(input: {
+    storeId: string; id: string; coverUrl: string | null
+    coverImageVariants: ShowcaseImageVariants | null; body: string; expectedRevision: number | null
+  }): Promise<CloudAnnouncement | null> {
+    return this.announcementRepository.saveAnnouncementDraft(input)
+  }
+
+  async deleteAnnouncementDrafts(storeId: string, items: Array<{ id: string; revision: number | null }>): Promise<boolean> {
+    return this.announcementRepository.deleteAnnouncementDrafts(storeId, items)
+  }
+
   async publishAnnouncement(input: {
     storeId?: string | null
     id: string
     coverUrl: string
     coverImageVariants: ShowcaseImageVariants | null
     body: string
+    expectedRevision?: number | null
   }): Promise<{ announcement: CloudAnnouncement; total: number } | null> {
     return this.announcementRepository.publishAnnouncement(input)
   }

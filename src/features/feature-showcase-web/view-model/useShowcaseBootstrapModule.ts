@@ -1788,58 +1788,10 @@ export async function runShowcaseRetryPendingSync(context: ShowcaseCloudLifecycl
       }
 
       if (op.type === 'announcement-upsert') {
-        const draft = adminAnnouncementDraftItems.find(item => item.id === op.announcementId)
-        if (!draft) {
-          removePendingSync(op.id)
-          continue
-        }
-
-        let saved = await repository.upsertAnnouncement({
-          id: draft.id,
-          storeId,
-          coverUrl: draft.coverUrl,
-          coverImageVariants: draft.coverImageVariants ?? null,
-          body: draft.body,
-          status: draft.status,
-          updatedAt: draft.updatedAt || nowMillis(),
-          viewCount: draft.viewCount
-        })
-
-        if (!saved) {
-          const detail = [
-            repository.lastAnnouncementUpsertCode != null ? `code=${repository.lastAnnouncementUpsertCode}` : '',
-            repository.lastAnnouncementUpsertBody ? `body=${repository.lastAnnouncementUpsertBody.slice(0, 300)}` : ''
-          ].filter(Boolean).join(' ')
-
-          const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-            errorInput: new Error(detail || 'Cloud save failed.'),
-            operation: () => repository.upsertAnnouncement({
-              id: draft.id,
-              storeId,
-              coverUrl: draft.coverUrl,
-              coverImageVariants: draft.coverImageVariants ?? null,
-              body: draft.body,
-              status: draft.status,
-              updatedAt: draft.updatedAt || nowMillis(),
-              viewCount: draft.viewCount
-            }),
-            isSuccess: value => Boolean(value)
-          })
-
-          if (retry.status === 'handled_without_retry') {
-            setSyncOverviewState(SyncOverviewStates.Failed)
-            setSyncErrorMessage(merchantSessionEnsureFailureMessage())
-            return
-          }
-
-          if (retry.status === 'retried_success' && retry.value) {
-            saved = retry.value
-          }
-        }
-
-        if (saved) {
-          removePendingSync(op.id)
-        }
+        // Legacy queued writes have no revision and must never overwrite newer drafts or publish silently.
+        removePendingSync(op.id)
+        setSyncErrorMessage('An older announcement save needs to be reviewed in the announcement editor.')
+        continue
       }
 
       if (op.type === 'appointment-settings-upsert') {

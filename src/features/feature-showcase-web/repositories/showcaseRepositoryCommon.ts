@@ -160,6 +160,7 @@ export type CloudStorePwaProfile = {
 }
 
 export type CloudAnnouncement = {
+  revision?: number | null
   id: string
   storeId: string
   coverUrl: string | null
