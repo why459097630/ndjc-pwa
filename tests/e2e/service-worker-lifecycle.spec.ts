@@ -135,3 +135,26 @@ test('聊天通知仅在同角色同会话可见时静默', async ({ page, conte
   })
   expect(result).toEqual([true, false, false])
 })
+
+test('通知点击等待页面确认，页面无响应时使用目标地址', async ({ page, context }) => {
+  await install(page)
+  const worker = context.serviceWorkers()[0]
+  const result = await worker.evaluate(async () => {
+    const sw = globalThis as unknown as {
+      ndjcFocusAnnouncementClient: (client: object, route: string, payload: object) => Promise<unknown>
+    }
+    let navigations = 0
+    let focuses = 0
+    const target = { focus: async () => { focuses++; return target } }
+    const client = {
+      postMessage: (_message: unknown, ports: MessagePort[]) => ports[0].postMessage('received'),
+      navigate: async () => { navigations++; return target },
+      focus: target.focus
+    }
+    await sw.ndjcFocusAnnouncementClient(client, '/pwa/store?push_type=chat_message', {})
+    const first = [navigations, focuses]
+    await sw.ndjcFocusAnnouncementClient({ ...client, postMessage: () => {} }, '/pwa/store', {})
+    return { first, second: [navigations, focuses] }
+  })
+  expect(result).toEqual({ first: [0, 1], second: [1, 2] })
+})

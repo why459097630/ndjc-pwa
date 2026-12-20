@@ -2916,6 +2916,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshCustomerAppointmentsFromCloud,
     refreshBookingsEntryDotOnce,
     refreshAdminBookingBadge,
+    markCustomerBookingsViewed,
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
@@ -3106,6 +3107,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     getAdminDraftCardsForUi,
     refreshAnnouncementsEntryDotOnce,
     syncPublicAnnouncementsFromCloud,
+    markAnnouncementPageViewed,
     refreshAnnouncements,
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
@@ -4700,6 +4702,17 @@ const editDishState = buildShowcaseEditDishUiState({
     title: 'App not available',
     message: 'This store app is not active or has not been set up yet.\nPlease check the link, or register your store at www.thinkitdoneapp.com'
   }
+
+  const notificationPageVisitRef = useRef('')
+  useEffect(() => {
+    const page = screen === ShowcaseScreens.CustomerBookings || screen === ShowcaseScreens.Announcements ? screen : ''
+    const visit = page && clientId.trim() && !isAdminLoggedIn ? [storeId, clientId, page].join('|') : ''
+    if (notificationPageVisitRef.current === visit) return
+    notificationPageVisitRef.current = visit
+    if (!visit) return
+    if (page === ShowcaseScreens.CustomerBookings) void markCustomerBookingsViewed()
+    if (page === ShowcaseScreens.Announcements) void markAnnouncementPageViewed()
+  }, [screen, storeId, clientId, isAdminLoggedIn])
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return

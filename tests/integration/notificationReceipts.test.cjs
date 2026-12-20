@@ -15,7 +15,7 @@ test('notification receipts mark only the current guest and store snapshot', asy
       create table appointment_requests(id uuid,store_id text,client_id text,status text);
       create table announcements(id uuid,store_id text,status text);
     `)
-    await db.exec(fs.readFileSync('supabase/migrations/20261220152827_notification_read_and_delivery.sql','utf8'))
+    await db.exec(fs.readFileSync('supabase/migrations/20261220154028_notification_read_and_delivery.sql','utf8'))
     await db.exec(`
       set test.uid = '00000000-0000-4000-8000-000000000001';
       insert into appointment_requests values

@@ -19,7 +19,7 @@ test('activity push queue isolates recipients, leases, retries and stale updates
       create table public.push_devices(id uuid,token text,store_id text,audience text,client_id text,
         conversation_id text,app_environment text,app_origin text,last_seen_at timestamptz);
     `)
-    await db.exec(fs.readFileSync('supabase/migrations/20261220154509_durable_chat_booking_push.sql','utf8'))
+    await db.exec(fs.readFileSync('supabase/migrations/20261220154838_durable_chat_booking_push.sql','utf8'))
     await db.exec(`
       update ndjc_private.activity_push_config set enabled=true;
       set request.headers='{"origin":"https://store.example"}';

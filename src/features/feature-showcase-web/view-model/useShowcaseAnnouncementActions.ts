@@ -336,7 +336,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setUnavailableAnnouncementId(null)
     setFocusedAnnouncementId(null)
     announcementsBackTargetRef.current = ShowcaseScreens.Home
-    if (currentScreenRef.current !== ShowcaseScreens.Announcements) void markAnnouncementPageViewed()
     setPendingShowcasePushRoute({ type: 'announcement', announcementId: id })
     setPreviousScreen(ShowcaseScreens.Home)
     setScreen(ShowcaseScreens.Announcements)
@@ -432,7 +431,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   function openAnnouncementsFromBottomBar(): void {
     announcementRetryTargetRef.current = null
     setUnavailableAnnouncementId(null)
-    if (screen !== ShowcaseScreens.Announcements) void markAnnouncementPageViewed()
     if (screen === ShowcaseScreens.Announcements) {
       setFocusedAnnouncementId(null)
       void syncPublicAnnouncementsFromCloud(true)
@@ -1568,7 +1566,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     if (!id) return
 
     announcementsBackTargetRef.current = ShowcaseScreens.Home
-    if (currentScreenRef.current !== ShowcaseScreens.Announcements) void markAnnouncementPageViewed()
 
     await syncPublicAnnouncementsFromCloud(false)
 
@@ -2084,6 +2081,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   }
 
   return {
+    markAnnouncementPageViewed,
     buildShowcaseAnnouncementUiActions,
     backFromAnnouncements,
     startAnnouncementsEntryPolling,

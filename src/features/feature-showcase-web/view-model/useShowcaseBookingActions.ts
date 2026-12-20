@@ -221,7 +221,6 @@ const {
   }
 
   function openCustomerBookings(): void {
-    if (clientId.trim() && !isAdminLoggedIn) void markCustomerBookingsViewed()
     if (!isAdminLoggedIn && currentChatRole() !== 'merchant') {
       void registerAppointmentClientPushDevice('customer-bookings-opened', true)
     }
@@ -2316,6 +2315,7 @@ const {
     loadMoreCustomerAppointments,
     loadMoreAdminAppointments,
     refreshBookingsEntryDotOnce,
-    refreshAdminBookingBadge
+    refreshAdminBookingBadge,
+    markCustomerBookingsViewed
   }
 }

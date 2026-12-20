@@ -22,6 +22,12 @@ test('游客打开预约和公告后记录全部已查看，新增提醒仍未�
   await expect.poll(() => receipts().filter(r => r.kind === 'announcement').length).toBe(26)
   f.data.announcements.push({ id: 'new-announcement', store_id: fixtureStore,
     title: 'New update', body: 'New notice', status: 'published' })
+  const before = f.requests.filter(r => r.path === '/rest/v1/announcements').length
+  await page.evaluate(store => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', {
+    data: { type: 'NDJC_NOTIFICATION_RECEIVED', store_id: store, push_type: 'announcement' }
+  })), fixtureStore)
+  await expect.poll(() => f.requests.filter(r => r.path === '/rest/v1/announcements').length).toBeGreaterThan(before)
+  expect(receipts().some(r => r.key === 'new-announcement')).toBe(false)
   await page.reload()
   await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_notification_receipts')).toBe(true)
   expect(receipts().some(r => r.key === 'new-announcement')).toBe(false)
