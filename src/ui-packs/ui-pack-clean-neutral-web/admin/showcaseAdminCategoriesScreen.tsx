@@ -30,6 +30,8 @@ export function ShowcaseAdminCategories({
   const [showRenameDialog, setShowRenameDialog] = React.useState(false)
   const [renameFrom, setRenameFrom] = React.useState<string | null>(null)
   const [renameTo, setRenameTo] = React.useState('')
+  const [dialogFeedbackRequested, setDialogFeedbackRequested] = React.useState(false)
+  const [dialogFeedback, setDialogFeedback] = React.useState<string | null>(null)
 
   const categorySubmittingAction = state.categorySubmittingAction
   const categorySubmitting = Boolean(categorySubmittingAction)
@@ -39,7 +41,17 @@ export function ShowcaseAdminCategories({
     if (!categorySubmitting && selectedCategoryName && selectedIndex < 0) setSelectedCategoryName(null)
   }, [categorySubmitting, selectedCategoryName, selectedIndex])
 
+  React.useEffect(() => {
+    if (dialogFeedbackRequested && state.snackbarMessage) setDialogFeedback(state.snackbarMessage)
+  }, [dialogFeedbackRequested, state.snackbarMessage])
+
+  function clearDialogFeedback(): void {
+    setDialogFeedbackRequested(false)
+    setDialogFeedback(null)
+  }
+
   function closeRenameDialog(): void {
+    clearDialogFeedback()
     setShowRenameDialog(false)
     setRenameFrom(null)
     setRenameTo('')
@@ -265,6 +277,7 @@ export function ShowcaseAdminCategories({
                     if (categorySubmitting) return
                     const name = selectedCategoryName
                     if (!name) return
+                    clearDialogFeedback()
                     setRenameFrom(name)
                     setRenameTo(name)
                     setShowRenameDialog(true)
@@ -282,6 +295,7 @@ export function ShowcaseAdminCategories({
                     if (categorySubmitting) return
                     const name = selectedCategoryName
                     if (!name) return
+                    clearDialogFeedback()
                     actions.onRequestDeleteCategory(name)
                   }}
                 >
@@ -387,6 +401,7 @@ export function ShowcaseAdminCategories({
           onConfirmClick={async () => {
             if (categorySubmitting) return
             const nextName = renameTo.trim()
+            setDialogFeedbackRequested(true)
             if (await actions.onRenameCategory(renameFrom, nextName)) {
               setSelectedCategoryName(nextName)
               closeRenameDialog()
@@ -401,13 +416,19 @@ export function ShowcaseAdminCategories({
             closeRenameDialog()
           }}
           textContent={
-            <NdjcTextField
-              value={renameTo}
-              onChange={setRenameTo}
-              label="Category name"
-              placeholder="Enter category name"
-              singleLine
-            />
+            <>
+              <NdjcTextField
+                value={renameTo}
+                onChange={value => {
+                  setRenameTo(value)
+                  clearDialogFeedback()
+                }}
+                label="Category name"
+                placeholder="Enter category name"
+                singleLine
+              />
+              {dialogFeedback ? <p role="alert" style={{ margin: 0 }}>{dialogFeedback}</p> : null}
+            </>
           }
         />
       ) : null}
@@ -415,7 +436,7 @@ export function ShowcaseAdminCategories({
       {state.pendingDeleteCategory ? (
         <NdjcBaseDialog
           title="Delete category?"
-          message={`This will delete "${state.pendingDeleteCategory}".`}
+          message={`This will delete "${state.pendingDeleteCategory}".${dialogFeedback ? ' ' + dialogFeedback : ''}`}
           confirmText="Delete"
           dismissText="Cancel"
           destructiveConfirm
@@ -423,14 +444,17 @@ export function ShowcaseAdminCategories({
           confirmLoading={categorySubmittingAction === 'delete'}
           onConfirmClick={() => {
             if (categorySubmitting) return
+            setDialogFeedbackRequested(true)
             actions.onConfirmPendingDeleteCategory()
           }}
           onDismissClick={() => {
             if (categorySubmitting) return
+            clearDialogFeedback()
             actions.onDismissCategoryDeleteDialogs()
           }}
           onDismissRequest={() => {
             if (categorySubmitting) return
+            clearDialogFeedback()
             actions.onDismissCategoryDeleteDialogs()
           }}
         />

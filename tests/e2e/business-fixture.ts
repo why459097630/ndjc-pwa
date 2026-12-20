@@ -265,6 +265,36 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (failuresAfterWrite.delete(method + ' ' + path)) return reply(route, { message: 'Response lost after write' }, 503)
       return reply(route, true)
     }
+    if (path === '/rest/v1/rpc/ndjc_mutate_category' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store_id) return reply(route, { code: '42501', message: 'Store access denied' }, 403)
+      const action = String(body?.p_action || '')
+      const name = String(body?.p_name || '').trim()
+      if (!['create', 'rename', 'delete'].includes(action) || (action !== 'delete' && !name))
+        return reply(route, { code: '22023', message: 'Invalid category' }, 400)
+      const rows = data.categories.filter(r => r.store_id === actor.store)
+      const current = rows.find(r => r.id === body.p_category_id)
+      if (action !== 'create' && !current) return reply(route, { code: 'P0002', message: 'Category no longer exists' }, 404)
+      if (current && current.name !== String(body.p_expected_name || '').trim())
+        return reply(route, { code: '40001', message: 'Category changed' }, 409)
+      if (action !== 'delete' && rows.some(r => r !== current && String(r.name).trim().toLowerCase() === name.toLowerCase()))
+        return reply(route, { code: '23505', message: 'Duplicate category' }, 409)
+      let result: Row
+      if (action === 'create') {
+        result = { id: crypto.randomUUID(), store_id: actor.store, name, name_i18n: { default: name },
+          sort_order: Math.max(0, ...rows.map(r => Number(r.sort_order || 0))) + 1 }
+        data.categories.push(result)
+      } else if (action === 'rename') {
+        result = current!
+        Object.assign(result, { name, name_i18n: { default: name } })
+      } else {
+        if (data.dishes.some(r => r.store_id === actor.store && r.category_id === current!.id))
+          return reply(route, { code: '23503', message: 'Category is in use' }, 409)
+        result = current!
+        data.categories = data.categories.filter(r => r !== current)
+      }
+      if (failuresAfterWrite.delete(method + ' ' + path)) return reply(route, { message: 'Response lost after write' }, 503)
+      return reply(route, result)
+    }
     if (path === '/rest/v1/rpc/ndjc_reorder_categories' && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
       const rows = filterRows(data.categories.filter(r => r.store_id === actor.store),

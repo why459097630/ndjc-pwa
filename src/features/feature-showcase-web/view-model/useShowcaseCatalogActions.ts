@@ -1257,11 +1257,22 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     }
   }
 
-  async function reloadMerchantCategories(): Promise<boolean> {
+  async function reloadMerchantCategories(reconcile = true): Promise<boolean> {
     try {
       const refreshed = await repository.fetchCategories(storeId, true)
       setCategories(refreshed)
       saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(refreshed))
+      if (reconcile) {
+        let changed = false
+        for (const previous of categories) {
+          const current = refreshed.find(item => item.id === previous.id)
+          if (current?.name !== previous.name) {
+            updateCategoryReferences(previous.name, current?.name ?? null)
+            changed = true
+          }
+        }
+        if (changed) refreshCatalogViewsAfterCategoryChange()
+      }
       return true
     } catch {
       showSnackbar('Unable to refresh categories. Pull to refresh and try again.')
@@ -1319,8 +1330,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setStatusMessage(null)
       setLastSyncAt(nowMillis())
       refreshCatalogViewsAfterCategoryChange()
-      // The mutation is already committed. A failed refresh must not turn it into a failed save.
-      await reloadMerchantCategories()
+      // A failed refresh must not turn a committed mutation into a failed save.
+      await reloadMerchantCategories(false)
       return true
     } catch {
       showSnackbar('Unable to confirm the category change. Refresh before retrying.')
