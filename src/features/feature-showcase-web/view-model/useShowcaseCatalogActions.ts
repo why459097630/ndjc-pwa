@@ -7,7 +7,7 @@ import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { ndjcTrace, ndjcTraceError, normalizeText, normalizeNullableText, normalizeNumber, createUuidLikeId, loadItemEditorDraftLocally, clearItemEditorDraftLocally, formatPlainNumber, manualCategoryNamesToCloudCategories } from './showcaseViewModelUtils'
 import { loadFavoritesFromStorage, loadManualCategoriesFromStorage, mergeUniqueById, normalizeDishBookingDurationMinutes, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
 import type { ShowcaseEditDishUiState, ShowcaseHomeSortMode, ShowcaseScreenName } from '../showcaseUiContract'
-import type { CloudCategory } from '../repositories/showcaseRepositoryCommon'
+import type { CloudCategory, CloudDishFilterRow } from '../repositories/showcaseRepositoryCommon'
 import type { CloudStoreServiceStatus, MerchantAuthSession, ShowcaseCloudRepository } from '../showcaseCloudRepository'
 import type { useShowcaseCatalogState } from './useShowcaseCatalogState'
 import type { DishCloudQueryFilters, ShowcasePaginationRuntimeState, UploadedShowcaseImage } from './showcaseViewModelUtils'
@@ -75,6 +75,9 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   adminItemsCloudFiltersRef: MutableRefLike<DishCloudQueryFilters>
   homeSearchDebounceTimerRef: MutableRefLike<number | null>
   homeSearchRequestSeqRef: MutableRefLike<number>
+  homeLoadMoreRequestRef: MutableRefLike<number | null>
+  homeFilterMetadataRef: MutableRefLike<{ storeId: string; fetchedAt: number; pending: Promise<CloudDishFilterRow[]> | null } | null>
+  setHomeCatalogResolved: (resolved: boolean) => void
   homeDishCloudFiltersRef: MutableRefLike<DishCloudQueryFilters>
   adminSelectedDishIds: string[]
   adminVisibleDishes: DemoDish[]
@@ -299,6 +302,9 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     homePriceMinDraft,
     homeSearchDebounceTimerRef,
     homeSearchRequestSeqRef,
+    homeLoadMoreRequestRef,
+    homeFilterMetadataRef,
+    setHomeCatalogResolved,
     isAdminLoggedIn,
     isAppOwnedLocalFileUri,
     isBrowser,
@@ -836,8 +842,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       offset
     })
 
-    mergeDishEntities(items)
-
     return items
   }
 
@@ -872,29 +876,43 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     return filterCatalogLocalAdminItems(items, filters)
   }
 
+  function refreshHomeFilterMetadata(force = false): void {
+    let entry = homeFilterMetadataRef.current
+    if (!entry || entry.storeId !== storeId || force) {
+      entry = { storeId, fetchedAt: 0, pending: null }
+      homeFilterMetadataRef.current = entry
+    }
+    if (entry.pending || Date.now() - entry.fetchedAt < 60000) return
+    const currentEntry = entry
+    const pending = repository.fetchDishFilterRows({ storeId })
+    currentEntry.pending = pending
+    void pending.then(rows => {
+      if (homeFilterMetadataRef.current !== currentEntry) return
+      currentEntry.fetchedAt = Date.now()
+      setHomeDishFilterRows(rows)
+    }).catch(() => {
+      if (homeFilterMetadataRef.current === currentEntry) showSnackbar('Unable to refresh item filters. Please retry.')
+    }).finally(() => {
+      if (currentEntry.pending === pending) currentEntry.pending = null
+    })
+  }
+
   async function refreshHomeDishesFilteredFirstPage(
     filtersInput: DishCloudQueryFilters = currentHomeDishCloudFilters(),
-    requestSeq?: number
+    requestSeq = homeSearchRequestSeqRef.current,
+    refreshMetadata = false
   ): Promise<void> {
+    refreshHomeFilterMetadata(refreshMetadata)
     try {
       const cloudLoadStartedAt = Date.now()
       const localDishes = loadDishesFromStorage(storeId)
       const localFallbackDishes = filterLocalHomeDishes(localDishes, filtersInput)
 
-      try {
-        const filterRows = await repository.fetchDishFilterRows({ storeId })
-        if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
-        setHomeDishFilterRows(filterRows)
-      } catch {
-        // Filter metadata can be retried independently of the item page.
-        if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
-        showSnackbar('Unable to refresh item filters. Please retry.')
-      }
-
       const items = await fetchHomeDishesFilteredPage(filtersInput, 0)
 
-      if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
+      if (requestSeq !== homeSearchRequestSeqRef.current) return
 
+      setHomeCatalogResolved(true)
       const browserOffline = isBrowserOfflineNow()
       const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
       const cloudUnavailable = browserOffline || cloudReadFailed
@@ -919,8 +937,9 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
             : 'No data.'
       )
     } catch (error) {
-      if (requestSeq != null && requestSeq !== homeSearchRequestSeqRef.current) return
+      if (requestSeq !== homeSearchRequestSeqRef.current) return
 
+      setHomeCatalogResolved(true)
       const localDishes = loadDishesFromStorage(storeId)
       const localFallbackDishes = filterLocalHomeDishes(localDishes, filtersInput)
 
@@ -997,46 +1016,35 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   async function loadMoreHomeDishes(): Promise<void> {
-  if (homePagination.isLoadingMore || !homePagination.hasMore) return
-
-  setHomePagination(current => ({
-    nextOffset: current.nextOffset,
-    hasMore: current.hasMore,
-    isLoadingMore: true
-  }))
-
-  try {
+    const seq = homeSearchRequestSeqRef.current
+    if (homePagination.isLoadingMore || !homePagination.hasMore || homeLoadMoreRequestRef.current === seq) return
+    const pagination = homePagination
     const filters = currentHomeDishCloudFilters()
-    const nextItems = await fetchHomeDishesFilteredPage(
-      filters,
-      homePagination.nextOffset
-    )
-    const currentItems = dishesFromIds(homeDishIds)
-    const merged = filters.sortMode === 'Default'
-      ? sortedHomeDishesForDisplay(mergeUniqueById(currentItems, nextItems))
-      : mergeUniqueById(currentItems, nextItems)
+    homeLoadMoreRequestRef.current = seq
+    setHomePagination(current => ({ ...current, isLoadingMore: true }))
 
-    setHomeDishIds(dishIdsFromItems(merged))
-    setDishes(current => mergeCatalogItemsById(current, merged))
-    refreshFavoritesList(merged)
-    replaceDishPendingSyncOperations(merged)
+    try {
+      const nextItems = await fetchHomeDishesFilteredPage(filters, pagination.nextOffset)
+      if (seq !== homeSearchRequestSeqRef.current) return
+      const currentItems = dishesFromIds(homeDishIds)
+      const merged = filters.sortMode === 'Default'
+        ? sortedHomeDishesForDisplay(mergeUniqueById(currentItems, nextItems))
+        : mergeUniqueById(currentItems, nextItems)
 
-    setHomePagination(
-      buildCatalogNextPagePaginationState(
-        homePagination,
-        nextItems.length,
-        SHOWCASE_PAGE_SIZE.homeDishes
-      )
-    )
-  } catch (error) {
-    setHomePagination(current => ({
-      nextOffset: current.nextOffset,
-      hasMore: current.hasMore,
-      isLoadingMore: false
-    }))
-    setStatusMessage(error instanceof Error ? error.message : 'Failed to load more items.')
+      mergeDishEntities(nextItems)
+      setHomeDishIds(dishIdsFromItems(merged))
+      setDishes(current => mergeCatalogItemsById(current, merged))
+      refreshFavoritesList(merged)
+      replaceDishPendingSyncOperations(merged)
+      setHomePagination(buildCatalogNextPagePaginationState(pagination, nextItems.length, SHOWCASE_PAGE_SIZE.homeDishes))
+    } catch (error) {
+      if (seq !== homeSearchRequestSeqRef.current) return
+      setHomePagination(current => ({ ...current, isLoadingMore: false }))
+      setStatusMessage(error instanceof Error ? error.message : 'Failed to load more items.')
+    } finally {
+      if (homeLoadMoreRequestRef.current === seq) homeLoadMoreRequestRef.current = null
+    }
   }
-}
 
   async function loadMoreAdminItems(): Promise<void> {
     if (adminItemsPagination.isLoadingMore || !adminItemsPagination.hasMore) return
@@ -1230,6 +1238,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   function refreshCatalogViewsAfterCategoryChange(): void {
+    homeFilterMetadataRef.current = null
     const homeSeq = invalidateHomeFilterRequests()
     void refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters(), homeSeq)
     void refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
@@ -1610,6 +1619,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       mergeDishEntities(finalDishes)
       setDishes(finalDishes)
 
+      homeFilterMetadataRef.current = null
       const homeSeq = invalidateHomeFilterRequests()
       if (selected.isHidden) {
         setHomeDishIds((current: any) => removeDishIdFromList(current, selected.id))
@@ -2328,6 +2338,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
   function invalidateHomeFilterRequests(): number {
     homeSearchRequestSeqRef.current += 1
+    setHomePagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
 
     if (homeSearchDebounceTimerRef.current != null && isBrowser()) {
       window.clearTimeout(homeSearchDebounceTimerRef.current)

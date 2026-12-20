@@ -278,6 +278,14 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
 
   const homeSearchRequestSeqRef = useRef(0)
 
+  const [homeCatalogResolved, setHomeCatalogResolved] = useState(false)
+  const homeFilterMetadataRef = useRef<{
+    storeId: string
+    fetchedAt: number
+    pending: Promise<CloudDishFilterRow[]> | null
+  } | null>(null)
+  const homeLoadMoreRequestRef = useRef<number | null>(null)
+
   const adminItemsSearchDebounceTimerRef = useRef<number | null>(null)
 
   const adminItemsSearchRequestSeqRef = useRef(0)
@@ -550,6 +558,10 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     setAdminItemsPagination,
     homeSearchDebounceTimerRef,
     homeSearchRequestSeqRef,
+    homeCatalogResolved,
+    setHomeCatalogResolved,
+    homeFilterMetadataRef,
+    homeLoadMoreRequestRef,
     adminItemsSearchDebounceTimerRef,
     adminItemsSearchRequestSeqRef,
     homeDishCloudFiltersRef,

@@ -91,9 +91,11 @@ export function hasDiscount(dish: DemoDish): boolean {
 }
 
 export function parseHomePriceDraft(valueInput: string): number | null {
-  const value = Number.parseInt(valueInput.trim(), 10)
+  const input = valueInput.trim()
+  if (!input) return null
+  const value = Number(input)
 
-  return Number.isFinite(value) ? value : null
+  return Number.isFinite(value) && value >= 0 ? value : null
 }
 
 export function sortedDishesByDefaultDisplayOrder(items: DemoDish[]): DemoDish[] {

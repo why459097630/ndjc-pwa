@@ -522,6 +522,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setAdminItemsPagination,
     homeSearchDebounceTimerRef,
     homeSearchRequestSeqRef,
+    homeCatalogResolved,
+    setHomeCatalogResolved,
+    homeFilterMetadataRef,
+    homeLoadMoreRequestRef,
     adminItemsSearchDebounceTimerRef,
     adminItemsSearchRequestSeqRef,
     homeDishCloudFiltersRef,
@@ -1085,7 +1089,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   ])
 
   const cachedFallbackHomeDishesForUi = useMemo(() => {
-    if (homeDishesForUi.length || hasActiveHomeFilters) {
+    if (homeCatalogResolved || homeDishesForUi.length || hasActiveHomeFilters) {
       return []
     }
 
@@ -1106,6 +1110,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     favoriteIds,
     hasActiveHomeFilters,
     homeDishesForUi.length,
+    homeCatalogResolved,
     sortMode,
     storeId
   ])
@@ -2543,6 +2548,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     homePriceMinDraft,
     homeSearchDebounceTimerRef,
     homeSearchRequestSeqRef,
+    setHomeCatalogResolved,
+    homeFilterMetadataRef,
+    homeLoadMoreRequestRef,
     isAdminLoggedIn,
     isAppOwnedLocalFileUri,
     isBrowser,
@@ -2671,7 +2679,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
 
     if (screen === ShowcaseScreens.Home) {
-      await refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters())
+      await refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters(), undefined, true)
       void refreshHomeBadgeData()
       return
     }
