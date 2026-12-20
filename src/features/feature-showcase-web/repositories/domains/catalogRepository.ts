@@ -710,6 +710,9 @@ const orQuery = [
     const url = this.context.restUrl(this.context.categoriesTable())
     const [code, body] = await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
     const ok = code >= 200 && code <= 299
+    if (!ok && code === 409 && await this.getCategoryIdByName(storeId, name)) {
+      return { ok: true, errorMessage: null, errorCode: 200, errorBody: null }
+    }
 
     return {
       ok,
