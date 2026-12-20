@@ -321,7 +321,7 @@ function MerchantChatThreadRow({
                 onRequestDelete(thread.conversationId, thread.title)
               }}
             >
-              Delete conversation
+              Archive conversation
             </button>
 
             <button
@@ -683,6 +683,7 @@ export function ShowcaseMerchantChatListScreen({
                   setRenameThreadId(null)
                   setRenameText('')
                 })
+                .catch(() => {})
                 .finally(() => {
                   setThreadSubmittingAction(null)
                 })
@@ -702,9 +703,9 @@ export function ShowcaseMerchantChatListScreen({
 
         {pendingDeleteThreadId ? (
           <NdjcBaseDialog
-            title="Delete conversation?"
-            message="This will archive the conversation for your business and remove its local messages and temporary files. Cloud messages are retained. A new customer message will restore the conversation."
-            confirmText="Delete"
+            title="Archive conversation?"
+            message="Hide this conversation from your list. Its history and name are kept. A new customer message will restore it."
+            confirmText="Archive"
             dismissText="Cancel"
             destructiveConfirm
             confirmEnabled={!threadSubmittingAction}
@@ -719,6 +720,7 @@ export function ShowcaseMerchantChatListScreen({
                 .then(() => {
                   setPendingDeleteThreadId(null)
                 })
+                .catch(() => {})
                 .finally(() => {
                   setThreadSubmittingAction(null)
                 })

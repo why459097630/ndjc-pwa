@@ -37,6 +37,7 @@ export type ChatDeletedMessageTombstone = {
   conversationId: string
   messageId: string
   deletedAtMs: number
+  kind?: 'message'
 }
 
 export type CloudThreadSummary = {
@@ -208,6 +209,7 @@ export class ShowcaseChatRepository {
       storeId,
       conversationId,
       messageId,
+      ...(input.kind === 'message' ? { kind: 'message' as const } : {}),
       deletedAtMs: Number.isFinite(deletedAtMs) && deletedAtMs > 0 ? deletedAtMs : Date.now()
     }
   }
@@ -225,11 +227,24 @@ export class ShowcaseChatRepository {
         storeId: normalized.storeId,
         conversationId: normalized.conversationId,
         messageId: normalized.id,
+        kind: 'message',
         deletedAtMs: now
       })
     })
 
     this.writeDeletedMessageTombstones(next)
+  }
+
+  // Older versions marked every cached message when archiving a thread.
+  // Only untyped markers created during that operation are eligible for removal.
+  private reconcileLegacyArchiveMarkers(storeId: string, conversationId: string, archivedAtMs: number): void {
+    if (!Number.isFinite(archivedAtMs) || archivedAtMs <= 0) return
+    const markers = this.readDeletedMessageTombstones()
+    const next = markers.filter(item => !(
+      !item.kind && item.storeId === storeId && item.conversationId === conversationId &&
+      item.deletedAtMs >= archivedAtMs && item.deletedAtMs <= archivedAtMs + 5000
+    ))
+    if (next.length !== markers.length) this.writeDeletedMessageTombstones(next)
   }
 
   private isMessageLocallyDeleted(
@@ -1155,6 +1170,8 @@ export class ShowcaseChatRepository {
       if (!conversationId) return
 
       const old = this.readMetas().find(item => item.storeId === storeId && item.conversationId === conversationId) || null
+      this.reconcileLegacyArchiveMarkers(storeId, conversationId, old?.deletedAtMs || 0)
+      this.reconcileLegacyArchiveMarkers(storeId, conversationId, Number(row.merchantArchivedAtMs || 0))
       const cloudAlias = this.normalizeNullableString(row.merchantAlias)
       const localAlias = this.normalizeNullableString(old?.alias)
       const mergedAlias = cloudAlias || localAlias
@@ -1164,7 +1181,7 @@ export class ShowcaseChatRepository {
         conversationId,
         pinnedAtMs: old?.pinnedAtMs || 0,
         isDeleted: Boolean(row.merchantArchived),
-        deletedAtMs: Number(row.merchantArchivedAtMs || 0),
+        deletedAtMs: row.merchantArchived ? Number(row.merchantArchivedAtMs || 0) : 0,
         alias: mergedAlias,
         customerSeq: old?.customerSeq ?? (Number(row.customerSeq) > 0 ? Number(row.customerSeq) : null)
       })
@@ -1256,32 +1273,28 @@ export class ShowcaseChatRepository {
     })
   }
 
-  async setThreadAlias(storeIdInput: string, conversationIdInput: string, aliasInput: string | null): Promise<void> {
-    const storeId = storeIdInput.trim()
-    const conversationId = conversationIdInput.trim()
-
-    if (!storeId || !conversationId) return
-
-    const alias = this.normalizeNullableString(aliasInput)
+  private async updateMerchantThread(
+    storeId: string, conversationId: string, action: 'rename' | 'archive', alias: string | null = null
+  ): Promise<void> {
+    if (!storeId || !conversationId || !this.chatCloud || !this.isChatCloudEnabled()) {
+      throw new Error('Conversation unavailable.')
+    }
     const old = await this.getThreadMeta(storeId, conversationId)
-
+    const row = await this.chatCloud.updateMerchantThread(storeId, conversationId, action, alias)
+    this.reconcileLegacyArchiveMarkers(storeId, conversationId, old?.deletedAtMs || 0)
     this.upsertMetaEntity({
-      storeId,
-      conversationId,
-      pinnedAtMs: old?.pinnedAtMs || 0,
-      isDeleted: old?.isDeleted || false,
-      deletedAtMs: old?.deletedAtMs || 0,
-      alias,
-      customerSeq: old?.customerSeq ?? null
+      storeId, conversationId, pinnedAtMs: old?.pinnedAtMs || 0,
+      isDeleted: row.merchantArchived, deletedAtMs: row.merchantArchivedAtMs,
+      alias: row.merchantAlias, customerSeq: old?.customerSeq ?? null
     })
+  }
 
-    await this.upsertMerchantThreadMetaToCloud({
-      storeId,
-      conversationId,
-      merchantAlias: alias,
-      merchantArchived: old?.isDeleted || false,
-      merchantArchivedAtMs: old?.deletedAtMs || 0
-    })
+  async setThreadAlias(storeId: string, conversationId: string, alias: string | null): Promise<void> {
+    await this.updateMerchantThread(storeId.trim(), conversationId.trim(), 'rename', this.normalizeNullableString(alias))
+  }
+
+  async archiveThread(storeId: string, conversationId: string): Promise<void> {
+    await this.updateMerchantThread(storeId.trim(), conversationId.trim(), 'archive')
   }
 
   async setThreadPinned(storeIdInput: string, conversationIdInput: string, pinned: boolean): Promise<void> {
@@ -1301,94 +1314,6 @@ export class ShowcaseChatRepository {
       deletedAtMs: old?.deletedAtMs || 0,
       alias: old?.alias || null,
       customerSeq: old?.customerSeq ?? null
-    })
-  }
-
-  async markThreadDeleted(storeIdInput: string, conversationIdInput: string, deleted: boolean): Promise<void> {
-    const storeId = storeIdInput.trim()
-    const conversationId = conversationIdInput.trim()
-
-    if (!storeId || !conversationId) return
-
-    const old = await this.getThreadMeta(storeId, conversationId)
-    const deletedAtMs = deleted ? Date.now() : 0
-
-    this.upsertMetaEntity({
-      storeId,
-      conversationId,
-      pinnedAtMs: deleted ? 0 : old?.pinnedAtMs || 0,
-      isDeleted: deleted,
-      deletedAtMs,
-      alias: old?.alias || null,
-      customerSeq: old?.customerSeq ?? null
-    })
-
-    await this.upsertMerchantThreadMetaToCloud({
-      storeId,
-      conversationId,
-      merchantAlias: old?.alias || null,
-      merchantArchived: deleted,
-      merchantArchivedAtMs: deletedAtMs
-    })
-  }
-
-  async deleteThreadLocal(storeIdInput: string, conversationIdInput: string): Promise<void> {
-    const storeId = storeIdInput.trim()
-    const conversationId = conversationIdInput.trim()
-
-    if (!storeId || !conversationId) return
-
-    const oldMeta = await this.getThreadMeta(storeId, conversationId)
-    const keepAlias = this.normalizeNullableString(oldMeta?.alias)
-    const deletedAtMs = Date.now()
-
-    const deletedMessages = await this.localDb.listByConversation(storeId, conversationId)
-
-    this.markMessagesLocallyDeleted(deletedMessages)
-    await this.localDb.deleteByIds(storeId, deletedMessages.map(item => item.id))
-
-    this.writeMetas(this.readMetas().filter(item => !(item.storeId === storeId && item.conversationId === conversationId)))
-
-    this.upsertMetaEntity({
-      storeId,
-      conversationId,
-      pinnedAtMs: 0,
-      isDeleted: true,
-      deletedAtMs,
-      alias: keepAlias,
-      customerSeq: oldMeta?.customerSeq ?? null
-    })
-
-    await this.upsertMerchantThreadMetaToCloud({
-      storeId,
-      conversationId,
-      merchantAlias: keepAlias,
-      merchantArchived: true,
-      merchantArchivedAtMs: deletedAtMs
-    })
-  }
-
-  private async reviveDeletedThreadIfNeeded(
-    storeId: string,
-    conversationId: string,
-    latestNewMessageTimeMs: number
-  ): Promise<void> {
-    const old = await this.getThreadMeta(storeId, conversationId)
-    if (!old) return
-    if (!old.isDeleted) return
-    if (latestNewMessageTimeMs <= old.deletedAtMs) return
-
-    this.upsertMetaEntity({
-      ...old,
-      isDeleted: false
-    })
-
-    await this.upsertMerchantThreadMetaToCloud({
-      storeId,
-      conversationId,
-      merchantAlias: old.alias,
-      merchantArchived: false,
-      merchantArchivedAtMs: old.deletedAtMs
     })
   }
 
@@ -1711,14 +1636,7 @@ export class ShowcaseChatRepository {
 
     if (!cloudMessages.length) return 0
 
-    const meta = await this.getThreadMeta(storeId, conversationId)
-    const localCutoffMs = meta?.deletedAtMs || 0
-
-    const sourceMessagesBeforeTombstoneFilter = localCutoffMs > 0
-      ? cloudMessages.filter(item => Number(item.timeMs || 0) > localCutoffMs)
-      : cloudMessages
-
-    const sourceMessages = sourceMessagesBeforeTombstoneFilter.filter(item => {
+    const sourceMessages = cloudMessages.filter(item => {
       const messageId = String(item.id || '').trim()
       if (!messageId) return false
 
@@ -1733,12 +1651,6 @@ export class ShowcaseChatRepository {
       const entity = this.cloudMessageToLocalEntity(message, perspectiveRole)
       this.upsertMessageEntity(entity)
       count++
-    }
-
-    const latestNewMessageTimeMs = Math.max(...sourceMessages.map(item => Number(item.timeMs || 0)))
-
-    if (count > 0 && Number.isFinite(latestNewMessageTimeMs)) {
-      await this.reviveDeletedThreadIfNeeded(storeId, conversationId, latestNewMessageTimeMs)
     }
 
     return count
@@ -1962,24 +1874,6 @@ export class ShowcaseChatRepository {
 
 
 
-  private async upsertMerchantThreadMetaToCloud(input: {
-    storeId: string
-    conversationId: string
-    merchantAlias?: string | null
-    merchantArchived?: boolean
-    merchantArchivedAtMs?: number | null
-  }): Promise<boolean> {
-    if (!this.chatCloud) return false
-
-    return this.chatCloud.upsertMerchantThreadMeta(
-      input.storeId,
-      input.conversationId,
-      input.merchantAlias ?? null,
-      Boolean(input.merchantArchived),
-      Number(input.merchantArchivedAtMs || 0),
-      this.effectiveTraceId()
-    )
-  }
 }
 
 export function createShowcaseChatRepository(

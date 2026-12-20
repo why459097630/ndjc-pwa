@@ -987,6 +987,23 @@ export class ShowcaseChatCloudRepository {
     }
   }
 
+  async updateMerchantThread(
+    storeId: string, conversationId: string, action: 'rename' | 'archive', alias: string | null = null
+  ): Promise<CloudThreadMetaRow> {
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_merchant_chat_thread_action'),
+      method: 'POST', actor: ShowcaseCloudAuthActor.MERCHANT, scopeStoreId: storeId,
+      body: { p_store_id: storeId, p_conversation_id: conversationId, p_action: action, p_alias: alias }
+    })
+    if (!result.ok) throw new Error('Could not save conversation. Please try again.')
+    let record: unknown
+    try { record = JSON.parse(result.body || 'null') } catch { throw new Error('Invalid conversation response.') }
+    if (!record || typeof record !== 'object' || Array.isArray(record)) throw new Error('Invalid conversation response.')
+    const row = parseThreadMetaRecord(record as Record<string, unknown>)
+    if (row.storeId !== storeId || row.conversationId !== conversationId) throw new Error('Invalid conversation response.')
+    return row
+  }
+
   async upsertMerchantThreadMeta(
     storeIdInput: string,
     conversationIdInput: string,

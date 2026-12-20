@@ -33,7 +33,6 @@ import {
   applyPendingProductForChat,
   buildProductSharePayloadForClipboard,
   clearJumpOnExit,
-  clearLocalChatState,
   closeFind as closeFindInDomain,
   exitSelection as exitSelectionInDomain,
   onFindQueryChange as onFindQueryChangeInDomain,
@@ -118,9 +117,7 @@ import {
   isCustomerBookingAlertStatus,
   loadSeenAppointmentStatusAlertKeys,
   saveSeenAppointmentStatusAlertKeys,
-  readChatDraft,
   writeChatDraft,
-  clearChatDraft,
   loadViewedAnnouncementIdsLocally,
   saveViewedAnnouncementIdsLocally,
   loadCountedAnnouncementClickIdsLocally,
@@ -1408,7 +1405,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatSearchPagination,
     chatSearchScopeRef,
     chatStatusMessage,
-    clearMerchantConversationLocalArtifacts,
     clientId,
     currentChatPerspectiveRole,
     currentChatRole,
@@ -2413,47 +2409,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function clearAdminItemsSearchQuery(): void {
     setAdminItemsSearchQuery('')
-  }
-
-  function clearMerchantConversationLocalArtifacts(conversationIdInput: string): void {
-    const conversationId = conversationIdInput.trim()
-    if (!conversationId) return
-
-    const draft = readChatDraft(storeId, conversationId)
-
-    draft?.draftImageUrls
-      ?.map(item => item.trim())
-      .filter(Boolean)
-      .forEach(url => {
-        deleteAppOwnedLocalFileUri(storeId, url)
-      })
-
-    clearChatDraft(storeId, conversationId)
-
-    if (activeConversationId === conversationId) {
-      const domainState = clearLocalChatState(buildCurrentChatDomainState())
-
-      setChatMessages([])
-      setChatDraft('')
-      setChatDraftImageUrls([])
-      setChatPendingProduct(null)
-      setChatPendingAppointment(null)
-      setChatQuotedMessageId(null)
-      setChatSelectedMessageIds(domainState.selectedIds)
-      setChatFindResultIds(domainState.findMatchIds)
-      setChatFocusedMessageId(domainState.findFocusedId || domainState.scrollToMessageId || null)
-      setChatStatusMessage(domainState.errorMessage)
-      setChatSearchResults([])
-      setChatMediaItems([])
-      setChatMediaPreviewUrls([])
-      setChatMediaPreviewIndex(0)
-      setActiveConversation(null)
-      setActiveConversationId(repository.buildConversationId(storeId, clientId))
-      setRuntimeActiveConversationId(repository.buildConversationId(storeId, clientId))
-      setRuntimeChatVisible(false)
-    }
-
-    deletePendingChatCameraFile(storeId)
   }
 
   async function confirmPendingDeleteCategory(): Promise<void> {

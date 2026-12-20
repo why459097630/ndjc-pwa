@@ -82,7 +82,6 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   chatSelectedMessageIds: string[]
   chatStatusMessage: string | null
   chatUseProductCardAsPending: (product: ShowcaseChatProductShare | null) => void
-  clearMerchantConversationLocalArtifacts: (conversationIdInput: string) => void
   clientId: string
   closeMerchantChatListToHome: () => void
   closeToHome: () => void
@@ -200,7 +199,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     chatSearchPagination,
     chatSearchScopeRef,
     chatStatusMessage,
-    clearMerchantConversationLocalArtifacts,
     clientId,
     currentChatPerspectiveRole,
     currentChatRole,
@@ -1131,10 +1129,14 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   async function mergeLatestMerchantThreadsIntoState(traceId: string): Promise<ChatThreadSummary[]> {
     const latestThreads = await fetchLatestMerchantThreadsForMerge(traceId)
 
+    const localMetaList = await chatRepository.listThreadMetaByStore(storeId)
     setMerchantChatThreads(current => mergeMerchantThreadSummariesByConversationId(
-      current,
+      buildMerchantThreadsWithLocalMetaInDomain({ cloudThreads: current, localMetaList }),
       latestThreads
     ))
+    setMerchantChatListSearchThreads(current =>
+      buildMerchantThreadsWithLocalMetaInDomain({ cloudThreads: current, localMetaList })
+    )
 
     return latestThreads
   }
@@ -2226,9 +2228,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const conversationId = conversationIdInput.trim()
     if (!conversationId) return
 
-    clearMerchantConversationLocalArtifacts(conversationId)
-
-    await chatRepository.deleteThreadLocal(storeId, conversationId)
+    await chatRepository.archiveThread(storeId, conversationId)
 
     setMerchantChatThreads(current => removeMerchantThread({
       threads: current,
@@ -3927,16 +3927,18 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       void openMerchantThread(threadId, title)
     },
 
-    onDeleteThread: threadId => {
-      return merchantChatListDeleteThread(threadId)
+    onDeleteThread: async threadId => {
+      try { await merchantChatListDeleteThread(threadId) }
+      catch (error) { showSnackbar('Could not archive conversation. Please try again.'); throw error }
     },
 
     onTogglePin: (threadId, pinned) => {
       void merchantChatListTogglePin(threadId, pinned)
     },
 
-    onRenameThread: (threadId, newName) => {
-      return merchantChatListRenameThread(threadId, newName)
+    onRenameThread: async (threadId, newName) => {
+      try { await merchantChatListRenameThread(threadId, newName) }
+      catch (error) { showSnackbar('Could not save conversation name. Please try again.'); throw error }
     }
   }
 

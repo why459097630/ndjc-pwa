@@ -339,7 +339,33 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       else data.announcements.push(row)
       return reply(route, { announcement: row, total: 0 })
     }
-    if (path === '/rest/v1/rpc/ndjc_refresh_archived_chat_threads' && method === 'POST') return reply(route, 0)
+    if (path === '/rest/v1/rpc/ndjc_merchant_chat_thread_action' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store_id || !data.chat_conversations.some(c =>
+        c.store_id === actor.store && c.conversation_id === body.p_conversation_id)) return reply(route, { message: 'Forbidden' }, 403)
+      let row = data.chat_thread_meta.find(r => r.store_id === actor.store && r.conversation_id === body.p_conversation_id)
+      if (!row) {
+        row = { store_id: actor.store, conversation_id: body.p_conversation_id, merchant_alias: null,
+          merchant_archived: false, merchant_archived_at_ms: 0 }
+        data.chat_thread_meta.push(row)
+      }
+      if (body.p_action === 'rename' && String(body.p_alias || '').trim()) row.merchant_alias = String(body.p_alias).trim()
+      else if (body.p_action === 'archive') { row.merchant_archived = true; row.merchant_archived_at_ms = Date.now() }
+      else return reply(route, { message: 'Invalid action' }, 400)
+      return reply(route, row)
+    }
+    if (path === '/rest/v1/rpc/ndjc_refresh_archived_chat_threads' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store_id) return reply(route, 0)
+      let count = 0
+      for (const row of data.chat_thread_meta) {
+        if (row.store_id !== actor.store || !row.merchant_archived) continue
+        if (data.chat_messages.some(m => m.store_id === row.store_id && m.conversation_id === row.conversation_id &&
+          m.role === 'client' && Number(m.created_at ? Date.parse(String(m.created_at)) : m.time_ms) > Number(row.merchant_archived_at_ms))) {
+          row.merchant_archived = false
+          count++
+        }
+      }
+      return reply(route, count)
+    }
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
     if (path === '/functions/v1/booking_payments' && method === 'POST') {
