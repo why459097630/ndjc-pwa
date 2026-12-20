@@ -1423,8 +1423,15 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       )
 
       await mergeLatestMerchantThreadsIntoState(traceId)
+      setMerchantChatListPagination(current => current.error ? { ...current, error: null } : current)
       setStatusMessage(null)
     } catch (error) {
+      if (showRefreshing || !merchantChatThreads.length) {
+        setMerchantChatListPagination({
+          nextOffset: 0, hasMore: true, isLoadingMore: false,
+          error: 'Failed to load conversations.'
+        })
+      }
       setStatusMessage(error instanceof Error ? error.message : 'refreshMerchantChatList failed')
     } finally {
       merchantChatListRefreshInFlightRef.current = false

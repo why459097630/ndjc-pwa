@@ -363,7 +363,7 @@ export class ShowcaseChatCloudRepository {
 
     const token = this.authToken(options.actor, cfg, merchantAccessToken)
     const accept = options.accept || 'application/json'
-    const shouldSendBody = options.method !== 'GET' && options.method !== 'DELETE'
+    const shouldSendBody = options.method !== 'GET' && (options.method !== 'DELETE' || options.body != null)
 
     try {
       const result = await this.scopedCloud.request(options.url, {
@@ -706,7 +706,7 @@ export class ShowcaseChatCloudRepository {
       return this.parseJsonArray(result.body)
         .map(item => item && typeof item === 'object' && !Array.isArray(item)
           ? parseThreadSummaryRecord(item as Record<string, unknown>) : null)
-        .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId))
+        .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId && item.lastMessageAtIso))
     } catch (error) {
       if (error instanceof ShowcaseChatCloudQueryError) throw error
       throw new ShowcaseChatCloudQueryError('Failed to load conversations.', 0)
