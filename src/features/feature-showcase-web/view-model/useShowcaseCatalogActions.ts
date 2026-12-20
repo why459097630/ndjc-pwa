@@ -638,6 +638,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   function confirmEditDishExit(): void {
     const target = editDishPendingExitTarget
     setEditDishPendingExitTarget(null)
+    clearCurrentItemEditorDraftLocally()
 
     if (target === 'home') {
       closeToHome()
@@ -1665,6 +1666,15 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       : 'Admin'
     let uploadedDraftDish: DemoDish | null = null
     let canQueueCloudFailure = false
+    let saveAttempted = false
+    let retainedUploadUrls = new Set<string>()
+    const newlyUploadedUrls = new Set<string>()
+
+    async function cleanUnpublishedUploads(keep: Set<string> = new Set()): Promise<void> {
+      await Promise.allSettled(Array.from(newlyUploadedUrls)
+        .filter(url => !keep.has(url))
+        .map(url => repository.deleteDishImageByUrl(storeId, url)))
+    }
 
     setIsSavingEditDish(true)
     setIsBlockingEditDish(true)
@@ -1700,6 +1710,12 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         }
 
         uploadedImages.push(uploadedImage)
+        if (isLocalImageUri(rawUrl)) {
+          const variants = uploadedImage.variants
+          for (const url of [uploadedImage.url, variants?.originalUrl, variants?.largeUrl, variants?.mediumUrl, variants?.thumbUrl, variants?.blurDataUrl]) {
+            if (url) newlyUploadedUrls.add(url)
+          }
+        }
       }
 
       const finalImageUrls = uploadedImages
@@ -1716,7 +1732,9 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         ...draftDish,
         imageUri: finalImageUrls[0] || null,
         imageUrls: finalImageUrls,
-        imageVariants: uploadedImages[0]?.variants ?? draftDish.imageVariants ?? null,
+        imageVariants: existing && draftDish.imageUrls[0] === resolveDishImages(existing)[0]
+          ? existing.imageVariants ?? uploadedImages[0]?.variants ?? null
+          : uploadedImages[0]?.variants ?? null,
         updatedAt: nowMillis(),
         syncState: 'Pending',
         dirty: true
@@ -1724,6 +1742,15 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
       uploadedDraftDish = nextDish
 
+      const publishedUrls = new Set([
+        ...nextDish.imageUrls,
+        nextDish.imageVariants?.originalUrl, nextDish.imageVariants?.largeUrl,
+        nextDish.imageVariants?.mediumUrl, nextDish.imageVariants?.thumbUrl,
+        nextDish.imageVariants?.blurDataUrl
+      ].filter((url): url is string => Boolean(url)))
+
+      retainedUploadUrls = publishedUrls
+      saveAttempted = true
       let ok = await repository.upsertDishFromDemo(storeId, nextDish)
 
       if (!ok) {
@@ -1749,6 +1776,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
           throw new Error('Cloud save failed.')
         }
       }
+
+      await cleanUnpublishedUploads(publishedUrls)
 
       const selected: DemoDish = {
         ...nextDish,
@@ -1831,6 +1860,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
           ? 'Image upload failed. Please try again.'
           : 'Cloud save failed.'
 
+      if (!saveAttempted) await cleanUnpublishedUploads()
+      else if (canQueueCloudFailure) await cleanUnpublishedUploads(retainedUploadUrls)
       if (isImageGuardFailure || isImageUploadFailure || !uploadedDraftDish || !canQueueCloudFailure) {
         setStatusMessage(null)
         setSyncOverviewState(SyncOverviewStates.Failed)
@@ -2432,9 +2463,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       return
     }
 
-    if (!isLocalImageUri(url)) {
-      void deleteDishImage(url)
-    }
+    // Existing cloud images stay intact until a save is confirmed.
+    // Other items and historical chat shares may still reference them.
   }
 
   function onEditRemoveSelectedImage(urlInput?: string | null): void {
@@ -2523,80 +2553,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     })
 
     await repository.incrementDishClickCount(storeId, id)
-  }
-
-  async function deleteDishImage(url: string): Promise<void> {
-    const clean = url.trim()
-    if (!clean) return
-
-    if (guardOfflineWriteOperation()) {
-      return
-    }
-
-    const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-    if (!validSession) {
-      showSnackbar(merchantSessionEnsureSnackbarMessage())
-      return
-    }
-
-    setStoreMerchantSessionFromAuthSession(validSession)
-    bindMerchantSessionToRepository(repository)
-
-    let ok = await repository.deleteDishImageByUrl(storeId, clean)
-
-    if (!ok) {
-      const detail = [
-        repository.lastDeleteCode != null ? `code=${repository.lastDeleteCode}` : '',
-        repository.lastDeleteBody ? `body=${repository.lastDeleteBody.slice(0, 300)}` : ''
-      ].filter(Boolean).join(' ')
-
-      const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-        errorInput: new Error(detail || 'Delete image failed.'),
-        operation: () => repository.deleteDishImageByUrl(storeId, clean),
-        isSuccess: (value: any) => value
-      })
-
-      if (retry.status === 'handled_without_retry') return
-
-      if (retry.status === 'retried_success') {
-        ok = true
-      } else {
-        showSnackbar('Delete image failed.')
-        return
-      }
-    }
-
-    setEditDishImageUrls((current: any) => current.filter((item: any) => item !== clean))
-    setDishes((current: any) => current.map((item: any) => ({
-      ...item,
-      imageUrls: item.imageUrls.filter((imageUrl: string) => imageUrl !== clean),
-      imageUri: item.imageUri === clean ? item.imageUrls.filter((imageUrl: string) => imageUrl !== clean)[0] || null : item.imageUri
-    })))
-    setDishEntitiesById((current: any) => {
-      let changed = false
-      const next: Record<string, DemoDish> = {}
-
-      Object.entries(current as Record<string, DemoDish>).forEach(([id, dish]) => {
-        const imageUrls = dish.imageUrls.filter((imageUrl: string) => imageUrl !== clean)
-        const imageUri = dish.imageUri === clean ? imageUrls[0] || null : dish.imageUri
-
-        if (imageUrls.length !== dish.imageUrls.length || imageUri !== dish.imageUri) {
-          changed = true
-          next[id] = {
-            ...dish,
-            imageUrls,
-            imageUri
-          }
-          return
-        }
-
-        next[id] = dish
-      })
-
-      return changed ? next : current
-    })
-    showSnackbar('Image deleted.')
   }
 
   function toggleFavorite(dishIdInput: string): void {
@@ -3373,7 +3329,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     deriveEditState,
     getEditDeleteAction,
     incrementDishClick,
-    deleteDishImage,
     toggleFavorite,
     clearFavoritesSelection,
     toggleFavoriteSelection,

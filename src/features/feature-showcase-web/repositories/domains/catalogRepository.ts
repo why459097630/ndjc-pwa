@@ -42,6 +42,7 @@ type CatalogRepositoryContext = {
   httpAuthPost: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   httpAuthPatch: (url: string, body: ShowcaseRepositoryJson | string, prefer?: string | null, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   httpAuthDelete: (url: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
+  removeStorageObject: (bucket: string, path: string, storeId: string) => Promise<[number, string | null]>
   httpAuthPutBytes: (url: string, bytes: Blob | ArrayBuffer | Uint8Array, contentType: string, scopeStoreId?: string | null, scopeClientId?: string | null) => Promise<[number, string | null]>
   recordUpsertResult: (code: number, body: string | null) => void
   recordDeleteResult: (code: number, body: string | null) => void
@@ -799,38 +800,30 @@ const orQuery = [
 
   async deleteDishImageByUrl(storeIdInput: string | null | undefined, imageUrlInput: string): Promise<boolean> {
     const storeId = this.context.requireStoreId(storeIdInput)
-    const safeStorePathPrefix = `${normalizePathPart(storeId)}/`
     const imageUrl = String(imageUrlInput || '').trim()
-    if (!imageUrl) return false
-
-    const marker = '/storage/v1/object/'
-    const publicMarker = '/storage/v1/object/public/'
-    let objectPart = ''
-
-    if (imageUrl.includes(publicMarker)) {
-      objectPart = imageUrl.slice(imageUrl.indexOf(publicMarker) + publicMarker.length)
-    } else if (imageUrl.includes(marker)) {
-      objectPart = imageUrl.slice(imageUrl.indexOf(marker) + marker.length)
+    let bucket = ''
+    let objectPath = ''
+    try {
+      const parsedUrl = new URL(imageUrl)
+      const path = parsedUrl.pathname
+      const marker = '/storage/v1/object/'
+      const index = path.indexOf(marker)
+      if (index < 0) return false
+      const parts = path.slice(index + marker.length).split('/').filter(Boolean)
+      if (parts[0] === 'public' || parts[0] === 'authenticated') parts.shift()
+      bucket = decodeURIComponent(parts.shift() || '')
+      objectPath = decodeURIComponent(parts.join('/'))
+      if (parsedUrl.origin !== new URL(this.context.storageObjectUrl(bucket, objectPath)).origin) return false
+    } catch {
+      return false
     }
-
-    if (!objectPart) return false
-
-    const parts = objectPart.split('/').filter(Boolean)
-    const bucket = parts.shift()
-    const objectPath = decodeURIComponent(parts.join('/'))
-
-    if (!bucket || !objectPath) return false
-
-    if (!objectPath.startsWith(safeStorePathPrefix)) {
+    if (bucket !== this.context.dishImagesBucket() || !objectPath ||
+        !objectPath.startsWith(`${normalizePathPart(storeId)}/`)) {
       this.context.recordDeleteResult(403, 'Storage object does not belong to current store.')
       return false
     }
-
-    const url = this.context.storageObjectUrl(decodeURIComponent(bucket), objectPath)
-    const [code, body] = await this.context.httpAuthDelete(url, storeId)
-
+    const [code, body] = await this.context.removeStorageObject(bucket, objectPath, storeId)
     this.context.recordDeleteResult(code, body)
-
     return code >= 200 && code <= 299
   }
 

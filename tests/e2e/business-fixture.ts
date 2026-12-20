@@ -150,6 +150,11 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       })
       return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/chat-images/' + p + '?token=test' })))
     }
+    if (path === '/storage/v1/object/dish-images' && method === 'DELETE') {
+      const paths: string[] = Array.isArray(body?.prefixes) ? body.prefixes : []
+      return actor && paths.every(p => p.startsWith(actor.store + '/'))
+        ? reply(route, paths.map(name => ({ name }))) : reply(route, { message: 'Forbidden' }, 403)
+    }
     if (path.startsWith('/storage/v1/object/') && ['PUT', 'POST'].includes(method)) {
       const parts = decodeURIComponent(path).split('/')
       const allowed = actor ? parts[5] === actor.store : guest && parts[5] === fixtureStore && parts[6] === guest

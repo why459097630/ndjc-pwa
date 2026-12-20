@@ -293,6 +293,11 @@ export class ShowcaseCloudRepository {
       httpAuthPatch: (...args) => this.httpAuthPatch(...args),
       httpAuthPost: (...args) => this.httpAuthPost(...args),
       httpAuthPutBytes: (...args) => this.httpAuthPutBytes(...args),
+      removeStorageObject: async (bucket, path, storeId) => {
+        const url = this.storageObjectUrl(bucket, 'placeholder').replace(/\/placeholder$/, '')
+        const result = await this.httpAuthRequest(url, 'DELETE', { prefixes: [path] }, 'return=representation', storeId)
+        return result
+      },
       httpGet: (...args) => this.httpGet(...args),
       httpPost: (...args) => this.httpPost(...args),
       parseFirstObject: (...args) => this.parseFirstObject(...args),

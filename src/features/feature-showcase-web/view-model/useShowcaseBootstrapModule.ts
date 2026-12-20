@@ -1667,7 +1667,7 @@ export async function runShowcaseRetryPendingSync(context: ShowcaseCloudLifecycl
           ...dish,
           imageUri: uploadedImageUrls[0] || dish.imageUri || null,
           imageUrls: uploadedImageUrls.length ? uploadedImageUrls : dish.imageUrls,
-          imageVariants: uploadedImages[0]?.variants ?? dish.imageVariants ?? null,
+          imageVariants: dish.imageVariants ?? uploadedImages[0]?.variants ?? null,
           updatedAt: nowMillis(),
           syncState: 'Pending',
           dirty: true
@@ -3467,9 +3467,12 @@ export async function runShowcaseCloudImageUploadWithVariants(
     const fileName = input.bucket === 'announcement'
       ? buildImageUploadFileName(null, 'image/jpeg') : input.fileName
     const discardUnpublished = async (): Promise<void> => {
-      if (input.bucket !== 'announcement') return
-      await Promise.allSettled(Array.from(new Set(Object.values(uploaded).filter((url): url is string => Boolean(url))))
-        .map(url => repository.deleteUnpublishedAnnouncementUpload(storeId, url)))
+      const urls = Array.from(new Set(Object.values(uploaded).filter((url): url is string => Boolean(url))))
+      if (input.bucket === 'dish') {
+        await Promise.allSettled(urls.map(url => repository.deleteDishImageByUrl(storeId, url)))
+      } else if (input.bucket === 'announcement') {
+        await Promise.allSettled(urls.map(url => repository.deleteUnpublishedAnnouncementUpload(storeId, url)))
+      }
     }
     try {
       for (const spec of specs) {

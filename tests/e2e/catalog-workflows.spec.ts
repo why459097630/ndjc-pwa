@@ -227,3 +227,55 @@ test('图片上传失败保留商品表单以便重试 @EDIT-03', async ({ conte
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect.poll(() => f.data.dishes.filter((r) => r.name === 'Retry item').length).toBe(1)
 })
+
+test('移除已有图片后放弃不会删除云端图片', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  const url = 'https://ndjc-test.invalid/storage/v1/object/public/dish-images/' + fixtureStore + '/draft/existing.jpg'
+  const dish = f.data.dishes.find(r => r.id === 'dish-hair')!
+  Object.assign(dish, { image_url: url })
+  f.data.dish_images.push({ id: 'existing-image', store_id: fixtureStore, dish_id: 'dish-hair', image_url: url, sort_order: 1 })
+  await openSection(page, 'Items')
+  await page.getByRole('button', { name: /Test Haircut/ }).first().click()
+  await page.getByRole('button', { name: 'Remove image' }).first().click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  expect(f.data.dish_images.some(r => r.image_url === url)).toBeTruthy()
+  expect(f.requests.filter(r => r.method === 'DELETE' && r.path.startsWith('/storage/v1/object/'))).toHaveLength(0)
+  await page.getByRole('button', { name: /Test Haircut/ }).first().click()
+  await expect(page.getByRole('button', { name: 'Image 1' })).toBeVisible()
+})
+
+test('放弃新商品草稿后重新创建为空', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Add Item/ }).click()
+  await page.getByPlaceholder('Item name').fill('Discarded item')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  await page.getByRole('button', { name: /^Add Item/ }).click()
+  await expect(page.getByPlaceholder('Item name')).toHaveValue('')
+})
+
+test('权限错误保留表单且不加入待同步', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await context.route('**/rest/v1/rpc/ndjc_save_catalog_item', route => route.fulfill({
+    status: 403, contentType: 'application/json', body: '{"code":"42501","message":"Store access denied"}',
+    headers: { 'access-control-allow-origin': '*' }
+  }))
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Add Item/ }).click()
+  await page.getByPlaceholder('Item name').fill('Denied item')
+  await page.getByPlaceholder('0', { exact: true }).fill('25')
+  await page.getByPlaceholder('Description', { exact: true }).fill('Description')
+  await page.getByRole('button', { name: 'Hair', exact: true }).click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'item.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
+  })
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Cannot save item' })).toBeVisible()
+  await expect(page.getByPlaceholder('Item name')).toHaveValue('Denied item')
+  expect(f.data.dishes.some(r => r.name === 'Denied item')).toBeFalsy()
+})
