@@ -24,6 +24,7 @@
     "acceptance:report": "node scripts/acceptance-report.mjs",
     "test:acceptance-report": "node --test tests/acceptance/report.test.mjs",
     "acceptance:audit": "node scripts/acceptance-audit.mjs",
+    "acceptance:supplement:check": "node scripts/acceptance-supplement-audit.mjs",
     "test:fixture": "node --test tests/acceptance/business-fixture.test.ts",
     "test:acceptance-node": "node scripts/acceptance-node-run.mjs"
   },

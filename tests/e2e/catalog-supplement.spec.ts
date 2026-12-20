@@ -34,6 +34,10 @@ for (const [label, group, predicate] of [
     await filter(page, [label])
     const cards = page.locator('article')
     await expect(cards).toHaveCount(SHOWCASE_PAGE_SIZE.homeDishes)
+    await expect.poll(async () => (await cards.allTextContents()).every(text => {
+      const match = text.match(/Supplement (\d{2})/)
+      return Boolean(match && predicate(Number(match[1])))
+    })).toBe(true)
     const expected = Array.from({ length: 45 }, (_, i) => i).filter(predicate)
     for (let loaded: number = SHOWCASE_PAGE_SIZE.homeDishes; loaded < expected.length;) {
       const more = page.getByRole('button', { name: 'Load more' })
@@ -43,11 +47,9 @@ for (const [label, group, predicate] of [
       await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(loaded)
     }
     await expect(cards).toHaveCount(expected.length)
-    const names = await cards.allTextContents()
-    for (let i = 0; i < 45; i++) {
-      const name = 'Supplement ' + String(i).padStart(2, '0')
-      expect(names.some(t => t.includes(name))).toBe(predicate(i))
-    }
+    await expect.poll(async () => (await cards.allTextContents())
+      .map(text => Number(text.match(/Supplement (\d{2})/)?.[1]))
+      .sort((a, b) => a - b)).toEqual(expected)
     if (label === 'On sale') {
       await page.getByText('Supplement 00', { exact: true }).click()
       await expect(page.getByText('$10', { exact: true }).first()).toBeVisible()

@@ -3,8 +3,8 @@ import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
 for (const outcome of ['success', 'cancel'] as const) {
-  test('G-APPT-0' + (outcome === 'success' ? '6 G-PAY-02 G-X60' : '7') +
-    ' 订金支付返回 ' + outcome, async ({ context, page }) => {
+  test((outcome === 'success' ? 'G-APPT-06 G-PAY-02 G-X60' : 'G-APPT-07') +
+    ' 订金支付返回 ' + outcome, async ({ browser, context, page }) => {
     await page.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z'))
     const f = await installBusinessFixture(context)
     f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
@@ -36,6 +36,21 @@ for (const outcome of ['success', 'cancel'] as const) {
     await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
     await page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first().click()
     await expect(page.getByText(outcome === 'success' ? /15.00 USD · Paid/ : /Cancelled/).first()).toBeVisible()
+    if (outcome === 'success') {
+      const mc = await browser.newContext({ serviceWorkers: 'block' })
+      await installBusinessFixture(mc, { sharedData: f.data })
+      const merchant = await mc.newPage()
+      try {
+        await merchant.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
+        await signIn(merchant)
+        await merchant.getByRole('button', { name: /^Appointments/ }).click()
+        await merchant.getByRole('button', { name: 'List', exact: true }).click()
+        await merchant.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true }).first().click()
+        await expect(merchant.getByText(/15.00 USD · Paid/)).toBeVisible()
+        await expect(merchant.getByRole('dialog', { name: 'Appointment details' })
+          .getByRole('button', { name: 'Pending', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      } finally { await mc.close() }
+    }
   })
 }
 

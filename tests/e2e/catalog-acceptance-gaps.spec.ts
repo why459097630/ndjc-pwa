@@ -90,7 +90,7 @@ test('后台多层返回保留登录 @ADMIN-04', async ({ context, page }) => {
   await page.getByRole('button', { name: /Test Haircut/ }).first().click()
   await expect(page.getByPlaceholder('Item name')).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Discard unsaved changes?' })).toHaveCount(0)
   await expect(page.getByPlaceholder('Search by item name')).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('button', { name: /^Sign out/ })).toBeVisible()

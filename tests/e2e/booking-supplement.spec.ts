@@ -50,9 +50,8 @@ test('G-APPT-01 新预约在顾客列表和商家日历回读', async ({ browser
   } finally { await gc.close() }
 })
 
-for (const [label, status] of [['Confirmed', 'confirmed'], ['Completed', 'completed'], ['No-show', 'no_show']] as const) {
-  test('G-X' + ({ Confirmed: '44', Completed: '45', 'No-show': '46' }[label]) +
-    ' 商家状态 ' + label + ' 在顾客端回读', async ({ browser, context, page }) => {
+for (const [label, status, group] of [['Confirmed', 'confirmed', 'G-X44'], ['Completed', 'completed', 'G-X45'], ['No-show', 'no_show', 'G-X46']] as const) {
+  test(group + ' 商家状态 ' + label + ' 在顾客端回读', async ({ browser, context, page }) => {
     const f = await installBusinessFixture(context)
     f.data.appointment_requests.push(booking('status-booking', label === 'Confirmed' ? 'pending' : 'confirmed'))
     const gc = await browser.newContext()

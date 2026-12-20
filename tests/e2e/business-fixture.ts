@@ -323,6 +323,16 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         ]
       }] })
     }
+    if (path === '/rest/v1/rpc/ndjc_assign_booking_employee' && method === 'POST') {
+      const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
+      const employee = data.store_employees.find(r => r.id === body?.p_employee_id && r.store_id === body?.p_store_id)
+      if (!actor || actor.store !== body?.p_store_id || !row || !employee || !employee.active ||
+          !(employee.service_ids as string[]).includes(String(row.source_dish_id)) ||
+          row.updated_at !== body?.p_expected_updated_at) return reply(route, { message: 'Invalid assignment' }, 409)
+      row.employee_id = employee.id
+      row.updated_at = new Date().toISOString()
+      return reply(route, [row])
+    }
     if (path === '/rest/v1/rpc/ndjc_reschedule_booking' && method === 'POST') {
       const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
       if (!row || (actor?.store !== row.store_id && guest !== row.client_id)) return reply(route, { message: 'Forbidden' }, 403)

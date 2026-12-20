@@ -41,7 +41,7 @@ test('G-X48 G-X49 顾客和商家按状态及服务查询未加载预约', async
     await page.getByRole('button', { name: 'List', exact: true }).click()
     await pick(page, 'Status', 'Confirmed')
     await pick(page, 'Item', 'Test Facial')
-    await page.getByText('Test Facial', { exact: true }).first().click()
+    await page.getByRole('button', { name: /Test Facial.*Time/ }).click()
     await page.getByRole('dialog', { name: 'Appointment details' }).press('Escape')
     await expect(page.getByText('Test Facial', { exact: true }).first()).toBeVisible()
     expect(f.requests.some(r => r.path === '/rest/v1/appointment_requests' &&

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
-test('分类排序保存后联动首页、商品编辑与重新打开管理页 @CAT-06', async ({ context, page }) => {
+test('G-X13 分类排序保存后联动首页、商品编辑与重新打开管理页', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
@@ -30,7 +30,7 @@ test('分类排序保存后联动首页、商品编辑与重新打开管理页 @
   expect(await chips.allTextContents()).toEqual(['Care', 'Hair'])
 })
 
-test('分类排序失败时保留原顺序并允许重试 @CAT-06', async ({ context, page }) => {
+test('G-X13 分类排序失败时保留原顺序并允许重试', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
