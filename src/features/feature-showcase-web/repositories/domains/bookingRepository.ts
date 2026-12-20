@@ -43,7 +43,10 @@ export class BookingRepository {
         const [code, body] = merchant
           ? await this.context.httpAuthPost(url, payload, null, storeId)
           : await this.context.httpPost(url, payload, null, storeId, clientId)
-        if (code < 200 || code >= 300) continue
+        if (code < 200 || code >= 300 || !body) {
+          page.forEach(row => { row.depositStatusUnavailable = true })
+          continue
+        }
         const summaries = new Map(this.context.parseObjectArray(body).map(s => [String(s.booking_id), s]))
         for (const row of page) {
           const s = summaries.get(row.id)
@@ -52,7 +55,9 @@ export class BookingRepository {
             amountMinor: Number(s.amount_minor), refundedMinor: Number(s.refunded_minor), currency: String(s.currency),
             ...(s.cancel_notice_hours == null ? {} : { cancelNoticeHours: Number(s.cancel_notice_hours) }) }
         }
-      } catch { /* Keep ordinary booking lists available if payment summaries cannot be loaded. */ }
+      } catch {
+        page.forEach(row => { row.depositStatusUnavailable = true })
+      }
     }
     return rows
   }

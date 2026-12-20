@@ -21,6 +21,7 @@ export type ShowcaseAppointmentProductCard = {
 
 export type ShowcaseAppointmentCard = {
   id: string
+  depositStatusUnavailable?: boolean
   deposit?: import('./bookingPayments').BookingDepositSummary
   customerName: string
   customerContact: string

@@ -188,7 +188,7 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
   label="Time"
   value={item.timeRangeText || appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
 />
-<BookingDepositInfo deposit={item.deposit} />
+<BookingDepositInfo deposit={item.deposit} unavailable={item.depositStatusUnavailable} />
 
 {item.createdAtText ? (
   <CustomerBookingDetailInfoLine

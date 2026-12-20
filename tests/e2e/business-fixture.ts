@@ -406,8 +406,15 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
     if (path === '/functions/v1/booking_payments' && method === 'POST') {
-      if (['checkout', 'payment_status', 'cancel_checkout'].includes(body?.action)) {
+      if (['quote', 'checkout', 'payment_status', 'cancel_checkout'].includes(body?.action)) {
         if (!guest || body.storeId !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
+        if (body.action === 'quote') {
+          const settings = data.fixture_deposit_settings?.[0]
+          const service = data.fixture_deposit_services?.find(r => r.dish_id === body.dishId)
+          return reply(route, settings?.enabled && service
+            ? { required: true, available: true, amount_minor: service.amount_minor, currency: settings.currency,
+                cancel_notice_hours: settings.cancel_notice_hours } : { required: false })
+        }
         if (body.action === 'checkout') {
           const settings = data.fixture_deposit_settings?.[0]
           const service = data.fixture_deposit_services?.find(r => r.dish_id === body.dishId)

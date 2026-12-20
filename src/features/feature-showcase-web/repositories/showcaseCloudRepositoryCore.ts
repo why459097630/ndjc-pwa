@@ -879,7 +879,7 @@ async renameCategoryById(input: {
   }
 
   async fetchDepositQuote(storeId: string, clientId: string, dishId: string): Promise<unknown> {
-    return this.bookingRepository.fetchDepositQuote(storeId, clientId, dishId)
+    return this.bookingPaymentAction(storeId, 'quote', { dishId }, clientId)
   }
 
   async bookingPaymentAction(storeId: string, action: string, payload: Record<string, unknown> = {}, clientId?: string): Promise<unknown> {

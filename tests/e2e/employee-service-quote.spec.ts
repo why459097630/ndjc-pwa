@@ -50,8 +50,9 @@ test('G-APPT-03 G-EMP-04 G-X59 员工排班与服务变更后时段和订金重�
     await guest.getByRole('button', { name: /Today/ }).first().click()
     await expect(guest.getByText(/22.00 USD/).first()).toBeVisible()
     await expect(guest.getByRole('button', { name: '10:00', exact: true })).toBeVisible()
-    expect(guestFixture.requests.some(r => r.path.endsWith('/ndjc_booking_deposit_quote') &&
-      (r.body as { p_dish_id?: string })?.p_dish_id === 'dish-care')).toBe(true)
+    expect(guestFixture.requests.some(r => r.path === '/functions/v1/booking_payments' &&
+      (r.body as { action?: string; dishId?: string })?.action === 'quote' &&
+      (r.body as { dishId?: string })?.dishId === 'dish-care')).toBe(true)
   } finally { await gc.close() }
 })
 

@@ -79,7 +79,7 @@ function AppointmentDetailsBottomSheet({
   const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProduct)
   const statusSubmitting = Boolean(adminActions && statusSubmittingId === item.id)
   const customerCancelledLock = Boolean(adminActions && isAppointmentCancelledByCustomer(item))
-  const statusActionDisabled = statusSubmitting || customerCancelledLock
+  const statusActionDisabled = statusSubmitting || customerCancelledLock || Boolean(item.depositStatusUnavailable)
   const displayStatusLabel = appointmentStatusDisplayLabel(item)
   const appointmentDetailInnerPaddingX = Math.max(
     0,
@@ -184,7 +184,7 @@ function AppointmentDetailsBottomSheet({
                 label="Time"
                 value={item.timeRangeText || appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
               />
-              <BookingDepositInfo deposit={item.deposit} />
+              <BookingDepositInfo deposit={item.deposit} unavailable={item.depositStatusUnavailable} />
               {item.deposit?.state === 'refund_failed' && adminActions?.paymentAction && (
                 <NdjcControlPillButton fullWidth disabled={Boolean(refundMessage)}
                   onClick={() => {

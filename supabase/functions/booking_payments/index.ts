@@ -230,7 +230,7 @@ async function guestAction(req: Request, input: any, store: string) {
     if (!validId(input.dishId)) throw new Failure(400, 'invalid_dish')
     const quote = await db('rpc/ndjc_booking_deposit_quote', { p_store_id: store, p_dish_id: input.dishId },
       anonKey(), scopedHeaders(store, client))
-    if (!quote.required || !quote.available) return quote
+    if (!quote.required) return quote
     const row = await accountRow(store)
     if (!row || row.stripe_mode !== mode()) return { ...quote, available: false }
     const current = await stripe('accounts/' + encodeURIComponent(row.stripe_account_id))
@@ -271,6 +271,10 @@ async function guestAction(req: Request, input: any, store: string) {
   if (!account || account.stripe_mode !== m) throw new Failure(409, 'account_not_ready')
   const current = await stripe('accounts/' + encodeURIComponent(account.stripe_account_id))
   if (!accountReady(current)) throw new Failure(409, 'account_not_ready')
+  if (!account.charges_enabled || !account.payouts_enabled || !account.details_submitted) {
+    await updateAccount(store, account.stripe_account_id, { charges_enabled: true, payouts_enabled: true,
+      details_submitted: true, updated_at: new Date().toISOString() })
+  }
   const field = (key: string, max: number) => typeof input[key] === 'string' ? input[key].trim().slice(0,max) : ''
   const dishRows = await db('dishes?id=eq.' + input.dishId + '&store_id=eq.' + encodeURIComponent(store) + '&select=id,name')
   if (!dishRows.length) throw new Failure(404, 'service_not_found')

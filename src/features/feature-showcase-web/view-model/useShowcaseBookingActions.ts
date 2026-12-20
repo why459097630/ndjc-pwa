@@ -407,6 +407,7 @@ const {
         return
       }
 
+      let latestDish = dish
       try {
         const items = await repository.fetchDishesByIds(storeId, [dishId], true)
         if (bookingMutationStoreRef.current !== storeId || currentScreenRef.current !== screen || !isMountedRef.current) return
@@ -416,6 +417,7 @@ const {
           setStatusMessage('This item is no longer available.')
           return
         }
+        latestDish = currentDish
       } catch {
         if (bookingMutationStoreRef.current === storeId && currentScreenRef.current === screen && isMountedRef.current) {
           setStatusMessage('Could not verify item availability. Please try again.')
@@ -423,7 +425,7 @@ const {
         return
       }
 
-      const serviceTitle = getDishTitle(dish).trim() || 'Selected item'
+      const serviceTitle = getDishTitle(latestDish).trim() || 'Selected item'
       const originalDetailBackTarget = screen === ShowcaseScreens.Detail
         ? detailBackTargetRef.current || ShowcaseScreens.Home
         : ShowcaseScreens.Home
@@ -543,9 +545,7 @@ const {
         ? getDishEntityById(appointmentSourceDishId) || await ensureDishEntityLoaded(appointmentSourceDishId)
         : null
 
-      const serviceTitle = sourceDish
-        ? getDishTitle(sourceDish).trim()
-        : appointmentServiceDraft.trim()
+      const serviceTitle = appointmentServiceDraft.trim()
 
       const customerName = appointmentNameDraft.trim()
       const customerContact = appointmentContactDraft.trim()
@@ -626,6 +626,13 @@ const {
             customerName, customerContact, date: preferredDate, time: preferredTime, note,
             expectedAmountMinor: depositQuote.amount_minor, expectedCurrency: depositQuote.currency
           }, clientId)
+          if (checkout && typeof checkout === 'object' && 'state' in checkout && checkout.state === 'paid') {
+            bookingSubmissionRef.current = null
+            await refreshCustomerAppointmentsFromCloud()
+            setStatusMessage('Deposit paid. Booking request sent.')
+            setScreen(ShowcaseScreens.CustomerBookings)
+            return
+          }
           redirectToBookingCheckout(checkout)
           return
         }
