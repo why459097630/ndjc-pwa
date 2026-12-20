@@ -14,6 +14,7 @@ export function BookingDepositSettings({ action }: { action: BookingPaymentActio
   const [hours, setHours] = React.useState('24')
   const [amounts, setAmounts] = React.useState<Record<string,string>>({})
   const [busy, setBusy] = React.useState(false)
+  const [revision, setRevision] = React.useState(0)
   const [message, setMessage] = React.useState('')
   React.useEffect(() => {
     let active = true
@@ -25,7 +26,7 @@ export function BookingDepositSettings({ action }: { action: BookingPaymentActio
       setAmounts(Object.fromEntries((s.services || []).map(x => [x.dish_id, formatDepositAmount(x.amount_minor, s.settings?.currency || 'usd')])))
     }, () => { if (active) setMessage('Unable to load deposit settings.') })
     return () => { active = false }
-  }, [action])
+  }, [action, revision])
   const ready = status?.configured && !status.needsReconnect && status.chargesEnabled && status.payoutsEnabled && status.detailsSubmitted
   async function save() {
     const notice = Number(hours)
@@ -36,9 +37,11 @@ export function BookingDepositSettings({ action }: { action: BookingPaymentActio
     }
     setBusy(true); setMessage('')
     try {
-      await action('save_settings', { enabled, currency, cancelNoticeHours: notice, services })
+      await action('save_settings', { enabled, currency, cancelNoticeHours: notice, services, expectedVersion: status?.settingsVersion ?? null })
+      const refreshed = await action('status') as BookingPaymentStatus
+      setStatus(refreshed)
       setMessage('Deposit settings saved.')
-    } catch { setMessage('Unable to save deposit settings. Please check Stripe and try again.') }
+    } catch { setMessage('Unable to save deposit settings. Refresh and review changes before retrying.') }
     finally { setBusy(false) }
   }
   return <EditItemSectionCard>
@@ -67,6 +70,7 @@ export function BookingDepositSettings({ action }: { action: BookingPaymentActio
         </label>)}
         <NdjcPillButton disabled={busy || !status.configured || status.tooManyDishes} onClick={() => void save()}>{busy ? 'Saving…' : 'Save deposit settings'}</NdjcPillButton>
       </>}
+      {message && <NdjcPillButton disabled={busy} onClick={() => { setMessage(''); setRevision(n => n + 1) }}>Reload settings</NdjcPillButton>}
       {message && <p role="status" style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }}>{message}</p>}
     </section>
   </EditItemSectionCard>

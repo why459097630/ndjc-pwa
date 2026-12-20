@@ -1630,7 +1630,13 @@ const {
         setStatusMessage('Booking settings saved.')
         showSnackbar('Booking settings saved.')
         return true
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && error.message.includes('another device')) {
+          removePendingSync('appointment-settings-upsert')
+          setStatusMessage(error.message)
+          showSnackbar(error.message)
+          return false
+        }
         pushPendingSync({
           id: 'appointment-settings-upsert',
           type: 'appointment-settings-upsert',

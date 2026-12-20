@@ -59,6 +59,7 @@ export class BookingRepository {
 
   private parseAppointmentSettings(raw: Record<string, unknown>, storeIdFallback: string): CloudAppointmentSettings {
     return {
+      version: jsonNullableString(raw, 'updated_at'),
       storeId: jsonString(raw, 'store_id', storeIdFallback),
       enabled: jsonBoolean(raw, 'enabled', true),
       bookingWindowDays: jsonNumber(raw, 'booking_window_days', 7),
@@ -90,7 +91,7 @@ export class BookingRepository {
       ...(settings.storeTimeZone === undefined ? {} : { store_time_zone: settings.storeTimeZone }),
       ...(settings.employeeBookingEnabled === undefined ? {} : { employee_booking_enabled: settings.employeeBookingEnabled }),
       ...(settings.reminderMode === undefined ? {} : { reminder_mode: settings.reminderMode }),
-      updated_at: new Date().toISOString()
+      // updated_at is maintained by the database
     }
   }
 
@@ -274,12 +275,18 @@ export class BookingRepository {
     }
 
     const url = this.context.restUrl(this.context.appointmentSettingsTable())
-    const [code, body] = await this.context.httpAuthPost(
-      url,
-      this.appointmentSettingsPayload(settings),
-      'resolution=merge-duplicates,return=representation',
-      storeId
-    )
+    const payload = this.appointmentSettingsPayload(settings)
+    const [code, body] = settings.version
+      ? await this.context.httpAuthPatch(url + '?store_id=' + this.context.encodeEq(storeId) +
+          '&updated_at=' + this.context.encodeEq(settings.version), payload, 'return=representation', storeId)
+      : await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
+    if (code === 409 || (code >= 200 && code < 300 && !this.context.parseObjectArray(body).length)) {
+      throw new Error('Booking settings changed on another device. Refresh and review your changes.')
+    }
+    if (code >= 200 && code < 300) {
+      const row = this.context.parseFirstObject(body)
+      if (row) settingsInput.version = jsonNullableString(row, 'updated_at')
+    }
 
     this.context.recordUpsertResult(code, body)
 

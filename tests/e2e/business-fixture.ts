@@ -449,16 +449,20 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       if (body.action === 'status') return reply(route, { configured: true, connected: true,
         chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true, mode: 'test',
+        settingsVersion: data.fixture_deposit_settings?.[0]?.updated_at ?? null,
         settings: data.fixture_deposit_settings?.[0] || { enabled: false, currency: 'usd', cancel_notice_hours: 24 },
         services: data.fixture_deposit_services || [{ dish_id: 'dish-hair', amount_minor: 1000 }],
         dishes: [{ id: 'dish-hair', name: 'Test Haircut' }], ...(data.fixture_payment_status?.[0] || {}) })
       if (['connect', 'reconnect', 'manage'].includes(body.action))
         return reply(route, { url: 'https://connect.stripe.com/test/' + body.action })
+      if (body.action === 'save_settings' && body.expectedVersion !== (data.fixture_deposit_settings?.[0]?.updated_at ?? null))
+        return reply(route, { error: 'settings_changed' }, 409)
       if (body.action === 'save_settings' && Number.isInteger(body.cancelNoticeHours) &&
           body.cancelNoticeHours >= 0 && body.cancelNoticeHours <= 168) {
         if (data.fixture_payment_status?.[0]?.chargesEnabled === false && body.enabled)
           return reply(route, { message: 'Account not ready' }, 400)
-        data.fixture_deposit_settings = [{ enabled: body.enabled, currency: body.currency, cancel_notice_hours: body.cancelNoticeHours }]
+        data.fixture_deposit_settings = [{ enabled: body.enabled, currency: body.currency, cancel_notice_hours: body.cancelNoticeHours,
+          updated_at: new Date().toISOString() }]
         data.fixture_deposit_services = Array.isArray(body.services) ? body.services : []
         return reply(route, { ok: true })
       }
@@ -552,6 +556,9 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (!(table in data)) return route.fallback()
     if (method === 'GET') {
       let rows = data[table]
+      if (['store_employees', 'appointment_settings'].includes(table)) {
+        for (const row of rows) if (!row.updated_at) row.updated_at = '2026-01-01T00:00:00.000Z'
+      }
       if (table === 'store_memberships') rows = actor ? rows.filter((r) => r.auth_user_id === actor.id) : []
       if (table.startsWith('chat_')) rows = actor ? rows.filter((r) => r.store_id === actor.store)
         : guest ? rows.filter((r) => r.client_id === guest) : []
@@ -573,6 +580,8 @@ export async function installBusinessFixture(context: BrowserContext, options: {
             const oldVersion = String(row.updated_at || '')
             const oldText = { ...row }
             Object.assign(row, body)
+            if (['store_employees', 'appointment_settings'].includes(table))
+              row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
             if (table === 'store_profiles') {
               row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
               for (const field of ['title', 'subtitle', 'description', 'address', 'hours', 'business_status']) {
@@ -606,14 +615,14 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return reply(route, { message: 'Store is read-only' }, 403)
       if (method === 'POST') {
         const values: Row[] = Array.isArray(body) ? body : [body]
-        if (table === 'store_profiles' && data[table].some(r => r.store_id === store))
+        if (['store_profiles', 'appointment_settings'].includes(table) && data[table].some(r => r.store_id === store))
           return reply(route, { code: '23505', message: 'Duplicate profile' }, 409)
         if (values.some((v) => !v || v.store_id !== actor.store)) return reply(route, { message: 'Invalid store' }, 403)
         const inserted = values.map((v) => {
           const existing = req.headers()['prefer']?.includes('resolution=merge-duplicates')
             ? data[table].find((r) => r.id === v.id && r.store_id === actor.store) : undefined
           if (existing) { Object.assign(existing, v); applyChatInsert(table, existing); return existing }
-          const row = { ...v, id: v.id || crypto.randomUUID(), ...(table === 'store_profiles' ? { updated_at: new Date().toISOString() } : {}) }
+          const row = { ...v, id: v.id || crypto.randomUUID(), ...(['store_profiles', 'store_employees', 'appointment_settings'].includes(table) ? { updated_at: new Date().toISOString() } : {}) }
           applyChatInsert(table, row)
           data[table].push(row)
           return row
@@ -630,6 +639,8 @@ export async function installBusinessFixture(context: BrowserContext, options: {
             const oldVersion = String(row.updated_at || '')
             const old = { ...row }
             Object.assign(row, body)
+            if (['store_employees', 'appointment_settings'].includes(table))
+              row.updated_at = new Date(Math.max(Date.now(), Date.parse(oldVersion) + 1 || 0)).toISOString()
             if (table === 'store_profiles') {
               for (const field of ['title', 'subtitle', 'description', 'address', 'hours', 'business_status']) {
                 const key = field + '_i18n'

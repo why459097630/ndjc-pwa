@@ -4,6 +4,7 @@ export type BookingPaymentService = { dish_id: string; amount_minor: number }
 export type BookingPaymentStatus = {
   configured: boolean; connected: boolean; chargesEnabled?: boolean; payoutsEnabled?: boolean
   detailsSubmitted?: boolean; mode?: 'test' | 'live'; needsReconnect?: boolean; country?: string
+  settingsVersion?: string | null
   tooManyDishes?: boolean
   settings?: BookingPaymentSettings | null
   services?: BookingPaymentService[]

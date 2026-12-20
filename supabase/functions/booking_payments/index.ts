@@ -39,14 +39,14 @@ async function db(path: string, body?: unknown, bearer = serviceKey(), headers: 
   const raw = await res.text()
   return raw ? JSON.parse(raw) : null
 }
-async function requireMerchant(req: Request, store: string) {
+async function requireMerchant(req: Request, store: string, allowRead = false) {
   const auth = req.headers.get('authorization') || ''
   if (!/^Bearer [^ ]+$/.test(auth)) throw new Failure(401, 'sign_in_required')
   const token = auth.slice(7)
   const user = await fetch(url() + '/auth/v1/user', { headers: { apikey: anonKey(), Authorization: auth } })
   if (!user.ok) throw new Failure(401, 'sign_in_required')
   if (await db('rpc/can_manage_store', { target_store_id: store }, token) !== true ||
-      await db('rpc/can_write_store', { target_store_id: store }, token) !== true) {
+      (!allowRead && await db('rpc/can_write_store', { target_store_id: store }, token) !== true)) {
     throw new Failure(403, 'store_access_denied')
   }
 }
@@ -125,7 +125,7 @@ async function createDirectAccount(country: unknown, store: string, m: string) {
   return a
 }
 async function merchantAction(req: Request, input: any, store: string) {
-  await requireMerchant(req, store)
+  await requireMerchant(req, store, ['status', 'retry_refund'].includes(input.action))
   let account = await accountRow(store)
   if (input.action === 'status') {
     const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
@@ -134,7 +134,7 @@ async function merchantAction(req: Request, input: any, store: string) {
     const services = await db('booking_deposit_services?store_id=eq.' + encodeURIComponent(store) + '&select=*')
     const dishes = await db('dishes?store_id=eq.' + encodeURIComponent(store) + '&select=id,name&order=name.asc,id.asc&limit=501')
     return { configured, ...publicAccount(account), settings: settings[0] || null, services,
-      dishes: dishes.slice(0, 500), tooManyDishes: dishes.length > 500 }
+      settingsVersion: settings[0]?.updated_at ?? null, dishes: dishes.slice(0, 500), tooManyDishes: dishes.length > 500 }
   }
   if (input.action === 'connect' || input.action === 'reconnect') {
     const m = mode()
@@ -182,7 +182,8 @@ async function merchantAction(req: Request, input: any, store: string) {
       account = await syncAccount(store, account)
       if (account.needs_reconnect) throw new Failure(409, 'account_reconnect_required')
     }
-    await db('rpc/ndjc_save_deposit_settings', { p_store_id: store, p_enabled: input.enabled,
+    if (!Object.prototype.hasOwnProperty.call(input, 'expectedVersion')) throw new Failure(409, 'settings_version_required')
+    await db('rpc/ndjc_save_deposit_settings_versioned', { p_store_id: store, p_expected_version: input.expectedVersion, p_enabled: input.enabled,
       p_currency: input.currency, p_notice: input.cancelNoticeHours, p_services: input.services })
     return { ok: true }
   }

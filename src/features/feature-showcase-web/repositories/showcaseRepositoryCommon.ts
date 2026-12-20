@@ -178,6 +178,7 @@ export type CloudBookingAvailability = {
 }
 
 export type CloudAppointmentSettings = {
+  version?: string | null
   storeId: string
   enabled: boolean
   bookingWindowDays: number

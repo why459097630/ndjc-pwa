@@ -11,6 +11,7 @@ export type EmployeeException = { date: string; kind: 'off' } |
 
 export type ShowcaseEmployee = {
   id: string
+  version?: string | null
   name: string
   active: boolean
   serviceIds?: string[] | null

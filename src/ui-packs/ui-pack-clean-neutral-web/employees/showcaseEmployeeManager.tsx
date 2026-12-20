@@ -13,6 +13,7 @@ import {
   EditItemSectionCard,
   EditItemSectionTitle,
   NdjcAdminEntryButton,
+  NdjcBaseDialog,
   NdjcControlPillButton,
   NdjcPillButton,
   NdjcTextField,
@@ -69,6 +70,13 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
   const [busy, setBusy] = React.useState(true)
   const [loadFailed, setLoadFailed] = React.useState(false)
   const [reload, setReload] = React.useState(0)
+  const initial = React.useRef('')
+  const [exitTarget, setExitTarget] = React.useState<'back' | 'home' | null>(null)
+  function startDraft(value: ShowcaseEmployee) {
+    initial.current = JSON.stringify(value)
+    setMessage('')
+    setDraft(value)
+  }
 
   React.useEffect(() => {
     let active = true
@@ -102,21 +110,29 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
       setDraft(null)
       setMessage('Employee saved.')
       setReload(n => n + 1)
-    } catch {
-      setMessage('Unable to save employee.')
+    } catch (error) {
+      setMessage(error instanceof Error && error.message.includes('another device') ? error.message : 'Unable to save employee.')
     } finally {
       setBusy(false)
     }
   }
 
-  function back() {
+  function leave(target: 'back' | 'home') {
     if (busy && draft) return
-    if (draft) { setDraft(null); setMessage('') } else actions.onBack()
+    if (draft && JSON.stringify(draft) !== initial.current) { setExitTarget(target); return }
+    if (draft && target === 'back') { setDraft(null); setMessage(''); return }
+    if (target === 'home') actions.onBackToHome()
+    else actions.onBack()
+  }
+  function discard() {
+    const target = exitTarget
+    setExitTarget(null); setDraft(null); setMessage('')
+    if (target === 'home') actions.onBackToHome()
   }
 
   return (
     <NdjcUnifiedBackground className="ndjc-apk-admin-employees-screen"
-      topNav={{ onBack: back, onHome: actions.onBackToHome }}>
+      topNav={{ onBack: () => leave('back'), onHome: () => leave('home') }}>
       <section style={{ width: '100%', height: '100%', minHeight: 0, overflowY: 'auto',
         padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom}px + env(safe-area-inset-bottom))`,
         boxSizing: 'border-box', WebkitOverflowScrolling: 'touch' }}>
@@ -132,14 +148,14 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
             <>
               <EditItemSectionTitle title="Employee management" subtitle="Manage employee services and working hours." />
               <NdjcControlPillButton tone="accent" fullWidth disabled={busy}
-                onClick={() => { setMessage(''); setDraft(newEmployee()) }}>Add employee</NdjcControlPillButton>
+                onClick={() => { startDraft(newEmployee()) }}>Add employee</NdjcControlPillButton>
               {busy && <p role="status">Loading employees…</p>}
               {loadFailed && <p role="alert">Unable to load employees.</p>}
               {!busy && !loadFailed && !employees.length && <p>No employees yet.</p>}
               {employees.map(employee => (
                 <NdjcAdminEntryButton key={employee.id} iconName="employees" disabled={busy}
                   description={employee.active ? 'Active · View schedule' : 'Inactive · View schedule'}
-                  onClick={() => { setMessage(''); setDraft(structuredClone(employee)) }}>
+                  onClick={() => { startDraft(structuredClone(employee)) }}>
                   {employee.name}
                 </NdjcAdminEntryButton>
               ))}
@@ -147,7 +163,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                 onClick={() => { setMessage(''); setReload(n => n + 1) }}>Refresh</NdjcControlPillButton>
             </>
           ) : (
-            <>
+            <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
               <EditItemSectionCard>
                 <EditItemSectionTitle title="Employee details" />
                 <NdjcTextField label="Name" value={draft.name}
@@ -231,11 +247,15 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
               <NdjcControlPillButton tone="accent" fullWidth disabled={busy} onClick={() => void save()}>
                 {busy ? 'Saving…' : 'Save employee'}
               </NdjcControlPillButton>
-              <NdjcControlPillButton tone="subtle" fullWidth disabled={busy} onClick={back}>Cancel</NdjcControlPillButton>
-            </>
+              <NdjcControlPillButton tone="subtle" fullWidth disabled={busy} onClick={() => leave('back')}>Cancel</NdjcControlPillButton>
+            </fieldset>
           )}
         </div>
       </section>
+      {exitTarget && <NdjcBaseDialog title="Discard unsaved changes?"
+        message="You have unsaved employee changes. Leave and discard them?"
+        confirmText="Discard" dismissText="Stay" destructiveConfirm
+        onConfirmClick={discard} onDismissClick={() => setExitTarget(null)} onDismissRequest={() => setExitTarget(null)} />}
     </NdjcUnifiedBackground>
   )
 }

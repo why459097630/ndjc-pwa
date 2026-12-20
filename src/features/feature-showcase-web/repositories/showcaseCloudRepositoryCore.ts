@@ -165,6 +165,7 @@ export class ShowcaseCloudRepository {
       }
     })
     this.employeeRepository = new EmployeeRepository({
+      httpAuthPatch: (...args) => this.httpAuthPatch(...args),
       requireStoreId: (...args) => this.requireStoreId(...args),
       restUrl: (...args) => this.restUrl(...args),
       encodeEq: (...args) => this.encodeEq(...args),
