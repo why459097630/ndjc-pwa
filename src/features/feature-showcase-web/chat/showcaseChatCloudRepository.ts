@@ -761,7 +761,7 @@ export class ShowcaseChatCloudRepository {
     })
 
     if (!result.ok) {
-      return 0
+      throw new Error('Unable to refresh unread messages.')
     }
 
     const count = countFromContentRange(result.headers)

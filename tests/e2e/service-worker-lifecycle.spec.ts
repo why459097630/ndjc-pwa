@@ -114,3 +114,24 @@ test('商家退出后工作线程拒绝私密通知且其他商户不受影响 @
   expect(await setAccess('store-a', 'enable')).toBe(true)
   expect(await allowed('store-a')).toBe(true)
 })
+
+test('聊天通知仅在同角色同会话可见时静默', async ({ page, context }) => {
+  await install(page)
+  const worker = context.serviceWorkers()[0]
+  const result = await worker.evaluate(() => {
+    const sw = globalThis as unknown as {
+      ndjcRememberChatVisibility: (id: string, payload: object) => void
+      ndjcShouldSuppressVisibleChatNotification: (payload: object) => boolean
+    }
+    sw.ndjcRememberChatVisibility('window-a', {
+      visible: true, conversation_id: 'c1', chat_role: 'merchant'
+    })
+    const base = { type: 'chat_message', conversation_id: 'c1' }
+    return [
+      sw.ndjcShouldSuppressVisibleChatNotification({ ...base, open_as: 'merchant' }),
+      sw.ndjcShouldSuppressVisibleChatNotification({ ...base, open_as: 'client' }),
+      sw.ndjcShouldSuppressVisibleChatNotification({ ...base, conversation_id: 'c2', open_as: 'merchant' })
+    ]
+  })
+  expect(result).toEqual([true, false, false])
+})

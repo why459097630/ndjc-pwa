@@ -478,6 +478,8 @@ function ndjcShouldSuppressVisibleChatNotification(payload) {
       continue
     }
 
+    const pushRole = ndjcPushOpenAsRole(payload)
+    if (!pushRole || ndjcVisibleChatRole(value) !== pushRole) continue
     return true
   }
 
@@ -712,7 +714,11 @@ self.addEventListener('push', event => {
       .then(allowed => {
         if (!allowed) return false
         if (!chatPushMessage) {
-          return 0
+          return ndjcBroadcastToWindowClients({
+            type: 'NDJC_NOTIFICATION_RECEIVED',
+            store_id: ndjcPayloadStoreId(notificationPayload),
+            push_type: ndjcPushTypeForRoute(notificationPayload)
+          })
         }
 
         return ndjcBroadcastToWindowClients(chatPushMessage).then(count => {
@@ -1005,7 +1011,7 @@ function ndjcBuildPushRouteMessage(routeWithPayload, payloadInput) {
   }
 }
 
-// Only announcement routes use acknowledgement. Other push flows remain unchanged.
+// Fall back to navigation when the focused window cannot acknowledge the route.
 function ndjcFocusAnnouncementClient(client, routeWithPayload, payload) {
   return new Promise(resolve => {
     const channel = new MessageChannel()
@@ -1033,20 +1039,6 @@ function ndjcFocusAnnouncementClient(client, routeWithPayload, payload) {
   })
 }
 
-function ndjcFocusPushClient(client, routeWithPayload, payloadInput) {
-  const message = ndjcBuildPushRouteMessage(routeWithPayload, payloadInput)
-
-  try {
-    client.postMessage(message)
-  } catch (error) {
-  }
-
-  if (client && 'focus' in client && typeof client.focus === 'function') {
-    return client.focus()
-  }
-
-  return Promise.resolve(client)
-}
 self.addEventListener('notificationclick', event => {
   event.notification.close()
 
@@ -1069,7 +1061,7 @@ self.addEventListener('notificationclick', event => {
           if (type === 'announcement' || type === 'announcements') {
             return ndjcFocusAnnouncementClient(existing, routeWithPayload, payload)
           }
-          return ndjcFocusPushClient(existing, routeWithPayload, payload)
+          return ndjcFocusAnnouncementClient(existing, routeWithPayload, payload)
         }
 
         return self.clients.openWindow(routeWithPayload)

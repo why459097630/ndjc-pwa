@@ -1249,11 +1249,11 @@ export function ShowcaseChatThread({
     if (!root || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(entries => {
       if (document.visibilityState !== 'visible') return
-      const ids = entries.filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.5).map(entry =>
+      const ids = entries.filter(entry => entry.isIntersecting && entry.intersectionRect.height > 0 && entry.intersectionRect.width > 0).map(entry =>
         (entry.target as HTMLElement).dataset.chatIncomingId || ''
       ).filter(Boolean)
       if (ids.length) visibleCallbackRef.current(ids)
-    }, { threshold: 0.5 })
+    }, { threshold: 0 })
     root.querySelectorAll('[data-chat-incoming-id]').forEach(node => observer.observe(node))
     function onVisibilityChange(): void {
       if (document.visibilityState !== 'visible') return

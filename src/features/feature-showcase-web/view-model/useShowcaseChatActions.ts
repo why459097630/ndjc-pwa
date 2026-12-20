@@ -409,44 +409,48 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   }
 
   async function refreshChatEntryDotOnce(): Promise<void> {
-    const fallbackConversationId = repository.buildConversationId(storeId, clientId)
-    const latestConversationId = await chatRepository.findLatestConversationIdByStoreAndClient(
-      storeId,
-      clientId
-    )
-    const actualConversationId = (latestConversationId || fallbackConversationId).trim()
+    try {
+      const fallbackConversationId = repository.buildConversationId(storeId, clientId)
+      const latestConversationId = await chatRepository.findLatestConversationIdByStoreAndClient(
+        storeId,
+        clientId
+      )
+      const actualConversationId = (latestConversationId || fallbackConversationId).trim()
 
-    if (!actualConversationId) {
-      setChatEntryDotVisible(false)
-      return
+      if (!actualConversationId) {
+        setChatEntryDotVisible(false)
+        return
+      }
+
+      if (!activeConversationIdRef.current.trim() && currentChatRole() !== 'merchant') {
+        activeConversationIdRef.current = actualConversationId
+        setActiveConversationId(actualConversationId)
+        setRuntimeActiveConversationId(actualConversationId)
+      }
+
+      if (
+        screen === ShowcaseScreens.Chat &&
+        currentChatRole() !== 'merchant' &&
+        activeConversationIdRef.current.trim() === actualConversationId
+      ) {
+        await acknowledgeVisibleClientConversation(actualConversationId)
+        return
+      }
+
+      const unreadCount = await chatRepository.countUnreadForUserEntryByStoreAndClient(
+        storeId,
+        clientId,
+        `VM${Date.now()}_${storeId.slice(-4)}`
+      )
+
+      setChatEntryDotVisible(
+        screen === ShowcaseScreens.Chat
+          ? false
+          : unreadCount > 0
+      )
+    } catch {
+      // Preserve the last successful badge while the network is unavailable.
     }
-
-    if (!activeConversationIdRef.current.trim() && currentChatRole() !== 'merchant') {
-      activeConversationIdRef.current = actualConversationId
-      setActiveConversationId(actualConversationId)
-      setRuntimeActiveConversationId(actualConversationId)
-    }
-
-    if (
-      screen === ShowcaseScreens.Chat &&
-      currentChatRole() !== 'merchant' &&
-      activeConversationIdRef.current.trim() === actualConversationId
-    ) {
-      await acknowledgeVisibleClientConversation(actualConversationId)
-      return
-    }
-
-    const unreadCount = await chatRepository.countUnreadForUserEntryByStoreAndClient(
-      storeId,
-      clientId,
-      `VM${Date.now()}_${storeId.slice(-4)}`
-    )
-
-    setChatEntryDotVisible(
-      screen === ShowcaseScreens.Chat
-        ? false
-        : unreadCount > 0
-    )
   }
 
   function resetChatTransientStateForConversation(
