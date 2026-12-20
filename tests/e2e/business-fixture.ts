@@ -94,9 +94,13 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   const reply = (route: Route, body: unknown, status = 200) => route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) })
   function applyBookingPatch(row: Row, patch: Row) {
     Object.assign(row, patch, { updated_at: new Date().toISOString() })
-    if (patch.status !== 'cancelled') return
     const deposit = data.fixture_deposits?.find(d => d.booking_id === row.id && d.state === 'paid')
     if (!deposit) return
+    if (patch.status === 'no_show') {
+      deposit.state = 'retained'
+      return
+    }
+    if (patch.status !== 'cancelled') return
     const start = Date.parse(String(row.booking_start_local) + 'Z')
     const notice = Number(deposit.cancel_notice_hours || 0) * 3600000
     deposit.state = patch.cancelled_by !== 'customer' || Date.now() <= start - notice ? 'refund_pending' : 'retained'
@@ -286,8 +290,20 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const settings = data.fixture_deposit_settings?.[0]
       const service = (data.fixture_deposit_services || []).find(r => r.dish_id === body?.p_dish_id)
       return reply(route, settings?.enabled && service
-        ? { required: true, available: true, amount_minor: service.amount_minor, currency: settings.currency }
+        ? { required: true, available: true, amount_minor: service.amount_minor, currency: settings.currency, cancel_notice_hours: settings.cancel_notice_hours }
         : { required: false })
+    }
+    if (path === '/rest/v1/rpc/ndjc_employee_booking_slots' && method === 'POST') {
+      if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
+      const employee = data.store_employees.find(r => r.id === body.p_employee_id && r.store_id === body.p_store_id)
+      const day = new Date().toISOString().slice(0, 10)
+      const off = Boolean(employee && Array.isArray(employee.date_exceptions) &&
+        employee.date_exceptions.some((e: Row) => e.date === day && e.kind === 'off'))
+      return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
+        date: day, available: !off, reason: off ? 'Employee is off' : '', times: [
+          { time: '10:00', available: !off }, { time: '10:30', available: false }
+        ]
+      }] })
     }
     if (path === '/rest/v1/rpc/ndjc_booking_slots' && method === 'POST') {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)

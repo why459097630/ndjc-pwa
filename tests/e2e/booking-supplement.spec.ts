@@ -27,7 +27,7 @@ test('G-APPT-01 新预约在顾客列表和商家日历回读', async ({ browser
   const gc = await browser.newContext()
   await installBusinessFixture(gc, { guestId: defaultGuestId, sharedData: f.data })
   const guest = await gc.newPage()
-  await guest.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T08:00:00Z'))
+  await guest.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z'))
   try {
     await guest.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
     await guest.getByText('Test Haircut', { exact: true }).click()

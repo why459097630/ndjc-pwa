@@ -67,6 +67,12 @@ test('deposit cancellation, refund retries and external refunds stay isolated @P
       await q("update appointment_requests set status='cancelled',cancelled_by='customer' where id=$1", [id(n)])
       assert.equal(await state(n), expected)
     }
+    for (const [n, status, expected] of [[7, 'no_show', 'retained'], [8, 'completed', 'paid']]) {
+      await q("insert into appointment_requests(id,store_id,client_id,status,booking_start_local,booking_time_zone) values ($1,'a','c','confirmed',(now() at time zone 'UTC') + interval '48 hours','UTC')", [id(n)])
+      await q("insert into booking_deposit_payments(booking_id,store_id,stripe_account_id,stripe_mode,amount_minor,currency,cancel_notice_hours,state,expires_at,stripe_payment_intent_id) values ($1,'a','acct','test',1000,'usd',24,'paid',now(),$2)", [id(n), 'pi_' + n])
+      await q("update appointment_requests set status=$2 where id=$1", [id(n), status])
+      assert.equal(await state(n), expected)
+    }
     await db.exec('grant usage on schema public to anon; set role anon')
     await assert.rejects(q('select * from ndjc_claim_deposit_refunds()'),/permission denied/)
     assert.equal((await q("select * from ndjc_booking_deposit_summary('a',$1::uuid[])",[[id(1)]] )).length,0)
