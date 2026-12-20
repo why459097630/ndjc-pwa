@@ -147,7 +147,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
           {!draft ? (
             <>
               <EditItemSectionTitle title="Employee management" subtitle="Manage employee services and working hours." />
-              <NdjcControlPillButton tone="accent" fullWidth disabled={busy}
+              <NdjcControlPillButton tone="accent" fullWidth disabled={busy || actions.readOnly}
                 onClick={() => { startDraft(newEmployee()) }}>Add employee</NdjcControlPillButton>
               {busy && <p role="status">Loading employees…</p>}
               {loadFailed && <p role="alert">Unable to load employees.</p>}
@@ -163,7 +163,8 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                 onClick={() => { setMessage(''); setReload(n => n + 1) }}>Refresh</NdjcControlPillButton>
             </>
           ) : (
-            <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
+            <>
+            <fieldset disabled={busy || actions.readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
               <EditItemSectionCard>
                 <EditItemSectionTitle title="Employee details" />
                 <NdjcTextField label="Name" value={draft.name}
@@ -247,8 +248,9 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
               <NdjcControlPillButton tone="accent" fullWidth disabled={busy} onClick={() => void save()}>
                 {busy ? 'Saving…' : 'Save employee'}
               </NdjcControlPillButton>
-              <NdjcControlPillButton tone="subtle" fullWidth disabled={busy} onClick={() => leave('back')}>Cancel</NdjcControlPillButton>
             </fieldset>
+            <NdjcControlPillButton tone="subtle" fullWidth disabled={busy} onClick={() => leave('back')}>Cancel</NdjcControlPillButton>
+            </>
           )}
         </div>
       </section>

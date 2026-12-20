@@ -7,7 +7,7 @@ import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcToggleRow, NdjcPillButton,
   EditItemSectionCard, EditItemSectionTitle } from '../showcaseCommonComponents'
 
 const currencies: BookingPaymentCurrency[] = ['usd','eur','gbp','jpy','cad','aud']
-export function BookingDepositSettings({ action }: { action: BookingPaymentAction }) {
+export function BookingDepositSettings({ action, readOnly = false }: { action: BookingPaymentAction; readOnly?: boolean }) {
   const [status, setStatus] = React.useState<BookingPaymentStatus | null>(null)
   const [enabled, setEnabled] = React.useState(false)
   const [currency, setCurrency] = React.useState<BookingPaymentCurrency>('usd')
@@ -29,6 +29,7 @@ export function BookingDepositSettings({ action }: { action: BookingPaymentActio
   }, [action, revision])
   const ready = status?.configured && !status.needsReconnect && status.chargesEnabled && status.payoutsEnabled && status.detailsSubmitted
   async function save() {
+    if (readOnly) return
     const notice = Number(hours)
     const services = Object.entries(amounts).filter(([, v]) => v.trim()).map(([dish_id, v]) =>
       ({ dish_id, amount_minor: parseDepositAmount(v, currency) }))
@@ -50,25 +51,25 @@ export function BookingDepositSettings({ action }: { action: BookingPaymentActio
       {!status && !message && <p role="status">Loading…</p>}
       {status && !ready && <p>Connect a verified Stripe account in Payment settings to enable deposits.</p>}
       {status?.tooManyDishes && <p role="alert">This store has more than 500 services. Deposit settings cannot be saved here.</p>}
-      {status && <><NdjcToggleRow label="Require deposits" checked={enabled} enabled={!busy && Boolean(ready || enabled)}
+      {status && <><NdjcToggleRow label="Require deposits" checked={enabled} enabled={!busy && !readOnly && Boolean(ready || enabled)}
         onCheckedChange={setEnabled} />
         <label>Currency
-          <select value={currency} disabled={busy} onChange={e => setCurrency(e.target.value as BookingPaymentCurrency)}
+          <select value={currency} disabled={busy || readOnly} onChange={e => setCurrency(e.target.value as BookingPaymentCurrency)}
             style={{ display: 'block', padding: 8, width: '100%' }}>
             {currencies.map(c => <option key={c} value={c}>{c.toUpperCase()}</option>)}
           </select>
         </label>
         <label>Full refund notice (hours)
-          <input type="number" min="0" max="168" value={hours} disabled={busy} onChange={e => setHours(e.target.value)}
+          <input type="number" min="0" max="168" value={hours} disabled={busy || readOnly} onChange={e => setHours(e.target.value)}
             style={{ display: 'block', padding: 8, width: '100%' }} />
         </label>
         <EditItemSectionTitle title="Service deposits" subtitle="Leave empty for services that do not require a deposit." />
         {(status.dishes || []).map(d => <label key={d.id} style={{ display: 'grid', gridTemplateColumns: '1fr 110px', alignItems: 'center', gap: 8 }}>
-          <span>{d.name}</span><input aria-label={d.name + ' deposit'} inputMode="decimal" placeholder="0" disabled={busy}
+          <span>{d.name}</span><input aria-label={d.name + ' deposit'} inputMode="decimal" placeholder="0" disabled={busy || readOnly}
             value={amounts[d.id] || ''} onChange={e => setAmounts(current => ({ ...current, [d.id]: e.target.value }))}
             style={{ minWidth: 0, padding: 8, borderRadius: APK_EDIT_ITEM_UI.fieldRadius }} />
         </label>)}
-        <NdjcPillButton disabled={busy || !status.configured || status.tooManyDishes} onClick={() => void save()}>{busy ? 'Saving…' : 'Save deposit settings'}</NdjcPillButton>
+        <NdjcPillButton disabled={busy || readOnly || !status.configured || status.tooManyDishes} onClick={() => void save()}>{busy ? 'Saving…' : 'Save deposit settings'}</NdjcPillButton>
       </>}
       {message && <NdjcPillButton disabled={busy} onClick={() => { setMessage(''); setRevision(n => n + 1) }}>Reload settings</NdjcPillButton>}
       {message && <p role="status" style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }}>{message}</p>}

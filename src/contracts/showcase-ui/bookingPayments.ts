@@ -20,6 +20,7 @@ export type BookingDepositSummary = {
 }
 export type PaymentSettingsActions = {
   paymentAction: BookingPaymentAction
+  readOnly?: boolean
   onBack: () => void
   onBackToHome: () => void
 }

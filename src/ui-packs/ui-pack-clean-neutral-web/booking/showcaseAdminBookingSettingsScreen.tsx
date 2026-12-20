@@ -23,6 +23,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
   state: ShowcaseAdminAppointmentsUiState
   actions: ShowcaseAdminAppointmentsActions
 }) {
+  const settingsLocked = Boolean(state.settingsSubmitting || state.settingsReadOnly)
   const initialDraft = () => ({
     enabled: state.enabled,
     bookingWindowDays: state.bookingWindowDays,
@@ -59,7 +60,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
   const bookingSettingsSheetInnerPaddingX = 0
   const bookingSettingsSheetTitlePaddingX = APK_EDIT_ITEM_UI.screenPadding
   async function saveSettings() {
-    if (state.settingsSubmitting) return
+    if (settingsLocked) return
     const saved = await actions.onSettingsSave({ ...bookingSettingsDraft })
     if (saved !== false) dirty.current = false
   }
@@ -73,7 +74,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
           fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight }}>Booking settings</h1>
         <section className="ndjc-admin-booking-settings-content" style={{ width: '100%', display: 'grid',
           gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
-          {actions.paymentAction && <BookingDepositSettings action={actions.paymentAction} />}
+          {actions.paymentAction && <BookingDepositSettings action={actions.paymentAction} readOnly={state.settingsReadOnly} />}
           <SettingsGroup title="Basic settings">
                 <section
                   className="ndjc-admin-booking-settings-section"
@@ -87,7 +88,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     label="Appointment booking"
                     labelNode={<EditItemSectionTitle title="Appointment booking" />}
                     checked={bookingSettingsDraft.enabled}
-                    enabled={!state.settingsSubmitting}
+                    enabled={!settingsLocked}
                     onCheckedChange={nextEnabled => {
                       updateBookingSettingsDraft({ enabled: nextEnabled })
                     }}
@@ -98,7 +99,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   label="Employee booking"
                   labelNode={<EditItemSectionTitle title="Employee booking" />}
                   checked={bookingSettingsDraft.employeeBookingEnabled}
-                  enabled={!state.settingsSubmitting}
+                  enabled={!settingsLocked}
                   onCheckedChange={value => updateBookingSettingsDraft({ employeeBookingEnabled: value })}
                 />
 
@@ -127,9 +128,9 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       <NdjcPillButton
                         key={days}
                         selected={bookingSettingsDraft.bookingWindowDays === days}
-                        disabled={state.settingsSubmitting}
+                        disabled={settingsLocked}
                         onClick={() => {
-                          if (state.settingsSubmitting) return
+                          if (settingsLocked) return
                           updateBookingSettingsDraft({
                             bookingWindowDays: days
                           })
@@ -168,7 +169,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   >
                     <button
                       type="button"
-                      disabled={state.settingsSubmitting}
+                      disabled={settingsLocked}
                       style={{
                         width: '100%',
                         minWidth: 0,
@@ -183,15 +184,15 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                         color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
                         background: 'transparent',
                         boxShadow: 'none',
-                        cursor: state.settingsSubmitting ? 'not-allowed' : 'pointer',
-                        opacity: state.settingsSubmitting ? 0.62 : 1,
+                        cursor: settingsLocked ? 'not-allowed' : 'pointer',
+                        opacity: settingsLocked ? 0.62 : 1,
                         appearance: 'none',
                         WebkitAppearance: 'none',
                         WebkitTapHighlightColor: 'transparent',
                         touchAction: 'manipulation'
                       }}
                       onClick={() => {
-                        if (state.settingsSubmitting) return
+                        if (settingsLocked) return
                         setPendingAvailableTimeValue(normalizeAppointmentTimeText(availableHoursStart))
                         setEditingAvailableTimeTarget('start')
                       }}
@@ -234,7 +235,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
 
                     <button
                       type="button"
-                      disabled={state.settingsSubmitting}
+                      disabled={settingsLocked}
                       style={{
                         width: '100%',
                         minWidth: 0,
@@ -249,15 +250,15 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                         color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
                         background: 'transparent',
                         boxShadow: 'none',
-                        cursor: state.settingsSubmitting ? 'not-allowed' : 'pointer',
-                        opacity: state.settingsSubmitting ? 0.62 : 1,
+                        cursor: settingsLocked ? 'not-allowed' : 'pointer',
+                        opacity: settingsLocked ? 0.62 : 1,
                         appearance: 'none',
                         WebkitAppearance: 'none',
                         WebkitTapHighlightColor: 'transparent',
                         touchAction: 'manipulation'
                       }}
                       onClick={() => {
-                        if (state.settingsSubmitting) return
+                        if (settingsLocked) return
                         setPendingAvailableTimeValue(normalizeAppointmentTimeText(availableHoursEnd))
                         setEditingAvailableTimeTarget('end')
                       }}
@@ -306,7 +307,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                         <NdjcPillButton
                           key={minutes}
                           selected={bookingSettingsDraft.defaultDurationMinutes === minutes}
-                          disabled={state.settingsSubmitting}
+                          disabled={settingsLocked}
                           onClick={() => updateBookingSettingsDraft({ defaultDurationMinutes: minutes })}
                         >
                           {minutes} min
@@ -338,9 +339,9 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       <NdjcPillButton
                         key={minutes}
                         selected={bookingSettingsDraft.slotIntervalMinutes === minutes}
-                        disabled={state.settingsSubmitting}
+                        disabled={settingsLocked}
                         onClick={() => {
-                          if (state.settingsSubmitting) return
+                          if (settingsLocked) return
                           updateBookingSettingsDraft({
                             slotIntervalMinutes: minutes
                           })
@@ -362,7 +363,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   <input
                     aria-label="Store time zone"
                     value={bookingSettingsDraft.storeTimeZone}
-                    disabled={state.settingsSubmitting}
+                    disabled={settingsLocked}
                     placeholder="America/New_York"
                     onChange={event => updateBookingSettingsDraft({ storeTimeZone: event.target.value })}
                     style={{ width: '100%', padding: 10, border: '1px solid #d1d5db', borderRadius: 8 }}
@@ -392,9 +393,9 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       <NdjcPillButton
                         key={day}
                         selected={bookingSettingsDraft.closedDays.includes(day)}
-                        disabled={state.settingsSubmitting}
+                        disabled={settingsLocked}
                         onClick={() => {
-                          if (state.settingsSubmitting) return
+                          if (settingsLocked) return
                           toggleBookingClosedDayDraft(day)
                         }}
                       >
@@ -436,9 +437,9 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       <NdjcPillButton
                         key={notice}
                         selected={bookingSettingsDraft.minimumNotice === notice}
-                        disabled={state.settingsSubmitting}
+                        disabled={settingsLocked}
                         onClick={() => {
-                          if (state.settingsSubmitting) return
+                          if (settingsLocked) return
                           updateBookingSettingsDraft({
                             minimumNotice: notice
                           })
@@ -467,7 +468,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       <NdjcPillButton
                         key={mode}
                         selected={bookingSettingsDraft.reminderMode === mode}
-                        disabled={state.settingsSubmitting}
+                        disabled={settingsLocked}
                         onClick={() => updateBookingSettingsDraft({ reminderMode: mode })}
                       >
                         {label}
@@ -478,8 +479,8 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
 
           </SettingsGroup>
                 <NdjcControlPillButton
-                  disabled={state.settingsSubmitting}
-                  active={!state.settingsSubmitting}
+                  disabled={settingsLocked}
+                  active={!settingsLocked}
                   tone="adminAction"
                   fullWidth
                   onClick={() => void saveSettings()}
@@ -556,9 +557,9 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       <NdjcPillButton
                         key={time}
                         selected={active}
-                        disabled={state.settingsSubmitting}
+                        disabled={settingsLocked}
                         onClick={() => {
-                          if (state.settingsSubmitting) return
+                          if (settingsLocked) return
                           setPendingAvailableTimeValue(time)
                         }}
                       >
@@ -569,12 +570,12 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                 </section>
 
                 <NdjcControlPillButton
-                  disabled={state.settingsSubmitting || !pendingAvailableTimeValue}
-                  active={!state.settingsSubmitting && Boolean(pendingAvailableTimeValue)}
+                  disabled={settingsLocked || !pendingAvailableTimeValue}
+                  active={!settingsLocked && Boolean(pendingAvailableTimeValue)}
                   tone="adminAction"
                   fullWidth
                   onClick={() => {
-                    if (state.settingsSubmitting || !pendingAvailableTimeValue || !editingAvailableTimeTarget) return
+                    if (settingsLocked || !pendingAvailableTimeValue || !editingAvailableTimeTarget) return
 
                     const nextStart = editingAvailableTimeTarget === 'start'
                       ? pendingAvailableTimeValue

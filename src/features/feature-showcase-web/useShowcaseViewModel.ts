@@ -2879,6 +2879,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
+    isWriteAllowed,
+    mergeDishEntities,
     setUnavailableBookingDish,
     depositQuote: bookingDeposit.quote,
     employeeBookingId: employeeBooking.employeeId,
@@ -3994,6 +3996,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentAdminHistoryDateFilter,
     adminAppointmentsPagination,
   }),
+    settingsReadOnly: !isWriteAllowed,
     reschedule: rescheduleDraft?.role === 'merchant' ? rescheduleUi : null
   }
 
@@ -4444,8 +4447,11 @@ const editDishState = buildShowcaseEditDishUiState({
         if (page.length < 200) return services
       }
     },
-    save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => repository.saveEmployee(storeId, employee)
-  }), [repository, storeId])
+    save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
+      if (!isWriteAllowed) return Promise.reject(new Error('This store is read-only.'))
+      return repository.saveEmployee(storeId, employee)
+    }
+  }), [repository, storeId, isWriteAllowed])
   const paymentReturnHandled = useRef('')
   useEffect(() => {
     if (typeof window === 'undefined' || !clientId) return
@@ -4485,8 +4491,12 @@ const editDishState = buildShowcaseEditDishUiState({
     return () => { active = false }
   }, [repository, storeId, clientId])
 
-  const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) =>
-    repository.bookingPaymentAction(storeId, action, payload), [repository, storeId])
+  const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) => {
+    if (!isWriteAllowed && !['status', 'retry_refund'].includes(action)) {
+      return Promise.reject(new Error('This store is read-only.'))
+    }
+    return repository.bookingPaymentAction(storeId, action, payload)
+  }, [repository, storeId, isWriteAllowed])
   useEffect(() => {
     if (!isAdminLoggedIn || typeof window === 'undefined') return
     const url = new URL(window.location.href)
@@ -4495,9 +4505,10 @@ const editDishState = buildShowcaseEditDishUiState({
     window.history.replaceState(window.history.state, '', url.toString())
     setScreen('AdminPaymentSettings')
   }, [isAdminLoggedIn])
-  const paymentSettingsActions = { paymentAction, onBack: handleShowcaseBack, onBackToHome: closeToHome }
+  const paymentSettingsActions = { paymentAction, readOnly: !isWriteAllowed, onBack: handleShowcaseBack, onBackToHome: closeToHome }
   const employeeManagerActions = {
     management: employeeManagement,
+    readOnly: !isWriteAllowed,
     onBack: handleShowcaseBack,
     onBackToHome: closeToHome
   }
@@ -4518,6 +4529,7 @@ const editDishState = buildShowcaseEditDishUiState({
     paymentAction,
     ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar,
     onAssignEmployee: async (id: string, employeeId: string, updatedAt: string) => {
+      if (!isWriteAllowed) return false
       const saved = await repository.assignBookingEmployee(storeId, id, employeeId, updatedAt)
       if (saved) await refreshAdminAppointmentsFromCloud()
       return saved

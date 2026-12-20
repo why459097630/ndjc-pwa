@@ -50,6 +50,7 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  isWriteAllowed: boolean
   setUnavailableBookingDish: Dispatch<SetStateAction<{ storeId: string; id: string } | null>>
   depositQuote: BookingDepositQuote | null
   employeeBookingId?: string | null
@@ -188,7 +189,7 @@ const {
   customerAppointmentCards, customerAppointmentDateOptions, customerAppointmentTimeOptionsForDate, customerAppointmentsPagination, defaultAppointmentSettings, detailBackTargetRef,
   encodeAppointmentPriceSnapshotFromDish, ensureDishEntityLoaded, ensureValidMerchantSessionLoadedForCloud,
   formatDateTimeText, formatShowcaseDateAndTimeParts, getDishEntityById, getDishTitle, guardOfflineWriteOperation, hydrateAppointmentLinkedDishesFromRequests,
-  isAdminLoggedIn, isAdminLoggedInRef, isCustomerBookingAlertStatus, isMerchantLoggedInInStoreSession, loadAppointmentsFromStorage, loadSeenAppointmentStatusAlertKeys,
+  mergeDishEntities, isWriteAllowed, isAdminLoggedIn, isAdminLoggedInRef, isCustomerBookingAlertStatus, isMerchantLoggedInInStoreSession, loadAppointmentsFromStorage, loadSeenAppointmentStatusAlertKeys,
   merchantSessionEnsureFailureMessage, merchantSessionEnsureSnackbarMessage, mergeUniqueById, nowMillis, parseShowcaseDateInput, persistAppointmentsLocally,
   updateAdminPendingAppointmentCountSnapshotFromItems, pruneBookingSeenWhenCompletePageLoaded, pushPendingSync, registerAppointmentClientPushDevice, removePendingSync, repository, resolveDishImage,
   retryMerchantCloudOperationAfterAuthRefresh, screen, setAdminAppointmentFilterRows, setAdminAppointmentsPagination, setAppointmentAdminDateFilter, setAppointmentAdminHistoryDateFilter,
@@ -418,6 +419,7 @@ const {
           return
         }
         latestDish = currentDish
+        mergeDishEntities([currentDish])
       } catch {
         if (bookingMutationStoreRef.current === storeId && currentScreenRef.current === screen && isMountedRef.current) {
           setStatusMessage('Could not verify item availability. Please try again.')
@@ -454,6 +456,7 @@ const {
     }
 
     function startReschedule(id: string, role: 'customer' | 'merchant'): void {
+      if (role === 'merchant' && !isWriteAllowed) return
       if (bookingMutationRef.current || guardOfflineWriteOperation()) return
       const target = role === 'merchant' ? merchantBookingById(id) : appointmentRequests.find(item => item.id === id)
       if (!target || !target.updatedAt || !['pending', 'confirmed'].includes(target.status.toLowerCase()) ||
@@ -795,6 +798,7 @@ const {
     }
 
     async function updateAppointmentStatus(appointmentIdInput: string, statusInput: string): Promise<boolean> {
+      if (!isWriteAllowed) return false
       if (bookingMutationRef.current || guardOfflineWriteOperation()) return false
 
       const appointmentId = appointmentIdInput.trim()
@@ -1593,6 +1597,10 @@ const {
   }
 
     async function saveAppointmentSettingsToCloud(settingsInput?: CloudAppointmentSettings): Promise<boolean> {
+      if (!isWriteAllowed) {
+        showSnackbar('This store is read-only.')
+        return false
+      }
       const nextSettings = settingsInput || currentAppointmentSettingsForCloud()
 
       setAppointmentSettingsSubmitting(true)

@@ -27,6 +27,7 @@ export type ShowcaseEmployeeManagement = {
 
 export type ShowcaseEmployeeManagerActions = {
   management: ShowcaseEmployeeManagement
+  readOnly?: boolean
   onBack: () => void
   onBackToHome: () => void
 }

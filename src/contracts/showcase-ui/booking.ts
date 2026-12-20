@@ -133,6 +133,7 @@ export type ShowcaseAdminAppointmentsUiState = {
   isRefreshing: boolean
   statusSubmittingId: string | null
   settingsSubmitting: boolean
+  settingsReadOnly?: boolean
   focusedAdminAppointmentId: string | null
 
   bookingWindowDays: number

@@ -56,6 +56,7 @@ function AppointmentDetailsBottomSheet({
   onOpenProduct,
   adminActions,
   statusSubmittingId = null,
+  readOnly = false,
   assignment
 }: {
   item: ShowcaseAppointmentCard | null
@@ -63,6 +64,7 @@ function AppointmentDetailsBottomSheet({
   onOpenProduct?: (dishId: string) => void
   adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onStartReschedule' | 'paymentAction'>
   statusSubmittingId?: string | null
+  readOnly?: boolean
   assignment?: { employees: ShowcaseEmployee[]; onAssign: (id: string, employeeId: string, updatedAt: string) => Promise<boolean> }
 }) {
   const [draftStatus, setDraftStatus] = React.useState(item?.statusLabel || 'Pending')
@@ -79,7 +81,7 @@ function AppointmentDetailsBottomSheet({
   const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProduct)
   const statusSubmitting = Boolean(adminActions && statusSubmittingId === item.id)
   const customerCancelledLock = Boolean(adminActions && isAppointmentCancelledByCustomer(item))
-  const statusActionDisabled = statusSubmitting || customerCancelledLock || Boolean(item.depositStatusUnavailable)
+  const statusActionDisabled = readOnly || statusSubmitting || customerCancelledLock || Boolean(item.depositStatusUnavailable)
   const displayStatusLabel = appointmentStatusDisplayLabel(item)
   const appointmentDetailInnerPaddingX = Math.max(
     0,
@@ -249,7 +251,7 @@ function AppointmentDetailsBottomSheet({
             >
               {assignment && <BookingEmployeeAssignment item={item} employees={assignment.employees}
                 onAssign={assignment.onAssign} />}
-              {item.canReschedule ? (
+              {item.canReschedule && !readOnly ? (
                 <NdjcControlPillButton active tone="adminAction" fullWidth disabled={statusSubmitting}
                   onClick={() => { adminActions.onStartReschedule(item.id); onClose() }}>
                   Reschedule booking
@@ -603,7 +605,7 @@ export function ShowcaseAdminAppointmentManager({
                     {state.employeeBookingEnabled && <>
                       {employeeLoadError ? <p>Unable to load employees.</p> :
                         <BookingEmployeeAssignment item={item} employees={employees}
-                          onAssign={actions.onAssignEmployee} />}
+                          onAssign={state.settingsReadOnly ? undefined : actions.onAssignEmployee} />}
                     </>}
                     </div>
                   )
@@ -939,7 +941,8 @@ export function ShowcaseAdminAppointmentManager({
           onOpenProduct={actions.onOpenAppointmentProductDetail}
           adminActions={calendarMode === 'list' ? actions : calendarActions}
           statusSubmittingId={state.statusSubmittingId}
-          assignment={calendarMode !== 'list' && state.employeeBookingEnabled && actions.onAssignEmployee
+          readOnly={state.settingsReadOnly}
+          assignment={calendarMode !== 'list' && !state.settingsReadOnly && state.employeeBookingEnabled && actions.onAssignEmployee
             ? { employees, onAssign: async (id, employeeId, updatedAt) => {
                 const saved = await actions.onAssignEmployee!(id, employeeId, updatedAt)
                 if (saved) { refreshCalendar(); setDetailsItem(null) }

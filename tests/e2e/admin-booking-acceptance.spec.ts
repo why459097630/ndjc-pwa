@@ -51,12 +51,18 @@ test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN
   await page.getByRole('button', { name: 'Open calendar filter' }).click()
   const sheet = page.getByRole('dialog', { name: 'Select date' })
   if (day.getMonth() !== new Date().getMonth()) await sheet.getByRole('button', { name: /Prev/ }).click()
+  const filteredResponse = page.waitForResponse(response => {
+    const url = new URL(response.url())
+    return url.pathname === '/rest/v1/appointment_requests' &&
+      url.searchParams.get('preferred_date') === 'eq.' + date && url.searchParams.get('offset') === '0'
+  })
   await sheet.getByRole('button', { name: String(day.getDate()), exact: true }).click()
+  await filteredResponse
+  await expect(page.locator('.ndjc-admin-appointments-list-items').getByRole('button', { name: /Test Haircut/ }).first()).toBeVisible()
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)
   const more = page.getByRole('button', { name: 'Load more' })
   await expect(more).toBeVisible()
-  await more.focus()
-  await page.keyboard.press('Enter')
+  await more.press('Enter')
   await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/appointment_requests' &&
     new URLSearchParams(r.query).get('offset') === '20')).toBe(true)
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)
