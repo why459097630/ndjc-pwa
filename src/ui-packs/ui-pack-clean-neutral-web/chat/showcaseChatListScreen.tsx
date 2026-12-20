@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { ChatQueryError } from './showcaseChatQueryError'
 import type {
   ShowcaseChatThreadSummaryUi,
   ShowcaseMerchantChatListActions,
@@ -467,11 +468,12 @@ export function ShowcaseMerchantChatListScreen({
 
               ndjcHandleLoadMoreScroll(
                 event,
-                pagination,
+                pagination.error ? { hasMore: false, isLoadingMore: false } : pagination,
                 actions.onLoadMore
               )
             }}
           >
+            {pagination.error ? <ChatQueryError message={pagination.error} onRetry={actions.onLoadMore} /> : null}
             {visibleThreads.length ? (
               <section
                 className="ndjc-merchant-chat-list-items"
@@ -495,14 +497,14 @@ export function ShowcaseMerchantChatListScreen({
                 ))}
 
                 <NdjcPaginationFooter
-                  pagination={pagination}
+                  pagination={pagination.error ? { hasMore: false, isLoadingMore: false } : pagination}
                   idleText="Load more"
                   loadingText="Loading more..."
-                  endText="No more conversations"
+                  endText={pagination.error ? "" : "No more conversations"}
                   onLoadMore={actions.onLoadMore}
                 />
               </section>
-            ) : (
+            ) : pagination.error ? null : (
               <section
                 className="ndjc-merchant-chat-list-empty-wrap"
                 style={{

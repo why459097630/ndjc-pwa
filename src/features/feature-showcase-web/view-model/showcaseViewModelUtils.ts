@@ -135,6 +135,7 @@ export type ShowcasePaginationRuntimeState = {
   nextOffset: number
   hasMore: boolean
   isLoadingMore: boolean
+  error?: string | null
 }
 
 export type AppointmentCloudQueryFilters = {
@@ -1780,10 +1781,11 @@ export function ndjcTraceError(label: string, errorInput: unknown, payload?: Rec
 }
 
 
-export function pageStateForUi(pageState: { hasMore: boolean; isLoadingMore: boolean }): { hasMore: boolean; isLoadingMore: boolean } {
+export function pageStateForUi(pageState: { hasMore: boolean; isLoadingMore: boolean; error?: string | null }): { hasMore: boolean; isLoadingMore: boolean; error?: string | null } {
   return {
     hasMore: pageState.hasMore,
-    isLoadingMore: pageState.isLoadingMore
+    isLoadingMore: pageState.isLoadingMore,
+    ...(pageState.error ? { error: pageState.error } : {})
   }
 }
 

@@ -1,3 +1,4 @@
+import { chatStoragePath } from './showcaseChatImagePaths'
 import { buildChatTimeCursorFilter } from './showcaseChatTimeCursor'
 import { extractPlainTextFromChatText } from './showcaseChatDomain'
 import { buildDefaultConversationId } from './showcaseChatModels'
@@ -689,50 +690,27 @@ export class ShowcaseChatCloudRepository {
     if (!storeId) return []
 
     const viewSelect = 'conversation_id,store_id,client_id,customer_seq,merchant_alias,display_name,last_message_at,last_preview,updated_at'
-    const viewUrl = this.buildRestUrl(
-      `${SHOWCASE_TABLES.chatThreadSummariesView}` +
-      `?select=${viewSelect}` +
+    const url = this.buildRestUrl(
+      `${SHOWCASE_TABLES.chatThreadSummariesView}?select=${viewSelect}` +
       `&store_id=eq.${encodeFilterValue(storeId)}` +
-      '&order=last_message_at.desc.nullslast' +
-      `&limit=${limit}` +
-      `&offset=${offset}`
+      '&order=last_message_at.desc.nullslast,conversation_id.desc' +
+      `&limit=${limit}&offset=${offset}`
     )
 
-
     try {
-      let result = await this.requestRaw({
-        url: viewUrl,
-        method: 'GET',
-        actor: ShowcaseCloudAuthActor.MERCHANT,
-        scopeStoreId: storeId,
-        scopeClientId: null
+      const result = await this.requestRaw({
+        url, method: 'GET', actor: ShowcaseCloudAuthActor.MERCHANT,
+        scopeStoreId: storeId, scopeClientId: null
       })
-
-      if (result.ok) {
-        const rows = this.parseJsonArray(result.body)
-          .map(item => {
-            if (!item || typeof item !== 'object' || Array.isArray(item)) return null
-            return parseThreadSummaryRecord(item as Record<string, unknown>)
-          })
-          .filter((item): item is CloudThreadSummaryRow => Boolean(
-            item?.conversationId &&
-            item.storeId &&
-            item.lastMessageAtIso
-          ))
-
-        if (rows.length) {
-          return rows
-        }
-
-        return []
-      } else {
-        return []
-      }
+      if (!result.ok) throw new ShowcaseChatCloudQueryError('Failed to load conversations.', result.code)
+      return this.parseJsonArray(result.body)
+        .map(item => item && typeof item === 'object' && !Array.isArray(item)
+          ? parseThreadSummaryRecord(item as Record<string, unknown>) : null)
+        .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId))
     } catch (error) {
-      return []
+      if (error instanceof ShowcaseChatCloudQueryError) throw error
+      throw new ShowcaseChatCloudQueryError('Failed to load conversations.', 0)
     }
-
-
   }
   async searchThreadSummariesByCustomerName(
     storeIdInput: string,
@@ -749,113 +727,32 @@ export class ShowcaseChatCloudRepository {
 
     if (!storeId || !keyword) return []
 
-    const normalizedKeyword = keyword.toLowerCase()
     const numericMatch = keyword.match(/\d+/)
     const customerSeq = numericMatch ? Math.max(1, Math.trunc(Number(numericMatch[0]) || 0)) : 0
     const encodedKeyword = encodeIlikeFilterValue(keyword)
     const viewSelect = 'conversation_id,store_id,client_id,customer_seq,merchant_alias,display_name,last_message_at,last_preview,updated_at'
-
     const searchFilter = customerSeq > 0
       ? `&or=(merchant_alias.ilike.*${encodedKeyword}*,display_name.ilike.*${encodedKeyword}*,customer_seq.eq.${customerSeq})`
       : `&or=(merchant_alias.ilike.*${encodedKeyword}*,display_name.ilike.*${encodedKeyword}*)`
-
-    const viewUrl = this.buildRestUrl(
-      `${SHOWCASE_TABLES.chatThreadSummariesView}` +
-      `?select=${viewSelect}` +
-      `&store_id=eq.${encodeFilterValue(storeId)}` +
-      searchFilter +
-      '&order=last_message_at.desc.nullslast' +
-      `&limit=${limit}` +
-      `&offset=${offset}`
+    const url = this.buildRestUrl(
+      `${SHOWCASE_TABLES.chatThreadSummariesView}?select=${viewSelect}` +
+      `&store_id=eq.${encodeFilterValue(storeId)}` + searchFilter +
+      '&order=last_message_at.desc.nullslast,conversation_id.desc' +
+      `&limit=${limit}&offset=${offset}`
     )
-
-
     try {
       const result = await this.requestRaw({
-        url: viewUrl,
-        method: 'GET',
-        actor: ShowcaseCloudAuthActor.MERCHANT,
-        scopeStoreId: storeId,
-        scopeClientId: null
+        url, method: 'GET', actor: ShowcaseCloudAuthActor.MERCHANT,
+        scopeStoreId: storeId, scopeClientId: null
       })
-
-      if (result.ok) {
-        const rows = this.parseJsonArray(result.body)
-          .map(item => {
-            if (!item || typeof item !== 'object' || Array.isArray(item)) return null
-            return parseThreadSummaryRecord(item as Record<string, unknown>)
-          })
-          .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId))
-
-        if (rows.length > 0) {
-          return rows
-        }
-
-      } else {
-      }
-    } catch (error) {
-    }
-
-    const fallbackSelect = 'conversation_id,store_id,client_id,customer_seq,updated_at'
-    const fallbackShouldReturnCustomerPage =
-      normalizedKeyword === 'customer' ||
-      normalizedKeyword === 'customers' ||
-      normalizedKeyword === 'cust' ||
-      normalizedKeyword === 'cus' ||
-      normalizedKeyword.startsWith('customer #')
-
-    const fallbackSearchFilter = customerSeq > 0
-      ? `&customer_seq=eq.${customerSeq}`
-      : fallbackShouldReturnCustomerPage
-        ? ''
-        : `&client_id=ilike.*${encodedKeyword}*`
-
-    const fallbackUrl = this.buildRestUrl(
-      `${SHOWCASE_TABLES.chatConversations}` +
-      `?select=${fallbackSelect}` +
-      `&store_id=eq.${encodeFilterValue(storeId)}` +
-      fallbackSearchFilter +
-      '&order=updated_at.desc.nullslast' +
-      `&limit=${limit}` +
-      `&offset=${offset}`
-    )
-
-
-    try {
-      const fallbackResult = await this.requestRaw({
-        url: fallbackUrl,
-        method: 'GET',
-        actor: ShowcaseCloudAuthActor.MERCHANT,
-        scopeStoreId: storeId,
-        scopeClientId: null
-      })
-
-      if (!fallbackResult.ok) {
-        return []
-      }
-
-      const rows = this.parseJsonArray(fallbackResult.body)
-        .map((item): CloudThreadSummaryRow | null => {
-          if (!item || typeof item !== 'object' || Array.isArray(item)) return null
-
-          const record = item as Record<string, unknown>
-
-          return {
-            conversationId: String(record.conversation_id ?? '').trim(),
-            storeId: String(record.store_id ?? '').trim(),
-            clientId: String(record.client_id ?? '').trim(),
-            customerSeq: normalizePositiveInt(record.customer_seq),
-            merchantAlias: null,
-            lastMessageAtIso: null,
-            lastPreview: null,
-            updatedAtIso: normalizeIsoString(record.updated_at)
-          }
-        })
+      if (!result.ok) throw new ShowcaseChatCloudQueryError('Failed to search conversations.', result.code)
+      return this.parseJsonArray(result.body)
+        .map(item => item && typeof item === 'object' && !Array.isArray(item)
+          ? parseThreadSummaryRecord(item as Record<string, unknown>) : null)
         .filter((item): item is CloudThreadSummaryRow => Boolean(item?.conversationId && item.storeId))
-
-      return rows
     } catch (error) {
-      return []
+      if (error instanceof ShowcaseChatCloudQueryError) throw error
+      throw new ShowcaseChatCloudQueryError('Failed to search conversations.', 0)
     }
   }
   async countUnreadForUserEntryByStoreAndClient(
@@ -1075,7 +972,7 @@ export class ShowcaseChatCloudRepository {
       `?select=${select}` +
       `&store_id=eq.${encodeFilterValue(storeId)}` +
       `&conversation_id=eq.${encodeFilterValue(conversationId)}` +
-      '&order=time_ms.desc' +
+      '&order=time_ms.desc,id.desc' +
       `&limit=${limit}` +
       `&offset=${offset}`
     )
@@ -1340,7 +1237,7 @@ export class ShowcaseChatCloudRepository {
       `?select=${select}` +
       `&store_id=eq.${encodeFilterValue(storeId)}` +
       `&plain_text=ilike.*${encodeIlikeFilterValue(keyword)}*` +
-      '&order=time_ms.desc' +
+      '&order=time_ms.desc,id.desc' +
       `&limit=${limit}` +
       `&offset=${offset}`
     )
@@ -1404,7 +1301,7 @@ export class ShowcaseChatCloudRepository {
       `&store_id=eq.${encodeFilterValue(storeId)}` +
       `&conversation_id=eq.${encodeFilterValue(conversationId)}` +
       `&plain_text=ilike.*${encodeIlikeFilterValue(keyword)}*` +
-      '&order=time_ms.desc' +
+      '&order=time_ms.desc,id.desc' +
       `&limit=${limit}` +
       `&offset=${offset}`
     )
@@ -1463,7 +1360,7 @@ export class ShowcaseChatCloudRepository {
       `?select=${select}` +
       `&store_id=eq.${encodeFilterValue(storeId)}` +
       '&has_images=eq.true' +
-      '&order=time_ms.desc' +
+      '&order=time_ms.desc,id.desc' +
       `&limit=${limit}` +
       `&offset=${offset}`
     )
@@ -1525,7 +1422,7 @@ export class ShowcaseChatCloudRepository {
       `&store_id=eq.${encodeFilterValue(storeId)}` +
       `&conversation_id=eq.${encodeFilterValue(conversationId)}` +
       '&has_images=eq.true' +
-      '&order=time_ms.desc' +
+      '&order=time_ms.desc,id.desc' +
       `&limit=${limit}` +
       `&offset=${offset}`
     )
@@ -1737,6 +1634,22 @@ export class ShowcaseChatCloudRepository {
 
 
     return result.ok
+  }
+
+  async removeUnsentChatUpload(url: string, storeId: string, clientId: string, asMerchant: boolean): Promise<void> {
+    const config = this.requireConfig()
+    if (!config) return
+    const path = chatStoragePath(url, config.base)
+    if (!path || !path.startsWith(safeStoragePathPart(storeId) + '/' + safeStoragePathPart(clientId) + '/')) return
+    const bucket = SHOWCASE_BUCKETS.chatImages
+    const endpoint = this.buildStorageObjectUrl(bucket, 'placeholder').replace(/\/placeholder$/, '')
+    const result = await this.requestJson({
+      url: endpoint, method: 'DELETE',
+      actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
+      scopeStoreId: storeId, scopeClientId: asMerchant ? null : clientId,
+      body: { prefixes: [path] }
+    })
+    if (!result.ok) throw new Error('Could not remove unused chat upload.')
   }
 
   async uploadChatImageToPublicUrl(input: ChatImageUploadInput): Promise<string | null> {
@@ -2187,7 +2100,7 @@ export class ShowcaseChatFacadeRepository {
     const query = [
       'select=*',
       `store_id=${this.context.encodeEq(storeId)}`,
-      'order=last_message_at.desc.nullslast,updated_at.desc.nullslast',
+      'order=last_message_at.desc.nullslast,updated_at.desc.nullslast,conversation_id.desc',
       `limit=${limit}`
     ].join('&')
 

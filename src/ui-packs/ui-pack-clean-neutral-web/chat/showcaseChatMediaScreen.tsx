@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { ChatQueryError } from './showcaseChatQueryError'
 import type {
   ShowcaseChatMediaActions,
   ShowcaseChatUiState
@@ -114,11 +115,12 @@ export function ShowcaseChatMedia({
 
             ndjcHandleLoadMoreScroll(
               event,
-              state.mediaPagination,
+              state.mediaPagination.error ? { hasMore: false, isLoadingMore: false } : state.mediaPagination,
               actions.onLoadMoreMediaItems
             )
           }}
         >
+          {state.mediaPagination.error ? <ChatQueryError message={state.mediaPagination.error} onRetry={actions.onLoadMoreMediaItems} /> : null}
           {mediaItems.length > 0 ? (
             <section
               className="ndjc-chat-media-gallery-groups"
@@ -238,14 +240,14 @@ export function ShowcaseChatMedia({
               ))}
 
               <NdjcPaginationFooter
-                pagination={state.mediaPagination}
+                pagination={state.mediaPagination.error ? { hasMore: false, isLoadingMore: false } : state.mediaPagination}
                 idleText="Load more"
                 loadingText="Loading more..."
-                endText="No more photos"
+                endText={state.mediaPagination.error ? "" : "No more photos"}
                 onLoadMore={actions.onLoadMoreMediaItems}
               />
             </section>
-          ) : !state.mediaPagination.isLoadingMore ? (
+          ) : state.mediaPagination.error ? null : !state.mediaPagination.isLoadingMore ? (
             <section
               style={{
                 width: '100%',
@@ -273,7 +275,7 @@ export function ShowcaseChatMedia({
               }}
             >
               <NdjcPaginationFooter
-                pagination={state.mediaPagination}
+                pagination={state.mediaPagination.error ? { hasMore: false, isLoadingMore: false } : state.mediaPagination}
                 idleText="Load more"
                 loadingText="Loading more..."
                 endText=""

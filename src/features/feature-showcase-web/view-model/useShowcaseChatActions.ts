@@ -1300,6 +1300,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
 
       const nextThreads = await buildMerchantThreadsWithLocalMeta(threads)
+      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
 
       setMerchantChatListSearchThreads(nextThreads)
       setMerchantChatListSearchPagination({
@@ -1314,8 +1315,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       setMerchantChatListSearchThreads([])
       setMerchantChatListSearchPagination({
         nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
+        hasMore: true,
+        isLoadingMore: false,
+        error: 'Failed to search conversations.'
       })
       setStatusMessage(error instanceof Error ? error.message : 'Failed to search conversations.')
     } finally {
@@ -1331,17 +1333,20 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     if (!query) return
     if (merchantChatListSearchPagination.isLoadingMore || !merchantChatListSearchPagination.hasMore) return
 
+    const requestSeq = merchantChatListSearchRequestSeqRef.current
     const offset = Math.max(0, merchantChatListSearchPagination.nextOffset)
 
     setMerchantChatListSearchPagination(current => ({
       nextOffset: current.nextOffset,
       hasMore: current.hasMore,
-      isLoadingMore: true
+      isLoadingMore: true,
+      error: null
     }))
 
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
 
+      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
       if (!validSession) {
         setStatusMessage(merchantSessionEnsureFailureMessage())
         showSnackbar(merchantSessionEnsureSnackbarMessage())
@@ -1363,7 +1368,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         SHOWCASE_PAGE_SIZE.chatThreads,
         offset
       )
+      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
       const nextThreads = await buildMerchantThreadsWithLocalMeta(threads)
+      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
       const nextOffset = offset + threads.length
 
       setMerchantChatListSearchThreads(current => mergeMerchantThreadSummariesByConversationId(
@@ -1376,10 +1383,12 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         isLoadingMore: false
       })
     } catch (error) {
+      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
       setMerchantChatListSearchPagination(current => ({
         nextOffset: current.nextOffset,
         hasMore: current.hasMore,
-        isLoadingMore: false
+        isLoadingMore: false,
+        error: 'Failed to load more conversations.'
       }))
       setStatusMessage(error instanceof Error ? error.message : 'Failed to load more search results.')
     }
@@ -1963,6 +1972,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   setChatIsSending(true)
   setChatStatusMessage(null)
 
+  const temporaryUploads: string[] = []
+  let insertionStarted = false
+  let uploadTarget: { clientId: string; asMerchant: boolean } | null = null
   try {
     const conversation = await ensureActiveConversation()
     if (!conversation) {
@@ -1973,6 +1985,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const traceId = `VM${now}_${conversation.id.slice(-4)}`
     const messageClientId = conversation.clientId || clientId
     const senderRoleForEntity = currentChatRole()
+    uploadTarget = { clientId: messageClientId, asMerchant: senderRoleForEntity === 'merchant' }
     const uploadedImages: UploadedShowcaseImage[] = []
 
     for (const item of draftImageUploadPlan) {
@@ -1982,7 +1995,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         conversation,
         index: item.index,
         messageId: item.messageId,
-        traceId
+        traceId,
+        onUploaded: url => temporaryUploads.push(url)
       })
 
       uploadedImages.push(uploadedImage)
@@ -2023,6 +2037,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     const results: boolean[] = []
 
+    insertionStarted = true
     for (const entity of sendPlan.entities) {
       const ok = await chatRepository.insertMessageToCloud(
         entity,
@@ -2096,6 +2111,13 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     await syncChat()
     await refreshChatEntryDotOnce()
   } catch (error) {
+    // A failed or lost insert response may still have committed. Never delete after an insert attempt.
+    if (!insertionStarted && uploadTarget) {
+      const target = uploadTarget
+      await Promise.allSettled(temporaryUploads.map(url =>
+        chatRepository.removeUnsentChatUpload(url, storeId, target.clientId, target.asMerchant)
+      ))
+    }
     setChatStatusMessage(normalizeChatSendErrorMessage(error))
 
     if (activeConversationId.trim()) {
@@ -2635,6 +2657,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const queryLower = query.toLowerCase()
     const loadSeq = ++chatSearchLoadSeqRef.current
     const limit = SHOWCASE_PAGE_SIZE.chatSearchResults
+    setChatSearchResults([])
 
     if (!queryLower) {
       setChatSearchResults([])
@@ -2788,8 +2811,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       setChatSearchPagination({
         nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
+        hasMore: true,
+        isLoadingMore: false,
+        error: 'Failed to search messages.'
       })
       setStatusMessage('Failed to search messages.')
     }
@@ -2806,6 +2830,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     setChatSearchPagination(current => ({
       ...current,
+      error: null,
       isLoadingMore: true
     }))
 
@@ -2919,7 +2944,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       setChatSearchPagination(current => ({
         ...current,
-        isLoadingMore: false
+        isLoadingMore: false,
+        error: 'Failed to load more search results.'
       }))
       setStatusMessage('Failed to load more search results.')
     }
@@ -3347,6 +3373,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     index: number
     messageId: string
     traceId: string
+    onUploaded: (url: string) => void
   }): Promise<UploadedShowcaseImage> {
     const sourceUrl = input.sourceUrl.trim()
 
@@ -3396,6 +3423,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       if (uploadedUrl) {
         uploaded[spec.name] = uploadedUrl
+        input.onUploaded(uploadedUrl)
       }
     }
 
@@ -3562,8 +3590,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       setChatMediaPagination({
         nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
+        hasMore: true,
+        isLoadingMore: false,
+        error: 'Failed to load media.'
       })
       setStatusMessage('Failed to load media.')
     }
@@ -3588,6 +3617,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     setChatMediaPagination(current => ({
       ...current,
+      error: null,
       isLoadingMore: true
     }))
 
@@ -3641,7 +3671,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       setChatMediaPagination(current => ({
         ...current,
-        isLoadingMore: false
+        isLoadingMore: false,
+        error: 'Failed to load more media.'
       }))
       setStatusMessage('Failed to load more media.')
     }

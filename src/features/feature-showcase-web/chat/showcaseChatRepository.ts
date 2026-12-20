@@ -1750,6 +1750,11 @@ export class ShowcaseChatRepository {
     )
   }
 
+  async removeUnsentChatUpload(url: string, storeId: string, clientId: string, asMerchant: boolean): Promise<void> {
+    if (!this.isChatCloudEnabled() || !this.chatCloud) return
+    await this.chatCloud.removeUnsentChatUpload(url, storeId, clientId, asMerchant)
+  }
+
   async uploadChatImageToPublicUrl(input: ChatImageUploadInput): Promise<string | null> {
     if (!this.isChatCloudEnabled() || !this.chatCloud) return null
 

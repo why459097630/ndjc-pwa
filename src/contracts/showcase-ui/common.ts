@@ -118,6 +118,7 @@ export type ShowcaseBottomBarUiState = {
 export type ShowcasePaginationUiState = {
   hasMore: boolean
   isLoadingMore: boolean
+  error?: string | null
 }
 
 export type ExtraContact = {

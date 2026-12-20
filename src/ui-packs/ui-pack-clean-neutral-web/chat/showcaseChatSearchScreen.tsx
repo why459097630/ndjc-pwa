@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { ChatQueryError } from './showcaseChatQueryError'
 import type {
   ShowcaseChatActions,
   ShowcaseChatUiState
@@ -99,11 +100,12 @@ export function ShowcaseChatSearchResults({
 
             ndjcHandleLoadMoreScroll(
               event,
-              state.searchPagination,
+              state.searchPagination.error ? { hasMore: false, isLoadingMore: false } : state.searchPagination,
               actions.onLoadMoreSearchResults
             )
           }}
         >
+          {state.searchPagination.error ? <ChatQueryError message={state.searchPagination.error} onRetry={actions.onLoadMoreSearchResults} /> : null}
           {results.length ? (
             <section
               className="ndjc-chat-search-results-list"
@@ -231,14 +233,14 @@ export function ShowcaseChatSearchResults({
               })}
 
               <NdjcPaginationFooter
-                pagination={state.searchPagination}
+                pagination={state.searchPagination.error ? { hasMore: false, isLoadingMore: false } : state.searchPagination}
                 idleText="Load more"
                 loadingText="Loading more..."
-                endText="No more results"
+                endText={state.searchPagination.error ? "" : "No more results"}
                 onLoadMore={actions.onLoadMoreSearchResults}
               />
             </section>
-          ) : state.findQuery.trim() && !state.searchPagination.isLoadingMore ? (
+          ) : state.searchPagination.error ? null : state.findQuery.trim() && !state.searchPagination.isLoadingMore ? (
             <section
               className="ndjc-chat-search-results-empty-wrap"
               style={{
@@ -268,7 +270,7 @@ export function ShowcaseChatSearchResults({
               }}
             >
               <NdjcPaginationFooter
-                pagination={state.searchPagination}
+                pagination={state.searchPagination.error ? { hasMore: false, isLoadingMore: false } : state.searchPagination}
                 idleText="Load more"
                 loadingText="Loading more..."
                 endText=""
