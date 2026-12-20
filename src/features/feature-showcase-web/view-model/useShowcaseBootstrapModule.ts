@@ -982,7 +982,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
 
     setStoreUnavailable(storeMissingInCloud || storeDeletedInCloud)
 
-    const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
+    const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
 
     const protectedLocalDishes = localDishes.filter(hasUnsyncedDishChanges)
 
@@ -1183,7 +1183,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
     const message = error instanceof Error ? error.message : String(error || 'Cloud load failed.')
 
-    const effectiveLocalDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
+    const effectiveLocalDishes = localDishes.filter(item => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
 
     mergeDishEntities(effectiveLocalDishes)
 
@@ -1375,7 +1375,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
 
     setStoreUnavailable(storeMissingInCloud || storeDeletedInCloud)
 
-    const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
+    const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
 
     const protectedLocalDishes = localDishes.filter(hasUnsyncedDishChanges)
 
@@ -1504,7 +1504,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     const localStoreProfile = loadStoreProfileFromStorage(storeId)
     const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
     const message = error instanceof Error ? error.message : String(error || 'Cloud load failed.')
-    const effectiveLocalDishes = localDishes.filter(item => isAdminLoggedIn || !item.isHidden)
+    const effectiveLocalDishes = localDishes.filter(item => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
 
     const sortedEffectiveLocalDishes = sortedDishesForStorage(effectiveLocalDishes)
 
@@ -3605,7 +3605,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
       if (cancelled) return
 
       if (cachedDishes.length) {
-        const effectiveDishes = cachedDishes.filter(item => isAdminLoggedIn || !item.isHidden)
+        const effectiveDishes = cachedDishes.filter(item => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
         const manualCategories = loadManualCategoriesFromStorage(storeId)
         const categoryNames = deriveCategoriesFromModels(effectiveDishes, manualCategories)
 

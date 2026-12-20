@@ -131,8 +131,9 @@ test('catalog writes the service duration and clears it for the store default', 
   t.mock.method(getShowcaseSupabaseClient().auth, 'getSession', async () => ({ data: { session }, error: null }))
   const payloads: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
-    if (new URL(String(input)).pathname.endsWith('/dishes') && init?.method === 'POST') {
-      payloads.push(JSON.parse(String(init.body)))
+    if (new URL(String(input)).pathname.endsWith('/rpc/ndjc_save_catalog_item') && init?.method === 'POST') {
+      payloads.push(JSON.parse(String(init.body)).p_dish)
+      return new Response('true', { status: 200 })
     }
     return new Response('[]', { status: 200 })
   })

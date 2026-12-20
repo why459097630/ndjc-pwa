@@ -1664,6 +1664,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       ? previousScreen
       : 'Admin'
     let uploadedDraftDish: DemoDish | null = null
+    let canQueueCloudFailure = false
 
     setIsSavingEditDish(true)
     setIsBlockingEditDish(true)
@@ -1726,17 +1727,25 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       let ok = await repository.upsertDishFromDemo(storeId, nextDish)
 
       if (!ok) {
+        const detail = repository.lastUpsertBody || 'Cloud save failed.'
         const retry = await retryMerchantCloudOperationAfterAuthRefresh({
-          errorInput: new Error('Cloud save failed.'),
+          errorInput: new Error(detail),
           operation: () => repository.upsertDishFromDemo(storeId, nextDish),
           isSuccess: (value: any) => value
         })
 
-        if (retry.status === 'handled_without_retry') return
+        if (retry.status === 'handled_without_retry') {
+          setIsSavingEditDish(false)
+          setIsBlockingEditDish(false)
+          setSyncOverviewState(SyncOverviewStates.Failed)
+          return
+        }
 
         if (retry.status === 'retried_success') {
           ok = true
         } else {
+          const code = repository.lastUpsertCode
+          canQueueCloudFailure = code === 0 || code === 408 || code === 429 || (code != null && code >= 500)
           throw new Error('Cloud save failed.')
         }
       }
@@ -1822,7 +1831,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
           ? 'Image upload failed. Please try again.'
           : 'Cloud save failed.'
 
-      if (isImageGuardFailure || isImageUploadFailure || !uploadedDraftDish) {
+      if (isImageGuardFailure || isImageUploadFailure || !uploadedDraftDish || !canQueueCloudFailure) {
         setStatusMessage(null)
         setSyncOverviewState(SyncOverviewStates.Failed)
         setSyncErrorMessage(failureMessage)
@@ -1858,20 +1867,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setDishes(finalDishes)
       refreshFavoritesList(finalDishes)
 
-      setHomeDishIds((current: any) => {
-        if (queuedDish.isHidden) {
-          return removeDishIdFromList(current, queuedDish.id)
-        }
-
-        const currentItems = dishesFromIds(current)
-        const nextItems = sortedDishesForStorage([
-          ...currentItems.filter((item: any) => item.id !== queuedDish.id),
-          queuedDish
-        ]).filter((item: any) => !item.isHidden)
-
-        return dishIdsFromItems(nextItems)
-      })
-
+      // Unsynced changes remain in the merchant list until the cloud accepts them.
       setAdminItemIds((current: any) => {
         const currentItems = dishesFromIds(current)
         const nextItems = sortedDishesForStorage([

@@ -836,31 +836,16 @@ const orQuery = [
 
   async upsertDishFromDemo(storeIdInput: string | null | undefined, dish: DemoDish): Promise<boolean> {
     const storeId = this.context.requireStoreId(storeIdInput)
-    const categoryId = await this.resolveOrCreateCategoryId(storeId, dish.category || null)
-    const payload = this.demoDishToCloudPayload(storeId, dish, categoryId)
-    const url = this.context.restUrl(this.context.dishesTable())
-
-    let [code, body] = await this.context.httpAuthPost(url, payload, 'resolution=merge-duplicates,return=representation', storeId)
-
-    if ((code < 200 || code > 299) && isCloudImageVariantSchemaError(body)) {
-      const legacyPayload = stripCloudImageVariantColumns(payload)
-      const legacyResult = await this.context.httpAuthPost(url, legacyPayload, 'resolution=merge-duplicates,return=representation', storeId)
-
-      code = legacyResult[0]
-      body = legacyResult[1]
-    }
-
+    const payload = this.demoDishToCloudPayload(storeId, dish, null)
+    const url = this.context.restUrl('rpc/ndjc_save_catalog_item')
+    const [code, body] = await this.context.httpAuthPost(url, {
+      p_store_id: storeId,
+      p_dish: payload,
+      p_category_name: String(dish.category || '').trim(),
+      p_image_urls: dish.imageUrls || []
+    }, 'return=representation', storeId)
     this.context.recordUpsertResult(code, body)
-
-    if (code < 200 || code > 299) return false
-
-    const okImages = await this.replaceDishImages({
-      storeId,
-      dishId: dish.id,
-      imageUrls: dish.imageUrls || []
-    })
-
-    return okImages
+    return code >= 200 && code <= 299 && (body === 'true' || body === '"true"')
   }
 
   async upsertDishSchemeA(input: {

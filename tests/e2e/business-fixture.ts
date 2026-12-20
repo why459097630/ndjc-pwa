@@ -189,6 +189,27 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       return reply(route, { ok: false }, 400)
     }
+    if (path === '/rest/v1/rpc/ndjc_save_catalog_item' && method === 'POST') {
+      if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
+      const dish = body.p_dish as Row
+      const images = body.p_image_urls as string[]
+      const name = String(body.p_category_name || '').trim()
+      if (!dish?.id || !name || !Array.isArray(images) || !images.length) return reply(route, { message: 'Invalid item' }, 400)
+      let category = data.categories.find(r => r.store_id === actor.store && String(r.name).trim().toLowerCase() === name.toLowerCase())
+      if (!category) {
+        category = { id: crypto.randomUUID(), store_id: actor.store, name, sort_order: data.categories.filter(r => r.store_id === actor.store).length + 1 }
+        data.categories.push(category)
+      }
+      const existing = data.dishes.find(r => r.id === dish.id && r.store_id === actor.store)
+      const row = { ...dish, store_id: actor.store, category_id: category.id, image_url: images[0] }
+      if (existing) Object.assign(existing, row)
+      else data.dishes.push(row)
+      data.dish_images = data.dish_images.filter(r => r.store_id !== actor.store || r.dish_id !== dish.id)
+      images.forEach((url, index) => data.dish_images.push({ id: crypto.randomUUID(), store_id: actor.store,
+        dish_id: dish.id, image_url: url, sort_order: index + 1 }))
+      if (failuresAfterWrite.delete(method + ' ' + path)) return reply(route, { message: 'Response lost after write' }, 503)
+      return reply(route, true)
+    }
     if (path === '/rest/v1/rpc/ndjc_reorder_categories' && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
       const rows = filterRows(data.categories.filter(r => r.store_id === actor.store),

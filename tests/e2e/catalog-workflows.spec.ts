@@ -48,7 +48,7 @@ test('空商品表单不能创建 @ITEM-02', async ({ context, page }) => {
   await page.getByRole('button', { name: /^Add Item/ }).click()
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page.getByText(/required/i).first()).toBeVisible()
-  expect(f.requests.filter((r) => r.method === 'POST' && r.path === '/rest/v1/dishes')).toHaveLength(0)
+  expect(f.requests.filter((r) => r.method === 'POST' && r.path === '/rest/v1/rpc/ndjc_save_catalog_item')).toHaveLength(0)
 })
 
 test('编辑商品后顾客看到新名称 @ITEM-03 @EDIT-01', async ({ context, page }) => {
@@ -129,7 +129,7 @@ test('取消删除保留商品 @ITEM-05', async ({ context, page }) => {
   await page.getByRole('button', { name: 'Delete 1' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   expect(f.data.dishes.some((r) => r.id === 'dish-hair')).toBeTruthy()
-  expect(f.requests.filter((r) => r.method === 'DELETE' && r.path === '/rest/v1/dishes')).toHaveLength(0)
+  expect(f.requests.filter((r) => r.method === 'DELETE' && r.path === '/rest/v1/rpc/ndjc_save_catalog_item')).toHaveLength(0)
 })
 
 test('删除商品后顾客首页不再显示 @ITEM-04', async ({ context, page }) => {
@@ -193,14 +193,14 @@ test('切换商户后收藏互不混合 @FAV-05', async ({ context, page }) => {
 
 test('保存处理中防止重复写入商品 @EDIT-05', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
-  f.delayNext('POST', '/rest/v1/dishes', 1500)
+  f.delayNext('POST', '/rest/v1/rpc/ndjc_save_catalog_item', 1500)
   await openSection(page, 'Items')
   await page.getByRole('button', { name: /Test Haircut/ }).first().click()
   await page.getByPlaceholder('Item name').fill('Updated once')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('button', { name: /Saving/ })).toBeDisabled()
   await expect.poll(() => f.data.dishes.find((r) => r.id === 'dish-hair')?.name).toBe('Updated once')
-  expect(f.requests.filter((r) => r.method === 'POST' && r.path === '/rest/v1/dishes')).toHaveLength(1)
+  expect(f.requests.filter((r) => r.method === 'POST' && r.path === '/rest/v1/rpc/ndjc_save_catalog_item')).toHaveLength(1)
 })
 
 test('图片上传失败保留商品表单以便重试 @EDIT-03', async ({ context, page }) => {

@@ -199,7 +199,7 @@ function applyLocalDishCloudFilters(
 }
 
 export function filterLocalHomeDishes(items: DemoDish[], filters: DishCloudQueryFilters): DemoDish[] {
-  return applyLocalDishCloudFilters(items, {
+  return applyLocalDishCloudFilters(items.filter(item => !hasUnsyncedDishChanges(item)), {
     ...filters,
     includeHidden: false,
     hiddenOnly: false
