@@ -1,0 +1,52 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { sendToPushDevice } from "../_shared/webPush.ts";
+import { isAllowedAnnouncementPushToken } from "../_shared/announcementPushEndpoint.ts";
+
+type Lease = { delivery_id: string; lease_id: string };
+type Delivery = { token: string; store_id: string; device_id: string; audience: string; payload: Record<string, string> };
+const isLease = (v: unknown): v is Lease => !!v && typeof v === "object" &&
+  "delivery_id" in v && typeof v.delivery_id === "string" && "lease_id" in v && typeof v.lease_id === "string";
+const isDelivery = (v: unknown): v is Delivery => !!v && typeof v === "object" &&
+  "token" in v && typeof v.token === "string" && "store_id" in v && typeof v.store_id === "string" &&
+  "device_id" in v && typeof v.device_id === "string" && "audience" in v && typeof v.audience === "string" &&
+  "payload" in v && !!v.payload && typeof v.payload === "object";
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
+  const secret = req.headers.get("x-ndjc-announcement-secret") || "";
+  if (!/^[0-9a-f-]{72}$/.test(secret)) return Response.json({ error: "Forbidden" }, { status: 403 });
+  const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return Response.json({ error: "Not configured" }, { status: 503 });
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: leases, error } = await db.rpc("ndjc_claim_activity_push", { p_secret: secret });
+  if (error || !Array.isArray(leases) || !leases.every(isLease))
+    return Response.json({ error: "Claim failed" }, { status: error?.code === "42501" ? 403 : 503 });
+  const results = await Promise.all(leases.map(async (lease: Lease) => {
+    const { data: rows, error: readError } = await db.rpc("ndjc_get_activity_push", {
+      p_id: lease.delivery_id, p_lease: lease.lease_id
+    });
+    if (readError) return "retry";
+    const delivery: unknown = Array.isArray(rows) ? rows[0] : null;
+    let outcome: "sent" | "retry" | "dead" | "cancelled" = "cancelled";
+    let status = 0;
+    if (isDelivery(delivery)) {
+      if (!isAllowedAnnouncementPushToken(delivery.token)) outcome = "dead";
+      else {
+        try {
+          const chat = delivery.payload.type === "chat_message";
+          const result = await sendToPushDevice(delivery.token, chat ? "New message" : "Booking update",
+            "Open the app to view details", "web_push", { ...delivery.payload, notification_id: lease.delivery_id }, 86400);
+          status = result.status;
+          outcome = result.ok ? "sent" : [404, 410].includes(status) ? "dead" : "retry";
+          if (outcome === "dead") await db.from("push_devices").delete().eq("id", delivery.device_id)
+            .eq("store_id", delivery.store_id).eq("audience", delivery.audience).eq("token", delivery.token);
+        } catch { outcome = "retry"; }
+      }
+    }
+    const { error: finishError } = await db.rpc("ndjc_finish_activity_push", {
+      p_id: lease.delivery_id, p_lease: lease.lease_id, p_result: outcome, p_status: status
+    });
+    return finishError ? "retry" : outcome;
+  }));
+  return Response.json({ claimed: results.length, sent: results.filter(x => x === "sent").length });
+});

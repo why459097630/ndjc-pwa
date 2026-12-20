@@ -2915,6 +2915,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshAdminAppointmentsFromCloud,
     refreshCustomerAppointmentsFromCloud,
     refreshBookingsEntryDotOnce,
+    refreshAdminBookingBadge,
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
@@ -3104,6 +3105,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     toPublishedAnnouncementEntity,
     getAdminDraftCardsForUi,
     refreshAnnouncementsEntryDotOnce,
+    syncPublicAnnouncementsFromCloud,
     refreshAnnouncements,
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
@@ -4698,6 +4700,26 @@ const editDishState = buildShowcaseEditDishUiState({
     title: 'App not available',
     message: 'This store app is not active or has not been set up yet.\nPlease check the link, or register your store at www.thinkitdoneapp.com'
   }
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onNotification = (event: MessageEvent) => {
+      const message = event.data
+      if (!message || message.type !== 'NDJC_NOTIFICATION_RECEIVED' || message.store_id !== storeId) return
+      const type = String(message.push_type || '')
+      if (type === 'announcement' || type === 'announcements') {
+        void refreshAnnouncementsEntryDotOnce()
+        if (screen === ShowcaseScreens.Announcements) void syncPublicAnnouncementsFromCloud()
+      } else if (type.startsWith('appointment') || type === 'booking') {
+        void refreshBookingsEntryDotOnce()
+        if (screen === ShowcaseScreens.CustomerBookings) void refreshCustomerAppointmentsFromCloud()
+        if (isAdminLoggedIn) void refreshAdminBookingBadge()
+        if (screen === ShowcaseScreens.AdminAppointmentManager) void refreshAdminAppointmentsFromCloud()
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', onNotification)
+    return () => navigator.serviceWorker.removeEventListener('message', onNotification)
+  }, [storeId, clientId, screen, isAdminLoggedIn])
 
   return {
     screen,

@@ -1260,6 +1260,19 @@ async function dispatchPush(req: Request, payload: PushRequest): Promise<Respons
 
   const chatMessage = resolved.pushType === "chat_message"
     ? await readAuthorizedChatMessage(payload, resolved) : null;
+  const environment = cleanText(payload.target_environment || payload.targetEnvironment || payload.data?.target_environment);
+  const queueKey = chatMessage ? `chat:${chatMessage.id}` :
+    resolved.pushType === "appointment_created" ? `booking:${cleanText(payload.appointment_id)}:pending` :
+    resolved.pushType === "appointment_cancelled" ? `booking:${cleanText(payload.appointment_id)}:cancelled` :
+    resolved.pushType === "appointment_status" ?
+      `booking:${cleanText(payload.appointment_id)}:${cleanText(resolved.data.appointment_status)}` : "";
+  if (queueKey && environment) {
+    const { data: queued, error: queueError } = await supabase.rpc("ndjc_activity_push_queued", {
+      p_key: queueKey, p_environment: environment
+    });
+    // During rollout or when the write had no browser origin, retain legacy delivery.
+    if (!queueError && queued) return responseJson({ ok: true, queued: true });
+  }
   if (chatMessage) {
     const { error } = await supabase.from("chat_push_deliveries").insert({ message_id: chatMessage.id });
     if (error?.code === "23505") return responseJson({ ok: true, sent: 0, duplicate: true });
