@@ -1,3 +1,4 @@
+import { mergeImageVariantMap, imageVariantUrls } from '../showcaseImageVariantMap'
 import { type ShowcaseBottomNavigationActions, type ShowcaseHomeActions, type ShowcaseChatProductShare, type ShowcaseChatAppointmentShare, type ShowcaseDetailActions, type ShowcaseFavoritesActions, type ShowcaseEditDishActions, type ShowcaseAdminActions } from '../showcaseUiContract'
 import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import { dishEditFingerprint } from '../catalog/showcaseDishEditFingerprint'
@@ -1432,8 +1433,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     if (!dish) return new Set()
     const variants = dish.imageVariants
     return new Set([
-      ...resolveDishImages(dish), variants?.originalUrl, variants?.largeUrl,
-      variants?.mediumUrl, variants?.thumbUrl, variants?.blurDataUrl
+      ...resolveDishImages(dish), ...imageVariantUrls(variants)
     ].filter((url): url is string => Boolean(url)))
   }
 
@@ -1544,9 +1544,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         ...draftDish,
         imageUri: finalImageUrls[0] || null,
         imageUrls: finalImageUrls,
-        imageVariants: existing && draftDish.imageUrls[0] === resolveDishImages(existing)[0]
-          ? existing.imageVariants ?? uploadedImages[0]?.variants ?? null
-          : uploadedImages[0]?.variants ?? null,
+        imageVariants: mergeImageVariantMap(uploadedImages, existing?.imageVariants),
         updatedAt: Math.max(nowMillis(), (existing?.updatedAt ?? 0) + 1),
         syncState: 'Pending',
         dirty: true
@@ -1555,10 +1553,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       uploadedDraftDish = nextDish
 
       const publishedUrls = new Set([
-        ...nextDish.imageUrls,
-        nextDish.imageVariants?.originalUrl, nextDish.imageVariants?.largeUrl,
-        nextDish.imageVariants?.mediumUrl, nextDish.imageVariants?.thumbUrl,
-        nextDish.imageVariants?.blurDataUrl
+        ...nextDish.imageUrls, ...imageVariantUrls(nextDish.imageVariants)
       ].filter((url): url is string => Boolean(url)))
 
       retainedUploadUrls = publishedUrls

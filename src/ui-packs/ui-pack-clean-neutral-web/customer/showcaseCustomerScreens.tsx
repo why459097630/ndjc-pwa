@@ -598,7 +598,7 @@ export function DetailScreen({
                   >
                     <NdjcShimmerImage
                       className="ndjc-apk-detail-hero-image"
-                      src={url}
+                      src={state.imageDisplayUrls?.[index] || url}
                       alt={state.title || 'Item image'}
                       placeholderCornerRadius={0}
                       contentScale="cover"
@@ -1220,7 +1220,7 @@ export function ShowcaseStoreProfileView({
                       }}
                     >
                       <NdjcShimmerImage
-                        src={url}
+                        src={state.imageDisplay?.coverDisplayUrls?.[index] || url}
                         alt={`Cover ${index + 1}`}
                         placeholderCornerRadius={APK_STORE_PROFILE_UI.coverCardRadius}
                         contentScale="cover"

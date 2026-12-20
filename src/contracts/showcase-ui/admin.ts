@@ -218,6 +218,7 @@ export type ShowcaseStoreProfileUiState = {
     logoUrl: string
     logoPreviewUrl: string
     covers: string[]
+    coverDisplayUrls?: string[]
   }
 
   openStatusText: string

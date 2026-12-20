@@ -1,3 +1,4 @@
+import { parseImageVariantMap } from './showcaseImageVariantMap'
 import { pickDisplayText } from './showcaseI18n'
 
 export type ShowcaseHomeSortMode = import('@/contracts/showcase-ui/catalog').ShowcaseHomeSortMode
@@ -31,7 +32,8 @@ export function createDefaultShowcaseImageVariants(input: Partial<ShowcaseImageV
     largeUrl: input.largeUrl ?? null,
     mediumUrl: input.mediumUrl ?? null,
     thumbUrl: input.thumbUrl ?? null,
-    blurDataUrl: input.blurDataUrl ?? null
+    blurDataUrl: input.blurDataUrl ?? null,
+    ...(input.byUrl ? { byUrl: input.byUrl } : {})
   }
 }
 
@@ -354,7 +356,8 @@ export function normalizeShowcaseImageVariants(input: unknown): ShowcaseImageVar
     largeUrl: normalizeStorageNullableString(record.largeUrl) ?? normalizeStorageNullableString(record.large_url),
     mediumUrl: normalizeStorageNullableString(record.mediumUrl) ?? normalizeStorageNullableString(record.medium_url),
     thumbUrl: normalizeStorageNullableString(record.thumbUrl) ?? normalizeStorageNullableString(record.thumb_url),
-    blurDataUrl: normalizeStorageNullableString(record.blurDataUrl) ?? normalizeStorageNullableString(record.blur_data_url)
+    blurDataUrl: normalizeStorageNullableString(record.blurDataUrl) ?? normalizeStorageNullableString(record.blur_data_url),
+    byUrl: parseImageVariantMap(record.byUrl)
   })
 
   if (

@@ -1,9 +1,13 @@
-export type ShowcaseImageVariants = {
+export type ShowcaseImageVariantUrls = {
   originalUrl: string | null
   largeUrl: string | null
   mediumUrl: string | null
   thumbUrl: string | null
   blurDataUrl: string | null
+}
+
+export type ShowcaseImageVariants = ShowcaseImageVariantUrls & {
+  byUrl?: Record<string, ShowcaseImageVariantUrls>
 }
 
 export type BackHomeActions = {

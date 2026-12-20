@@ -1,5 +1,7 @@
 'use client'
 
+import { mergeImageVariantMap } from '../showcaseImageVariantMap'
+
 import { hasOnlyRemoteStoreProfileImages, isStoreProfileWebUrl, storeProfileImageUrls, storeProfileMapUrl } from '../storeProfile/showcaseStoreProfileDomain'
 import { storeProfileForEditing } from './showcaseViewModelUtils'
 import type { ShowcaseBottomNavigationActions, ShowcaseScreenName, ShowcaseStoreProfileActions } from '../showcaseUiContract'
@@ -505,7 +507,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       }
 
       const uploadedCoverUrls = uploadedCoverImages.map(item => item.url)
-      const coverImageVariants = uploadedCoverImages[0]?.variants ?? null
+      const coverImageVariants = mergeImageVariantMap(uploadedCoverImages, storeProfileCloud?.coverImageVariants)
 
       const cloudLogoUrl = logoUrl
       const cloudCoverUrl = uploadedCoverUrls

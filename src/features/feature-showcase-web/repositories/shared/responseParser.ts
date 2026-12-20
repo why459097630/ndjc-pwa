@@ -1,3 +1,4 @@
+import { parseImageVariantMap } from '../../showcaseImageVariantMap'
 import type { ShowcaseImageVariants } from '../../showcaseModels'
 import type { StoreScopedCloudJson as ShowcaseRepositoryJson } from '../../showcaseStoreScopedCloudClient'
 
@@ -130,7 +131,8 @@ export function parseCloudImageVariants(value: unknown): ShowcaseImageVariants |
     largeUrl: jsonNullableString(record, 'largeUrl') || jsonNullableString(record, 'large_url'),
     mediumUrl: jsonNullableString(record, 'mediumUrl') || jsonNullableString(record, 'medium_url'),
     thumbUrl: jsonNullableString(record, 'thumbUrl') || jsonNullableString(record, 'thumb_url'),
-    blurDataUrl: jsonNullableString(record, 'blurDataUrl') || jsonNullableString(record, 'blur_data_url')
+    blurDataUrl: jsonNullableString(record, 'blurDataUrl') || jsonNullableString(record, 'blur_data_url'),
+    ...(parseImageVariantMap(record.byUrl) ? { byUrl: parseImageVariantMap(record.byUrl) } : {})
   }
 
   if (

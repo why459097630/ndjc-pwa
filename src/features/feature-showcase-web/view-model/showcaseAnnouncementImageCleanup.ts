@@ -1,10 +1,11 @@
+import { imageVariantUrls } from '../showcaseImageVariantMap'
 import { loadAnnouncementImageCleanupQueue, saveAnnouncementImageCleanupQueue, type ShowcaseImageVariants } from '../showcaseModels'
 import type { ShowcaseCloudRepository } from '../showcaseCloudRepository'
 
 const active = new Set<string>()
 
 export function announcementImageUrls(cover: string | null, variants?: ShowcaseImageVariants | null): string[] {
-  return Array.from(new Set([cover, ...Object.values(variants || {})].filter((url): url is string => Boolean(url))))
+  return Array.from(new Set([cover, ...imageVariantUrls(variants)].filter((url): url is string => Boolean(url))))
 }
 
 export function queueAnnouncementImageCleanup(storeId: string, urls: string[]): void {

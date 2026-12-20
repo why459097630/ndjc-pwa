@@ -220,6 +220,7 @@ export type ShowcaseDetailUiState = {
   isUnavailable: boolean
   imagePreviewUrl: string | null
   imageUrls: string[]
+  imageDisplayUrls?: string[]
   imageVariants?: ShowcaseImageVariants | null
   currentImageIndex: number
   safeImageIndex: number

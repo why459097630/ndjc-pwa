@@ -1,3 +1,4 @@
+import { imageVariantUrls } from '../showcaseImageVariantMap'
 import type { ShowcaseImageVariants } from '../showcaseModels'
 
 export function isStoreProfileWebUrl(value: string): boolean {
@@ -25,7 +26,7 @@ export function storeProfileImageUrls(
 ): string[] {
   const values = [
     logo, ...covers.split(/\n|\\n/),
-    ...Object.values(logoVariants || {}), ...Object.values(coverVariants || {})
+    ...imageVariantUrls(logoVariants), ...imageVariantUrls(coverVariants)
   ]
   return Array.from(new Set(values.filter((value): value is string =>
     typeof value === 'string' && isStoreProfileWebUrl(value)
@@ -39,6 +40,6 @@ export function hasOnlyRemoteStoreProfileImages(
   coverVariants?: ShowcaseImageVariants | null
 ): boolean {
   const values = [logo, ...covers.split(/\n|\\n/),
-    ...Object.values(logoVariants || {}), ...Object.values(coverVariants || {})]
+    ...imageVariantUrls(logoVariants), ...imageVariantUrls(coverVariants)]
   return values.every(value => value == null || value === '' || isStoreProfileWebUrl(value))
 }
