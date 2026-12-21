@@ -8,7 +8,7 @@ import {
   calendarMinuteText, calendarStoreIntervals, calendarToday, calendarWeekStart,
   intersectCalendarIntervals, layoutCalendarEntries
 } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
-import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton,
+import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton, NdjcDatePicker, NdjcSelectField,
   NdjcInlineEmptyState, EditItemSectionTitle } from '../showcaseCommonComponents'
 
 export type BookingCalendarMode = 'list' | 'day' | 'week'
@@ -225,18 +225,15 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
       <strong>{mode === 'week' ? `${displayDate(start)} – ${displayDate(addCalendarDays(end, -1))}` : displayDate(date, true)}</strong>
     </div>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-      <input type="date" aria-label="Go to date" value={date} onChange={event => {
-        if (calendarDateValue(event.target.value) !== null) setDate(event.target.value)
-      }} style={{ minWidth: 0, padding: '7px 9px', borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-        border: `1px solid ${colors.border}`, background: colors.surface, color: colors.textStrong }} />
-      {employeeBookingEnabled && data && <select aria-label="Filter by employee" value={selectedEmployee}
-        onChange={event => setEmployee(event.target.value)} style={{ minWidth: 0, maxWidth: '100%',
-          padding: '7px 9px', borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-          border: `1px solid ${colors.border}`, background: colors.surface, color: colors.textStrong }}>
+      <NdjcDatePicker label="Go to date" hideLabel value={date} onChange={next => {
+        if (calendarDateValue(next) !== null) setDate(next)
+      }} />
+      {employeeBookingEnabled && data && <NdjcSelectField label="Filter by employee" hideLabel value={selectedEmployee}
+        onChange={setEmployee}>
         <option value="all">All employees</option>
         {employees.filter(e => !e.archived || (data.entries || []).some(entry => entry.card.employeeId === e.id))
           .map(e => <option key={e.id} value={e.id}>{e.name}{e.archived ? ' (archived)' : e.active ? '' : ' (inactive)'}</option>)}
-      </select>}
+      </NdjcSelectField>}
     </div>
     <span style={{ color: colors.textMuted, fontSize: 12 }}>Time zone · {zone}</span>
     {!data && !error && <p role="status">Loading calendar…</p>}

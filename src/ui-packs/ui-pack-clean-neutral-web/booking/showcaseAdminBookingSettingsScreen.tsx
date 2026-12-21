@@ -5,7 +5,7 @@ import { BookingDepositSettings } from './showcaseBookingDepositSettings'
 import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
 import {
   APK_EDIT_ITEM_UI, APK_FILTER_UI, NDJC_GLOBAL_UI_TOKENS,
-  NdjcUnifiedBackground, NdjcSnackbarHost, NdjcTimePicker, NdjcToggleRow,
+  NdjcUnifiedBackground, NdjcSnackbarHost, NdjcTimePicker, NdjcTextField, NdjcToggleRow,
   NdjcPillButton, NdjcControlPillButton, EditItemSectionTitle, EditItemSectionCard,
   normalizeAppointmentTimeText, splitAppointmentAvailableHours
 } from '../showcaseCommonComponents'
@@ -237,13 +237,11 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
                 >
                   <EditItemSectionTitle title="Store time zone" />
-                  <input
-                    aria-label="Store time zone"
+                  <NdjcTextField label="Store time zone" hideLabel
                     value={bookingSettingsDraft.storeTimeZone}
                     disabled={settingsLocked}
                     placeholder="America/New_York"
-                    onChange={event => updateBookingSettingsDraft({ storeTimeZone: event.target.value })}
-                    style={{ width: '100%', padding: 10, border: '1px solid #d1d5db', borderRadius: 8 }}
+                    onChange={storeTimeZone => updateBookingSettingsDraft({ storeTimeZone })}
                   />
                 </section>
 

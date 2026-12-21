@@ -3,7 +3,7 @@
 import React from 'react'
 import { formatDepositAmount, parseDepositAmount, type BookingPaymentAction, type BookingPaymentCurrency,
   type BookingPaymentStatus } from '@/contracts/showcase-ui/bookingPayments'
-import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcToggleRow, NdjcPillButton,
+import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcToggleRow, NdjcPillButton, NdjcTextField, NdjcSelectField,
   EditItemSectionCard, EditItemSectionTitle } from '../showcaseCommonComponents'
 
 const currencies: BookingPaymentCurrency[] = ['usd','eur','gbp','jpy','cad','aud']
@@ -53,22 +53,15 @@ export function BookingDepositSettings({ action, readOnly = false }: { action: B
       {status?.tooManyDishes && <p role="alert">This store has more than 500 services. Deposit settings cannot be saved here.</p>}
       {status && <><NdjcToggleRow label="Require deposits" checked={enabled} enabled={!busy && !readOnly && Boolean(ready || enabled)}
         onCheckedChange={setEnabled} />
-        <label>Currency
-          <select value={currency} disabled={busy || readOnly} onChange={e => setCurrency(e.target.value as BookingPaymentCurrency)}
-            style={{ display: 'block', padding: 8, width: '100%' }}>
+          <NdjcSelectField label="Currency" value={currency} disabled={busy || readOnly} onChange={value => setCurrency(value as BookingPaymentCurrency)}>
             {currencies.map(c => <option key={c} value={c}>{c.toUpperCase()}</option>)}
-          </select>
-        </label>
-        <label>Full refund notice (hours)
-          <input type="number" min="0" max="168" value={hours} disabled={busy || readOnly} onChange={e => setHours(e.target.value)}
-            style={{ display: 'block', padding: 8, width: '100%' }} />
-        </label>
+          </NdjcSelectField>
+          <NdjcTextField label="Full refund notice (hours)" type="number" min="0" max="168" value={hours}
+            disabled={busy || readOnly} onChange={setHours} />
         <EditItemSectionTitle title="Service deposits" subtitle="Leave empty for services that do not require a deposit." />
-        {(status.dishes || []).map(d => <label key={d.id} style={{ display: 'grid', gridTemplateColumns: '1fr 110px', alignItems: 'center', gap: 8 }}>
-          <span>{d.name}</span><input aria-label={d.name + ' deposit'} inputMode="decimal" placeholder="0" disabled={busy || readOnly}
-            value={amounts[d.id] || ''} onChange={e => setAmounts(current => ({ ...current, [d.id]: e.target.value }))}
-            style={{ minWidth: 0, padding: 8, borderRadius: APK_EDIT_ITEM_UI.fieldRadius }} />
-        </label>)}
+        {(status.dishes || []).map(d => <NdjcTextField key={d.id} label={d.name + ' deposit'} inputMode="decimal"
+          placeholder="0" disabled={busy || readOnly} value={amounts[d.id] || ''}
+          onChange={value => setAmounts(current => ({ ...current, [d.id]: value }))} />)}
         <NdjcPillButton disabled={busy || readOnly || !status.configured || status.tooManyDishes} onClick={() => void save()}>{busy ? 'Saving…' : 'Save deposit settings'}</NdjcPillButton>
       </>}
       {message && <NdjcPillButton disabled={busy} onClick={() => { setMessage(''); setRevision(n => n + 1) }}>Reload settings</NdjcPillButton>}

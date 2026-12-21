@@ -1,3 +1,4 @@
+import { selectDate } from './date-picker-helper'
 import { test, expect } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
@@ -72,7 +73,7 @@ test('顾客预约归属改期取消并与商家核对 @MYBOOK-01 @MYBOOK-02 @MY
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
     await page.getByRole('button', { name: 'Day', exact: true }).click()
-    await page.getByLabel('Go to date').fill(date)
+    await selectDate(page, page.getByLabel('Go to date'), date)
     await expect(page.getByRole('button', { name: /Service A, Service A/ })).toBeVisible()
     await page.getByRole('button', { name: 'Week', exact: true }).click()
     await expect(page.getByRole('region', { name: 'Scrollable booking calendar' })).toBeVisible()

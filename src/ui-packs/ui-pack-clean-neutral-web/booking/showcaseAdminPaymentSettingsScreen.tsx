@@ -3,7 +3,7 @@
 import React from 'react'
 import type { BookingPaymentStatus, PaymentSettingsActions } from '@/contracts/showcase-ui/bookingPayments'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton,
-  EditItemSectionCard, EditItemSectionTitle } from '../showcaseCommonComponents'
+  EditItemSectionCard, EditItemSectionTitle, NdjcTextField } from '../showcaseCommonComponents'
 
 export function openStripePage(value: unknown) {
   if (!value || typeof value !== 'object' || !('url' in value) || typeof value.url !== 'string') throw new Error('Invalid link')
@@ -48,10 +48,8 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
             {status?.configured && <>
               <p role="status">{status.needsReconnect ? 'Reconnect Stripe to receive deposits directly' : status.connected ? (ready ? 'Ready to receive payments' : 'Setup or verification required') : 'Not connected'}</p>
               {status.mode && <p>Mode · {status.mode}</p>}
-              {(!status.connected || status.needsReconnect) && <label>Business country code
-                <input value={country} disabled={actions.readOnly} maxLength={2} placeholder="US" onChange={e => setCountry(e.target.value.toUpperCase())}
-                  style={{ display: 'block', width: '100%', padding: 10, borderRadius: APK_EDIT_ITEM_UI.fieldRadius }} />
-              </label>}
+              {(!status.connected || status.needsReconnect) && <NdjcTextField label="Business country code" value={country}
+                disabled={actions.readOnly} maxLength={2} placeholder="US" onChange={value => setCountry(value.toUpperCase())} />}
               {status.needsReconnect ? <NdjcPillButton disabled={busy || actions.readOnly || !/^[A-Z]{2}$/.test(country)}
                 onClick={() => void open('reconnect')}>Reconnect Stripe account</NdjcPillButton> : !ready &&
                 <NdjcPillButton disabled={busy || actions.readOnly || (!status.connected && !/^[A-Z]{2}$/.test(country))}

@@ -2,7 +2,7 @@
 
 import React from 'react'
 import type { ShowcaseRescheduleActions, ShowcaseRescheduleUiState } from '@/contracts/showcase-ui'
-import { NdjcBaseDialog, NdjcPillButton } from '../showcaseCommonComponents'
+import { NdjcBaseDialog, NdjcPillButton, NdjcSelectField } from '../showcaseCommonComponents'
 
 export function ShowcaseRescheduleDialog({ state, actions }: {
   state: ShowcaseRescheduleUiState | null | undefined
@@ -23,12 +23,10 @@ export function ShowcaseRescheduleDialog({ state, actions }: {
       onDismissRequest={actions.onCloseReschedule}
     >
       <section style={{ display: 'grid', gap: 12 }}>
-        <label style={{ display: 'grid', gap: 6 }}>
-          Date
-          <select
+          <NdjcSelectField label="Date"
             value={state.dateOptions.some(option => option.value === state.date) ? state.date : ''}
             disabled={state.submitting || !state.dateOptions.length}
-            onChange={event => actions.onRescheduleDateChange(event.target.value)}
+            onChange={actions.onRescheduleDateChange}
           >
             <option value="" disabled>Select a date</option>
             {state.dateOptions.map(option => (
@@ -36,8 +34,7 @@ export function ShowcaseRescheduleDialog({ state, actions }: {
                 {option.title} · {option.subtitle}
               </option>
             ))}
-          </select>
-        </label>
+          </NdjcSelectField>
         <div>Available times</div>
         <section style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {state.timeOptions.map(time => (

@@ -33,6 +33,7 @@ import {
 import {
   APK_EDIT_ITEM_UI,
   APK_FILTER_UI,
+  NdjcTextField,
   apkFilterChipStyle,
   apkFilterLazyRowStyle,
   apkSortNavItemStyle,
@@ -51,21 +52,15 @@ export const apkTopSearchOuterStyle: React.CSSProperties = {
 
 export const apkTopSearchBarStyle: React.CSSProperties = {
   width: '100%',
-  height: APK_HOME_NAV_UI.topBannerHeight,
-  borderRadius: APK_HOME_NAV_UI.topBannerRadius,
   display: 'grid',
   alignItems: 'center',
   color: APK_HOME_NAV_UI.searchTextColor,
-  background: '#ffffff',
-  border: '1px solid rgba(0, 0, 0, 0.035)',
-  boxShadow: '0 8px 22px rgba(0, 0, 0, 0.025)',
-  overflow: 'hidden',
   boxSizing: 'border-box'
 }
 
 export const apkTopSearchInnerRowStyle: React.CSSProperties = {
   width: '100%',
-  padding: `${APK_HOME_NAV_UI.topBannerInnerPaddingY}px ${APK_HOME_NAV_UI.topBannerInnerPaddingX}px`,
+  padding: 0,
   display: 'grid',
   gridTemplateColumns: `minmax(0, 1fr) ${APK_HOME_NAV_UI.profileButtonSize}px`,
   gap: 8,
@@ -401,21 +396,8 @@ export function TopSearchBar({
     <section className="ndjc-top-search-bar" style={apkTopSearchOuterStyle}>
       <div className="ndjc-top-search-banner" style={apkTopSearchBarStyle}>
         <div className="ndjc-top-search-inner-row" style={apkTopSearchInnerRowStyle}>
-          <div className="ndjc-top-search-input-wrap" style={apkTopSearchInputWrapStyle}>
-            <span className="ndjc-top-search-icon" style={apkTopSearchIconStyle} aria-hidden="true">
-              <NdjcSearchOutlinedIcon />
-            </span>
-
-            <span aria-hidden="true" />
-
-            <input
-              value={value}
-              placeholder={placeholder}
-              aria-label="Search"
-              style={apkTopSearchInputStyle}
-              onChange={event => onChange(event.target.value)}
-            />
-          </div>
+          <NdjcTextField label="Search" hideLabel value={value} placeholder={placeholder} onChange={onChange}
+            leadingIcon={<NdjcSearchOutlinedIcon />} />
 
           {onFilterClick ? (
             <button

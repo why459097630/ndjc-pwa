@@ -4,7 +4,7 @@ import React from 'react'
 import { createPortal } from 'react-dom'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
 import { NdjcFilterBottomSheet } from './showcaseFeedback'
-import { NdjcPillButton } from './showcaseControls'
+import { NdjcPillButton, ndjcFieldControlStyle } from './showcaseControls'
 import { getPickerPopupPosition } from './showcasePickerPosition'
 import { usePickerPopupAlignment } from './showcasePickerAlignment'
 
@@ -142,11 +142,7 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, disa
     {!hideLabel && <span style={{ color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
       fontSize: APK_EDIT_ITEM_UI.labelFontSize, fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</span>}
     <button ref={trigger} type="button" aria-label={label} aria-invalid={isError || undefined} aria-haspopup="dialog"
-      aria-expanded={open} disabled={disabled} onClick={show} style={{ width: '100%', minWidth: 0,
-        minHeight: APK_EDIT_ITEM_UI.fieldMinHeight, boxSizing: 'border-box',
-        padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
-        border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${isError ? APK_EDIT_ITEM_UI.fieldErrorBorderColor : APK_EDIT_ITEM_UI.fieldBorderColor}`,
-        borderRadius: APK_EDIT_ITEM_UI.fieldRadius, background: APK_EDIT_ITEM_UI.fieldBackground, display: 'flex',
+      aria-expanded={open} disabled={disabled} onClick={show} style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex',
         alignItems: 'center', justifyContent: 'space-between', gap: 8, fontFamily: 'inherit', fontSize: 16,
         color: value ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.body55, cursor: disabled ? 'not-allowed' : 'pointer' }}>
       <span>{value || 'YYYY-MM-DD'}</span><span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><CalendarIcon /></span>

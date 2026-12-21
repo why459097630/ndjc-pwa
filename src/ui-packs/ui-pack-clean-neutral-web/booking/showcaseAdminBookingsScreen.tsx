@@ -31,6 +31,7 @@ import {
   NDJC_ADMIN_TOOL_UI,
   APK_SHOWCASE_ITEM_UI,
   NdjcUnifiedBackground,
+  NdjcSelectField,
   NdjcPillButton,
   NdjcPillBadge,
   NdjcControlPillButton,
@@ -361,11 +362,11 @@ function BookingEmployeeAssignment({ item, employees, onAssign }: {
   }
   return <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '4px 12px' }}>
     <span>{current?.name || (item.employeeId ? 'Employee unavailable' : 'Unassigned')}</span>
-    {item.canReschedule && onAssign && <><select aria-label="Assign employee" value={selectedEligible}
-      disabled={busy || !eligible.length} onChange={e => { setSelected(e.target.value); setMessage('') }}>
+    {item.canReschedule && onAssign && <><NdjcSelectField label="Assign employee" hideLabel value={selectedEligible}
+      disabled={busy || !eligible.length} onChange={value => { setSelected(value); setMessage('') }}>
       <option value="">Select employee</option>
       {eligible.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
-    </select>
+    </NdjcSelectField>
     <button type="button" disabled={busy || !selectedEligible || selectedEligible === item.employeeId || !item.updatedAt}
       onClick={() => void assign()}>Assign</button></>}
     {item.canReschedule && onAssign && !eligible.length && <span>No eligible employees for this service.</span>}

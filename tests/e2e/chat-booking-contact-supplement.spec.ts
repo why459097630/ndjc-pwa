@@ -1,3 +1,4 @@
+import { selectDate } from './date-picker-helper'
 import { test, expect } from '@playwright/test'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
@@ -29,7 +30,7 @@ test('G-X33 G-X34 预约联系进入对应商户和顾客会话并返回', async
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
     await page.getByRole('button', { name: 'Day', exact: true }).click()
-    await page.getByLabel('Go to date').fill(date)
+    await selectDate(page, page.getByLabel('Go to date'), date)
     await page.getByRole('button', { name: 'List', exact: true }).click()
     await page.getByRole('button', { name: 'Chat customer', exact: true }).click()
     await expect(page.getByText('Question about booking', { exact: true })).toBeVisible()

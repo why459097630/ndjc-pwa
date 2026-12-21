@@ -16,8 +16,6 @@ import {
   APK_CHAT_UI,
   apkConversationTitleStyle,
   apkConversationSubtitleStyle,
-  apkChatInputShellStyle,
-  apkChatTextareaStyle,
   apkChatPlusMenuStyle,
   apkChatPlusMenuItemStyle,
   apkPendingProductBarStyle,
@@ -1735,23 +1733,8 @@ export function ShowcaseChatThread({
                   </section>
                 ) : null}
 
-                <span
-                  className="ndjc-chat-input-surface"
-                  style={apkChatInputShellStyle}
-                >
-                  <textarea
-                    ref={chatComposerTextareaRef}
-                    className="ndjc-chat-input"
-                    style={apkChatTextareaStyle}
-                    value={state.draft}
-                    placeholder={state.inputPlaceholder || 'Message'}
-                    onChange={event => {
-                      resizeChatComposerTextarea(event.currentTarget)
-                      actions.onDraftChange(event.currentTarget.value)
-                    }}
-                    rows={1}
-                  />
-                </span>
+                <NdjcTextField label="Message" hideLabel multiline compactMultiline nativeClassName="ndjc-chat-input" textareaRef={chatComposerTextareaRef}
+                  value={state.draft} placeholder={state.inputPlaceholder || 'Message'} onChange={actions.onDraftChange} />
 
                 <button
                   type="button"

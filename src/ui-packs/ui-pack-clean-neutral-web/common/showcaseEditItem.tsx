@@ -7,7 +7,7 @@ import {
 } from './showcaseTokens'
 import {
   APK_EDIT_ITEM_UI,
-  APK_FILTER_UI
+  APK_FILTER_UI, NdjcTextField
 } from './showcaseControls'
 import { NdjcSpinner } from './showcaseLayout'
 import { NDJC_ADMIN_TOOL_UI } from './showcaseAdmin'
@@ -726,20 +726,7 @@ export function EditItemSectionCard({
   )
 }
 
-export function EditItemModernTextField({
-  value,
-  onChange,
-  placeholder,
-  label,
-  type = 'text',
-  multiline = false,
-  disabled = false,
-  isError = false,
-  singleLine,
-  minLines = 1,
-  inputMode,
-  autoComplete
-}: {
+export function EditItemModernTextField(props: {
   value: string
   onChange: (value: string) => void
   placeholder?: string
@@ -753,121 +740,7 @@ export function EditItemModernTextField({
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
   autoComplete?: string
 }) {
-  const [isFocused, setIsFocused] = React.useState(false)
-  const isMultiline = multiline || singleLine === false
-  const fieldMinHeight = isMultiline
-    ? Math.max(APK_EDIT_ITEM_UI.fieldMinHeight, APK_EDIT_ITEM_UI.fieldMinHeight + Math.max(0, minLines - 1) * 28)
-    : APK_EDIT_ITEM_UI.fieldMinHeight
-
-  const borderColor = isError
-    ? APK_EDIT_ITEM_UI.fieldErrorBorderColor
-    : isFocused
-      ? APK_EDIT_ITEM_UI.fieldFocusBorderColor
-      : APK_EDIT_ITEM_UI.fieldBorderColor
-
-  const nativeFieldStyle: React.CSSProperties = {
-    width: '100%',
-    maxWidth: '100%',
-    minWidth: 0,
-    minHeight: isMultiline ? Math.max(72, fieldMinHeight - APK_EDIT_ITEM_UI.fieldPaddingY * 2) : 24,
-    height: isMultiline ? 'auto' : 24,
-    boxSizing: 'border-box',
-    border: 0,
-    outline: 0,
-    padding: 0,
-    color: disabled ? NDJC_GLOBAL_UI_TOKENS.colors.textDisabled : NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
-    caretColor: 'rgba(15, 23, 42, 0.82)',
-    background: 'transparent',
-    boxShadow: 'none',
-    fontFamily: 'inherit',
-    fontSize: 16,
-    lineHeight: isMultiline ? 1.45 : '24px',
-    fontWeight: 500,
-    letterSpacing: 0,
-    resize: 'none',
-    appearance: 'none',
-    WebkitAppearance: 'none'
-  }
-
-  return (
-    <label
-      className={cx('ndjc-apk-edit-modern-field', disabled && 'is-disabled', isError && 'is-error')}
-      style={{
-        width: '100%',
-        maxWidth: '100%',
-        minWidth: 0,
-        display: 'grid',
-        gap: 7,
-        opacity: disabled ? 0.72 : 1
-      }}
-    >
-      <span
-        className="ndjc-apk-edit-modern-field-label"
-        style={{
-          color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
-          fontSize: APK_EDIT_ITEM_UI.labelFontSize,
-          lineHeight: APK_EDIT_ITEM_UI.labelLineHeight,
-          fontWeight: APK_EDIT_ITEM_UI.labelFontWeight
-        }}
-      >
-        {label}
-      </span>
-
-      <span
-        className="ndjc-apk-edit-modern-field-shell"
-        style={{
-          width: '100%',
-          minHeight: fieldMinHeight,
-          boxSizing: 'border-box',
-          borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-          border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${borderColor}`,
-          background: isFocused
-            ? APK_EDIT_ITEM_UI.fieldFocusedBackground
-            : APK_EDIT_ITEM_UI.fieldBackground,
-          padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
-          display: 'grid',
-          alignItems: isMultiline ? 'start' : 'center',
-          transition: `border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, box-shadow ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
-          boxShadow: isError
-            ? APK_EDIT_ITEM_UI.fieldErrorShadow
-            : isFocused
-              ? APK_EDIT_ITEM_UI.fieldFocusShadow
-              : 'none'
-        }}
-      >
-        {isMultiline ? (
-          <textarea
-            className="ndjc-apk-edit-modern-textarea"
-            style={nativeFieldStyle}
-            value={value}
-            placeholder={placeholder}
-            disabled={disabled}
-            aria-invalid={isError}
-            autoComplete={autoComplete}
-            rows={Math.max(1, minLines)}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            onChange={event => onChange(event.target.value)}
-          />
-        ) : (
-          <input
-            className="ndjc-apk-edit-modern-input"
-            style={nativeFieldStyle}
-            value={value}
-            type={type}
-            inputMode={inputMode}
-            placeholder={placeholder}
-            disabled={disabled}
-            aria-invalid={isError}
-            autoComplete={autoComplete}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            onChange={event => onChange(event.target.value)}
-          />
-        )}
-      </span>
-    </label>
-  )
+  return <NdjcTextField {...props} />
 }
 
 export function EditItemSubmitButton({

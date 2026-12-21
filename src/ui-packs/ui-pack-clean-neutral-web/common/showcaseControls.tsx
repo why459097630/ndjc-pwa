@@ -537,6 +537,21 @@ export function NdjcButton({
   )
 }
 
+export function ndjcFieldControlStyle(isFocused: boolean, isError: boolean, disabled: boolean): React.CSSProperties {
+  const borderColor = isError ? APK_EDIT_ITEM_UI.fieldErrorBorderColor : isFocused
+    ? APK_EDIT_ITEM_UI.fieldFocusBorderColor : disabled ? NDJC_GLOBAL_UI_TOKENS.colors.divider : APK_EDIT_ITEM_UI.fieldBorderColor
+  return {
+    width: '100%', maxWidth: '100%', minWidth: 0, minHeight: APK_EDIT_ITEM_UI.fieldMinHeight,
+    boxSizing: 'border-box', borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+    border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${borderColor}`,
+    background: isFocused ? APK_EDIT_ITEM_UI.fieldFocusedBackground : APK_EDIT_ITEM_UI.fieldBackground,
+    padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
+    display: 'grid', alignItems: 'center', overflow: 'hidden',
+    transition: `border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, box-shadow ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
+    boxShadow: isError ? APK_EDIT_ITEM_UI.fieldErrorShadow : isFocused ? APK_EDIT_ITEM_UI.fieldFocusShadow : 'none'
+  }
+}
+
 export function NdjcTextField({
   value,
   onChange,
@@ -556,7 +571,8 @@ export function NdjcTextField({
   fieldMinHeightOverride,
   fieldHeightOverride,
   inputMode,
-  autoComplete
+  autoComplete,
+  maxLength, min, max, step, textareaRef, nativeClassName, compactMultiline = false
 }: {
   value: string
   onChange: (value: string) => void
@@ -577,6 +593,13 @@ export function NdjcTextField({
   fieldHeightOverride?: number
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
   autoComplete?: string
+  maxLength?: number
+  min?: number | string
+  max?: number | string
+  step?: number | string
+  textareaRef?: React.Ref<HTMLTextAreaElement>
+  nativeClassName?: string
+  compactMultiline?: boolean
 }) {
   const [isFocused, setIsFocused] = React.useState(false)
   const isMultiline = multiline || singleLine === false
@@ -591,14 +614,6 @@ export function NdjcTextField({
   const fieldFixedHeight = typeof fieldHeightOverride === 'number' && Number.isFinite(fieldHeightOverride)
     ? Math.max(APK_EDIT_ITEM_UI.fieldMinHeight, fieldHeightOverride)
     : null
-
-  const borderColor = isError
-    ? APK_EDIT_ITEM_UI.fieldErrorBorderColor
-    : isFocused
-      ? APK_EDIT_ITEM_UI.fieldFocusBorderColor
-      : disabled
-        ? NDJC_GLOBAL_UI_TOKENS.colors.divider
-        : APK_EDIT_ITEM_UI.fieldBorderColor
 
   const shellStyle: React.CSSProperties = {
     width: fillContentWidth ? '100%' : 'auto',
@@ -619,6 +634,7 @@ export function NdjcTextField({
         : 'minmax(0, 1fr)'
 
   const fieldShellStyle: React.CSSProperties = {
+    ...ndjcFieldControlStyle(isFocused, isError, disabled),
     width: fillContentWidth ? '100%' : 'auto',
     maxWidth: '100%',
     minWidth: 0,
@@ -626,23 +642,10 @@ export function NdjcTextField({
     height: fieldFixedHeight ?? undefined,
     maxHeight: fieldFixedHeight ?? undefined,
     boxSizing: 'border-box',
-    borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-    border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${borderColor}`,
-    background: isFocused
-      ? APK_EDIT_ITEM_UI.fieldFocusedBackground
-      : APK_EDIT_ITEM_UI.fieldBackground,
-    padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
     display: 'grid',
     gridTemplateColumns: inputShellColumns,
     columnGap: leadingIcon || trailingIcon ? 8 : 0,
     alignItems: isMultiline ? 'start' : 'center',
-    transition: `border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, box-shadow ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
-    boxShadow: isError
-      ? APK_EDIT_ITEM_UI.fieldErrorShadow
-      : isFocused
-        ? APK_EDIT_ITEM_UI.fieldFocusShadow
-        : 'none',
-    overflow: 'hidden'
   }
 
   const nativeFieldFixedHeight = fieldFixedHeight && isMultiline
@@ -653,7 +656,7 @@ export function NdjcTextField({
     width: '100%',
     maxWidth: '100%',
     minWidth: 0,
-    minHeight: isMultiline ? Math.max(72, fieldMinHeight - APK_EDIT_ITEM_UI.fieldPaddingY * 2) : 24,
+    minHeight: isMultiline && !compactMultiline ? Math.max(72, fieldMinHeight - APK_EDIT_ITEM_UI.fieldPaddingY * 2) : 24,
     height: nativeFieldFixedHeight ?? (isMultiline ? 'auto' : 24),
     maxHeight: nativeFieldFixedHeight ?? undefined,
     boxSizing: 'border-box',
@@ -716,13 +719,15 @@ export function NdjcTextField({
 
         {isMultiline ? (
           <textarea
-            className="ndjc-text-field ndjc-textarea ndjc-modern-textarea"
+            ref={textareaRef}
+            className={cx('ndjc-text-field ndjc-textarea ndjc-modern-textarea', nativeClassName)}
             style={nativeFieldStyle}
             value={value}
             placeholder={placeholder}
             disabled={disabled}
             aria-invalid={isError}
             autoComplete={autoComplete}
+            maxLength={maxLength}
             rows={Math.max(1, minLines)}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
@@ -730,7 +735,7 @@ export function NdjcTextField({
           />
         ) : (
           <input
-            className="ndjc-text-field ndjc-modern-input"
+            className={cx('ndjc-text-field ndjc-modern-input', nativeClassName)}
             style={nativeFieldStyle}
             value={value}
             type={type}
@@ -739,6 +744,10 @@ export function NdjcTextField({
             disabled={disabled}
             aria-invalid={isError}
             autoComplete={autoComplete}
+            maxLength={maxLength}
+            min={min}
+            max={max}
+            step={step}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             onChange={event => onChange(event.target.value)}
@@ -753,6 +762,27 @@ export function NdjcTextField({
       </span>
     </label>
   )
+}
+
+export function NdjcSelectField({ label, hideLabel = false, value, onChange, disabled = false, children }: {
+  label: string
+  hideLabel?: boolean
+  value: string
+  onChange: (value: string) => void
+  disabled?: boolean
+  children: React.ReactNode
+}) {
+  const [focused, setFocused] = React.useState(false)
+  return <label style={{ width: '100%', minWidth: 0, display: 'grid', gap: hideLabel ? 0 : 7, opacity: disabled ? 0.72 : 1 }}>
+    {!hideLabel && <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontSize: APK_EDIT_ITEM_UI.labelFontSize,
+      lineHeight: APK_EDIT_ITEM_UI.labelLineHeight, fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</span>}
+    <span style={ndjcFieldControlStyle(focused, false, disabled)}>
+      <select aria-label={label} value={value} disabled={disabled} onChange={event => onChange(event.target.value)}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={{ width: '100%', minWidth: 0,
+          border: 0, outline: 0, background: 'transparent', color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
+          fontFamily: 'inherit', fontSize: 16, fontWeight: 500, minHeight: 24 }} >{children}</select>
+    </span>
+  </label>
 }
 
 export function NdjcPasswordVisibilityToggle({

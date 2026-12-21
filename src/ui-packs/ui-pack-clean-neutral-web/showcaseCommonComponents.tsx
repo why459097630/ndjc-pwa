@@ -227,6 +227,7 @@ export {
   NdjcCard,
   NdjcButton,
   NdjcTextField,
+  NdjcSelectField,
   NdjcPasswordVisibilityToggle,
   NdjcPillButton,
   NdjcPillBadge,
@@ -1531,67 +1532,13 @@ export function AppointmentDatePill({
 }
 
 export function AppointmentTimeSettingRow({
-  label,
-  value,
-  onChange
+  label, value, onChange
 }: {
   label: string
   value: string
   onChange: (value: string) => void
 }) {
-  return (
-    <section
-      className="ndjc-appointment-time-setting-row"
-      style={{
-        width: '100%',
-        borderRadius: APK_APPOINTMENT_UI.timeSettingRadius,
-        color: APK_APPOINTMENT_UI.black,
-        background: APK_APPOINTMENT_UI.softSurface,
-        boxShadow: 'none'
-      }}
-    >
-      <label
-        style={{
-          width: '100%',
-          padding: `${APK_APPOINTMENT_UI.timeSettingPaddingY}px ${APK_APPOINTMENT_UI.timeSettingPaddingX}px`,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12
-        }}
-      >
-        <span
-          style={{
-            color: APK_APPOINTMENT_UI.black,
-            fontSize: APK_APPOINTMENT_UI.labelMediumSize,
-            lineHeight: APK_APPOINTMENT_UI.labelMediumLineHeight,
-            fontWeight: APK_APPOINTMENT_UI.labelMediumWeight
-          }}
-        >
-          {label}
-        </span>
-
-        <input
-          value={value}
-          inputMode="numeric"
-          onChange={event => onChange(event.target.value)}
-          style={{
-            width: 96,
-            border: 0,
-            outline: 0,
-            padding: 0,
-            textAlign: 'right',
-            color: APK_APPOINTMENT_UI.brand,
-            background: 'transparent',
-            fontSize: 16,
-            lineHeight: '20px',
-            fontWeight: APK_APPOINTMENT_UI.labelMediumWeight
-          }}
-          aria-label={label}
-        />
-      </label>
-    </section>
-  )
+  return <NdjcTextField label={label} value={value} inputMode="numeric" onChange={onChange} />
 }
 
 export function AppointmentHistoryDatePickerSheet({

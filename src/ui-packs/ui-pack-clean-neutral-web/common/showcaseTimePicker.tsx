@@ -3,7 +3,7 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
-import { NdjcControlPillButton } from './showcaseControls'
+import { NdjcControlPillButton, ndjcFieldControlStyle } from './showcaseControls'
 import { NdjcFilterBottomSheet } from './showcaseFeedback'
 import { getPickerPopupPosition } from './showcasePickerPosition'
 import { usePickerPopupAlignment } from './showcasePickerAlignment'
@@ -118,11 +118,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
     <button ref={trigger} type="button" disabled={disabled} aria-label={label}
       aria-invalid={isError || undefined} aria-haspopup="dialog" aria-expanded={open}
       onClick={show} style={{
-        width: '100%', minWidth: 0, minHeight: APK_EDIT_ITEM_UI.fieldMinHeight, boxSizing: 'border-box',
-        border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${isError ? APK_EDIT_ITEM_UI.fieldErrorBorderColor : APK_EDIT_ITEM_UI.fieldBorderColor}`,
-        borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-        padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
-        background: APK_EDIT_ITEM_UI.fieldBackground,
+        ...ndjcFieldControlStyle(open, isError, disabled),
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
         color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis, cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.62 : 1, textAlign: 'left', fontFamily: 'inherit'

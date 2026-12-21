@@ -1,3 +1,4 @@
+import { selectDate } from './date-picker-helper'
 import { test, expect } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
@@ -26,7 +27,7 @@ test('商家取消后顾客刷新看到取消状态 @BOOKADMIN-04', async ({ bro
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
     await page.getByRole('button', { name: 'Day', exact: true }).click()
-    await page.getByLabel('Go to date').fill(date)
+    await selectDate(page, page.getByLabel('Go to date'), date)
     await page.getByRole('button', { name: /Cancel Customer, Test Haircut/ }).click()
     await page.getByRole('button', { name: 'Cancelled', exact: true }).click()
     await page.getByRole('button', { name: 'Save status' }).click()

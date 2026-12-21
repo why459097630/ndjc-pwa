@@ -76,7 +76,7 @@ test('G-MYBOOK-04 商家改期后顾客看到新时段且旧预约身份不变',
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
     await page.getByRole('button', { name: 'Day', exact: true }).click()
-    await page.getByLabel('Go to date').fill(date)
+    await selectDate(page, page.getByLabel('Go to date'), date)
     await page.getByRole('button', { name: 'List', exact: true }).click()
     await page.getByText('Test Haircut', { exact: true }).first().click()
     await page.getByRole('button', { name: 'Reschedule booking' }).click()

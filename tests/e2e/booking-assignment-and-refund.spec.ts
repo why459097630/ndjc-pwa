@@ -1,3 +1,4 @@
+import { selectDate } from './date-picker-helper'
 import { test, expect } from '@playwright/test'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, merchantEmail, merchantPassword, signIn } from './business-fixture'
@@ -19,7 +20,7 @@ test('G-BOOKADMIN-03 分配只列出可提供服务的员工并保存', async ({
   await signIn(page)
   await page.getByRole('button', { name: /^Appointments/ }).click()
   await page.getByRole('button', { name: 'Day', exact: true }).click()
-  await page.getByLabel('Go to date').fill(date)
+  await selectDate(page, page.getByLabel('Go to date'), date)
   await page.getByRole('button', { name: /Assignment guest/ }).click()
   const select = page.getByLabel('Assign employee')
   await expect(select.getByRole('option', { name: 'Hair worker' })).toHaveCount(1)
@@ -38,7 +39,7 @@ test('G-BOOKADMIN-03 分配只列出可提供服务的员工并保存', async ({
   }
   await page.getByRole('button', { name: /^Appointments/ }).click()
   await page.getByRole('button', { name: 'Day', exact: true }).click()
-  await page.getByLabel('Go to date').fill(date)
+  await selectDate(page, page.getByLabel('Go to date'), date)
   await page.getByRole('button', { name: /Assignment guest/ }).click()
   await expect(page.getByLabel('Assign employee')).toHaveValue('hair-worker')
 })
@@ -61,7 +62,7 @@ test('G-BOOKADMIN-04 商家取消已付订金预约后顾客看到退款处理�
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
     await page.getByRole('button', { name: 'Day', exact: true }).click()
-    await page.getByLabel('Go to date').fill(date)
+    await selectDate(page, page.getByLabel('Go to date'), date)
     await page.getByRole('button', { name: /Refund guest/ }).click()
     await page.getByRole('button', { name: 'Cancelled', exact: true }).click()
     await page.getByRole('button', { name: 'Save status' }).click()

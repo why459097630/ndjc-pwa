@@ -1,3 +1,4 @@
+import { selectDate } from './date-picker-helper'
 import { test, expect } from '@playwright/test'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
@@ -86,7 +87,7 @@ test('归档员工保留预约姓名且不能再次分配', async ({ context, pa
   await signIn(page)
   await page.getByRole('button', { name: /^Appointments/ }).click()
   await page.getByRole('button', { name: 'Day', exact: true }).click()
-  await page.getByLabel('Go to date').fill(date)
+  await selectDate(page, page.getByLabel('Go to date'), date)
   await expect(page.getByLabel('Filter by employee').getByRole('option', { name: 'Archived worker (archived)' })).toHaveCount(1)
   await page.getByRole('button', { name: /History guest/ }).click()
   const assignment = page.getByLabel('Assign employee')
