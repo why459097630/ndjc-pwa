@@ -49,6 +49,7 @@ test('已发布活动保持只读且草稿编辑不会改动发布内容 @EDITNE
 
 test('订金取消期限校验并保存供退款规则使用 @BOOKSET-04', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()

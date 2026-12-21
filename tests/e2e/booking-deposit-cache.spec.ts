@@ -6,6 +6,7 @@ const paymentPath = '/functions/v1/booking_payments'
 
 test('重复进入立即显示缓存，慢网刷新不覆盖草稿，保存后更新', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
@@ -28,7 +29,11 @@ test('重复进入立即显示缓存，慢网刷新不覆盖草稿，保存后�
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByLabel('Full refund notice (hours)')).toHaveValue('48')
   await expect(page.getByText('Unable to sync deposit settings. Please retry.')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Require deposits/ })).toBeDisabled()
+  const deposits = page.getByRole('button', { name: /Require deposits/ })
+  await expect(deposits).toBeEnabled()
+  await deposits.click()
+  await expect(deposits).toBeDisabled()
+  await expect(page.getByLabel('Full refund notice (hours)')).toBeHidden()
 })
 
 test('Stripe 实时验证期间展示设置但禁止开启押金', async ({ context, page }) => {
@@ -49,15 +54,20 @@ test('Stripe 实时验证期间展示设置但禁止开启押金', async ({ cont
     await signIn(page)
     await page.getByRole('button', { name: /^Booking settings/ }).click()
     await expect.poll(() => refreshing).toBe(true)
-    await expect(page.getByLabel('Full refund notice (hours)')).toBeVisible()
+    await expect(page.getByLabel('Full refund notice (hours)')).toBeHidden()
     await expect(page.getByRole('button', { name: /Require deposits/ })).toBeDisabled()
   } finally { release() }
   await expect(page.getByRole('button', { name: /Require deposits/ })).toBeEnabled()
+  await page.getByRole('button', { name: /Require deposits/ }).click()
+  await expect(page.getByLabel('Full refund notice (hours)')).toBeVisible()
+  await page.getByRole('button', { name: /Require deposits/ }).click()
+  await expect(page.getByLabel('Full refund notice (hours)')).toBeHidden()
 })
 
 test('退出商户清除押金缓存，切换商户不显示旧设置', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
-  f.data.fixture_deposit_settings = [{ enabled: false, currency: 'usd', cancel_notice_hours: 48 }]
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 48 }]
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
@@ -66,7 +76,7 @@ test('退出商户清除押金缓存，切换商户不显示旧设置', async ({
   await page.getByRole('button', { name: /^Sign out/ }).click()
   await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage)
     .filter(key => key.startsWith('ndjc:deposit-status:v1:')).length)).toBe(0)
-  f.data.fixture_deposit_settings = [{ enabled: false, currency: 'eur', cancel_notice_hours: 12 }]
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'eur', cancel_notice_hours: 12 }]
   await page.goto('/pwa/' + otherStore)
   await signIn(page, otherEmail)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
@@ -75,6 +85,7 @@ test('退出商户清除押金缓存，切换商户不显示旧设置', async ({
 
 test('统一保存先校验押金，校验失败不写预约设置', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
@@ -90,6 +101,7 @@ test('统一保存先校验押金，校验失败不写预约设置', async ({ co
 
 test('统一保存部分失败后保留押金草稿，重试不重复保存预约', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
   let failDeposit = true
   await context.route('**/functions/v1/booking_payments', async route => {
     if (route.request().postDataJSON()?.action === 'save_deposit_globals' && failDeposit) {
@@ -118,6 +130,7 @@ test('统一保存部分失败后保留押金草稿，重试不重复保存预�
 
 test('一次点击同时保存预约与押金设置', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()

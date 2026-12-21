@@ -4,16 +4,16 @@ import React from 'react'
 import { BookingDepositSettings } from './showcaseBookingDepositSettings'
 import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
 import {
-  APK_EDIT_ITEM_UI, APK_FILTER_UI, NDJC_GLOBAL_UI_TOKENS,
-  NdjcUnifiedBackground, NdjcSnackbarHost, NdjcTimePicker, NdjcTextField, NdjcToggleRow,
+  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS,
+  NdjcUnifiedBackground, NdjcSnackbarHost, NdjcTimePicker, NdjcTextField, NdjcSelectField, NdjcToggleRow,
   NdjcPillButton, NdjcControlPillButton, EditItemSectionTitle, EditItemSectionCard, EditItemBodySmallText, EditItemHeaderText,
   normalizeAppointmentTimeText, splitAppointmentAvailableHours
 } from '../showcaseCommonComponents'
 
-function SettingsGroup({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return <EditItemSectionCard>
     <section style={{ width: '100%', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
-      <EditItemSectionTitle title={title} subtitle={subtitle} />
+      <EditItemSectionTitle title={title} />
       <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField }}>{children}</div>
     </section>
   </EditItemSectionCard>
@@ -87,8 +87,8 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
         margin: '0 auto', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection }}>
         <EditItemHeaderText title="Booking settings" subtitle="Manage online booking rules, availability, and deposits." />
         <section className="ndjc-admin-booking-settings-content" style={{ width: '100%', display: 'grid',
-          gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection }}>
-          <SettingsGroup title="Basic settings" subtitle="Control online booking and employee selection.">
+          gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection + 8 }}>
+          <SettingsGroup title="Basic settings">
                 <section
                   className="ndjc-admin-booking-settings-section"
                   style={{
@@ -105,7 +105,6 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       updateBookingSettingsDraft({ enabled: nextEnabled })
                     }}
                   />
-                  <EditItemBodySmallText>Allow customers to book appointments online.</EditItemBodySmallText>
                 </section>
 
                 <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}>
@@ -115,11 +114,10 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   enabled={!settingsLocked}
                   onCheckedChange={value => updateBookingSettingsDraft({ employeeBookingEnabled: value })}
                 />
-                <EditItemBodySmallText>Let customers book with eligible employees.</EditItemBodySmallText>
                 </section>
 
           </SettingsGroup>
-          <SettingsGroup title="Booking time" subtitle="Set when customers can book and how time slots are offered.">
+          <SettingsGroup title="Booking time">
                 <section
                   className="ndjc-admin-booking-settings-section"
                   style={{
@@ -128,34 +126,10 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <BookingSettingLabel>Booking window</BookingSettingLabel>
-
-                  <section
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      gap: 8
-                    }}
-                  >
-                    {[1, 2, 3, 4, 5, 6, 7].map(days => (
-                      <NdjcPillButton
-                        key={days}
-                        selected={bookingSettingsDraft.bookingWindowDays === days}
-                        disabled={settingsLocked}
-                        onClick={() => {
-                          if (settingsLocked) return
-                          updateBookingSettingsDraft({
-                            bookingWindowDays: days
-                          })
-                        }}
-                      >
-                        {days === 1 ? '1 day' : `${days} days`}
-                      </NdjcPillButton>
-                    ))}
-                  </section>
-                  <EditItemBodySmallText>Choose how many days ahead customers can book.</EditItemBodySmallText>
+                  <NdjcSelectField label="Booking window" value={String(bookingSettingsDraft.bookingWindowDays)}
+                    disabled={settingsLocked} onChange={value => updateBookingSettingsDraft({ bookingWindowDays: Number(value) })}>
+                    {[1, 2, 3, 4, 5, 6, 7].map(days => <option key={days} value={days}>{days === 1 ? '1 day' : `${days} days`}</option>)}
+                  </NdjcSelectField>
                 </section>
 
                 <section
@@ -166,7 +140,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <BookingSettingLabel>Available hour</BookingSettingLabel>
+                  <BookingSettingLabel>Available hours</BookingSettingLabel>
 
                   <section
                     style={{
@@ -187,7 +161,6 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                         availableHoursText: `${normalizeAppointmentTimeText(availableHoursStart)} - ${end}`
                       })} />
                   </section>
-                  <EditItemBodySmallText>Set the store’s daily booking hours.</EditItemBodySmallText>
                 </section>
 
                 <section
@@ -198,20 +171,11 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <BookingSettingLabel>Default service duration</BookingSettingLabel>
-                  <section style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <NdjcSelectField label="Default service duration" value={String(bookingSettingsDraft.defaultDurationMinutes)}
+                    disabled={settingsLocked} onChange={value => updateBookingSettingsDraft({ defaultDurationMinutes: Number(value) })}>
                     {Array.from(new Set([15, 30, 45, 60, 90, 120, bookingSettingsDraft.defaultDurationMinutes]))
-                      .sort((a, b) => a - b).map(minutes => (
-                        <NdjcPillButton
-                          key={minutes}
-                          selected={bookingSettingsDraft.defaultDurationMinutes === minutes}
-                          disabled={settingsLocked}
-                          onClick={() => updateBookingSettingsDraft({ defaultDurationMinutes: minutes })}
-                        >
-                          {minutes} min
-                        </NdjcPillButton>
-                      ))}
-                  </section>
+                      .sort((a, b) => a - b).map(minutes => <option key={minutes} value={minutes}>{minutes} min</option>)}
+                  </NdjcSelectField>
                   <EditItemBodySmallText>Used when a service has no custom duration.</EditItemBodySmallText>
                 </section>
 
@@ -250,11 +214,10 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       </NdjcPillButton>
                     ))}
                   </section>
-                  <EditItemBodySmallText>Set how often booking start times are offered.</EditItemBodySmallText>
                 </section>
 
           </SettingsGroup>
-          <SettingsGroup title="Booking restrictions" subtitle="Set the store time zone, closed days, and advance notice.">
+          <SettingsGroup title="Booking restrictions">
                 <section
                   className="ndjc-admin-booking-settings-section"
                   style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
@@ -301,7 +264,6 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       </NdjcPillButton>
                     ))}
                   </section>
-                  <EditItemBodySmallText>Select days when online bookings are unavailable.</EditItemBodySmallText>
                 </section>
 
                 <section
@@ -312,47 +274,16 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <BookingSettingLabel>Minimum notice</BookingSettingLabel>
-
-                  <section
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      gap: 8
-                    }}
-                  >
-                    {[
-                      'No notice',
-                      '1 hour',
-                      '2 hours',
-                      '6 hours',
-                      '12 hours',
-                      '1 day',
-                      '2 days',
-                      '3 days'
-                    ].map(notice => (
-                      <NdjcPillButton
-                        key={notice}
-                        selected={bookingSettingsDraft.minimumNotice === notice}
-                        disabled={settingsLocked}
-                        onClick={() => {
-                          if (settingsLocked) return
-                          updateBookingSettingsDraft({
-                            minimumNotice: notice
-                          })
-                        }}
-                      >
-                        {notice}
-                      </NdjcPillButton>
-                    ))}
-                  </section>
+                  <NdjcSelectField label="Minimum notice" value={bookingSettingsDraft.minimumNotice}
+                    disabled={settingsLocked} onChange={value => updateBookingSettingsDraft({ minimumNotice: value })}>
+                    {['No notice', '1 hour', '2 hours', '6 hours', '12 hours', '1 day', '2 days', '3 days']
+                      .map(notice => <option key={notice} value={notice}>{notice}</option>)}
+                  </NdjcSelectField>
                   <EditItemBodySmallText>How far in advance customers must book.</EditItemBodySmallText>
                 </section>
 
           </SettingsGroup>
-          <SettingsGroup title="Reminders" subtitle="Manage appointment reminder timing.">
+          <SettingsGroup title="Reminders">
                 <section
                   className="ndjc-admin-booking-settings-section"
                   style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
@@ -375,7 +306,6 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       </NdjcPillButton>
                     ))}
                   </section>
-                  <EditItemBodySmallText>Choose when to send appointment reminders.</EditItemBodySmallText>
                 </section>
 
           </SettingsGroup>

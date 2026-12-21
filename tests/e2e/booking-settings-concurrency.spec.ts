@@ -40,7 +40,7 @@ for (const kind of ['booking', 'deposit'] as const) {
   test(`两台设备保存${kind === 'booking' ? '预约' : '订金'}设置时拒绝旧版本`, async ({ browser, context, page }) => {
     const f = await installBusinessFixture(context)
     f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, updated_at: '2026-01-01T00:00:00.000Z' })
-    f.data.fixture_deposit_settings = [{ enabled: false, currency: 'usd', cancel_notice_hours: 24, updated_at: '2026-01-01T00:00:00.000Z' }]
+    f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24, updated_at: '2026-01-01T00:00:00.000Z' }]
     const other = await browser.newContext()
     await installBusinessFixture(other, { sharedData: f.data })
     const second = await other.newPage()

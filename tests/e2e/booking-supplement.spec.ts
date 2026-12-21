@@ -93,7 +93,7 @@ test('G-BOOKSET-01 G-X56 预约窗口、间隔和提醒模式保存', async ({ c
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByRole('button', { name: 'Appointment booking', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '3 days', exact: true }).first().click()
+  await page.getByLabel('Booking window').selectOption('3')
   await page.locator('section.ndjc-admin-booking-settings-section').filter({ hasText: 'Slot interval' }).getByRole('button', { name: '60 min', exact: true }).click()
   await page.getByRole('button', { name: '24 hours before', exact: true }).click()
   await page.getByRole('button', { name: 'Save settings' }).click()
