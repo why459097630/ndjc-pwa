@@ -117,23 +117,46 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
     return next
   }
 
-  function saveGlobals() {
-    if (!status || busy || !scope || (enabled && !canEnable)) return
+  const globalsDirty = Boolean(currentDraft && (
+    enabled !== (status?.settings?.enabled ?? false) ||
+    currency !== (status?.settings?.currency ?? 'usd') ||
+    hours !== String(status?.settings?.cancel_notice_hours ?? 24)
+  ))
+
+  function validateGlobals(): boolean {
+    if (!globalsDirty) return true
+    if (!status || busy || !scope) { setMessage('Deposit settings are unavailable. Please retry.'); return false }
+    if (enabled && !canEnable) { setMessage('Verify the Stripe account before enabling deposits.'); return false }
     const notice = Number(hours)
-    if (!/^\d+$/.test(hours) || notice > 168) { setMessage('Enter a refund notice from 0 to 168 hours.'); return }
+    if (!/^\d+$/.test(hours) || notice > 168) { setMessage('Enter a refund notice from 0 to 168 hours.'); return false }
+    return true
+  }
+
+  async function saveGlobals(options: { quiet?: boolean } = {}): Promise<boolean> {
+    if (!validateGlobals()) return false
+    if (!globalsDirty) return true
+    if (!status || !scope) return false
+    const notice = Number(hours)
     requestSequence.current++
     setBusy(true); setMessage('')
-    void action('save_deposit_globals', { enabled, currency, cancelNoticeHours: notice, expectedVersion: status.settingsVersion ?? null })
-      .then(async () => {
-        if (scopeRef.current !== scope) return
-        // Reflect the accepted values even if the follow-up read fails.
-        applyStatus({ ...status, settings: { enabled, currency, cancel_notice_hours: notice } })
-        setDraft(null)
-        try { await refreshVersion(); setMessage('Deposit settings saved.') }
-        catch { setMessage('Deposit settings saved. Unable to refresh the latest version. Please retry.') }
-      })
-      .catch(() => { if (scopeRef.current === scope) setMessage('Unable to save. Check Stripe readiness, existing amounts and concurrent changes, then reload.') })
-      .finally(() => { if (scopeRef.current === scope) setBusy(false) })
+    try {
+      await action('save_deposit_globals', { enabled, currency, cancelNoticeHours: notice, expectedVersion: status.settingsVersion ?? null })
+      if (scopeRef.current !== scope) return false
+      applyStatus({ ...status, settings: { enabled, currency, cancel_notice_hours: notice } })
+      setDraft(null)
+      try {
+        await refreshVersion()
+        if (!options.quiet) setMessage('Deposit settings saved.')
+      } catch {
+        setMessage('Deposit settings saved. Unable to refresh the latest version. Please retry.')
+      }
+      return true
+    } catch {
+      if (scopeRef.current === scope) setMessage('Unable to save. Check Stripe readiness, existing amounts and concurrent changes, then reload.')
+      return false
+    } finally {
+      if (scopeRef.current === scope) setBusy(false)
+    }
   }
 
   function saveAmount(id: string, clear = false) {
@@ -155,7 +178,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   }
   return { status, ready, canEnable, busy, message, enabled, currency, hours,
     setEnabled: value => updateDraft({ enabled: value }), setCurrency: value => updateDraft({ currency: value }),
-    setHours: value => updateDraft({ hours: value }), saveGlobals, reload, items, search,
+    setHours: value => updateDraft({ hours: value }), validateGlobals, saveGlobals, reload, items, search,
     setSearch: value => { setSearch(value); setPage(0) }, hasMore,
     loadMore: () => setPage(n => n + 1), amounts, setAmount: (id, value) => setAmounts(old => ({ ...old, [id]: value })), saveAmount }
 }

@@ -49,7 +49,8 @@ export type DepositSettingsController = {
   setEnabled: (value: boolean) => void
   setCurrency: (value: BookingPaymentCurrency) => void
   setHours: (value: string) => void
-  saveGlobals: () => void
+  validateGlobals: () => boolean
+  saveGlobals: (options?: { quiet?: boolean }) => Promise<boolean>
   reload: () => void
   items: DepositItem[]
   search: string

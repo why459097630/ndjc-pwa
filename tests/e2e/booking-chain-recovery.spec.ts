@@ -113,7 +113,6 @@ test('到期商户可查看预约与付款设置但不能修改', async ({ conte
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByRole('button', { name: 'Save settings' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Save deposit settings' })).toBeDisabled()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('button', { name: /^Employees/ }).click()
   await expect(page.getByRole('button', { name: 'Add employee' })).toBeDisabled()

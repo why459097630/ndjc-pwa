@@ -65,10 +65,10 @@ for (const kind of ['booking', 'deposit'] as const) {
         await expect.poll(() => f.data.appointment_settings[0].enabled).toBe(true)
       } else {
         await page.getByLabel('Full refund notice (hours)').fill('48')
-        await page.getByRole('button', { name: 'Save deposit settings' }).click()
-        await expect(page.getByText('Deposit settings saved.')).toBeVisible()
+        await page.getByRole('button', { name: 'Save settings' }).click()
+        await expect(page.getByText('Settings saved.')).toBeVisible()
         await second.getByLabel('Full refund notice (hours)').fill('72')
-        await second.getByRole('button', { name: 'Save deposit settings' }).click()
+        await second.getByRole('button', { name: 'Save settings' }).click()
         await expect(second.getByText(/Unable to save. Check Stripe readiness/)).toBeVisible()
         await expect(second.getByLabel('Full refund notice (hours)')).toHaveValue('72')
         expect(f.data.fixture_deposit_settings[0].cancel_notice_hours).toBe(48)

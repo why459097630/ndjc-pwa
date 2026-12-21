@@ -730,7 +730,7 @@ const {
     }
 
     async function saveAppointmentSettings(
-      value?: ShowcaseAppointmentSettingsSaveInput
+      value?: ShowcaseAppointmentSettingsSaveInput, options: { quietSuccess?: boolean } = {}
     ): Promise<boolean> {
       if (guardOfflineWriteOperation()) return false
       if (!value) return saveAppointmentSettingsToCloud()
@@ -776,7 +776,7 @@ const {
         ...(value.reminderMode === undefined ? {} : { reminderMode: value.reminderMode })
       })
 
-      return saveAppointmentSettingsToCloud(nextSettings)
+      return saveAppointmentSettingsToCloud(nextSettings, options)
     }
 
     async function refreshAppointments(): Promise<void> {
@@ -1591,7 +1591,7 @@ const {
     }
   }
 
-    async function saveAppointmentSettingsToCloud(settingsInput?: CloudAppointmentSettings): Promise<boolean> {
+    async function saveAppointmentSettingsToCloud(settingsInput?: CloudAppointmentSettings, options: { quietSuccess?: boolean } = {}): Promise<boolean> {
       if (!isWriteAllowed) {
         showSnackbar('This store is read-only.')
         return false
@@ -1637,8 +1637,10 @@ const {
         }
 
         removePendingSync('appointment-settings-upsert')
-        setStatusMessage('Booking settings saved.')
-        showSnackbar('Booking settings saved.')
+        if (!options.quietSuccess) {
+          setStatusMessage('Booking settings saved.')
+          showSnackbar('Booking settings saved.')
+        }
         return true
       } catch (error) {
         if (error instanceof Error && error.message.includes('another device')) {

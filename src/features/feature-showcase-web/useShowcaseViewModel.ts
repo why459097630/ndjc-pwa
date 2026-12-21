@@ -2930,6 +2930,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     screen === 'Detail' && Boolean(selectedDish?.bookingDepositRequired))
   const {
     buildShowcaseBookingUiActions,
+    saveAppointmentSettings,
     openAdminAppointmentManager,
     openCustomerBookings,
     openAppointmentFromSelectedDish,
@@ -4628,6 +4629,23 @@ const editDishState = buildShowcaseEditDishUiState({
   const adminAppointmentsActions = {
     paymentAction, depositSettings,
     ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar,
+    onSaveAllBookingSettings: async (value: import('@/contracts/showcase-ui/booking').ShowcaseAppointmentSettingsSaveInput, bookingChanged: boolean) => {
+      setStatusMessage(null)
+      if (!isWriteAllowed || !depositSettings.validateGlobals()) return { bookingSaved: false, complete: false }
+      const bookingSaved = bookingChanged && await saveAppointmentSettings(value, { quietSuccess: true })
+      if (bookingChanged && !bookingSaved) return { bookingSaved: false, complete: false }
+      const depositSaved = await depositSettings.saveGlobals({ quiet: true })
+      if (!depositSaved) {
+        if (bookingSaved) {
+          setStatusMessage('Booking settings saved. Deposit settings were not saved.')
+          showSnackbar('Booking settings saved. Deposit settings were not saved.')
+        }
+        return { bookingSaved, complete: false }
+      }
+      setStatusMessage('Settings saved.')
+      showSnackbar('Settings saved.')
+      return { bookingSaved, complete: true }
+    },
     onAssignEmployee: async (id: string, employeeId: string, updatedAt: string) => {
       if (!isWriteAllowed) return false
       const saved = await repository.assignBookingEmployee(storeId, id, employeeId, updatedAt)

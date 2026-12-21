@@ -23,7 +23,9 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
   state: ShowcaseAdminAppointmentsUiState
   actions: ShowcaseAdminAppointmentsActions
 }) {
-  const settingsLocked = Boolean(state.settingsSubmitting || state.settingsReadOnly)
+  const [saving, setSaving] = React.useState(false)
+  const savingRef = React.useRef(false)
+  const settingsLocked = Boolean(saving || state.settingsSubmitting || state.settingsReadOnly)
   const initialDraft = () => ({
     enabled: state.enabled,
     bookingWindowDays: state.bookingWindowDays,
@@ -56,9 +58,21 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
   }
   const [availableHoursStart, availableHoursEnd] = splitAppointmentAvailableHours(bookingSettingsDraft.availableHoursText)
   async function saveSettings() {
-    if (settingsLocked) return
-    const saved = await actions.onSettingsSave({ ...bookingSettingsDraft })
-    if (saved !== false) dirty.current = false
+    if (settingsLocked || savingRef.current) return
+    savingRef.current = true
+    setSaving(true)
+    try {
+      if (actions.onSaveAllBookingSettings) {
+        const result = await actions.onSaveAllBookingSettings({ ...bookingSettingsDraft }, dirty.current)
+        if (result.bookingSaved) dirty.current = false
+      } else {
+        const saved = await actions.onSettingsSave({ ...bookingSettingsDraft })
+        if (saved !== false) dirty.current = false
+      }
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
   }
 
   return <NdjcUnifiedBackground topNav={{ onBack: actions.onBack, onHome: actions.onBackToHome }}>
@@ -70,7 +84,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
           fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight }}>Booking settings</h1>
         <section className="ndjc-admin-booking-settings-content" style={{ width: '100%', display: 'grid',
           gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection }}>
-          {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={state.settingsReadOnly} />}
+          {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={settingsLocked} />}
           <SettingsGroup title="Basic settings">
                 <section
                   className="ndjc-admin-booking-settings-section"
@@ -360,7 +374,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   fullWidth
                   onClick={() => void saveSettings()}
                 >
-                  {state.settingsSubmitting ? 'Saving...' : 'Save settings'}
+                  {saving || state.settingsSubmitting ? 'Saving...' : 'Save settings'}
                 </NdjcControlPillButton>
         </section>
 

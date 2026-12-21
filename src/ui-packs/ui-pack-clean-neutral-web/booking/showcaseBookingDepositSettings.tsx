@@ -2,7 +2,7 @@
 
 import React from 'react'
 import type { BookingPaymentCurrency, DepositSettingsController } from '@/contracts/showcase-ui/bookingPayments'
-import { NDJC_GLOBAL_UI_TOKENS, NdjcToggleRow, NdjcPillButton, NdjcControlPillButton, NdjcTextField, NdjcSelectField,
+import { NDJC_GLOBAL_UI_TOKENS, NdjcToggleRow, NdjcPillButton, NdjcTextField, NdjcSelectField,
   EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText } from '../showcaseCommonComponents'
 
 const currencies: BookingPaymentCurrency[] = ['usd','eur','gbp','jpy','cad','aud']
@@ -24,9 +24,6 @@ export function BookingDepositSettings({ settings, readOnly = false }: { setting
         <NdjcTextField label="Full refund notice (hours)" type="number" min="0" max="168" value={settings.hours}
           disabled={busy || readOnly} onChange={settings.setHours} />
         <EditItemBodySmallText>Choose services in the item editor and set their amounts in Payment settings. Clear existing amounts before changing currency.</EditItemBodySmallText>
-        <NdjcControlPillButton disabled={busy || readOnly || (settings.enabled && !settings.canEnable)}
-          active={!busy && !readOnly && (!settings.enabled || settings.canEnable)} tone="adminAction" fullWidth
-          onClick={settings.saveGlobals}>{busy ? 'Saving…' : 'Save deposit settings'}</NdjcControlPillButton>
       </div>}
       {message && <p role="status">{message}</p>}
       {message && <NdjcPillButton disabled={busy} onClick={settings.reload}>Reload settings</NdjcPillButton>}

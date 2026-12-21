@@ -211,6 +211,8 @@ export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   onClosedDayToggle: (value: string) => void
   onMinimumNoticeChange: (value: string) => void
   onSettingsSave: (value: ShowcaseAppointmentSettingsSaveInput) => void | Promise<void | boolean>
+  onSaveAllBookingSettings?: (value: ShowcaseAppointmentSettingsSaveInput, bookingChanged: boolean) =>
+    Promise<{ bookingSaved: boolean; complete: boolean }>
 
   onDateFilterChange: (value: string) => void
   onStatusFilterChange: (value: string) => void
