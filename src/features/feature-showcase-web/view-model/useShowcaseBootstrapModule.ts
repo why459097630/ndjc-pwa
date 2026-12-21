@@ -52,6 +52,7 @@ import {
   type ShowcasePaginationRuntimeState,
 } from './showcaseViewModelUtils'
 import { runShowcaseLocalCacheMaintenance } from '../storage/showcaseLocalCacheMaintenance'
+import { scheduleShowcaseStartupMaintenance } from './showcaseStartupTasks'
 import {
   shouldAttemptPendingSyncOperation,
   type PendingSyncOperation,
@@ -2335,7 +2336,7 @@ export function installShowcaseBootstrapStartup(context: ShowcaseStartupContext)
   }
 
   setIsHydrated(true)
-  runShowcaseLocalCacheMaintenance(storeId)
+  const cancelMaintenance = scheduleShowcaseStartupMaintenance(() => runShowcaseLocalCacheMaintenance(storeId))
   console.log('[NDJC_PUSH] Auto push registration is disabled. Use a user-click action to enable notifications.')
 
   return () => {
@@ -2346,6 +2347,7 @@ export function installShowcaseBootstrapStartup(context: ShowcaseStartupContext)
     })
 
     isMountedRef.current = false
+    cancelMaintenance()
 
     stopChatPolling()
     stopChatEntryPolling()
@@ -3396,8 +3398,6 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
     let cancelled = false
 
     async function hydrateBusinessCacheFromIndexedDb(): Promise<void> {
-      await cleanupShowcaseBusinessCache(storeId)
-
       const [
         cachedDishes,
         cachedProfile,
@@ -3481,9 +3481,13 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
     }
 
     void hydrateBusinessCacheFromIndexedDb()
+    const cancelCleanup = scheduleShowcaseStartupMaintenance(() => {
+      void cleanupShowcaseBusinessCache(storeId).catch(() => {})
+    })
 
     return () => {
       cancelled = true
+      cancelCleanup()
     }
   }, [
     previewMode,

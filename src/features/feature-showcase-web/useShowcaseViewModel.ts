@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildCatalogFirstPagePaginationState } from './catalog/showcaseCatalogDomain'
+import { installShowcaseVisiblePolling } from './view-model/showcaseStartupTasks'
 import { employeeScheduleFieldErrors } from './employees/showcaseEmployeeScheduleDomain'
 import { dishEditFingerprint, EMPTY_DISH_EDIT_FINGERPRINT } from './catalog/showcaseDishEditFingerprint'
 import { useCloudRenewal } from './view-model/useCloudRenewal'
@@ -2265,7 +2266,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const lastAnnouncementBadgeRefreshRef = useRef(0)
 
   const refreshHomeBadgeData = useCallback(async (): Promise<void> => {
-    if (homeBadgeRefreshInFlightRef.current) return
+    if (homeBadgeRefreshInFlightRef.current || document.visibilityState !== 'visible' || navigator.onLine === false) return
 
     homeBadgeRefreshInFlightRef.current = true
 
@@ -2793,7 +2794,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     homeBadgePollingIntervalMsRef.current = safeIntervalMillis
 
     homeBadgePollingTimerRef.current = window.setInterval(() => {
-      void refreshHomeBadgeData()
+      if (document.visibilityState === 'visible') void refreshHomeBadgeData()
     }, safeIntervalMillis)
   }
 
@@ -2893,12 +2894,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       return
     }
 
-    void refreshHomeBadgeData()
-    startHomeBadgePolling(5000)
-
-    return () => {
-      stopHomeBadgePolling()
-    }
+    return installShowcaseVisiblePolling({
+      refresh: () => { void refreshHomeBadgeData() },
+      start: () => startHomeBadgePolling(5000),
+      stop: stopHomeBadgePolling
+    })
   }, [screen, storeId, merchantSession])
   useEffect(() => {
     if (screen === 'MerchantChatList') {
