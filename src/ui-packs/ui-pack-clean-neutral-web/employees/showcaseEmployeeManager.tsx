@@ -411,25 +411,10 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
               {visibleErrors.schedule && (
                 <EmployeeField error={visibleErrors.schedule}><span>Employee schedule</span></EmployeeField>
               )}
-              <div
-                role={!valid && !busy && !actions.readOnly ? 'button' : undefined}
-                tabIndex={!valid && !busy && !actions.readOnly ? 0 : undefined}
-                aria-label={!valid && !busy && !actions.readOnly ? 'Save employee' : undefined}
-                onClick={!valid && !busy && !actions.readOnly ? () => void save() : undefined}
-                onKeyDown={!valid && !busy && !actions.readOnly ? event => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    void save()
-                  }
-                } : undefined}
-              >
-                <span aria-hidden={!valid ? true : undefined} style={{ display: 'block', pointerEvents: !valid ? 'none' : undefined }}>
-                  <NdjcControlPillButton tone="adminAction" active={valid && !busy && !actions.readOnly}
-                    fullWidth disabled={!valid || busy || actions.readOnly} onClick={() => void save()}>
-                    {busy ? 'Saving…' : 'Save employee'}
-                  </NdjcControlPillButton>
-                </span>
-              </div>
+              <NdjcControlPillButton tone="adminAction" active={!busy && !actions.readOnly}
+                fullWidth disabled={busy || actions.readOnly} onClick={() => void save()}>
+                {busy ? 'Saving…' : 'Save employee'}
+              </NdjcControlPillButton>
             </fieldset>
           </>
         </div>

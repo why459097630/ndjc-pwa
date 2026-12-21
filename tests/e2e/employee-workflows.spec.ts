@@ -10,7 +10,7 @@ test('必填项缺失时保存不可提交并定位到错误字段', async ({ co
   await page.getByRole('button', { name: 'Add employee' }).click()
   const name = page.getByRole('textbox', { name: 'Name *', exact: true })
   const save = page.getByRole('button', { name: 'Save employee', exact: true })
-  await expect(page.locator('fieldset button').filter({ hasText: 'Save employee' })).toBeDisabled()
+  await expect(save).toBeEnabled()
   await save.click()
   await expect(page.getByText('Name is required.', { exact: true })).toBeVisible()
   await expect(name).toBeFocused()
