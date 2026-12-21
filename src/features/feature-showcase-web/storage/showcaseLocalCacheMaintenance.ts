@@ -684,12 +684,12 @@ function pruneStoreScopedDishRecords(now: number): boolean {
   const next = current
     .filter(item => {
       const updatedAt = storeScopedRecordUpdatedAt(item, now)
-      return !isExpired(updatedAt, DISH_CACHE_MAX_AGE_MS, now)
+      return !isExpired(updatedAt, DISH_CACHE_MAX_AGE_MS, now) ||
+        (Array.isArray(item.value) && item.value.some(dishStorageRecordIsProtected))
     })
     .sort((left, right) => {
       return storeScopedRecordUpdatedAt(right, 0) - storeScopedRecordUpdatedAt(left, 0)
     })
-    .slice(0, 50)
     .map(item => {
       const value = Array.isArray(item.value) ? item.value : []
       const latestById = new Map<string, DishStorageRecord>()
@@ -720,10 +720,13 @@ function pruneStoreScopedDishRecords(now: number): boolean {
       }
     })
 
-  if (next.length !== current.length) changed = true
+  const protectedRecords = next.filter(item => Array.isArray(item.value) && item.value.some(dishStorageRecordIsProtected))
+  const normalRecords = next.filter(item => !protectedRecords.includes(item)).slice(0, Math.max(0, 50 - protectedRecords.length))
+  const retained = [...protectedRecords, ...normalRecords]
+  if (retained.length !== current.length) changed = true
   if (!changed) return false
 
-  writeStoreScopedRecords(SHOWCASE_MODELS_DISHES_STORAGE_KEY, next)
+  writeStoreScopedRecords(SHOWCASE_MODELS_DISHES_STORAGE_KEY, retained)
   return true
 }
 
@@ -809,12 +812,12 @@ function pruneStoreScopedAppointmentModelRecords(now: number): boolean {
   const next = current
     .filter(item => {
       const updatedAt = storeScopedRecordUpdatedAt(item, now)
-      return !isExpired(updatedAt, MODEL_APPOINTMENTS_CACHE_MAX_AGE_MS, now)
+      return !isExpired(updatedAt, MODEL_APPOINTMENTS_CACHE_MAX_AGE_MS, now) ||
+        (Array.isArray(item.value) && item.value.some(appointmentIsProtected))
     })
     .sort((left, right) => {
       return storeScopedRecordUpdatedAt(right, 0) - storeScopedRecordUpdatedAt(left, 0)
     })
-    .slice(0, 50)
     .map(item => {
       const value = Array.isArray(item.value) ? item.value : []
       const latestById = new Map<string, CloudAppointmentStorageRecord>()
@@ -845,10 +848,13 @@ function pruneStoreScopedAppointmentModelRecords(now: number): boolean {
       }
     })
 
-  if (next.length !== current.length) changed = true
+  const protectedRecords = next.filter(item => Array.isArray(item.value) && item.value.some(appointmentIsProtected))
+  const normalRecords = next.filter(item => !protectedRecords.includes(item)).slice(0, Math.max(0, 50 - protectedRecords.length))
+  const retained = [...protectedRecords, ...normalRecords]
+  if (retained.length !== current.length) changed = true
   if (!changed) return false
 
-  writeStoreScopedRecords(SHOWCASE_MODELS_APPOINTMENTS_STORAGE_KEY, next)
+  writeStoreScopedRecords(SHOWCASE_MODELS_APPOINTMENTS_STORAGE_KEY, retained)
   return true
 }
 
