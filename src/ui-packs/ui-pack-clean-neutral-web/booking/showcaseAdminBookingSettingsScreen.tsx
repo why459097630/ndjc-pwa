@@ -6,7 +6,7 @@ import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState
 import {
   APK_EDIT_ITEM_UI, APK_FILTER_UI, NDJC_GLOBAL_UI_TOKENS,
   NdjcUnifiedBackground, NdjcSnackbarHost, NdjcTimePicker, NdjcTextField, NdjcToggleRow,
-  NdjcPillButton, NdjcControlPillButton, EditItemSectionTitle, EditItemSectionCard,
+  NdjcPillButton, NdjcControlPillButton, EditItemSectionTitle, EditItemSectionCard, EditItemBodySmallText,
   normalizeAppointmentTimeText, splitAppointmentAvailableHours
 } from '../showcaseCommonComponents'
 
@@ -96,7 +96,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                 >
                   <NdjcToggleRow
                     label="Appointment booking"
-                    labelNode={<EditItemSectionTitle title="Appointment booking" />}
+                    labelNode={<EditItemSectionTitle title="Appointment booking" subtitle="Allow customers to book appointments online." />}
                     checked={bookingSettingsDraft.enabled}
                     enabled={!settingsLocked}
                     onCheckedChange={nextEnabled => {
@@ -107,7 +107,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
 
                 <NdjcToggleRow
                   label="Employee booking"
-                  labelNode={<EditItemSectionTitle title="Employee booking" />}
+                  labelNode={<EditItemSectionTitle title="Employee booking" subtitle="Let customers book with eligible employees." />}
                   checked={bookingSettingsDraft.employeeBookingEnabled}
                   enabled={!settingsLocked}
                   onCheckedChange={value => updateBookingSettingsDraft({ employeeBookingEnabled: value })}
@@ -123,7 +123,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <EditItemSectionTitle title="Booking window" />
+                  <EditItemSectionTitle title="Booking window" subtitle="Choose how many days ahead customers can book." />
 
                   <section
                     style={{
@@ -160,7 +160,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <EditItemSectionTitle title="Available hour" />
+                  <EditItemSectionTitle title="Available hour" subtitle="Set the store’s daily booking hours." />
 
                   <section
                     style={{
@@ -191,7 +191,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <EditItemSectionTitle title="Default service duration" />
+                  <EditItemSectionTitle title="Default service duration" subtitle="Used when a service has no custom duration." />
                   <section style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {Array.from(new Set([15, 30, 45, 60, 90, 120, bookingSettingsDraft.defaultDurationMinutes]))
                       .sort((a, b) => a - b).map(minutes => (
@@ -215,7 +215,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <EditItemSectionTitle title="Slot interval" />
+                  <EditItemSectionTitle title="Slot interval" subtitle="Set how often booking start times are offered." />
 
                   <section
                     style={{
@@ -257,6 +257,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     placeholder="America/New_York"
                     onChange={storeTimeZone => updateBookingSettingsDraft({ storeTimeZone })}
                   />
+                  <EditItemBodySmallText>Use an IANA time zone, such as America/New_York.</EditItemBodySmallText>
                 </section>
 
                 <section
@@ -267,7 +268,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <EditItemSectionTitle title="Closed days" />
+                  <EditItemSectionTitle title="Closed days" subtitle="Select days when online bookings are unavailable." />
 
                   <section
                     style={{
@@ -302,7 +303,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
-                  <EditItemSectionTitle title="Minimum notice" />
+                  <EditItemSectionTitle title="Minimum notice" subtitle="How far in advance customers must book." />
 
                   <section
                     style={{
@@ -346,7 +347,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   className="ndjc-admin-booking-settings-section"
                   style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
                 >
-                  <EditItemSectionTitle title="Booking reminders" />
+                  <EditItemSectionTitle title="Booking reminders" subtitle="Choose when to send appointment reminders." />
                   <section style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {([
                       ['off', 'Off'],
