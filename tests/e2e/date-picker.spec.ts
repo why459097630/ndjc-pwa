@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test'
+import { fixtureStore } from './cloud-fixture'
+import { installBusinessFixture, signIn } from './business-fixture'
+import { selectDate } from './date-picker-helper'
+
+test('员工日期日历支持跨月、清除、取消和保存', async ({ context, page }, testInfo) => {
+  const fixture = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Employees/ }).click()
+  await page.getByRole('button', { name: 'Add employee' }).click()
+  await page.getByRole('textbox', { name: 'Name *', exact: true }).fill('Calendar test')
+  await page.getByRole('button', { name: 'Add date' }).click()
+  const field = page.getByLabel('Date *', { exact: true })
+  await selectDate(page, field, '2028-02-29')
+  await expect(field).toContainText('2028-02-29')
+  await field.click()
+  const dialog = page.getByRole('dialog', { name: 'Select date' })
+  await expect(dialog.getByRole('button', { name: '2028-02-29' })).toHaveAttribute('aria-pressed', 'true')
+  if (testInfo.project.name === 'desktop') {
+    const popup = (await dialog.boundingBox())!
+    const surface = (await page.locator('.ndjc-unified-background').boundingBox())!
+    expect(popup.x).toBeGreaterThanOrEqual(surface.x)
+    expect(popup.x + popup.width).toBeLessThanOrEqual(surface.x + surface.width)
+  }
+  await dialog.getByRole('button', { name: 'Next month' }).click()
+  await expect(dialog.getByRole('button', { name: '2028-03-01' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(field).toContainText('2028-02-29')
+  await field.click()
+  await dialog.getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect(field).toContainText('YYYY-MM-DD')
+  await selectDate(page, field, '2028-02-29')
+  await page.getByRole('button', { name: 'Save employee' }).click()
+  await expect.poll(() => fixture.data.store_employees[0]?.date_exceptions).toEqual([{ date: '2028-02-29', kind: 'off' }])
+})

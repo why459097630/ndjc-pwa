@@ -1,6 +1,7 @@
 'use client'
 
 export { NdjcTimePicker } from './common/showcaseTimePicker'
+export { NdjcDatePicker } from './common/showcaseDatePicker'
 
 export {
   notificationOptInMessageText,

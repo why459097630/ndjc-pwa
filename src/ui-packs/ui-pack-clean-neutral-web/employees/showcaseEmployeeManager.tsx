@@ -20,6 +20,7 @@ import {
   NdjcBaseDialog,
   NdjcCardBackButton,
   NdjcControlPillButton,
+  NdjcDatePicker,
   NdjcInlineEmptyState,
   NdjcLinkedCatalogItemCard,
   NdjcPillButton,
@@ -410,7 +411,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto',
                         alignItems: 'center', gap: APK_EDIT_ITEM_UI.fieldGap }}>
                         <EmployeeField error={visibleErrors['date.' + index]}>
-                          <NdjcTextField label="Date *" hideLabel type="date" value={exception.date}
+                          <NdjcDatePicker label="Date *" hideLabel value={exception.date}
                             isError={Boolean(visibleErrors['date.' + index])}
                             onChange={date => update({ ...exception, date })} />
                         </EmployeeField>

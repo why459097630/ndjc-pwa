@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { selectTime } from './time-picker-helper'
+import { selectDate } from './date-picker-helper'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
@@ -30,7 +31,7 @@ test('必填项缺失时保存不可提交并定位到错误字段', async ({ co
   await expect(page.getByText('Date is required.', { exact: true })).toBeVisible()
   await expect(date).toBeFocused()
   await expect(date).toHaveAttribute('aria-invalid', 'true')
-  await date.fill('2026-12-31')
+  await selectDate(page, date, '2026-12-31')
   await expect(save).toBeEnabled()
   await save.click()
   await expect.poll(() => fixture.data.store_employees.length).toBe(1)

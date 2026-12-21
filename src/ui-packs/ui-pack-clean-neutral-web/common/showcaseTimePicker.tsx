@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
 import { NdjcControlPillButton } from './showcaseControls'
 import { NdjcFilterBottomSheet } from './showcaseFeedback'
+import { getPickerPopupPosition } from './showcasePickerPosition'
 
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
@@ -80,18 +81,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
     setHour(parts[0])
     setMinute(parts[1])
     if (window.matchMedia('(min-width: 768px) and (pointer: fine)').matches && trigger.current) {
-      const rect = trigger.current.getBoundingClientRect()
-      const surface = trigger.current.closest('.ndjc-unified-background, .ndjc-phone-surface')?.getBoundingClientRect()
-      const edgeLeft = Math.max(0, surface?.left ?? 0) + 12
-      const edgeRight = Math.min(window.innerWidth, surface?.right ?? window.innerWidth) - 12
-      const width = Math.max(0, Math.min(248, edgeRight - edgeLeft))
-      const height = Math.min(390, window.innerHeight - 24)
-      setPosition({
-        width,
-        left: Math.max(edgeLeft, Math.min(rect.left, edgeRight - width)),
-        top: Math.max(12, Math.min(rect.bottom + 8 + height <= window.innerHeight - 12
-          ? rect.bottom + 8 : rect.top - height - 8, window.innerHeight - height - 12))
-      })
+      setPosition(getPickerPopupPosition(trigger.current, 248, 390))
     } else setPosition(null)
     setOpen(true)
   }

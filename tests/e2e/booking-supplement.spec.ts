@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { selectDate } from './date-picker-helper'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
@@ -202,10 +203,10 @@ test('G-EMP-04 员工休息日期保存后重新打开保持', async ({ context,
   await page.getByRole('button', { name: 'Add employee' }).click()
   await page.getByRole('textbox', { name: 'Name *', exact: true }).fill('Schedule employee')
   await page.getByRole('button', { name: 'Add date' }).click()
-  await page.getByLabel('Date *', { exact: true }).fill(tomorrow)
+  await selectDate(page, page.getByLabel('Date *', { exact: true }), tomorrow)
   await page.getByRole('button', { name: 'Save employee' }).click()
   await expect.poll(() => f.data.store_employees.length).toBe(1)
   expect(f.data.store_employees[0].date_exceptions).toEqual([{ date: tomorrow, kind: 'off' }])
   await page.getByRole('button', { name: /^Schedule employee.*View schedule/ }).click()
-  await expect(page.getByLabel('Date *', { exact: true })).toHaveValue(tomorrow)
+  await expect(page.getByLabel('Date *', { exact: true })).toContainText(tomorrow)
 })

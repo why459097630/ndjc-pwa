@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { selectDate } from './date-picker-helper'
 import { fixtureStore, defaultGuestId } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
@@ -34,7 +35,7 @@ test('G-APPT-03 G-EMP-04 G-X59 员工排班与服务变更后时段和订金重�
     await page.getByRole('button', { name: /^Employees/ }).click()
     await page.getByRole('button', { name: /^Hair specialist.*View schedule/ }).click()
     await page.getByRole('button', { name: 'Add date' }).click()
-    await page.getByLabel('Date *', { exact: true }).fill(today)
+    await selectDate(page, page.getByLabel('Date *', { exact: true }), today)
     await page.getByRole('button', { name: 'Save employee' }).click()
     await expect.poll(() => (f.data.store_employees[0].date_exceptions as { date: string }[]).some(e => e.date === today)).toBe(true)
     await open('Test Haircut')
