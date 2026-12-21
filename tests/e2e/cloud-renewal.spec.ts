@@ -11,10 +11,12 @@ test('续费期限切换更新预计到期时间 @CLOUD-01 @CLOUD-02', async ({ 
   const radios = page.getByRole('radio')
   await expect(radios).toHaveCount(3)
   await expect(page.getByText('Customer hub', { exact: true })).toBeVisible()
-  await expect(page.getByText('What stays active', { exact: true })).toBeVisible()
+  await expect(page.getByText('What cloud service does', { exact: true })).toBeVisible()
   await expect(page.getByText(/Best value/)).toHaveCount(2)
   await expect(page.getByText(/\/ day/)).toHaveCount(3)
   await expect(page.getByRole('button', { name: /^Continue with PayPal ·/ })).toBeEnabled()
+  await expect(page.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', 'https://ndjc-test.invalid/terms')
+  await expect(page.getByRole('link', { name: 'Refund Policy' })).toHaveAttribute('href', 'https://ndjc-test.invalid/refund')
   const expiry = page.getByText('Estimated new expiry', { exact: true }).locator('..')
   const before = await expiry.textContent() ?? ''
   await radios.nth(1).check()

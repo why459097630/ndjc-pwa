@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CloudRenewalPeriod, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
-import { requestCloudRenewal, type CloudRenewalQuote } from '../cloudRenewalApi'
+import { requestCloudRenewal, cloudRenewalPolicyUrls, type CloudRenewalQuote } from '../cloudRenewalApi'
 import { isPayPalApprovalUrl, estimateRenewalEnd, renewalTimeState, bestValueRenewalPeriod } from '../cloudRenewalDomain'
 
 type PendingCheckout = { orderId: string; url: string }
@@ -133,7 +133,7 @@ export function useCloudRenewal(input: {
   const status = quote?.store.service_status
   const statusLabels: Record<string, string> = { active: 'Cloud Active', read_only: 'Read only', deleted: 'Deleted' }
   const state: CloudRenewalUiState = {
-    storeId, selected, busy, message, error, hasPending: Boolean(pending),
+    storeId, policyUrls: cloudRenewalPolicyUrls(), selected, busy, message, error, hasPending: Boolean(pending),
     canCheckout: Boolean(quote && period && !busy && !pending),
     remainingLabel: timeState.daysLeft === null ? null : timeState.daysLeft === 0 ? 'Expired' :
       timeState.daysLeft + (timeState.daysLeft === 1 ? ' day left' : ' days left'),

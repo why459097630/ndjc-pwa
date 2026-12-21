@@ -3,7 +3,7 @@
 import React from 'react'
 import type { CloudRenewalActions, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import {
-  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton,
+  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcPrimaryActionButton,
   EditItemHeaderText, EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText
 } from '../showcaseCommonComponents'
 
@@ -30,6 +30,10 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
           margin: '0 auto', display: 'grid', gap: rhythm.titleToFirstSection }}>
           <EditItemHeaderText title="Cloud renewal" subtitle="Extend cloud service for this customer hub." />
           <div style={{ display: 'grid', gap: rhythm.sectionToSection }}>
+            <EditItemSectionCard>
+              <EditItemSectionTitle title="What cloud service does" />
+              <EditItemBodySmallText>Cloud service keeps online bookings, customer chats, updates and push notifications available for this hub. When service expires, cloud features may become limited.</EditItemBodySmallText>
+            </EditItemSectionCard>
             <EditItemSectionCard>
               <EditItemSectionTitle title="Customer hub" />
               <StatusValue label="Store ID" value={state.storeId} />
@@ -76,10 +80,6 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
               <StatusValue label="Estimated new expiry" value={state.estimatedEndLabel} />
               <EditItemBodySmallText>{state.renewalBasisText}</EditItemBodySmallText>
             </EditItemSectionCard>}
-            <EditItemSectionCard>
-              <EditItemSectionTitle title="What stays active" />
-              <EditItemBodySmallText>Cloud service supports bookings, chats, updates and push notifications.</EditItemBodySmallText>
-            </EditItemSectionCard>
           </div>
           <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
             {state.error && <p role="alert" style={{ margin: 0, color: APK_EDIT_ITEM_UI.error80 }}>{state.error}</p>}
@@ -92,10 +92,16 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                 <EditItemBodySmallText>Clear saved checkout</EditItemBodySmallText>
               </button>
             </> : <>
-              <NdjcPillButton disabled={!state.canCheckout} onClick={actions.onCheckout}>
-                {state.busy ? 'Please wait…' : 'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
-              </NdjcPillButton>
+              <NdjcPrimaryActionButton disabled={!state.canCheckout} isLoading={state.busy} onClick={actions.onCheckout}>
+                {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
+              </NdjcPrimaryActionButton>
               {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
+              {state.policyUrls && <p style={{ margin: 0, textAlign: 'center',
+                fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
+                color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}>
+                Review the <a href={state.policyUrls.terms} target="_blank" rel="noopener noreferrer">Terms of Service</a> and{' '}
+                <a href={state.policyUrls.refund} target="_blank" rel="noopener noreferrer">Refund Policy</a> before paying.
+              </p>}
             </>}
           </div>
         </section>

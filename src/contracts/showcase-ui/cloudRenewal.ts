@@ -1,6 +1,7 @@
 export type CloudRenewalPeriod = '30d' | '90d' | '180d'
 
 export type CloudRenewalUiState = {
+  policyUrls: { terms: string; refund: string } | null
   storeId: string
   remainingLabel: string | null
   renewalBasisText: string

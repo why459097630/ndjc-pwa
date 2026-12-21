@@ -7,13 +7,24 @@ export type CloudRenewalQuote = {
   currency: string
 }
 
-export function cloudRenewalApiUrl(): string {
+function cloudRenewalWebBase(): string {
   const base = (process.env.NEXT_PUBLIC_NDJC_WEB_URL || 'https://niandongjicheng.vercel.app').replace(/\/+$/, '')
   const url = new URL(base)
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) {
     throw new Error('Cloud renewal service address is invalid.')
   }
-  return base + '/api/merchant-cloud-renewal'
+  return base
+}
+
+export function cloudRenewalApiUrl(): string {
+  return cloudRenewalWebBase() + '/api/merchant-cloud-renewal'
+}
+
+export function cloudRenewalPolicyUrls(): { terms: string; refund: string } | null {
+  try {
+    const base = cloudRenewalWebBase()
+    return { terms: base + '/terms', refund: base + '/refund' }
+  } catch { return null }
 }
 
 export async function requestCloudRenewal<T>(storeId: string, action: string, extra: Record<string, string> = {}): Promise<T> {
