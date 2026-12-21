@@ -16,7 +16,7 @@ export function BookingDepositSettings({ settings, readOnly = false }: { setting
       {status && <>
         {!ready && <EditItemBodySmallText>Connect a verified Stripe account in Payment settings to enable deposits.</EditItemBodySmallText>}
         <NdjcToggleRow label="Require deposits" checked={settings.enabled}
-          enabled={!busy && !readOnly && (ready || settings.enabled)} onChange={settings.setEnabled} />
+          enabled={!busy && !readOnly && (settings.canEnable || settings.enabled)} onChange={settings.setEnabled} />
         <NdjcSelectField label="Currency" value={settings.currency} disabled={busy || readOnly}
           onChange={value => settings.setCurrency(value as BookingPaymentCurrency)}>
           {currencies.map(c => <option key={c} value={c}>{c.toUpperCase()}</option>)}

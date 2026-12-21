@@ -40,6 +40,7 @@ export type DepositItem = { id: string; name: string; amount_minor: number | nul
 export type DepositSettingsController = {
   status: BookingPaymentStatus | null
   ready: boolean
+  canEnable: boolean
   busy: boolean
   message: string
   enabled: boolean

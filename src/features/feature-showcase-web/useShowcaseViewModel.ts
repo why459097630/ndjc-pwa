@@ -4292,7 +4292,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
     return repository.bookingPaymentAction(storeId, action, payload)
   }, [repository, storeId, isWriteAllowed])
-  const depositSettings = useShowcaseDepositConfiguration(paymentAction, screen)
+  const depositSettings = useShowcaseDepositConfiguration(paymentAction, screen, storeId,
+    isAdminLoggedIn ? merchantSession?.authUserId || null : null)
 
 const editDishState = buildShowcaseEditDishUiState({
     editValidationError,
@@ -4306,7 +4307,7 @@ const editDishState = buildShowcaseEditDishUiState({
     editDishDiscountPrice,
     editDishBookingDuration,
     editDishBookingDepositRequired,
-    canEnableBookingDeposit: depositSettings.ready && Boolean(depositSettings.status?.settings?.enabled),
+    canEnableBookingDeposit: depositSettings.canEnable && Boolean(depositSettings.status?.settings?.enabled),
     editDishRecommended,
     editDishHidden,
     getDishEntityById,

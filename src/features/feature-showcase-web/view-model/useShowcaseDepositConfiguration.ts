@@ -1,16 +1,25 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatDepositAmount, parseDepositAmount, type BookingPaymentAction, type BookingPaymentCurrency,
   type BookingPaymentStatus, type DepositItem, type DepositSettingsController } from '@/contracts/showcase-ui/bookingPayments'
+import { depositStatusScope, readDepositStatus, removeDepositStatus, writeDepositStatus } from '../storage/showcaseDepositStatusCache'
 
-export function useShowcaseDepositConfiguration(action: BookingPaymentAction, screen: string): DepositSettingsController {
-  const active = ['Edit', 'AdminBookingSettings', 'AdminPaymentSettings'].includes(screen)
+type Draft = { scope: string | null; screen: string; enabled: boolean; currency: BookingPaymentCurrency; hours: string }
+
+export function useShowcaseDepositConfiguration(action: BookingPaymentAction, screen: string,
+  storeId: string, merchantId: string | null): DepositSettingsController {
+  const scope = depositStatusScope(storeId, merchantId)
+  const active = Boolean(scope) && ['Edit', 'AdminBookingSettings', 'AdminPaymentSettings'].includes(screen)
   const showItems = screen === 'AdminPaymentSettings'
-  const [status, setStatus] = useState<BookingPaymentStatus | null>(null)
-  const [enabled, setEnabled] = useState(false)
-  const [currency, setCurrency] = useState<BookingPaymentCurrency>('usd')
-  const [hours, setHours] = useState('24')
+  const cached = useMemo(() => readDepositStatus(scope), [scope])
+  const [snapshot, setSnapshot] = useState<{ scope: string; value: BookingPaymentStatus } | null>(null)
+  const status = snapshot?.scope === scope ? snapshot.value : cached
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const currentDraft = draft?.scope === scope && draft.screen === screen ? draft : null
+  const enabled = currentDraft?.enabled ?? status?.settings?.enabled ?? false
+  const currency = currentDraft?.currency ?? status?.settings?.currency ?? 'usd'
+  const hours = currentDraft?.hours ?? String(status?.settings?.cancel_notice_hours ?? 24)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [items, setItems] = useState<DepositItem[]>([])
@@ -19,30 +28,61 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [revision, setRevision] = useState(0)
-  const sequence = useRef(0)
-  const reload = useCallback(() => { setMessage(''); setAmounts({}); setItems([]); setPage(0); setRevision(n => n + 1) }, [])
+  const [verified, setVerified] = useState<{ scope: string; screen: string; revision: number } | null>(null)
+  const scopeRef = useRef(scope)
+  const previousScope = useRef(scope)
+  const requestSequence = useRef(0)
+  scopeRef.current = scope
   const ready = Boolean(status?.configured && status.connected && !status.needsReconnect &&
     status.chargesEnabled && status.payoutsEnabled && status.detailsSubmitted)
+  const canEnable = ready && verified?.scope === scope && verified.screen === screen && verified.revision === revision
 
   useEffect(() => {
-    if (!active) { setStatus(null); return }
+    setDraft(null)
+  }, [screen])
+
+  useEffect(() => {
+    if (previousScope.current !== scope) {
+      removeDepositStatus(previousScope.current)
+      previousScope.current = scope
+      setSnapshot(null); setDraft(null); setItems([]); setAmounts({}); setPage(0); setSearch('')
+      setBusy(false); setMessage(''); setVerified(null)
+      requestSequence.current++
+    }
+  }, [scope])
+
+  const applyStatus = useCallback((value: BookingPaymentStatus) => {
+    if (!scope || scopeRef.current !== scope) return
+    writeDepositStatus(scope, value)
+    setSnapshot({ scope, value })
+  }, [scope])
+
+  const reload = useCallback(() => {
+    setMessage(''); setDraft(null); setAmounts({}); setItems([]); setPage(0); setRevision(n => n + 1)
+  }, [])
+
+  useEffect(() => {
+    setVerified(null)
+    if (!active || !scope) return
     let current = true
-    setStatus(null)
+    const request = ++requestSequence.current
+    setMessage('')
     void action('deposit_status').then(value => {
-      if (!current) return
-      const next = value as BookingPaymentStatus
-      setStatus(next); setEnabled(next.settings?.enabled ?? false)
-      setCurrency(next.settings?.currency ?? 'usd'); setHours(String(next.settings?.cancel_notice_hours ?? 24))
-    }).catch(() => { if (current) setMessage('Unable to load deposit settings. Please retry.') })
+      if (!current || request !== requestSequence.current || scopeRef.current !== scope) return
+      applyStatus(value as BookingPaymentStatus)
+      setVerified({ scope, screen, revision })
+    }).catch(() => {
+      if (current && request === requestSequence.current) setMessage('Unable to sync deposit settings. Please retry.')
+    })
     return () => { current = false }
-  }, [action, active, screen, revision])
+  }, [action, active, scope, screen, revision, applyStatus])
 
   useEffect(() => {
     if (!showItems || !status) return
     let current = true
     const timer = setTimeout(() => {
       void action('deposit_items', { search: search.trim(), offset: page * 50 }).then(value => {
-        if (!current) return
+        if (!current || scopeRef.current !== scope) return
         const rows = (value as { items: DepositItem[] }).items
         setItems(previous => page ? [...previous.filter(x => !rows.slice(0, 50).some(y => y.id === x.id)), ...rows.slice(0, 50)] : rows.slice(0, 50))
         setHasMore(rows.length > 50)
@@ -51,39 +91,60 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
       }).catch(() => { if (current) setMessage('Unable to load deposit services. Please retry.') })
     }, 200)
     return () => { current = false; clearTimeout(timer) }
-  }, [action, showItems, Boolean(status), search, page, revision])
+  }, [action, showItems, Boolean(status), search, page, revision, scope])
+
+  function updateDraft(patch: Partial<Pick<Draft, 'enabled' | 'currency' | 'hours'>>) {
+    setDraft(previous => ({
+      ...(previous?.scope === scope && previous.screen === screen ? previous :
+        { scope, screen, enabled, currency, hours }), ...patch
+    }))
+  }
 
   async function refreshVersion() {
     const next = await action('deposit_status') as BookingPaymentStatus
-    setStatus(next)
+    applyStatus(next)
     return next
   }
+
   function saveGlobals() {
-    if (!status || busy) return
+    if (!status || busy || !scope || (enabled && !canEnable)) return
     const notice = Number(hours)
     if (!/^\d+$/.test(hours) || notice > 168) { setMessage('Enter a refund notice from 0 to 168 hours.'); return }
+    const request = ++requestSequence.current
     setBusy(true); setMessage('')
     void action('save_deposit_globals', { enabled, currency, cancelNoticeHours: notice, expectedVersion: status.settingsVersion ?? null })
-      .then(refreshVersion).then(() => setMessage('Deposit settings saved.'))
-      .catch(() => setMessage('Unable to save. Check Stripe readiness, existing amounts and concurrent changes, then reload.'))
-      .finally(() => setBusy(false))
+      .then(async () => {
+        if (scopeRef.current !== scope) return
+        // Reflect the accepted values even if the follow-up read fails.
+        applyStatus({ ...status, settings: { enabled, currency, cancel_notice_hours: notice } })
+        setDraft(null)
+        try { await refreshVersion(); setMessage('Deposit settings saved.') }
+        catch { setMessage('Deposit settings saved. Unable to refresh the latest version. Please retry.') }
+      })
+      .catch(() => { if (scopeRef.current === scope) setMessage('Unable to save. Check Stripe readiness, existing amounts and concurrent changes, then reload.') })
+      .finally(() => { if (scopeRef.current === scope) setBusy(false) })
   }
+
   function saveAmount(id: string, clear = false) {
-    if (!status || busy) return
+    if (!status || busy || !scope) return
     const amount = clear ? null : parseDepositAmount(amounts[id] ?? '', status.settings?.currency ?? 'usd')
     if (!clear && amount === null) { setMessage('Enter a valid positive deposit amount.'); return }
-    const request = ++sequence.current
+    const request = ++requestSequence.current
     setBusy(true); setMessage('')
     void action('save_deposit_amount', { dishId: id, amountMinor: amount, expectedVersion: status.settingsVersion ?? null })
-      .then(refreshVersion).then(() => {
-        if (request !== sequence.current) return
+      .then(async () => {
+        if (scopeRef.current !== scope) return
         setAmounts(previous => ({ ...previous, [id]: clear ? '' : formatDepositAmount(amount!, status.settings?.currency ?? 'usd') }))
         setItems(previous => previous.map(x => x.id === id ? { ...x, amount_minor: amount } : x))
-        setMessage(clear ? 'Deposit amount cleared.' : 'Deposit amount saved.')
-      }).catch(() => setMessage('Unable to save the amount. Reload and review your changes.'))
-      .finally(() => setBusy(false))
+        try { await refreshVersion(); setMessage(clear ? 'Deposit amount cleared.' : 'Deposit amount saved.') }
+        catch { setMessage('Amount saved. Unable to refresh the latest version. Please retry.') }
+      })
+      .catch(() => { if (scopeRef.current === scope) setMessage('Unable to save the amount. Reload and review your changes.') })
+      .finally(() => { if (scopeRef.current === scope) setBusy(false) })
   }
-  return { status, ready, busy, message, enabled, currency, hours, setEnabled, setCurrency, setHours,
-    saveGlobals, reload, items, search, setSearch: value => { setSearch(value); setPage(0) }, hasMore,
+  return { status, ready, canEnable, busy, message, enabled, currency, hours,
+    setEnabled: value => updateDraft({ enabled: value }), setCurrency: value => updateDraft({ currency: value }),
+    setHours: value => updateDraft({ hours: value }), saveGlobals, reload, items, search,
+    setSearch: value => { setSearch(value); setPage(0) }, hasMore,
     loadMore: () => setPage(n => n + 1), amounts, setAmount: (id, value) => setAmounts(old => ({ ...old, [id]: value })), saveAmount }
 }
