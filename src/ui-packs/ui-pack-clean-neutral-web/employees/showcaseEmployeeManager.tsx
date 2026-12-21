@@ -23,6 +23,7 @@ import {
   NdjcDatePicker,
   NdjcInlineEmptyState,
   NdjcLinkedCatalogItemCard,
+  NdjcNoMoreListFooter,
   NdjcPillButton,
   NdjcSpinner,
   NdjcTextField,
@@ -172,6 +173,7 @@ function EmployeeList({
               )}
               onOpen={busy ? undefined : () => onOpen(employee)} />
           ))}
+          {!busy && !loadFailed && employees.length > 0 && <NdjcNoMoreListFooter text="No more employees" />}
         </div>
       </section>
       <section className="ndjc-apk-admin-employees-header"

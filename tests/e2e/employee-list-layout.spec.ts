@@ -19,6 +19,7 @@ test('Employees header collapses with the list and expands at the top', async ({
   await expect(description).toBeVisible()
   await expect(header.getByText('24 employees')).toBeVisible()
   await expect(list.getByRole('button', { name: /^Employee 01.*View schedule/ })).toBeVisible()
+  await expect(list.getByText('— No more employees —', { exact: true })).toHaveCount(1)
   const first = (await list.locator('.ndjc-linked-catalog-item-card').nth(0).boundingBox())!
   const second = (await list.locator('.ndjc-linked-catalog-item-card').nth(1).boundingBox())!
   const listBox = (await list.boundingBox())!
@@ -77,6 +78,7 @@ test('Employees empty state has no refresh button and failed loads can be retrie
   fixture.clearFailure('GET', '/rest/v1/store_employees')
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(page.getByText('No employees yet', { exact: true })).toBeVisible()
+  await expect(page.getByText('— No more employees —', { exact: true })).toHaveCount(0)
   await expect(page.getByText('0 employees', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
