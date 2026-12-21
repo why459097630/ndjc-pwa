@@ -7,7 +7,7 @@ const { MessageChannel } = require('node:worker_threads')
 test('announcement click acknowledges a ready client and navigates an unready one @NEWS-04', async () => {
   const source = fs.readFileSync('public/sw.js', 'utf8')
   const part = source.slice(source.indexOf('function ndjcFocusAnnouncementClient('),
-    source.indexOf('function ndjcFocusPushClient('))
+    source.indexOf("self.addEventListener('notificationclick'", source.indexOf('function ndjcFocusAnnouncementClient(')))
   const focus = vm.runInNewContext(part + '; ndjcFocusAnnouncementClient', {
     MessageChannel, URL, self: { location: { origin: 'https://example.com' } },
     setTimeout: fn => setTimeout(fn, 15), clearTimeout,

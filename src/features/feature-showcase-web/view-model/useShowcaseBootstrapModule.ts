@@ -956,7 +956,6 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     ])
 
     if (loadingSeqRef.current !== seq) return
-    context.businessCloudAppliedRef.current = storeId
 
     const cloudManualCategories = cloudCategories
       .map(item => item.name.trim())
@@ -969,6 +968,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     const browserOffline = isBrowserOfflineNow()
     const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
     const cloudUnavailable = browserOffline || cloudReadFailed
+    if (!cloudUnavailable) context.businessCloudAppliedRef.current = storeId
     const cloudServiceStatus = String(serviceStatus?.serviceStatus || '').trim().toLowerCase()
     const storeMissingInCloud = !cloudStorePwaProfile && !cloudUnavailable
     const storeDeletedInCloud = cloudServiceStatus === 'deleted'
@@ -1354,7 +1354,6 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
       }).catch(() => null)
     ])
 
-    context.businessCloudAppliedRef.current = storeId
     const cloudManualCategories = cloudCategories
       .map(item => item.name.trim())
       .filter(Boolean)
@@ -1366,6 +1365,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     const browserOffline = isBrowserOfflineNow()
     const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
     const cloudUnavailable = browserOffline || cloudReadFailed
+    if (!cloudUnavailable) context.businessCloudAppliedRef.current = storeId
     const cloudServiceStatus = String(serviceStatus?.serviceStatus || '').trim().toLowerCase()
     const storeMissingInCloud = !cloudStorePwaProfile && !cloudUnavailable
     const storeDeletedInCloud = cloudServiceStatus === 'deleted'
@@ -3417,6 +3417,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
     if (previewMode === false) return
     const cached = loadAppointmentsFromStorage(storeId, context.appointmentCacheScope)
     setAppointmentRequests(cached)
+    if (cached.length) void hydrateAppointmentLinkedDishesFromRequests(cached)
   }, [previewMode, storeId, context.appointmentCacheScope, setAppointmentRequests])
 
   useEffect(() => {
@@ -3428,13 +3429,11 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
       const [
         cachedDishes,
         cachedProfile,
-        cachedAnnouncements,
-        cachedAppointments
+        cachedAnnouncements
       ] = await Promise.all([
         loadDishesFromIndexedDb(storeId),
         loadStoreProfileFromIndexedDb(storeId),
-        loadPublishedAnnouncementsFromIndexedDb(storeId),
-        Promise.resolve([] as CloudAppointmentRequest[])
+        loadPublishedAnnouncementsFromIndexedDb(storeId)
       ])
 
       if (cancelled || context.businessCloudAppliedRef.current === storeId) return
@@ -3496,15 +3495,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
         setAnnouncementsEntryDotVisible(computeAnnouncementsEntryDot(published))
       }
 
-      const scopedAppointments = isAdminLoggedIn
-        ? cachedAppointments.filter(item => item.storeId === storeId)
-        : cachedAppointments.filter(item => item.storeId === storeId && Boolean(clientId) && item.clientId === clientId)
-      if (scopedAppointments.length) {
-        const sortedAppointments = sortedAppointmentsForStorage(scopedAppointments)
 
-        setAppointmentRequests(sortedAppointments)
-        void hydrateAppointmentLinkedDishesFromRequests(sortedAppointments)
-      }
     }
 
     void hydrateBusinessCacheFromIndexedDb()
