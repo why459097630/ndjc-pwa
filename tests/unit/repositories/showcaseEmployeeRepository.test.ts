@@ -47,3 +47,21 @@ test('employee list excludes archived records while retaining inactive employees
   assert.equal(new URL(url).searchParams.get('is_archived'), 'eq.false')
   assert.equal(rows[0].active, false)
 })
+
+test('booking history retains archived employee names without making them eligible', async () => {
+  let url = ''
+  const repository = new EmployeeRepository({
+    requireStoreId: id => id, restUrl: path => 'https://example.invalid/' + path, encodeEq: value => 'eq.' + value,
+    httpAuthGet: async input => {
+      url = input
+      return [200, '[{"id":"1","name":"Alex","active":false,"is_archived":true}]']
+    },
+    httpAuthPost: async () => [200, '[]'], httpAuthPatch: async () => [200, '[]'],
+    parseObjectArray: body => body ? JSON.parse(body) : []
+  })
+  const rows = await repository.load('store-1', true)
+  assert.equal(new URL(url).searchParams.has('is_archived'), false)
+  assert.equal(rows[0].name, 'Alex')
+  assert.equal(rows[0].archived, true)
+  assert.equal(rows[0].active, false)
+})

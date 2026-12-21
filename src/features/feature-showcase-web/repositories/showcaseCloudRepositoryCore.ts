@@ -879,6 +879,9 @@ async renameCategoryById(input: {
   async loadEmployees(storeId: string): Promise<ShowcaseEmployee[]> {
     return this.employeeRepository.load(storeId)
   }
+  async loadBookingEmployees(storeId: string): Promise<ShowcaseEmployee[]> {
+    return this.employeeRepository.load(storeId, true)
+  }
 
   async saveEmployee(storeId: string, employee: ShowcaseEmployee): Promise<boolean> {
     return this.employeeRepository.save(storeId, employee)

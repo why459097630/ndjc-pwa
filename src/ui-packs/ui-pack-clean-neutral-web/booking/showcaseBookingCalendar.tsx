@@ -234,7 +234,8 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
           padding: '7px 9px', borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
           border: `1px solid ${colors.border}`, background: colors.surface, color: colors.textStrong }}>
         <option value="all">All employees</option>
-        {employees.map(e => <option key={e.id} value={e.id}>{e.name}{e.active ? '' : ' (inactive)'}</option>)}
+        {employees.filter(e => !e.archived || (data.entries || []).some(entry => entry.card.employeeId === e.id))
+          .map(e => <option key={e.id} value={e.id}>{e.name}{e.archived ? ' (archived)' : e.active ? '' : ' (inactive)'}</option>)}
       </select>}
     </div>
     <span style={{ color: colors.textMuted, fontSize: 12 }}>Time zone · {zone}</span>

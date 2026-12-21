@@ -18,7 +18,7 @@ test('employee archive preserves bookings and enforces merchant permissions', as
         as 'select $1 = current_setting(''test.store'', true)';
     `)
     await db.exec(readFileSync('supabase/migrations/20261218034301_merchant_employee_schedules.sql', 'utf8'))
-    await db.exec(readFileSync('supabase/migrations/20261221045822_employee_archive.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/20261221045933_employee_archive.sql', 'utf8'))
     await db.exec(`create table bookings(store_id text, employee_id uuid,
       foreign key (store_id,employee_id) references store_employees(store_id,id));`)
     const [employee] = await query("insert into store_employees(store_id,name) values ('a','Alex') returning id")

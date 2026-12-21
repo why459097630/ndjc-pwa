@@ -4497,6 +4497,7 @@ const editDishState = buildShowcaseEditDishUiState({
 
   const employeeManagement = useMemo(() => ({
     load: () => repository.loadEmployees(storeId),
+    loadForBookings: () => repository.loadBookingEmployees(storeId),
     validate: employeeScheduleFieldErrors,
     loadServices: async () => {
       const services: { id: string; name: string }[] = []
@@ -4579,7 +4580,7 @@ const editDishState = buildShowcaseEditDishUiState({
     if (!isAdminLoggedIn) throw new Error('Merchant login required.')
     const [requests, employees] = await Promise.all([
       repository.fetchMerchantCalendarRequests(storeId, addCalendarDays(range.startDate, -1), range.endDate),
-      appointmentSettings.employeeBookingEnabled ? repository.loadEmployees(storeId) : Promise.resolve([])
+      appointmentSettings.employeeBookingEnabled ? repository.loadBookingEmployees(storeId) : Promise.resolve([])
     ])
     if (calendarRequestsRef.current.storeId !== storeId) throw new Error('Store changed.')
     for (const request of requests) calendarRequestsRef.current.rows.set(request.id, request)

@@ -399,7 +399,7 @@ export function ShowcaseAdminAppointmentManager({
     if (!state.employeeBookingEnabled || !management) return
     let active = true
     setEmployeeLoadError(false)
-    void management.load().then(rows => { if (active) setEmployees(rows) })
+    void management.loadForBookings().then(rows => { if (active) setEmployees(rows) })
       .catch(() => { if (active) setEmployeeLoadError(true) })
     return () => { active = false }
   }, [state.employeeBookingEnabled, management])

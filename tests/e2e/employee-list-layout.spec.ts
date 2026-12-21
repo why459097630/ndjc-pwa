@@ -18,7 +18,7 @@ test('Employees header collapses with the list and expands at the top', async ({
   const description = page.getByText('Manage employee services and working hours.', { exact: true })
   await expect(description).toBeVisible()
   await expect(header.getByText('24 employees')).toBeVisible()
-  await expect(list.getByRole('button', { name: /Employee 01/ })).toBeVisible()
+  await expect(list.getByRole('button', { name: /^Employee 01.*View schedule/ })).toBeVisible()
   const first = (await list.locator('.ndjc-linked-catalog-item-card').nth(0).boundingBox())!
   const second = (await list.locator('.ndjc-linked-catalog-item-card').nth(1).boundingBox())!
   const listBox = (await list.boundingBox())!
@@ -48,7 +48,7 @@ test('Employees keeps existing cards visible without a loading row during refres
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Employees/ }).click()
-  await page.getByRole('button', { name: /Rose/ }).click()
+  await page.getByRole('button', { name: /^Rose.*View schedule/ }).click()
   await page.getByRole('textbox', { name: 'Name *', exact: true }).fill('Rose edited')
   let release!: () => void
   let refreshing = false
@@ -64,7 +64,7 @@ test('Employees keeps existing cards visible without a loading row during refres
     await expect(page.getByText('Loading employees…', { exact: true })).toHaveCount(0)
     await expect(page.locator('.ndjc-apk-admin-employees-header').getByText('1 employee')).toBeVisible()
   } finally { release() }
-  await expect(page.getByRole('button', { name: /Rose edited/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Rose edited.*View schedule/ })).toBeVisible()
 })
 
 test('Employees empty state has no refresh button and failed loads can be retried', async ({ context, page }) => {

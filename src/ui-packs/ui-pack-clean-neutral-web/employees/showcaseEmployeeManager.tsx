@@ -15,6 +15,7 @@ import {
   EditItemSectionCard,
   EditItemSectionTitle,
   EditItemErrorText,
+  DeleteConfirmDialog,
   NdjcAdminEntryIcon,
   NdjcBaseDialog,
   NdjcCardBackButton,
@@ -40,6 +41,15 @@ const fieldGrid: React.CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))',
   gap: 12
+}
+
+function EmployeeTrashIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" />
+    </svg>
+  )
 }
 
 function EmployeeLoadingStatus({ text, centered = false }: { text: string; centered?: boolean }) {
@@ -102,7 +112,7 @@ function ShiftFields({ value, onChange, errors = {}, prefix = '' }: {
 }
 
 function EmployeeList({
-  employees, busy, loadFailed, readOnly, onAdd, onOpen, onRetry
+  employees, busy, loadFailed, readOnly, onAdd, onOpen, onRetry, onDelete
 }: {
   employees: ShowcaseEmployee[]
   busy: boolean
@@ -111,6 +121,7 @@ function EmployeeList({
   onAdd: () => void
   onOpen: (employee: ShowcaseEmployee) => void
   onRetry: () => void
+  onDelete: (employee: ShowcaseEmployee) => void
 }) {
   const {
     collapsed, headerRef, headerBottomPadding, listTopPadding, handleCollapseScroll
@@ -151,6 +162,12 @@ function EmployeeList({
               bottom={<span style={{ color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
                 {employee.active ? 'Active · View schedule' : 'Inactive · View schedule'}
               </span>}
+              trailing={!readOnly && (
+                <span onKeyDown={event => event.stopPropagation()}>
+                  <NdjcCardBackButton iconOnly label={`Delete ${employee.name}`} iconTint={NDJC_GLOBAL_UI_TOKENS.colors.danger}
+                    icon={<EmployeeTrashIcon />} onClick={busy ? undefined : () => onDelete(employee)} />
+                </span>
+              )}
               onOpen={busy ? undefined : () => onOpen(employee)} />
           ))}
         </div>
@@ -200,6 +217,9 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
   const [busy, setBusy] = React.useState(true)
   const [loadFailed, setLoadFailed] = React.useState(false)
   const [reload, setReload] = React.useState(0)
+  const [pendingDelete, setPendingDelete] = React.useState<ShowcaseEmployee | null>(null)
+  const [deleting, setDeleting] = React.useState(false)
+  const [deleteError, setDeleteError] = React.useState('')
   const [validationAttempt, setValidationAttempt] = React.useState(0)
   const formRef = React.useRef<HTMLElement | null>(null)
   const initial = React.useRef('')
@@ -268,6 +288,21 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
     }
   }
 
+  async function deleteEmployee() {
+    if (!pendingDelete || deleting || actions.readOnly) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await management.remove(pendingDelete)
+      setEmployees(rows => rows.filter(row => row.id !== pendingDelete.id))
+      setPendingDelete(null)
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Unable to delete employee. Please try again.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   function leave(target: 'back' | 'home') {
     if (busy && draft) return
     if (draft && JSON.stringify(draft) !== initial.current) { setExitTarget(target); return }
@@ -288,6 +323,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
         <EmployeeList employees={employees} busy={busy} loadFailed={loadFailed}
           readOnly={actions.readOnly} onAdd={() => startDraft(newEmployee())}
           onOpen={employee => startDraft(structuredClone(employee))}
+          onDelete={employee => { setDeleteError(''); setPendingDelete(employee) }}
           onRetry={() => { setMessage(''); setReload(n => n + 1) }} />
       ) : (
       <section ref={formRef} style={{ width: '100%', height: '100%', minHeight: 0, overflowY: 'auto',
@@ -377,12 +413,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                             isError={Boolean(visibleErrors['date.' + index])}
                             onChange={date => update({ ...exception, date })} />
                         </EmployeeField>
-                        <NdjcCardBackButton iconOnly label={`Remove date ${index + 1}`} icon={
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" />
-                          </svg>
-                        }
+                        <NdjcCardBackButton iconOnly label={`Remove date ${index + 1}`} icon={<EmployeeTrashIcon />}
                           onClick={() => setDraft({ ...draft,
                             dateExceptions: draft.dateExceptions.filter((_, i) => i !== index) })} />
                       </div>
@@ -424,6 +455,11 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
         message="You have unsaved employee changes. Leave and discard them?"
         confirmText="Discard" dismissText="Stay" destructiveConfirm
         onConfirmClick={discard} onDismissClick={() => setExitTarget(null)} onDismissRequest={() => setExitTarget(null)} />}
+      {pendingDelete && <DeleteConfirmDialog title="Delete employee?"
+        message={`Delete ${pendingDelete.name} from Employees? Existing bookings will keep their employee assignment.${deleteError ? ' ' + deleteError : ''}`}
+        confirmText={deleting ? 'Deleting…' : 'Delete'} confirmEnabled={!deleting && !actions.readOnly}
+        onConfirm={() => void deleteEmployee()}
+        onCancel={() => { if (!deleting) { setPendingDelete(null); setDeleteError('') } }} />}
     </NdjcUnifiedBackground>
   )
 }

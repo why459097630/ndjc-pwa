@@ -14,14 +14,15 @@ type Context = {
 export class EmployeeRepository {
   constructor(private readonly context: Context) {}
 
-  async load(storeIdInput: string): Promise<ShowcaseEmployee[]> {
+  async load(storeIdInput: string, includeArchived = false): Promise<ShowcaseEmployee[]> {
     const storeId = this.context.requireStoreId(storeIdInput)
     const [code, body] = await this.context.httpAuthGet(this.context.restUrl(
-      'store_employees?select=id,name,active,weekly_schedule,date_exceptions,service_ids,updated_at&store_id=' +
-      this.context.encodeEq(storeId) + '&is_archived=eq.false&order=name.asc'), storeId)
+      'store_employees?select=id,name,active,weekly_schedule,date_exceptions,service_ids,updated_at,is_archived&store_id=' +
+      this.context.encodeEq(storeId) + (includeArchived ? '' : '&is_archived=eq.false') + '&order=name.asc'), storeId)
     if (code < 200 || code >= 300) throw new Error('Unable to load employees.')
     return this.context.parseObjectArray(body).map(row => ({
-      id: String(row.id), version: typeof row.updated_at === 'string' ? row.updated_at : null, name: String(row.name), active: row.active === true,
+      id: String(row.id), version: typeof row.updated_at === 'string' ? row.updated_at : null, name: String(row.name),
+      active: row.active === true && row.is_archived !== true, archived: row.is_archived === true,
       serviceIds: Array.isArray(row.service_ids) ? row.service_ids.map(String) : null,
       weeklySchedule: Array.isArray(row.weekly_schedule) ? row.weekly_schedule as ShowcaseEmployee['weeklySchedule'] : [],
       dateExceptions: Array.isArray(row.date_exceptions) ? row.date_exceptions as ShowcaseEmployee['dateExceptions'] : []

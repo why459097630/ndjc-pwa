@@ -791,6 +791,9 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (!path.startsWith('/rest/v1/')) return route.fallback()
     const table = path.slice('/rest/v1/'.length)
     if (!(table in data)) return route.fallback()
+    if (table === 'store_employees') {
+      for (const row of data[table]) row.is_archived ??= false
+    }
     if (method === 'GET') {
       let rows = data[table]
       if (['store_employees', 'appointment_settings'].includes(table)) {
