@@ -9,16 +9,19 @@ import type {
 } from '../../../contracts/showcase-ui/employees'
 import {
   APK_EDIT_ITEM_UI,
+  APK_SHELL_UI,
   NDJC_GLOBAL_UI_TOKENS,
   EditItemSectionCard,
   EditItemSectionTitle,
   NdjcAdminEntryButton,
   NdjcBaseDialog,
   NdjcControlPillButton,
+  NdjcInlineEmptyState,
   NdjcPillButton,
   NdjcTextField,
   NdjcToggleRow,
-  NdjcUnifiedBackground
+  NdjcUnifiedBackground,
+  useNdjcCollapsibleAdminHeader
 } from '../showcaseCommonComponents'
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -56,6 +59,90 @@ function ShiftFields({ value, onChange }: { value: EmployeeShift; onChange: (val
         </div>
       )}
     </div>
+  )
+}
+
+function EmployeeList({
+  employees, busy, loadFailed, message, readOnly, onAdd, onOpen, onRefresh
+}: {
+  employees: ShowcaseEmployee[]
+  busy: boolean
+  loadFailed: boolean
+  message: string
+  readOnly?: boolean
+  onAdd: () => void
+  onOpen: (employee: ShowcaseEmployee) => void
+  onRefresh: () => void
+}) {
+  const {
+    collapsed, headerRef, headerBottomPadding, listTopPadding, handleCollapseScroll
+  } = useNdjcCollapsibleAdminHeader({
+    collapsedHeaderBottomPadding: 8,
+    measureKey: [employees.length, busy, loadFailed, readOnly].join('|')
+  })
+
+  return (
+    <section style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
+      <section onScroll={handleCollapseScroll} className="ndjc-apk-admin-employees-list"
+        style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden',
+          overflowAnchor: 'none', WebkitOverflowScrolling: 'touch', boxSizing: 'border-box',
+          padding: `${listTopPadding}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom}px + env(safe-area-inset-bottom))`,
+          background: '#e9efed' }}>
+        <div style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
+          margin: '0 auto', minHeight: '100%', display: 'flex', flexDirection: 'column',
+          gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
+          {message && <p role="status" style={{ margin: 0, color: APK_EDIT_ITEM_UI.body55 }}>{message}</p>}
+          {busy && <p role="status">Loading employees…</p>}
+          {loadFailed && <p role="alert">Unable to load employees.</p>}
+          {!busy && !loadFailed && !employees.length && (
+            <div style={{ flex: '1 1 auto', minHeight: 120, display: 'grid' }}>
+              <NdjcInlineEmptyState title="No employees yet" message="Add an employee to manage services and working hours."
+                verticalPadding={0} fillParentMaxSize />
+            </div>
+          )}
+          {employees.map(employee => (
+            <NdjcAdminEntryButton key={employee.id} iconName="employees" disabled={busy}
+              description={employee.active ? 'Active · View schedule' : 'Inactive · View schedule'}
+              onClick={() => onOpen(employee)}>
+              {employee.name}
+            </NdjcAdminEntryButton>
+          ))}
+          <NdjcControlPillButton tone="subtle" fullWidth disabled={busy} onClick={onRefresh}>
+            Refresh
+          </NdjcControlPillButton>
+        </div>
+      </section>
+      <section className="ndjc-apk-admin-employees-header"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 3, boxSizing: 'border-box',
+          background: APK_SHELL_UI.pageBg, borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
+          boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
+          padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${headerBottomPadding}px` }}>
+        <section ref={headerRef} style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
+          margin: '0 auto', display: 'flex', flexDirection: 'column',
+          gap: collapsed ? 4 : APK_EDIT_ITEM_UI.sectionCardGap }}>
+          <div style={{ display: 'grid', gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint }}>
+            <h1 style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
+              fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
+              fontWeight: APK_EDIT_ITEM_UI.titleFontWeight, letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
+              transformOrigin: 'left top', transform: collapsed ? 'scale(0.78)' : 'scale(1)',
+              transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)' }}>Employees</h1>
+            {!collapsed && <>
+              <p style={{ margin: 0, color: APK_EDIT_ITEM_UI.body70,
+                fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize, lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight }}>
+                Manage employee services and working hours.
+              </p>
+              {!busy && !loadFailed && <span style={{ color: APK_EDIT_ITEM_UI.body55,
+                fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight }}>
+                {employees.length} {employees.length === 1 ? 'employee' : 'employees'}
+              </span>}
+            </>}
+          </div>
+          <NdjcControlPillButton tone="accent" fullWidth disabled={busy || readOnly} onClick={onAdd}>
+            Add employee
+          </NdjcControlPillButton>
+        </section>
+      </section>
+    </section>
   )
 }
 
@@ -133,6 +220,12 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
   return (
     <NdjcUnifiedBackground className="ndjc-apk-admin-employees-screen"
       topNav={{ onBack: () => leave('back'), onHome: () => leave('home') }}>
+      {!draft ? (
+        <EmployeeList employees={employees} busy={busy} loadFailed={loadFailed} message={message}
+          readOnly={actions.readOnly} onAdd={() => startDraft(newEmployee())}
+          onOpen={employee => startDraft(structuredClone(employee))}
+          onRefresh={() => { setMessage(''); setReload(n => n + 1) }} />
+      ) : (
       <section style={{ width: '100%', height: '100%', minHeight: 0, overflowY: 'auto',
         padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom}px + env(safe-area-inset-bottom))`,
         boxSizing: 'border-box', WebkitOverflowScrolling: 'touch' }}>
@@ -141,29 +234,10 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
           <h1 style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
             fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
             fontWeight: APK_EDIT_ITEM_UI.titleFontWeight, letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing }}>
-            {draft ? 'Employee schedule' : 'Employees'}
+            Employee schedule
           </h1>
           {message && <p role="status" style={{ margin: 0, color: APK_EDIT_ITEM_UI.body55 }}>{message}</p>}
-          {!draft ? (
-            <>
-              <EditItemSectionTitle title="Employee management" subtitle="Manage employee services and working hours." />
-              <NdjcControlPillButton tone="accent" fullWidth disabled={busy || actions.readOnly}
-                onClick={() => { startDraft(newEmployee()) }}>Add employee</NdjcControlPillButton>
-              {busy && <p role="status">Loading employees…</p>}
-              {loadFailed && <p role="alert">Unable to load employees.</p>}
-              {!busy && !loadFailed && !employees.length && <p>No employees yet.</p>}
-              {employees.map(employee => (
-                <NdjcAdminEntryButton key={employee.id} iconName="employees" disabled={busy}
-                  description={employee.active ? 'Active · View schedule' : 'Inactive · View schedule'}
-                  onClick={() => { startDraft(structuredClone(employee)) }}>
-                  {employee.name}
-                </NdjcAdminEntryButton>
-              ))}
-              <NdjcControlPillButton tone="subtle" fullWidth disabled={busy}
-                onClick={() => { setMessage(''); setReload(n => n + 1) }}>Refresh</NdjcControlPillButton>
-            </>
-          ) : (
-            <>
+          <>
             <fieldset disabled={busy || actions.readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
               <EditItemSectionCard>
                 <EditItemSectionTitle title="Employee details" />
@@ -250,10 +324,10 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
               </NdjcControlPillButton>
             </fieldset>
             <NdjcControlPillButton tone="subtle" fullWidth disabled={busy} onClick={() => leave('back')}>Cancel</NdjcControlPillButton>
-            </>
-          )}
+          </>
         </div>
       </section>
+      )}
       {exitTarget && <NdjcBaseDialog title="Discard unsaved changes?"
         message="You have unsaved employee changes. Leave and discard them?"
         confirmText="Discard" dismissText="Stay" destructiveConfirm
