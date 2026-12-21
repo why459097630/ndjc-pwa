@@ -121,12 +121,14 @@ export function calendarEmployeeIntervals(employee: ShowcaseEmployee, date: stri
   return shift ? shiftIntervals(shift) : []
 }
 
-export function calendarStoreIntervals(date: string, hours: string, closedDays: string[]): CalendarInterval[] | null {
+export function calendarStoreIntervals(date: string, hours: string, closedDays: string[],
+  breakStart?: string | null, breakEnd?: string | null): CalendarInterval[] | null {
   const value = calendarDateValue(date)
   if (value === null) return null
   if (closedDays.includes(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(value).getUTCDay()])) return []
   const match = /^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/.exec(hours.trim())
-  return match ? shiftIntervals({ start: match[1], end: match[2] }) : null
+  return match ? shiftIntervals({ start: match[1], end: match[2],
+    breakStart: breakStart || undefined, breakEnd: breakEnd || undefined }) : null
 }
 
 export function intersectCalendarIntervals(a: CalendarInterval[], b: CalendarInterval[]): CalendarInterval[] {

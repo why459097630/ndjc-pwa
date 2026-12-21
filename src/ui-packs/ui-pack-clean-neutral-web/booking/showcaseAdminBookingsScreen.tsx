@@ -521,6 +521,7 @@ export function ShowcaseAdminAppointmentManager({
               actions.onLoadCalendar ? <ShowcaseBookingCalendar mode={calendarMode} onModeChange={setCalendarMode}
                 timeZone={state.storeTimeZone} employeeBookingEnabled={state.employeeBookingEnabled}
                 availableHours={state.availableHoursText} closedDays={state.closedDays}
+                breakStart={state.breakStartTime} breakEnd={state.breakEndTime}
                 load={actions.onLoadCalendar} onOpen={setDetailsItem} revision={calendarRevision} />
                 : <NdjcInlineEmptyState title="Calendar unavailable" message="Refresh and try again." verticalPadding={0} />
             ) : state.items.length ? (

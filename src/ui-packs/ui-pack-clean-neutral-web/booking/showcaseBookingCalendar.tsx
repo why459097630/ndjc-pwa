@@ -117,13 +117,15 @@ type Column = {
 }
 
 export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employeeBookingEnabled,
-  availableHours, closedDays, load, onOpen, revision }: {
+  availableHours, closedDays, breakStart, breakEnd, load, onOpen, revision }: {
   mode: 'day' | 'week'
   onModeChange: (mode: BookingCalendarMode) => void
   timeZone?: string
   employeeBookingEnabled?: boolean
   availableHours: string
   closedDays: string[]
+  breakStart?: string | null
+  breakEnd?: string | null
   load: (range: BookingCalendarRange) => Promise<BookingCalendarData>
   onOpen: (card: ShowcaseAppointmentCard) => void
   revision: number
@@ -162,7 +164,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
   const employees = data?.employees || []
   const selectedEmployee = employees.some(e => e.id === employee) ? employee : 'all'
   const dates = Array.from({ length: mode === 'week' ? 7 : 1 }, (_, i) => addCalendarDays(start, i))
-  const storeWork = (day: string) => calendarStoreIntervals(day, availableHours, closedDays)
+  const storeWork = (day: string) => calendarStoreIntervals(day, availableHours, closedDays, breakStart, breakEnd)
   const employeeWork = (id: string, day: string) => {
     const store = storeWork(day)
     const person = employees.find(e => e.id === id)

@@ -25,6 +25,9 @@ test('employee exceptions and breaks override weekly hours @EMP-04 @APPT-04', ()
   assert.deepEqual(calendarEmployeeIntervals(employee, '2026-12-28'), [{ start: 540, end: 720 }, { start: 780, end: 1020 }])
   assert.deepEqual(calendarEmployeeIntervals({ ...employee, active: false }, '2026-12-28'), [])
   assert.deepEqual(calendarStoreIntervals('2026-12-28', '09:00 - 18:00', ['Mon']), [])
+  assert.deepEqual(calendarStoreIntervals('2026-12-28', '09:00 - 18:00', [], '12:00', '13:00'),
+    [{ start: 540, end: 720 }, { start: 780, end: 1080 }])
+  assert.equal(calendarStoreIntervals('2026-12-28', '09:00 - 18:00', [], '08:00', '13:00'), null)
   assert.deepEqual(intersectCalendarIntervals([{ start: 540, end: 1020 }], [{ start: 840, end: 1080 }]), [{ start: 840, end: 1020 }])
 })
 
