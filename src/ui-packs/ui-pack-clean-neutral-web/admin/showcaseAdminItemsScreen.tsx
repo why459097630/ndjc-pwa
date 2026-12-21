@@ -368,12 +368,14 @@ export function ShowcaseAdminItems({
               columns={5}
               variant="segmented"
               ariaLabel="Sort items"
+              compact
             >
               <SortNavEqualItem
                 text="Default"
                 selected={defaultSelected}
                 onClick={() => actions.onItemsSortModeChange('Default')}
                 variant="segmented"
+                compact
               />
 
               <SortNavEqualItem
@@ -381,6 +383,7 @@ export function ShowcaseAdminItems({
                 selected={lowHighSelected}
                 onClick={() => actions.onItemsSortModeChange('PriceAsc')}
                 variant="segmented"
+                compact
               />
 
               <SortNavEqualItem
@@ -388,6 +391,7 @@ export function ShowcaseAdminItems({
                 selected={highLowSelected}
                 onClick={() => actions.onItemsSortModeChange('PriceDesc')}
                 variant="segmented"
+                compact
               />
 
               <SortNavEqualItem
@@ -395,6 +399,7 @@ export function ShowcaseAdminItems({
                 selected={state.itemsSortMode === 'NameAsc'}
                 onClick={() => actions.onItemsSortModeChange('NameAsc')}
                 variant="segmented"
+                compact
               />
 
               <SortNavEqualItem
@@ -402,6 +407,7 @@ export function ShowcaseAdminItems({
                 selected={state.itemsSortMode === 'NameDesc'}
                 onClick={() => actions.onItemsSortModeChange('NameDesc')}
                 variant="segmented"
+                compact
               />
             </SortRow>
 

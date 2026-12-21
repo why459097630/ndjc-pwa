@@ -105,6 +105,24 @@ export async function installCloudFixture(context: BrowserContext, options: {
       }
       return respond(route, Array.from(grouped, ([category_id, tags]) => ({ category_id, tags: [...tags] })))
     }
+    if (url.pathname === '/rest/v1/rpc/ndjc_notification_receipts' && request.method() === 'POST') {
+      if (body.p_client_id !== userId || body.p_store_id !== fixtureStore)
+        return respond(route, { message: 'Forbidden' }, 403)
+      const receipts = data.fixture_notification_receipts ||= []
+      const keys = body.p_kind === 'booking'
+        ? data.appointment_requests.filter(r => r.store_id === fixtureStore && r.client_id === userId &&
+            ['confirmed', 'cancelled', 'canceled'].includes(String(r.status)))
+          .map(r => String(r.id) + ':' + (r.status === 'confirmed' ? 'Confirmed' : 'Cancelled'))
+        : data.announcements.filter(r => r.store_id === fixtureStore && r.status === 'published').map(r => String(r.id))
+      const matches = (r: Record<string, unknown>) =>
+        r.store_id === fixtureStore && r.client_id === userId && r.kind === body.p_kind
+      if (body.p_mark) for (const key of keys) {
+        if (!receipts.some(r => matches(r) && r.key === key))
+          receipts.push({ store_id: fixtureStore, client_id: userId, kind: body.p_kind, key })
+      }
+      const seen = keys.filter(key => receipts.some(r => matches(r) && r.key === key) || (body.p_local_keys || []).includes(key))
+      return respond(route, { count: keys.length - seen.length, keys: seen })
+    }
     if (url.pathname === '/rest/v1/rpc/ndjc_booking_badge' && request.method() === 'POST') {
       if (body.p_store_id !== fixtureStore || body.p_merchant || body.p_client_id !== userId)
         return respond(route, { message: 'Forbidden' }, 403)

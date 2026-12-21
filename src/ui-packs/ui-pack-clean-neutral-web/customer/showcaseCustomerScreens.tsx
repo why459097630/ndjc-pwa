@@ -1743,12 +1743,14 @@ export function ShowcaseFavoritesScreen({
               columns={5}
               variant="segmented"
               ariaLabel="Sort saved items"
+              compact
             >
               <SortNavEqualItem
                 text="Default"
                 selected={state.sortMode === 'Default'}
                 onClick={() => actions.onSortModeChange('Default')}
                 variant="segmented"
+                compact
               />
 
               <SortNavEqualItem
@@ -1756,6 +1758,7 @@ export function ShowcaseFavoritesScreen({
                 selected={state.sortMode === 'PriceAsc'}
                 onClick={() => actions.onSortModeChange('PriceAsc')}
                 variant="segmented"
+                compact
               />
 
               <SortNavEqualItem
@@ -1763,12 +1766,14 @@ export function ShowcaseFavoritesScreen({
                 selected={state.sortMode === 'PriceDesc'}
                 onClick={() => actions.onSortModeChange('PriceDesc')}
                 variant="segmented"
+                compact
               />
               <SortNavEqualItem
                 text="A–Z"
                 selected={state.sortMode === 'NameAsc'}
                 onClick={() => actions.onSortModeChange('NameAsc')}
                 variant="segmented"
+                compact
               />
 
               <SortNavEqualItem
@@ -1776,6 +1781,7 @@ export function ShowcaseFavoritesScreen({
                 selected={state.sortMode === 'NameDesc'}
                 onClick={() => actions.onSortModeChange('NameDesc')}
                 variant="segmented"
+                compact
               />
             </SortRow>
 

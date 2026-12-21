@@ -30,10 +30,17 @@ test('localized public and merchant names are searched and ordered before paging
     assert.deepEqual((await pub('Zebra','Default')).rows.map(r=>r.name), ['First'])
     assert.deepEqual((await pub(null,'NameAsc')).rows.map(r=>r.name), ['Second'])
     assert.deepEqual((await pub(null,'NameAsc',1)).rows.map(r=>r.name), ['First'])
+    assert.deepEqual((await pub(null,'NameDesc')).rows.map(r=>r.name), ['First'])
+    assert.deepEqual((await pub(null,'NameDesc',1)).rows.map(r=>r.name), ['Second'])
     assert.deepEqual((await pub('Secret','Default')).rows, [])
     await db.exec('reset role; set role authenticated; set test.uid=\'00000000-0000-4000-8000-000000000001\'')
     const admin = await db.query("select name from ndjc_admin_catalog_page('a',null,'Zebra',false,false,false,null,null,'NameAsc',20,0,'en')")
     assert.deepEqual(admin.rows.map(r=>r.name), ['First'])
+    const adminPage = (sort, offset) => db.query(
+      "select name from ndjc_admin_catalog_page('a',null,null,false,false,false,null,null,$1,1,$2,'en')", [sort, offset])
+    assert.deepEqual((await adminPage('NameAsc', 0)).rows.map(r=>r.name), ['Second'])
+    assert.deepEqual((await adminPage('NameDesc', 0)).rows.map(r=>r.name), ['First'])
+    assert.deepEqual((await adminPage('NameDesc', 2)).rows.map(r=>r.name), ['Second'])
     await assert.rejects(db.query("select * from ndjc_admin_catalog_page('b',null,null,false,false,false,null,null,'Default',20,0,'en')"), /denied/)
   } finally { await db.close() }
 })

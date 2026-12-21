@@ -213,12 +213,14 @@ export function SortNavEqualItem({
   text,
   selected,
   onClick,
-  variant = 'equal'
+  variant = 'equal',
+  compact = false
 }: {
   text: string
   selected: boolean
   onClick: () => void
   variant?: 'equal' | 'segmented'
+  compact?: boolean
 }) {
   const [pressed, setPressed] = React.useState(false)
 
@@ -242,7 +244,7 @@ export function SortNavEqualItem({
           minHeight: 28,
           border: 0,
           borderRadius: NDJC_ADMIN_TOOL_UI.segmentedInnerRadius,
-          padding: '0 10px',
+          padding: compact ? '0 1px' : '0 10px',
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -307,12 +309,14 @@ export function SortRow({
   children,
   columns = APK_FILTER_UI.rowEqualColumns,
   variant = 'equal',
-  ariaLabel = 'Sort and filter'
+  ariaLabel = 'Sort and filter',
+  compact = false
 }: {
   children: React.ReactNode
   columns?: number
   variant?: 'equal' | 'segmented'
   ariaLabel?: string
+  compact?: boolean
 }) {
   if (variant === 'segmented') {
     return (
@@ -324,7 +328,9 @@ export function SortRow({
           padding: 4,
           boxSizing: 'border-box',
           display: 'grid',
-          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+          gridTemplateColumns: compact
+            ? `repeat(${columns}, minmax(max-content, 1fr))`
+            : `repeat(${columns}, minmax(0, 1fr))`,
           gap: 4,
           alignItems: 'center',
           borderRadius: NDJC_ADMIN_TOOL_UI.segmentedOuterRadius,
