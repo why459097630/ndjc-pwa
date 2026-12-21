@@ -248,7 +248,7 @@ type ShowcaseBootstrapContext = {
 export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, lifecycle: {
   hasLoadedInitialCloudRef: { current: boolean }
   currentScreenRef: { current: ShowcaseScreenName }
-  refreshHomeMainData: () => Promise<void>
+  refreshHomeMainData: () => Promise<boolean>
   refreshHomeBadgeData: () => Promise<void>
   refreshCurrentPage: () => Promise<void>
   hasBusinessCloudApplied: () => boolean
@@ -505,8 +505,8 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
     }
 
     await loadAdminCredentials()
-    await lifecycle.refreshHomeMainData()
-    if (lifecycle.currentScreenRef.current === ShowcaseScreens.Home) {
+    const homeCatalogLoaded = await lifecycle.refreshHomeMainData()
+    if (!homeCatalogLoaded && lifecycle.currentScreenRef.current === ShowcaseScreens.Home) {
       await lifecycle.refreshCurrentPage()
     }
 
@@ -563,6 +563,8 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 }
 
 export type ShowcaseCloudLifecycleContext = {
+  fetchInitialHomeCatalogPage?: () => Promise<ShowcaseCatalogItem[]>
+  completeInitialHomeCatalogPage?: (itemCount: number) => boolean
   businessCloudAppliedRef: RefObject<string | null>
   announcementCloudLoadedStoreRef: RefObject<string | null>
   isAdminLoggedIn: boolean
@@ -1334,7 +1336,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     ] = await Promise.all([
       repository.fetchStoreServiceStatus(storeId),
       repository.fetchCategories(storeId),
-      repository.fetchDishesPaged({
+      context.fetchInitialHomeCatalogPage ? context.fetchInitialHomeCatalogPage() : repository.fetchDishesPaged({
         storeId,
         limit: isAdminLoggedIn ? SHOWCASE_PAGE_SIZE.adminItems : SHOWCASE_PAGE_SIZE.homeDishes,
         offset: 0
@@ -1401,7 +1403,10 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     setIsWriteAllowed(serviceStatus ? serviceStatus.isWriteAllowed : await repository.isStoreWriteAllowed(storeId))
     setCategories(cloudCategories.length ? cloudCategories : manualCategoryNamesToCloudCategories(effectiveManualCategories))
     mergeDishEntities(sortedEffectiveDishes)
-    setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveDishes.filter(item => !item.isHidden))))
+    const completedInitialPage = !cloudUnavailable && Boolean(context.completeInitialHomeCatalogPage?.(cloudDishes.length))
+    if (!context.completeInitialHomeCatalogPage || completedInitialPage) {
+      setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveDishes.filter(item => !item.isHidden))))
+    }
     if (isAdminLoggedIn) {
       setAdminItemIds(dishIdsFromItems(sortedEffectiveDishes))
     }

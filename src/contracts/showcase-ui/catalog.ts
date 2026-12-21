@@ -75,6 +75,7 @@ export type ShowcaseHomeDish = {
 }
 
 export type ShowcaseHomeUiState = {
+  isInitialLoading?: boolean
   dishes: ShowcaseHomeDish[]
   selectedCategory: string | null
   manualCategories: string[]

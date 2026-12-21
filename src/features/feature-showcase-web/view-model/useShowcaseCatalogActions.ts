@@ -2959,7 +2959,9 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
   return {
     currentHomeDishCloudFilters,
+    fetchHomeDishesFilteredPage,
     currentAdminItemsCloudFilters,
+    refreshHomeFilterMetadata,
     refreshHomeDishesFilteredFirstPage,
     refreshAdminItemsFilteredFirstPage,
     refreshAdminCategoriesData,

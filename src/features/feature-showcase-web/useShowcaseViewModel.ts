@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { buildCatalogFirstPagePaginationState } from './catalog/showcaseCatalogDomain'
 import { employeeScheduleFieldErrors } from './employees/showcaseEmployeeScheduleDomain'
 import { dishEditFingerprint, EMPTY_DISH_EDIT_FINGERPRINT } from './catalog/showcaseDishEditFingerprint'
 import { useCloudRenewal } from './view-model/useCloudRenewal'
@@ -2229,7 +2230,27 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     syncErrorMessage
   ])
 
-  const refreshHomeMainData = useCallback(async (): Promise<void> => runShowcaseRefreshHomeMainData(getShowcaseCloudLifecycleContext()), [
+  const refreshHomeMainData = useCallback(async (): Promise<boolean> => {
+    const sequence = homeSearchRequestSeqRef.current
+    const canReuseHomePage = !isAdminLoggedIn && !hasActiveHomeFilters && currentScreenRef.current === 'Home'
+    let completed = false
+    await runShowcaseRefreshHomeMainData({
+      ...getShowcaseCloudLifecycleContext(),
+      fetchInitialHomeCatalogPage: canReuseHomePage
+        ? () => fetchHomeDishesFilteredPage(currentHomeDishCloudFilters(), 0)
+        : undefined,
+      completeInitialHomeCatalogPage: (itemCount: number) => {
+        if (!canReuseHomePage || sequence !== homeSearchRequestSeqRef.current || currentScreenRef.current !== 'Home') return false
+        setHomePagination(buildCatalogFirstPagePaginationState(itemCount, SHOWCASE_PAGE_SIZE.homeDishes))
+        setHomeCatalogResolved(true)
+        refreshHomeFilterMetadata()
+        completed = true
+        return true
+      }
+    })
+    return completed
+  }, [
+    hasActiveHomeFilters,
     isAdminLoggedIn,
     merchantSession,
     pendingSyncOperations.length,
@@ -2467,6 +2488,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const {
     currentHomeDishCloudFilters,
     currentAdminItemsCloudFilters,
+    fetchHomeDishesFilteredPage,
+    refreshHomeFilterMetadata,
     refreshHomeDishesFilteredFirstPage,
     refreshAdminItemsFilteredFirstPage,
     refreshAdminCategoriesData,
@@ -3873,7 +3896,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bannerMessage: offlineBannerMessage
   }
 
-  const homeState = buildShowcaseHomeUiState({
+  const homeState = { ...buildShowcaseHomeUiState({
     effectiveHomeDishesForUi,
     selectedCategory,
     homeVisibleCategories,
@@ -3897,7 +3920,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     homeShowPriceMenu,
     bottomBarState,
     homePagination,
-  })
+  }), isInitialLoading: !homeCatalogResolved && effectiveHomeDishesForUi.length === 0 }
 
   const loginState = buildShowcaseLoginUiState({
     recoveryMode, recoveryConfirm, recoveryNotice,

@@ -437,6 +437,13 @@ export function ShowcaseHome({
                   onLoadMore={actions.onLoadMore}
                 />
               </>
+            ) : state.isInitialLoading ? (
+              <NdjcInlineEmptyState
+                title="Loading items..."
+                message="Getting the latest items."
+                verticalPadding={0}
+                fillParentMaxSize
+              />
             ) : (
               <NdjcInlineEmptyState
                 title="No items yet"
