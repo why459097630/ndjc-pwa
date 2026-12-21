@@ -15,6 +15,7 @@ import {
   EditItemSectionTitle,
   NdjcAdminEntryButton,
   NdjcBaseDialog,
+  NdjcCardBackButton,
   NdjcControlPillButton,
   NdjcInlineEmptyState,
   NdjcPillButton,
@@ -314,8 +315,23 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                   const update = (value: typeof exception) => setDraft({ ...draft,
                     dateExceptions: draft.dateExceptions.map((item, i) => i === index ? value : item) })
                   return (
-                    <div key={index} style={{ display: 'grid', gap: 12 }}>
-                      <NdjcTextField label="Date" type="date" value={exception.date}
+                    <div key={index} style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap,
+                      borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`, paddingBottom: 12 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+                          fontSize: APK_EDIT_ITEM_UI.labelFontSize, fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>
+                          Date {index + 1}
+                        </span>
+                        <NdjcCardBackButton iconOnly label={`Remove date ${index + 1}`} icon={
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" />
+                          </svg>
+                        }
+                          onClick={() => setDraft({ ...draft,
+                            dateExceptions: draft.dateExceptions.filter((_, i) => i !== index) })} />
+                      </div>
+                      <NdjcTextField label="Date" hideLabel type="date" value={exception.date}
                         onChange={date => update({ ...exception, date })} />
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                         <NdjcPillButton selected={exception.kind === 'off'} onClick={() => update({
@@ -327,20 +343,17 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                       </div>
                       {exception.kind === 'work' && <ShiftFields value={exception} onChange={value =>
                         update({ ...value, date: exception.date, kind: 'work' })} />}
-                      <NdjcControlPillButton tone="subtle" onClick={() => setDraft({ ...draft,
-                        dateExceptions: draft.dateExceptions.filter((_, i) => i !== index) })}>Remove date</NdjcControlPillButton>
                     </div>
                   )
                 })}
                 <NdjcControlPillButton tone="normal" fullWidth onClick={() => setDraft({ ...draft,
-                  dateExceptions: [...draft.dateExceptions, { date: '', kind: 'off' }] })}>Add date</NdjcControlPillButton>
+                  dateExceptions: [...draft.dateExceptions, { date: '', kind: 'off' }] })}><span aria-hidden="true">＋ </span>Add date</NdjcControlPillButton>
               </EditItemSectionCard>
               <NdjcControlPillButton tone="adminAction" active={!busy && !actions.readOnly}
                 fullWidth disabled={busy || actions.readOnly} onClick={() => void save()}>
                 {busy ? 'Saving…' : 'Save employee'}
               </NdjcControlPillButton>
             </fieldset>
-            <NdjcControlPillButton tone="subtle" fullWidth disabled={busy} onClick={() => leave('back')}>Cancel</NdjcControlPillButton>
           </>
         </div>
       </section>

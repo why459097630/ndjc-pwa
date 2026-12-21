@@ -542,6 +542,7 @@ export function NdjcTextField({
   onChange,
   placeholder,
   label,
+  hideLabel = false,
   type = 'text',
   multiline = false,
   disabled = false,
@@ -561,6 +562,7 @@ export function NdjcTextField({
   onChange: (value: string) => void
   placeholder?: string
   label?: string
+  hideLabel?: boolean
   type?: string
   multiline?: boolean
   disabled?: boolean
@@ -604,7 +606,7 @@ export function NdjcTextField({
     minWidth: 0,
     boxSizing: 'border-box',
     display: 'grid',
-    gap: hasLabel ? 7 : 0,
+    gap: hasLabel && !hideLabel ? 7 : 0,
     opacity: disabled ? 0.72 : 1
   }
 
@@ -697,7 +699,10 @@ export function NdjcTextField({
       style={shellStyle}
     >
       {hasLabel ? (
-        <span className="ndjc-field-label ndjc-modern-field-label" style={labelStyle}>
+        <span className="ndjc-field-label ndjc-modern-field-label" style={hideLabel ? {
+          position: 'absolute', width: 1, height: 1, padding: 0, margin: -1,
+          overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap'
+        } : labelStyle}>
           {cleanLabel}
         </span>
       ) : null}
