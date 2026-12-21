@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { isStoreIconSourceAllowed, roundedStoreIconUrl } from './storePwaIconUrl'
 
 type StorePwaIconVariants = {
   icon192: string
@@ -322,27 +323,32 @@ export async function buildStorePwaManifest(storeIdInput: unknown) {
   const startUrl = `/pwa/${encodedStoreId}`
   const scope = `/pwa/${encodedStoreId}`
 
+  const source = profile.iconVariants.icon512
+  const rounded = isStoreIconSourceAllowed(source)
+  const iconUrl = (variant: 'any-192' | 'any-512' | 'maskable-192' | 'maskable-512', fallback: string) =>
+    rounded ? roundedStoreIconUrl(profile.storeId, variant, source, profile.backgroundColor) : fallback
+
   const icons = [
     {
-      src: profile.iconVariants.icon192,
+      src: iconUrl('any-192', profile.iconVariants.icon192),
       sizes: '192x192',
       type: 'image/png',
       purpose: 'any'
     },
     {
-      src: profile.iconVariants.icon512,
+      src: iconUrl('any-512', profile.iconVariants.icon512),
       sizes: '512x512',
       type: 'image/png',
       purpose: 'any'
     },
     {
-      src: profile.iconVariants.maskable192,
+      src: iconUrl('maskable-192', profile.iconVariants.maskable192),
       sizes: '192x192',
       type: 'image/png',
       purpose: 'maskable'
     },
     {
-      src: profile.iconVariants.maskable512,
+      src: iconUrl('maskable-512', profile.iconVariants.maskable512),
       sizes: '512x512',
       type: 'image/png',
       purpose: 'maskable'
