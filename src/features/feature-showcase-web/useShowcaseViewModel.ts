@@ -116,7 +116,7 @@ import {
   normalizeNumber,
   readJson,
   writeJson,
-  loadAppointmentsFromStorage,
+  loadAppointmentsFromStorage as loadScopedAppointments,
   appointmentStatusAlertKey,
   isCustomerBookingAlertStatus,
   loadSeenAppointmentStatusAlertKeys,
@@ -129,7 +129,7 @@ import {
   loadPublishedAnnouncementsLocally,
   persistDishesLocally,
   persistStoreProfileLocally,
-  persistAppointmentsLocally,
+  persistAppointmentsLocally as persistScopedAppointments,
   persistPublishedAnnouncementsLocally,
   pruneAnnouncementMarksWhenCompletePageLoaded,
   pruneBookingSeenWhenCompletePageLoaded,
@@ -371,6 +371,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       storeId
     })
   }
+
+  const appointmentCacheScope = isAdminLoggedIn
+    ? (merchantSession?.authUserId ? 'merchant:' + merchantSession.authUserId : null)
+    : (clientId ? 'client:' + clientId : null)
+  const loadAppointmentsFromStorage = (id: string) => loadScopedAppointments(id, appointmentCacheScope)
+  const persistAppointmentsLocally = (id: string, items: import('./showcaseCloudRepository').CloudAppointmentRequest[]) =>
+    persistScopedAppointments(id, items, appointmentCacheScope)
 
   useEffect(() => {
     currentScreenRef.current = screen
@@ -1620,6 +1627,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   useShowcaseBusinessCacheHydration({
+    appointmentCacheScope,
     businessCloudAppliedRef,
     clientId,
     previewMode: input.previewMode,
@@ -2112,6 +2120,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const getShowcaseCloudLifecycleContext = (): ShowcaseCloudLifecycleContext => ({
+    appointmentCacheScope,
     businessCloudAppliedRef,
     isAdminLoggedIn,
     sortedDishesForStorage,

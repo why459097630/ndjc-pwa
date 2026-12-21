@@ -35,7 +35,6 @@ import {
   loadDishesFromIndexedDb,
   loadStoreProfileFromIndexedDb,
   loadPublishedAnnouncementsFromIndexedDb,
-  loadAppointmentsFromIndexedDb,
   readChatDraft,
   loadPublishedAnnouncementsLocally,
   persistDishesLocally,
@@ -472,7 +471,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
     const localManualCategories = loadManualCategoriesFromStorage(storeId)
     const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
 
-    const effectiveLocalDishes = localDishes.filter((item) => isAdminLoggedIn || !item.isHidden)
+    const effectiveLocalDishes = localDishes.filter((item) => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
     const sortedEffectiveLocalDishes = sortedDishesForStorage(effectiveLocalDishes)
     const sortedHomeLocalDishes = sortedDishesForStorage(effectiveLocalDishes.filter((item) => !item.isHidden))
 
@@ -564,6 +563,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 }
 
 export type ShowcaseCloudLifecycleContext = {
+  appointmentCacheScope: string | null
   fetchInitialHomeCatalogPage?: () => Promise<ShowcaseCatalogItem[]>
   completeInitialHomeCatalogPage?: (itemCount: number) => boolean
   businessCloudAppliedRef: RefObject<string | null>
@@ -707,7 +707,7 @@ function applyCachedFirstScreenData(context: ShowcaseCloudLifecycleContext, inpu
     setStatusMessage,
   } = context
 
-  const localHomeDishes = input.localDishes.filter(item => !item.isHidden)
+  const localHomeDishes = input.localDishes.filter(item => !item.isHidden && !hasUnsyncedDishChanges(item))
   const effectiveLocalDishes = isAdminLoggedIn
     ? input.localDishes
     : localHomeDishes
@@ -909,7 +909,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     const localManualCategories = loadManualCategoriesFromStorage(storeId)
     const localStoreProfile = loadStoreProfileFromStorage(storeId)
     const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-    const localAppointments = loadAppointmentsFromStorage(storeId).filter(item =>
+    const localAppointments = loadAppointmentsFromStorage(storeId, context.appointmentCacheScope).filter(item =>
     item.storeId === storeId && (isAdminLoggedIn || Boolean(context.clientId) && item.clientId === context.clientId)
   )
 
@@ -1060,7 +1060,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       applyCloudStoreProfile(null)
     }
 
-    applyCloudAppointmentSettings(cloudAppointmentSettings)
+    if (cloudAppointmentSettings) applyCloudAppointmentSettings(cloudAppointmentSettings)
     setAppointmentRequests(appointmentRequests)
     if (publishedAnnouncements !== null) context.announcementCloudLoadedStoreRef.current = storeId
     setAnnouncements(effectiveAnnouncements)
@@ -1312,7 +1312,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     const localManualCategories = loadManualCategoriesFromStorage(storeId)
     const localStoreProfile = loadStoreProfileFromStorage(storeId)
     const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-    const localAppointments = loadAppointmentsFromStorage(storeId).filter(item =>
+    const localAppointments = loadAppointmentsFromStorage(storeId, context.appointmentCacheScope).filter(item =>
     item.storeId === storeId && (isAdminLoggedIn || Boolean(context.clientId) && item.clientId === context.clientId)
   )
 
@@ -1462,7 +1462,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
       applyCloudStoreProfile(null)
     }
 
-    applyCloudAppointmentSettings(cloudAppointmentSettings)
+    if (cloudAppointmentSettings) applyCloudAppointmentSettings(cloudAppointmentSettings)
     if (publishedAnnouncements !== null) context.announcementCloudLoadedStoreRef.current = storeId
     setAnnouncements(effectiveAnnouncements)
 
@@ -3349,6 +3349,7 @@ type ShowcaseBusinessCacheHydrationContext = Pick<ShowcaseCloudLifecycleContext,
   | 'businessCloudAppliedRef'
   | 'setAppointmentRequests'
 > & {
+  appointmentCacheScope: string | null
   previewMode: boolean | undefined
   isEditingStoreProfile: boolean
   clientId: string
@@ -3394,6 +3395,12 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
 
   useEffect(() => {
     if (previewMode === false) return
+    const cached = loadAppointmentsFromStorage(storeId, context.appointmentCacheScope)
+    setAppointmentRequests(cached)
+  }, [previewMode, storeId, context.appointmentCacheScope, setAppointmentRequests])
+
+  useEffect(() => {
+    if (previewMode === false) return
 
     let cancelled = false
 
@@ -3407,7 +3414,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
         loadDishesFromIndexedDb(storeId),
         loadStoreProfileFromIndexedDb(storeId),
         loadPublishedAnnouncementsFromIndexedDb(storeId),
-        loadAppointmentsFromIndexedDb(storeId)
+        Promise.resolve([] as CloudAppointmentRequest[])
       ])
 
       if (cancelled || context.businessCloudAppliedRef.current === storeId) return
@@ -3494,6 +3501,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
     isAdminLoggedIn,
     isEditingStoreProfile,
     storeId,
-    context.clientId
+    context.clientId,
+    context.appointmentCacheScope
   ])
 }

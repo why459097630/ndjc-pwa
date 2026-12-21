@@ -341,39 +341,23 @@ export function writeJson<T>(key: string, value: T): void {
   }
 }
 
-export function appointmentsStorageKey(storeId: string): string {
-  return `ndjc_showcase_appointments_${normalizeStoreId(storeId)}`
+export function appointmentsStorageKey(storeId: string, scope: string): string {
+  return `ndjc_scoped_appointments_v1_${encodeURIComponent(normalizeStoreId(storeId))}_${encodeURIComponent(scope)}`
 }
 
-export function loadAppointmentsFromStorage(storeId: string): CloudAppointmentRequest[] {
-  return readJson<CloudAppointmentRequest[]>(appointmentsStorageKey(storeId), [])
-    .map(item => {
-      return {
-        id: String(item.id || ''),
-        storeId: String(item.storeId || normalizeStoreId(storeId)),
-        clientId: String(item.clientId || ''),
-        customerName: String(item.customerName || ''),
-        customerContact: String(item.customerContact || ''),
-        serviceTitle: String(item.serviceTitle || ''),
-        preferredDate: String(item.preferredDate || ''),
-        preferredTime: String(item.preferredTime || ''),
-        note: String(item.note || ''),
-        sourceDishId: item.sourceDishId ? String(item.sourceDishId) : null,
-        sourcePriceSnapshot: item.sourcePriceSnapshot ? String(item.sourcePriceSnapshot) : null,
-        sourceImageUrlSnapshot: item.sourceImageUrlSnapshot ? String(item.sourceImageUrlSnapshot) : null,
-        sourceCategorySnapshot: item.sourceCategorySnapshot ? String(item.sourceCategorySnapshot) : null,
-        sourceRecommendedSnapshot: Boolean(item.sourceRecommendedSnapshot),
-        status: String(item.status || 'pending'),
-        cancelledBy: item.cancelledBy ? String(item.cancelledBy) : null,
-        cancelledAt: typeof item.cancelledAt === 'number' ? item.cancelledAt : null,
-        createdAt: typeof item.createdAt === 'number' ? item.createdAt : null
-      }
-    })
-    .filter(item => item.id.trim())
+export function loadAppointmentsFromStorage(storeId: string, scope: string | null): CloudAppointmentRequest[] {
+  if (!scope) return []
+  const items = readJson<CloudAppointmentRequest[]>(appointmentsStorageKey(storeId, scope), [])
+  return Array.isArray(items) ? items.filter(item => item && typeof item.id === 'string' &&
+    item.storeId === normalizeStoreId(storeId) &&
+    (scope.startsWith('merchant:') || scope === 'client:' + item.clientId)) : []
 }
 
-export function saveAppointmentsToStorage(storeId: string, items: CloudAppointmentRequest[]): void {
-  writeJson(appointmentsStorageKey(storeId), items)
+export function saveAppointmentsToStorage(storeId: string, items: CloudAppointmentRequest[], scope: string | null): void {
+  if (!scope) return
+  const scoped = items.filter(item => item.storeId === normalizeStoreId(storeId) &&
+    (scope.startsWith('merchant:') || scope === 'client:' + item.clientId))
+  writeJson(appointmentsStorageKey(storeId, scope), scoped)
 }
 
 export function appointmentStatusAlertSeenStorageKey(storeId: string, clientId: string): string {
@@ -553,9 +537,8 @@ export function persistStoreProfileLocally(storeId: string, profile: StoreProfil
   void saveShowcaseBusinessCache(storeId, 'store-profile', profile)
 }
 
-export function persistAppointmentsLocally(storeId: string, items: CloudAppointmentRequest[]): void {
-  saveAppointmentsToStorage(storeId, items)
-  void saveShowcaseBusinessCache(storeId, 'appointments', items)
+export function persistAppointmentsLocally(storeId: string, items: CloudAppointmentRequest[], scope: string | null): void {
+  saveAppointmentsToStorage(storeId, items, scope)
 }
 
 export function persistPublishedAnnouncementsLocally(storeId: string, items: CloudAnnouncement[]): void {

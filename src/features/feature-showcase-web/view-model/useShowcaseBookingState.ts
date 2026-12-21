@@ -107,9 +107,9 @@ export function useShowcaseBookingState(
 ) {
   const [appointmentSettings, setAppointmentSettings] = useState<CloudAppointmentSettings>(() => defaultAppointmentSettings(storeId))
 
-  const [appointmentsEnabled, setAppointmentsEnabled] = useState(defaultUiState.appointmentsEnabled)
+  const [appointmentsEnabled, setAppointmentsEnabled] = useState(() => defaultAppointmentSettings(storeId).enabled)
 
-  const [appointmentRequests, setAppointmentRequests] = useState<CloudAppointmentRequest[]>(() => loadAppointmentsFromStorage(storeId))
+  const [appointmentRequests, setAppointmentRequests] = useState<CloudAppointmentRequest[]>([])
 
   const [adminPendingAppointmentCountSnapshot, setAdminPendingAppointmentCountSnapshot] = useState(() => {
     return loadAdminPendingAppointmentCountLocally(storeId)
