@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { isStoreIconSourceAllowed, roundedStoreIconUrl } from './storePwaIconUrl'
 
 type StorePwaIconVariants = {
   icon192: string
@@ -267,10 +266,6 @@ export async function resolveStorePwaPageMetadata(storeIdInput: unknown): Promis
   const profile = await resolveStorePwaProfile(storeIdInput)
   const encodedStoreId = encodeStorePathPart(profile.storeId)
   const manifestUrl = `/pwa/${encodedStoreId}/manifest.webmanifest`
-  const source = profile.iconVariants.icon512
-  const rounded = isStoreIconSourceAllowed(source)
-  const pageIcon = (variant: 'any-192' | 'any-512', fallback: string) =>
-    rounded ? roundedStoreIconUrl(profile.storeId, variant, source, profile.backgroundColor) : fallback
 
   return {
     title: profile.appName,
@@ -280,12 +275,12 @@ export async function resolveStorePwaPageMetadata(storeIdInput: unknown): Promis
     icons: {
       icon: [
         {
-          url: pageIcon('any-192', profile.iconVariants.icon192),
+          url: profile.iconVariants.icon192,
           sizes: '192x192',
           type: 'image/png'
         },
         {
-          url: pageIcon('any-512', profile.iconVariants.icon512),
+          url: profile.iconVariants.icon512,
           sizes: '512x512',
           type: 'image/png'
         }
@@ -327,32 +322,27 @@ export async function buildStorePwaManifest(storeIdInput: unknown) {
   const startUrl = `/pwa/${encodedStoreId}`
   const scope = `/pwa/${encodedStoreId}`
 
-  const source = profile.iconVariants.icon512
-  const rounded = isStoreIconSourceAllowed(source)
-  const iconUrl = (variant: 'any-192' | 'any-512' | 'maskable-192' | 'maskable-512', fallback: string) =>
-    rounded ? roundedStoreIconUrl(profile.storeId, variant, source, profile.backgroundColor) : fallback
-
   const icons = [
     {
-      src: iconUrl('any-192', profile.iconVariants.icon192),
+      src: profile.iconVariants.icon192,
       sizes: '192x192',
       type: 'image/png',
       purpose: 'any'
     },
     {
-      src: iconUrl('any-512', profile.iconVariants.icon512),
+      src: profile.iconVariants.icon512,
       sizes: '512x512',
       type: 'image/png',
       purpose: 'any'
     },
     {
-      src: iconUrl('maskable-192', profile.iconVariants.maskable192),
+      src: profile.iconVariants.maskable192,
       sizes: '192x192',
       type: 'image/png',
       purpose: 'maskable'
     },
     {
-      src: iconUrl('maskable-512', profile.iconVariants.maskable512),
+      src: profile.iconVariants.maskable512,
       sizes: '512x512',
       type: 'image/png',
       purpose: 'maskable'
