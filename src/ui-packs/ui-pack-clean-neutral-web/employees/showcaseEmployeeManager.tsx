@@ -63,7 +63,7 @@ function ShiftFields({ value, onChange }: { value: EmployeeShift; onChange: (val
 }
 
 function EmployeeList({
-  employees, busy, loadFailed, message, readOnly, onAdd, onOpen, onRefresh
+  employees, busy, loadFailed, message, readOnly, onAdd, onOpen, onRetry
 }: {
   employees: ShowcaseEmployee[]
   busy: boolean
@@ -72,7 +72,7 @@ function EmployeeList({
   readOnly?: boolean
   onAdd: () => void
   onOpen: (employee: ShowcaseEmployee) => void
-  onRefresh: () => void
+  onRetry: () => void
 }) {
   const {
     collapsed, headerRef, headerBottomPadding, listTopPadding, handleCollapseScroll
@@ -93,7 +93,14 @@ function EmployeeList({
           gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
           {message && <p role="status" style={{ margin: 0, color: APK_EDIT_ITEM_UI.body55 }}>{message}</p>}
           {busy && <p role="status">Loading employees…</p>}
-          {loadFailed && <p role="alert">Unable to load employees.</p>}
+          {loadFailed && (
+            <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
+              <p role="alert" style={{ margin: 0 }}>Unable to load employees.</p>
+              <NdjcControlPillButton tone="adminAction" active fullWidth disabled={busy} onClick={onRetry}>
+                Retry
+              </NdjcControlPillButton>
+            </div>
+          )}
           {!busy && !loadFailed && !employees.length && (
             <div style={{ flex: '1 1 auto', minHeight: 120, display: 'grid' }}>
               <NdjcInlineEmptyState title="No employees yet" message="Add an employee to manage services and working hours."
@@ -107,9 +114,6 @@ function EmployeeList({
               {employee.name}
             </NdjcAdminEntryButton>
           ))}
-          <NdjcControlPillButton tone="subtle" fullWidth disabled={busy} onClick={onRefresh}>
-            Refresh
-          </NdjcControlPillButton>
         </div>
       </section>
       <section className="ndjc-apk-admin-employees-header"
@@ -137,7 +141,7 @@ function EmployeeList({
               </span>}
             </>}
           </div>
-          <NdjcControlPillButton tone="accent" fullWidth disabled={busy || readOnly} onClick={onAdd}>
+          <NdjcControlPillButton tone="adminAction" active={!busy && !readOnly} fullWidth disabled={busy || readOnly} onClick={onAdd}>
             Add employee
           </NdjcControlPillButton>
         </section>
@@ -224,7 +228,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
         <EmployeeList employees={employees} busy={busy} loadFailed={loadFailed} message={message}
           readOnly={actions.readOnly} onAdd={() => startDraft(newEmployee())}
           onOpen={employee => startDraft(structuredClone(employee))}
-          onRefresh={() => { setMessage(''); setReload(n => n + 1) }} />
+          onRetry={() => { setMessage(''); setReload(n => n + 1) }} />
       ) : (
       <section style={{ width: '100%', height: '100%', minHeight: 0, overflowY: 'auto',
         padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom}px + env(safe-area-inset-bottom))`,

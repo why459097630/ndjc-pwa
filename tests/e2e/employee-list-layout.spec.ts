@@ -33,16 +33,20 @@ test('Employees header collapses with the list and expands at the top', async ({
   await expect(description).toBeVisible()
 })
 
-test('Employees empty state retains add and refresh actions', async ({ context, page }) => {
+test('Employees empty state has no refresh button and failed loads can be retried', async ({ context, page }) => {
   const fixture = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
+  fixture.failAlways('GET', '/rest/v1/store_employees')
   await page.getByRole('button', { name: /^Employees/ }).click()
+  await expect(page.getByText('Unable to load employees.', { exact: true })).toBeVisible()
+  fixture.clearFailure('GET', '/rest/v1/store_employees')
+  await page.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(page.getByText('No employees yet', { exact: true })).toBeVisible()
   await expect(page.getByText('0 employees', { exact: true })).toBeVisible()
-  const initialRequests = fixture.requests.filter(r => r.method === 'GET' && r.path === '/rest/v1/store_employees').length
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
   await expect.poll(() => fixture.requests.filter(r => r.method === 'GET' && r.path === '/rest/v1/store_employees').length)
-    .toBeGreaterThan(initialRequests)
+    .toBeGreaterThanOrEqual(2)
   await expect(page.getByRole('button', { name: 'Add employee' })).toBeEnabled()
 })
