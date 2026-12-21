@@ -827,8 +827,20 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
   }, [open, options.length])
   React.useEffect(() => { if (disabled && open) { setOpen(false); setPosition(null) } }, [disabled, open])
   React.useEffect(() => {
+    if (!open) return
+    function handleOutside(event: PointerEvent) {
+      const target = event.target
+      if (target instanceof Node && !trigger.current?.contains(target) && !panel.current?.contains(target)) {
+        setOpen(false)
+        setPosition(null)
+      }
+    }
+    document.addEventListener('pointerdown', handleOutside, true)
+    return () => document.removeEventListener('pointerdown', handleOutside, true)
+  }, [open])
+  React.useEffect(() => {
     if (!open || !position) return
-    const list = panel.current
+    const list = panel.current?.querySelector<HTMLElement>('[role=\"listbox\"]')
     const item = list?.querySelectorAll<HTMLElement>('[role="option"]')[active]
     if (!list || !item) return
     const bounds = list.getBoundingClientRect()
@@ -878,13 +890,14 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
         <path d={open ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
       </svg>
     </button>
-    {open && position && createPortal(<div onPointerDown={event => { if (event.target === event.currentTarget) close() }}
-      style={{ position: 'fixed', inset: 0, zIndex: 1000010 }}>
-      <div ref={panel} id={id + '-list'} role="listbox" aria-label={label} onMouseDown={event => event.preventDefault()}
-        style={{ position: 'fixed', left: position.left, top: position.top, width: position.width,
-          maxHeight: position.maxHeight, overflowY: 'auto', boxSizing: 'border-box', padding: 4,
-          background: APK_EDIT_ITEM_UI.fieldFocusedBackground, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-          border: `1px solid ${APK_EDIT_ITEM_UI.fieldBorderColor}`, boxShadow: '0 8px 24px rgba(0,0,0,0.14)' }}>
+    {open && position && createPortal(<div ref={panel}
+      style={{ position: 'fixed', left: position.left, top: position.top, width: position.width,
+        maxHeight: position.maxHeight, boxSizing: 'border-box', padding: 4, zIndex: 1000010,
+        overflow: 'hidden', background: NDJC_GLOBAL_UI_TOKENS.colors.surface,
+        borderRadius: APK_EDIT_ITEM_UI.fieldRadius, border: `1px solid ${APK_EDIT_ITEM_UI.fieldBorderColor}`,
+        boxShadow: '0 8px 24px rgba(0,0,0,0.14)' }}>
+      <div id={id + '-list'} role="listbox" aria-label={label} onMouseDown={event => event.preventDefault()}
+        style={{ maxHeight: Math.max(30, position.maxHeight - 10), overflowY: 'auto', borderRadius: 10 }}>
         {options.map((option, index) => <div key={option.value} id={id + '-option-' + index}
           role="option" aria-selected={index === selected} aria-disabled={option.disabled || undefined}
           data-value={option.value} data-index={index}
