@@ -19,6 +19,7 @@ export type BookingDepositSummary = {
   currency: string
 }
 export type PaymentSettingsActions = {
+  depositSettings: DepositSettingsController
   paymentAction: BookingPaymentAction
   readOnly?: boolean
   onBack: () => void
@@ -33,4 +34,28 @@ export function parseDepositAmount(input: string, currency: string): number | nu
 }
 export function formatDepositAmount(amount: number, currency: string) {
   return (amount / currencyScale(currency)).toFixed(currencyScale(currency) === 1 ? 0 : 2)
+}
+
+export type DepositItem = { id: string; name: string; amount_minor: number | null; required: boolean }
+export type DepositSettingsController = {
+  status: BookingPaymentStatus | null
+  ready: boolean
+  busy: boolean
+  message: string
+  enabled: boolean
+  currency: BookingPaymentCurrency
+  hours: string
+  setEnabled: (value: boolean) => void
+  setCurrency: (value: BookingPaymentCurrency) => void
+  setHours: (value: string) => void
+  saveGlobals: () => void
+  reload: () => void
+  items: DepositItem[]
+  search: string
+  setSearch: (value: string) => void
+  hasMore: boolean
+  loadMore: () => void
+  amounts: Record<string, string>
+  setAmount: (id: string, value: string) => void
+  saveAmount: (id: string, clear?: boolean) => void
 }

@@ -50,6 +50,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   editDishOriginalPrice: string
   editDishDiscountPrice: string
   editDishBookingDuration: string
+  editDishBookingDepositRequired: boolean
   editDishDescription: string
   editDishCategory: string | null
   isSavingEditDish: boolean
@@ -126,6 +127,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   setEditDishDescription: StateSetter
   setEditDishDiscountPrice: StateSetter
   setEditDishBookingDuration: StateSetter
+  setEditDishBookingDepositRequired: (value: boolean) => void
   setEditDishHidden: StateSetter
   setEditDishId: StateSetter
   setEditDishImageUrls: (value: string[] | ((current: string[]) => string[])) => void
@@ -282,6 +284,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     editDishDescription,
     editDishDiscountPrice,
     editDishBookingDuration,
+    editDishBookingDepositRequired,
     editDishId,
     editDishImageUrls,
     editDishName,
@@ -368,6 +371,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishDescription,
     setEditDishDiscountPrice,
     setEditDishBookingDuration,
+    setEditDishBookingDepositRequired,
     setEditDishHidden,
     setEditDishId,
     setEditDishImageUrls: setEditDishImageUrlsState,
@@ -451,6 +455,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       originalPrice,
       discountPrice,
       bookingDurationMinutes: normalizeDishBookingDurationMinutes(Number(editDishBookingDuration.trim())),
+      bookingDepositRequired: editDishBookingDepositRequired,
+      bookingDepositAmountSet: existing?.bookingDepositAmountSet || false,
       isRecommended: editDishRecommended,
       isSoldOut: existing?.isSoldOut || false,
       isHidden: editDishHidden,
@@ -566,6 +572,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishOriginalPrice(draft?.price || '')
     setEditDishDiscountPrice(draft?.discountPrice || '')
     setEditDishBookingDuration(draft?.bookingDuration || '')
+    setEditDishBookingDepositRequired(Boolean(draft?.bookingDepositRequired))
     setEditDishRecommended(false)
     setEditDishHidden(false)
     setEditDishImageUrlsState([])
@@ -589,6 +596,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       originalPrice: formatPlainNumber(dish.originalPrice),
       discountPrice: dish.discountPrice ? formatPlainNumber(dish.discountPrice) : '',
       bookingDuration: dish.bookingDurationMinutes?.toString() || '',
+      bookingDepositRequired: Boolean(dish.bookingDepositRequired),
       recommended: Boolean(dish.isRecommended),
       hidden: Boolean(dish.isHidden),
       images: resolveDishImages(dish)
@@ -601,6 +609,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishOriginalPrice(useCachedForEdit ? cached?.price || '' : formatPlainNumber(dish.originalPrice))
     setEditDishDiscountPrice(useCachedForEdit ? cached?.discountPrice || '' : dish.discountPrice ? formatPlainNumber(dish.discountPrice) : '')
     setEditDishBookingDuration(useCachedForEdit ? cached?.bookingDuration ?? dish.bookingDurationMinutes?.toString() ?? '' : dish.bookingDurationMinutes?.toString() || '')
+    setEditDishBookingDepositRequired(useCachedForEdit ? cached?.bookingDepositRequired ?? Boolean(dish.bookingDepositRequired) : Boolean(dish.bookingDepositRequired))
     setEditDishRecommended(Boolean(dish.isRecommended))
     setEditDishHidden(Boolean(dish.isHidden))
 
@@ -624,6 +633,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       price: editDishOriginalPrice.trim(),
       discountPrice: editDishDiscountPrice.trim(),
       bookingDuration: editDishBookingDuration.trim(),
+      bookingDepositRequired: editDishBookingDepositRequired,
       description: editDishDescription.trim(),
       category: editDishCategory?.trim() || null
     })
@@ -1939,6 +1949,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     originalPrice?: string
     discountPrice?: string
     bookingDuration?: string
+    bookingDepositRequired?: boolean
     isRecommended?: boolean
     isHidden?: boolean
     imageUrls?: string[]
@@ -1956,6 +1967,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     if (patch.originalPrice !== undefined) setEditDishOriginalPrice(patch.originalPrice)
     if (patch.discountPrice !== undefined) setEditDishDiscountPrice(patch.discountPrice)
     if (patch.bookingDuration !== undefined) setEditDishBookingDuration(patch.bookingDuration)
+    if (patch.bookingDepositRequired !== undefined) setEditDishBookingDepositRequired(patch.bookingDepositRequired)
     if (patch.isRecommended !== undefined) setEditDishRecommended(patch.isRecommended)
     if (patch.isHidden !== undefined) setEditDishHidden(patch.isHidden)
     if (patch.imageUrls !== undefined) setEditDishImageUrls(patch.imageUrls)
@@ -1967,6 +1979,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       price: nextOriginalPrice.trim(),
       discountPrice: nextDiscountPrice.trim(),
       bookingDuration: nextBookingDuration.trim(),
+      bookingDepositRequired: patch.bookingDepositRequired ?? editDishBookingDepositRequired,
       description: nextDescription.trim(),
       category: nextCategory?.trim() || null
     })
@@ -2858,6 +2871,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
       onDiscountPriceChange: onEditDiscountPriceChange,
       onBookingDurationChange: onEditBookingDurationChange,
+      onToggleBookingDeposit: value => updateEditDraft({ bookingDepositRequired: value }),
 
       onDescriptionChange: onEditDescriptionChange,
 

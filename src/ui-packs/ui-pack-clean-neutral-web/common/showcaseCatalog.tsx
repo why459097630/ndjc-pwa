@@ -217,12 +217,14 @@ export function NdjcItemStatusBadge({
 
 export function NdjcItemStatusBadgeRow({
   recommended,
-  hidden
+  hidden,
+  depositText
 }: {
   recommended?: boolean
   hidden?: boolean
+  depositText?: string
 }) {
-  if (!recommended && !hidden) return null
+  if (!recommended && !hidden && !depositText) return null
 
   return (
     <span
@@ -235,6 +237,7 @@ export function NdjcItemStatusBadgeRow({
         flexWrap: 'wrap'
       }}
     >
+      {depositText && <NdjcItemStatusBadge text={depositText} />}
       {recommended ? (
         <NdjcItemStatusBadge text={APK_SHOWCASE_ITEM_UI.homeBadgeText} />
       ) : null}
@@ -788,7 +791,8 @@ export function NdjcCatalogItemCard({
   bottom,
   bottomContent,
   metaText,
-  showCategory = true
+  showCategory = true,
+  depositText
 }: {
   dish: ShowcaseCatalogItem
   selected?: boolean
@@ -799,6 +803,7 @@ export function NdjcCatalogItemCard({
   bottomContent?: React.ReactNode
   metaText?: string | null
   showCategory?: boolean
+  depositText?: string
 }) {
   const title = dish.cardDisplay?.title ?? dish.title ?? dish.name
   const salePrice = dish.cardDisplay?.price ?? dish.originalPrice
@@ -893,6 +898,7 @@ export function NdjcCatalogItemCard({
             <NdjcItemStatusBadgeRow
               recommended={dish.isRecommended}
               hidden={dish.isHidden}
+              depositText={depositText}
             />
           </span>
 

@@ -217,6 +217,7 @@ export type CachedItemEditorDraft = {
   price: string
   discountPrice: string
   bookingDuration?: string
+  bookingDepositRequired?: boolean
   description: string
   category: string | null
 }
@@ -303,6 +304,8 @@ export function createDefaultDemoDish(input: Partial<DemoDish> & Pick<DemoDish, 
     originalPrice: Number.isFinite(Number(input.originalPrice)) ? Number(input.originalPrice) : 0,
     discountPrice: rawDiscountPrice != null && Number.isFinite(rawDiscountPrice) ? rawDiscountPrice : null,
     bookingDurationMinutes: normalizeDishBookingDurationMinutes(input.bookingDurationMinutes),
+    bookingDepositRequired: Boolean(input.bookingDepositRequired),
+    bookingDepositAmountSet: Boolean(input.bookingDepositAmountSet),
     isRecommended: Boolean(input.isRecommended),
     isSoldOut: Boolean(input.isSoldOut),
     isHidden: Boolean(input.isHidden),
@@ -618,6 +621,8 @@ export function loadDishesFromStorage(storeId: string): DemoDish[] {
         originalPrice: normalizeStorageNumber(record.originalPrice, 0),
         discountPrice: record.discountPrice == null ? null : normalizeStorageNumber(record.discountPrice, 0),
         bookingDurationMinutes: normalizeDishBookingDurationMinutes(record.bookingDurationMinutes),
+        bookingDepositRequired: Boolean(record.bookingDepositRequired),
+        bookingDepositAmountSet: Boolean(record.bookingDepositAmountSet),
         isRecommended: normalizeStorageBoolean(record.isRecommended, false),
         isSoldOut: normalizeStorageBoolean(record.isSoldOut, false),
         isHidden: normalizeStorageBoolean(record.isHidden, false),
@@ -650,6 +655,8 @@ export function saveDishesToStorage(storeId: string, dishes: DemoDish[]): void {
       originalPrice: normalizeStorageNumber(dish.originalPrice, 0),
       discountPrice: dish.discountPrice == null ? null : normalizeStorageNumber(dish.discountPrice, 0),
       bookingDurationMinutes: normalizeDishBookingDurationMinutes(dish.bookingDurationMinutes),
+      bookingDepositRequired: Boolean(dish.bookingDepositRequired),
+      bookingDepositAmountSet: Boolean(dish.bookingDepositAmountSet),
       isRecommended: Boolean(dish.isRecommended),
       isSoldOut: Boolean(dish.isSoldOut),
       isHidden: Boolean(dish.isHidden),
@@ -971,6 +978,7 @@ export function loadItemEditorDraftFromStorage(storeId: string): CachedItemEdito
     price,
     discountPrice,
     ...(typeof raw.bookingDuration === 'string' ? { bookingDuration } : {}),
+    ...(typeof raw.bookingDepositRequired === 'boolean' ? { bookingDepositRequired: raw.bookingDepositRequired } : {}),
     description,
     category
   }
@@ -988,6 +996,7 @@ export function saveItemEditorDraftToStorage(
     price: draft.price,
     discountPrice: draft.discountPrice,
     bookingDuration: draft.bookingDuration || '',
+    bookingDepositRequired: Boolean(draft.bookingDepositRequired),
     description: draft.description,
     category: draft.category ?? null
   })

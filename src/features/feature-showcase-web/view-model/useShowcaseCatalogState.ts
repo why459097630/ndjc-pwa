@@ -221,6 +221,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
   const [editDishDiscountPrice, setEditDishDiscountPrice] = useState('')
 
   const [editDishBookingDuration, setEditDishBookingDuration] = useState('')
+  const [editDishBookingDepositRequired, setEditDishBookingDepositRequired] = useState(false)
 
   const [editDishRecommended, setEditDishRecommended] = useState(false)
 
@@ -515,6 +516,8 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     setEditDishDiscountPrice,
     editDishBookingDuration,
     setEditDishBookingDuration,
+    editDishBookingDepositRequired,
+    setEditDishBookingDepositRequired,
     editDishRecommended,
     setEditDishRecommended,
     editDishHidden,
@@ -811,6 +814,8 @@ type ShowcaseEditDishUiInput = {
   manualCategories: string[]
   editDishDiscountPrice: string
   editDishBookingDuration: string
+  editDishBookingDepositRequired: boolean
+  canEnableBookingDeposit: boolean
   editDishRecommended: boolean
   editDishHidden: boolean
   getDishEntityById: (dishIdInput: string | null | undefined) => DemoDish | null
@@ -837,6 +842,8 @@ export function buildShowcaseEditDishUiState(input: ShowcaseEditDishUiInput): Sh
     manualCategories,
     editDishDiscountPrice,
     editDishBookingDuration,
+    editDishBookingDepositRequired,
+    canEnableBookingDeposit,
     editDishRecommended,
     editDishHidden,
     getDishEntityById,
@@ -914,6 +921,8 @@ export function buildShowcaseEditDishUiState(input: ShowcaseEditDishUiInput): Sh
     availableCategories: manualCategories,
     originalPrice: editDishOriginalPrice,
     discountPrice: editDishDiscountPrice,
+    bookingDepositRequired: editDishBookingDepositRequired,
+    canEnableBookingDeposit,
     bookingDuration: editDishBookingDuration,
     bookingDurationError: editDishBookingDurationError,
     isRecommended: editDishRecommended,

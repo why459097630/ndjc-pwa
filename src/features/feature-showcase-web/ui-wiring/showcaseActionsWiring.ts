@@ -289,6 +289,7 @@ export function createNoopEditDishActions(
     onPriceChange: noopString,
     onDiscountPriceChange: noopString,
     onBookingDurationChange: noopString,
+    onToggleBookingDeposit: noopBoolean,
     onDescriptionChange: noopString,
     onCategorySelected: noopNullableString,
     onToggleRecommended: noopBoolean,

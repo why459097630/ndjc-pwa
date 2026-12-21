@@ -28,6 +28,8 @@ export type ShowcaseCatalogItem = {
   originalPrice: number
   discountPrice?: number | null
   bookingDurationMinutes?: number | null
+  bookingDepositRequired?: boolean
+  bookingDepositAmountSet?: boolean
   isRecommended: boolean
   isSoldOut: boolean
   isHidden: boolean
@@ -152,6 +154,8 @@ export type ShowcaseEditDishUiState = {
   availableCategories: string[]
   originalPrice: string
   discountPrice: string
+  bookingDepositRequired: boolean
+  canEnableBookingDeposit: boolean
   bookingDuration: string
   bookingDurationError: boolean
   isRecommended: boolean
@@ -190,6 +194,7 @@ export type ShowcaseEditDishActions = {
   onNameChange: (value: string) => void
   onPriceChange: (value: string) => void
   onDiscountPriceChange: (value: string) => void
+  onToggleBookingDeposit: (value: boolean) => void
   onBookingDurationChange: (value: string) => void
   onDescriptionChange: (value: string) => void
   onCategorySelected: (value: string | null) => void

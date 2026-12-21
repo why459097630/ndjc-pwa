@@ -97,6 +97,8 @@ export type CloudDish = {
   price: number
   discountPrice: number | null
   bookingDurationMinutes: number | null
+  bookingDepositRequired: boolean
+  bookingDepositAmountSet: boolean
   recommended: boolean
   soldOut: boolean
   hidden: boolean

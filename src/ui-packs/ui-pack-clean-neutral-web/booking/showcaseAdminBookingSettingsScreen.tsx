@@ -70,7 +70,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
           fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight }}>Booking settings</h1>
         <section className="ndjc-admin-booking-settings-content" style={{ width: '100%', display: 'grid',
           gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
-          {actions.paymentAction && <BookingDepositSettings action={actions.paymentAction} readOnly={state.settingsReadOnly} />}
+          {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={state.settingsReadOnly} />}
           <SettingsGroup title="Basic settings">
                 <section
                   className="ndjc-admin-booking-settings-section"

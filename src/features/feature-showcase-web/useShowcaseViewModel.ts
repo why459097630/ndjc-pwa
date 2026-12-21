@@ -183,6 +183,7 @@ import { createShowcaseStoreProfileActions } from './view-model/useShowcaseStore
 import { createShowcaseCatalogActions } from './view-model/useShowcaseCatalogActions'
 import { createShowcaseBookingActions } from './view-model/useShowcaseBookingActions'
 import { useShowcaseBookingDeposit } from './view-model/useShowcaseBookingDeposit'
+import { useShowcaseDepositConfiguration } from './view-model/useShowcaseDepositConfiguration'
 import {
   activeDishForAppointment,
   appointmentProductFromDish,
@@ -477,6 +478,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setEditDishDiscountPrice,
     editDishBookingDuration,
     setEditDishBookingDuration,
+    editDishBookingDepositRequired,
+    setEditDishBookingDepositRequired,
     editDishRecommended,
     setEditDishRecommended,
     editDishHidden,
@@ -2444,6 +2447,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       originalPrice: editDishOriginalPrice,
       discountPrice: editDishDiscountPrice,
       bookingDuration: editDishBookingDuration,
+      bookingDepositRequired: editDishBookingDepositRequired,
       recommended: editDishRecommended,
       hidden: editDishHidden,
       images: editDishImageUrls
@@ -2525,6 +2529,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     editDishDescription,
     editDishDiscountPrice,
     editDishBookingDuration,
+    editDishBookingDepositRequired,
     editDishId,
     editDishImageUrls,
     editDishName,
@@ -2613,6 +2618,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setEditDishDescription,
     setEditDishDiscountPrice,
     setEditDishBookingDuration,
+    setEditDishBookingDepositRequired,
     setEditDishHidden,
     setEditDishId,
     setEditDishImageUrls,
@@ -4255,6 +4261,14 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
+  const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) => {
+    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_items', 'retry_refund'].includes(action)) {
+      return Promise.reject(new Error('This store is read-only.'))
+    }
+    return repository.bookingPaymentAction(storeId, action, payload)
+  }, [repository, storeId, isWriteAllowed])
+  const depositSettings = useShowcaseDepositConfiguration(paymentAction, screen)
+
 const editDishState = buildShowcaseEditDishUiState({
     editValidationError,
     editDishName,
@@ -4266,6 +4280,8 @@ const editDishState = buildShowcaseEditDishUiState({
     manualCategories,
     editDishDiscountPrice,
     editDishBookingDuration,
+    editDishBookingDepositRequired,
+    canEnableBookingDeposit: depositSettings.ready && Boolean(depositSettings.status?.settings?.enabled),
     editDishRecommended,
     editDishHidden,
     getDishEntityById,
@@ -4555,12 +4571,6 @@ const editDishState = buildShowcaseEditDishUiState({
     return () => { active = false }
   }, [repository, storeId, clientId])
 
-  const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) => {
-    if (!isWriteAllowed && !['status', 'retry_refund'].includes(action)) {
-      return Promise.reject(new Error('This store is read-only.'))
-    }
-    return repository.bookingPaymentAction(storeId, action, payload)
-  }, [repository, storeId, isWriteAllowed])
   useEffect(() => {
     if (!isAdminLoggedIn || typeof window === 'undefined') return
     const url = new URL(window.location.href)
@@ -4569,7 +4579,7 @@ const editDishState = buildShowcaseEditDishUiState({
     window.history.replaceState(window.history.state, '', url.toString())
     setScreen('AdminPaymentSettings')
   }, [isAdminLoggedIn])
-  const paymentSettingsActions = { paymentAction, readOnly: !isWriteAllowed, onBack: handleShowcaseBack, onBackToHome: closeToHome }
+  const paymentSettingsActions = { depositSettings, paymentAction, readOnly: !isWriteAllowed, onBack: handleShowcaseBack, onBackToHome: closeToHome }
   const employeeManagerActions = {
     management: employeeManagement,
     readOnly: !isWriteAllowed,
@@ -4590,7 +4600,7 @@ const editDishState = buildShowcaseEditDishUiState({
     return { ...calendar, employees }
   }, [isAdminLoggedIn, repository, storeId, appointmentSettings.employeeBookingEnabled, dishEntitiesById])
   const adminAppointmentsActions = {
-    paymentAction,
+    paymentAction, depositSettings,
     ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar,
     onAssignEmployee: async (id: string, employeeId: string, updatedAt: string) => {
       if (!isWriteAllowed) return false
