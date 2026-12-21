@@ -47,6 +47,8 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, disa
   const [monthMode, setMonthMode] = React.useState(false)
   const trigger = React.useRef<HTMLButtonElement>(null)
   const panel = React.useRef<HTMLDivElement>(null)
+  const popup = React.useRef<HTMLDivElement>(null)
+  const hasPopup = position !== null
   const year = month.getFullYear()
   const monthIndex = month.getMonth()
   const today = dateValue(new Date())
@@ -86,6 +88,28 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, disa
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [open, position, close])
+  React.useLayoutEffect(() => {
+    if (!open || !hasPopup || !popup.current || !trigger.current) return
+    const popupElement = popup.current
+    const triggerElement = trigger.current
+    const alignPopup = () => {
+      const height = popupElement.getBoundingClientRect().height
+      if (!height) return
+      const next = getPickerPopupPosition(triggerElement, 288, height)
+      setPosition(previous => previous && previous.top === next.top && previous.left === next.left && previous.width === next.width
+        ? previous : next)
+    }
+    alignPopup()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(alignPopup)
+    observer?.observe(popupElement)
+    window.addEventListener('resize', alignPopup)
+    window.addEventListener('scroll', alignPopup, true)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', alignPopup)
+      window.removeEventListener('scroll', alignPopup, true)
+    }
+  }, [open, hasPopup])
 
   const offset = (localDate(year, monthIndex, 1).getDay() + 6) % 7
   const days = localDate(year, monthIndex + 1, 0).getDate()
@@ -152,7 +176,7 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, disa
       showHeaderDivider={false} showApplyButton={false} onClose={close}>{content}</NdjcFilterBottomSheet>
     {open && position && createPortal(<div onPointerDown={event => { if (event.target === event.currentTarget) close() }}
       style={{ position: 'fixed', inset: 0, zIndex: 100000 }}>
-      <div role="dialog" aria-modal="true" aria-label="Select date" style={{ position: 'fixed', ...position,
+      <div ref={popup} role="dialog" aria-modal="true" aria-label="Select date" style={{ position: 'fixed', ...position,
         maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto', boxSizing: 'border-box', padding: 12, borderRadius: 20,
         background: '#f8f8f7', boxShadow: '0 8px 30px rgba(0, 0, 0, 0.16)' }}>{content}</div>
     </div>, document.body)}

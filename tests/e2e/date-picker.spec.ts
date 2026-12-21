@@ -22,6 +22,12 @@ test('员工日期日历支持跨月、清除、取消和保存', async ({ conte
     const surface = (await page.locator('.ndjc-unified-background').boundingBox())!
     expect(popup.x).toBeGreaterThanOrEqual(surface.x)
     expect(popup.x + popup.width).toBeLessThanOrEqual(surface.x + surface.width)
+    const fieldBox = (await field.boundingBox())!
+    const viewportHeight = page.viewportSize()!.height
+    if (Math.max(fieldBox.y, viewportHeight - fieldBox.y - fieldBox.height) >= popup.height + 20) {
+      const gap = Math.min(Math.abs(fieldBox.y - popup.y - popup.height), Math.abs(popup.y - fieldBox.y - fieldBox.height))
+      expect(gap).toBeLessThanOrEqual(12)
+    }
   }
   await dialog.getByRole('button', { name: 'Next month' }).click()
   await expect(dialog.getByRole('button', { name: '2028-03-01' })).toBeVisible()
