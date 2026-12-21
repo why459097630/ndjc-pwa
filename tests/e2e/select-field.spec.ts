@@ -57,3 +57,58 @@ test('下拉弹层使用不透明圆角表面并允许页面滚动', async ({ co
   await page.keyboard.press('Escape')
   await expect(list).toBeHidden()
 })
+
+for (const direction of ['above', 'below'] as const) {
+  test('滚动时下拉保持 ' + direction + ' 方向和 6px 间距', async ({ context, page }) => {
+    await installBusinessFixture(context)
+    await page.goto('/pwa/' + fixtureStore)
+    await signIn(page)
+    await page.getByRole('button', { name: /^Booking settings/ }).click()
+    const field = page.getByRole('combobox', { name: 'Minimum notice' })
+    await field.scrollIntoViewIfNeeded()
+    await field.evaluate((element, fraction) => {
+      let parent = element.parentElement
+      while (parent && !(parent.scrollHeight > parent.clientHeight && /auto|scroll/.test(getComputedStyle(parent).overflowY)))
+        parent = parent.parentElement
+      if (!parent) throw new Error('Missing scroll container')
+      const bounds = parent.getBoundingClientRect()
+      parent.scrollTop += element.getBoundingClientRect().top - (bounds.top + bounds.height * fraction)
+    }, direction === 'above' ? 0.75 : 0.25)
+    await field.click()
+    const list = page.getByRole('listbox', { name: 'Minimum notice' })
+    await expect(list).toBeVisible()
+    const measure = () => field.evaluate(element => {
+      const fieldRect = element.getBoundingClientRect()
+      const popup = document.querySelector('[role="listbox"]')!.parentElement!.getBoundingClientRect()
+      return popup.bottom <= fieldRect.top ? { direction: 'above', gap: fieldRect.top - popup.bottom }
+        : { direction: 'below', gap: popup.top - fieldRect.bottom }
+    })
+    async function expectAnchor() {
+      await expect.poll(measure).toMatchObject({ direction })
+      await expect.poll(async () => Math.abs((await measure()).gap - 6)).toBeLessThan(1)
+    }
+    await expectAnchor()
+    for (const delta of [30, -60, 30]) {
+      await field.evaluate((element, amount) => {
+        let parent = element.parentElement
+        while (parent && !(parent.scrollHeight > parent.clientHeight && /auto|scroll/.test(getComputedStyle(parent).overflowY)))
+          parent = parent.parentElement
+        if (parent) parent.scrollTop += amount
+      }, delta)
+      await expectAnchor()
+    }
+    await list.evaluate(element => { element.scrollTop = element.scrollHeight })
+    await expectAnchor()
+    await field.evaluate(element => {
+      let parent = element.parentElement
+      while (parent && !(parent.scrollHeight > parent.clientHeight && /auto|scroll/.test(getComputedStyle(parent).overflowY)))
+        parent = parent.parentElement
+      if (!parent) throw new Error('Missing scroll container')
+      const spacer = document.createElement('div')
+      spacer.style.height = window.innerHeight + 'px'
+      parent.appendChild(spacer)
+      parent.scrollTop += element.getBoundingClientRect().bottom - parent.getBoundingClientRect().top + 40
+    })
+    await expect(list).toBeHidden()
+  })
+}

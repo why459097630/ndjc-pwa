@@ -787,7 +787,8 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
   collect(children)
   const [open, setOpen] = React.useState(false)
   const [active, setActive] = React.useState(0)
-  const [position, setPosition] = React.useState<{ left: number; top: number; width: number; maxHeight: number } | null>(null)
+  const [position, setPosition] = React.useState<{ left: number; top?: number; bottom?: number; width: number; maxHeight: number } | null>(null)
+  const direction = React.useRef<'above' | 'below' | null>(null)
   const trigger = React.useRef<HTMLButtonElement>(null)
   const panel = React.useRef<HTMLDivElement>(null)
   const id = React.useId()
@@ -795,6 +796,7 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
   const close = () => { setOpen(false); setPosition(null) }
   function show() {
     if (disabled || !trigger.current) return
+    direction.current = null
     setActive(selected >= 0 && !options[selected].disabled ? selected : Math.max(0, options.findIndex(option => !option.disabled)))
     setOpen(true)
   }
@@ -807,23 +809,61 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
   }
   React.useLayoutEffect(() => {
     if (!open) return
+    let frame = 0
     function align() {
-      if (!trigger.current) return
-      const rect = trigger.current.getBoundingClientRect()
+      frame = 0
+      const field = trigger.current
+      if (!field) return
+      const rect = field.getBoundingClientRect()
       const margin = 8
-      const width = Math.min(rect.width, window.innerWidth - margin * 2)
+      const gap = 6
+      const viewportHeight = window.innerHeight
+      let visibleTop = 0
+      let visibleBottom = viewportHeight
+      for (let parent = field.parentElement; parent; parent = parent.parentElement) {
+        if (!/auto|scroll|hidden|clip/.test(getComputedStyle(parent).overflowY)) continue
+        const bounds = parent.getBoundingClientRect()
+        visibleTop = Math.max(visibleTop, bounds.top)
+        visibleBottom = Math.min(visibleBottom, bounds.bottom)
+      }
+      if (rect.bottom <= visibleTop || rect.top >= visibleBottom) {
+        setOpen(false)
+        setPosition(null)
+        return
+      }
+      const width = Math.min(rect.width, Math.max(0, window.innerWidth - margin * 2))
       const desired = Math.min(260, Math.max(40, options.length * 40 + 8))
-      const below = window.innerHeight - rect.bottom - margin - 6
-      const above = rect.top - margin - 6
-      const flip = below < desired && above > below
-      const maxHeight = Math.max(40, Math.min(desired, flip ? above : below))
-      setPosition({ left: Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin)),
-        top: flip ? rect.top - 6 - maxHeight : rect.bottom + 6, width, maxHeight })
+      const below = viewportHeight - rect.bottom - margin - gap
+      const above = rect.top - margin - gap
+      if (!direction.current) direction.current = below < desired && above > below ? 'above' : 'below'
+      const isAbove = direction.current === 'above'
+      const available = isAbove ? above : below
+      if (available < 30) {
+        setOpen(false)
+        setPosition(null)
+        return
+      }
+      const next: { left: number; top?: number; bottom?: number; width: number; maxHeight: number } = {
+        left: Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin)),
+        ...(isAbove ? { bottom: viewportHeight - rect.top + gap } : { top: rect.bottom + gap }),
+        width, maxHeight: Math.min(desired, available)
+      }
+      setPosition(previous => previous && previous.left === next.left && previous.top === next.top &&
+        previous.bottom === next.bottom && previous.width === next.width && previous.maxHeight === next.maxHeight
+        ? previous : next)
+    }
+    function schedule(event: Event) {
+      if (event.target instanceof Node && panel.current?.contains(event.target)) return
+      if (!frame) frame = window.requestAnimationFrame(align)
     }
     align()
-    window.addEventListener('resize', align)
-    window.addEventListener('scroll', align, true)
-    return () => { window.removeEventListener('resize', align); window.removeEventListener('scroll', align, true) }
+    window.addEventListener('resize', schedule)
+    window.addEventListener('scroll', schedule, true)
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      window.removeEventListener('resize', schedule)
+      window.removeEventListener('scroll', schedule, true)
+    }
   }, [open, options.length])
   React.useEffect(() => { if (disabled && open) { setOpen(false); setPosition(null) } }, [disabled, open])
   React.useEffect(() => {
@@ -891,7 +931,7 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
       </svg>
     </button>
     {open && position && createPortal(<div ref={panel}
-      style={{ position: 'fixed', left: position.left, top: position.top, width: position.width,
+      style={{ position: 'fixed', left: position.left, top: position.top, bottom: position.bottom, width: position.width,
         maxHeight: position.maxHeight, boxSizing: 'border-box', padding: 4, zIndex: 1000010,
         overflow: 'hidden', background: NDJC_GLOBAL_UI_TOKENS.colors.surface,
         borderRadius: APK_EDIT_ITEM_UI.fieldRadius, border: `1px solid ${APK_EDIT_ITEM_UI.fieldBorderColor}`,
