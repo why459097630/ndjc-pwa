@@ -1,3 +1,4 @@
+import { openSelectOptions, chooseSelectValue } from './select-field-helper'
 import { test, expect, type Page } from '@playwright/test'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
@@ -17,15 +18,17 @@ test('员工停用后重新打开预约清除旧选择', async ({ context, page 
     { id: 'employee-a', store_id: fixtureStore, name: 'Alex', active: true, service_ids: ['dish-hair'] },
     { id: 'employee-b', store_id: fixtureStore, name: 'Bo', active: true, service_ids: ['dish-hair'] })
   await openBooking(page)
-  const employee = page.locator('label').filter({ hasText: /^Employee/ }).locator('select')
-  await employee.selectOption('employee-a')
+  const employee = page.getByRole('combobox', { name: 'Employee', exact: true })
+  await chooseSelectValue(employee, 'employee-a')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   f.data.store_employees[0].active = false
   await page.getByText('Test Haircut', { exact: true }).click()
   await page.getByRole('button', { name: 'Book appointment' }).click()
-  await expect(employee.getByRole('option', { name: 'Bo' })).toHaveCount(1)
-  await expect(employee.getByRole('option', { name: 'Alex' })).toHaveCount(0)
-  await expect(employee).toHaveValue('')
+  const employeeOptions = await openSelectOptions(employee)
+  await expect(employeeOptions.getByRole('option', { name: 'Bo' })).toHaveCount(1)
+  await expect(employeeOptions.getByRole('option', { name: 'Alex' })).toHaveCount(0)
+  await expect(employee).toHaveAttribute('data-value', '')
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /Today/ }).first().click()
   await expect(page.getByRole('button', { name: '10:00', exact: true })).toBeVisible()
   const slotRequests = f.requests.filter(r => r.path.endsWith('/ndjc_employee_booking_slots'))

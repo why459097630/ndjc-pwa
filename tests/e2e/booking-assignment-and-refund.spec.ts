@@ -1,3 +1,4 @@
+import { openSelectOptions, chooseSelectValue } from './select-field-helper'
 import { selectDate } from './date-picker-helper'
 import { test, expect } from '@playwright/test'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
@@ -23,9 +24,10 @@ test('G-BOOKADMIN-03 分配只列出可提供服务的员工并保存', async ({
   await selectDate(page, page.getByLabel('Go to date'), date)
   await page.getByRole('button', { name: /Assignment guest/ }).click()
   const select = page.getByLabel('Assign employee')
-  await expect(select.getByRole('option', { name: 'Hair worker' })).toHaveCount(1)
-  await expect(select.getByRole('option', { name: 'Care worker' })).toHaveCount(0)
-  await select.selectOption('hair-worker')
+  const selectOptions = await openSelectOptions(select)
+  await expect(selectOptions.getByRole('option', { name: 'Hair worker' })).toHaveCount(1)
+  await expect(selectOptions.getByRole('option', { name: 'Care worker' })).toHaveCount(0)
+  await chooseSelectValue(select, 'hair-worker')
   await page.getByRole('button', { name: 'Assign', exact: true }).click()
   await expect.poll(() => f.data.appointment_requests[0].employee_id).toBe('hair-worker')
   await page.reload()
@@ -41,7 +43,7 @@ test('G-BOOKADMIN-03 分配只列出可提供服务的员工并保存', async ({
   await page.getByRole('button', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
   await page.getByRole('button', { name: /Assignment guest/ }).click()
-  await expect(page.getByLabel('Assign employee')).toHaveValue('hair-worker')
+  await expect(page.getByLabel('Assign employee')).toHaveAttribute('data-value', 'hair-worker')
 })
 
 test('G-BOOKADMIN-04 商家取消已付订金预约后顾客看到退款处理中', async ({ browser, context, page }) => {

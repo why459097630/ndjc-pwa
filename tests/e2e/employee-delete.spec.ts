@@ -1,3 +1,4 @@
+import { openSelectOptions } from './select-field-helper'
 import { selectDate } from './date-picker-helper'
 import { test, expect } from '@playwright/test'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
@@ -88,11 +89,14 @@ test('归档员工保留预约姓名且不能再次分配', async ({ context, pa
   await page.getByRole('button', { name: /^Appointments/ }).click()
   await page.getByRole('button', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
-  await expect(page.getByLabel('Filter by employee').getByRole('option', { name: 'Archived worker (archived)' })).toHaveCount(1)
+  const filterOptions = await openSelectOptions(page.getByLabel('Filter by employee'))
+  await expect(filterOptions.getByRole('option', { name: 'Archived worker (archived)' })).toHaveCount(1)
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /History guest/ }).click()
   const assignment = page.getByLabel('Assign employee')
-  await expect(assignment.getByRole('option', { name: 'Active worker' })).toHaveCount(1)
-  await expect(assignment.getByRole('option', { name: 'Archived worker' })).toHaveCount(0)
+  const assignmentOptions = await openSelectOptions(assignment)
+  await expect(assignmentOptions.getByRole('option', { name: 'Active worker' })).toHaveCount(1)
+  await expect(assignmentOptions.getByRole('option', { name: 'Archived worker' })).toHaveCount(0)
   await expect(page.getByText('Archived worker', { exact: true }).last()).toBeVisible()
 })
 

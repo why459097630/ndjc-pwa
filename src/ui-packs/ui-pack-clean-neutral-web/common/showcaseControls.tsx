@@ -8,6 +8,7 @@ export {
 } from './showcaseTokens'
 
 import React from 'react'
+import { createPortal } from 'react-dom'
 import {
   APK_CORE_UI,
   NDJC_GLOBAL_UI_TOKENS,
@@ -772,17 +773,132 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
   disabled?: boolean
   children: React.ReactNode
 }) {
-  const [focused, setFocused] = React.useState(false)
-  return <label style={{ width: '100%', minWidth: 0, display: 'grid', gap: hideLabel ? 0 : 7, opacity: disabled ? 0.72 : 1 }}>
-    {!hideLabel && <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontSize: APK_EDIT_ITEM_UI.labelFontSize,
-      lineHeight: APK_EDIT_ITEM_UI.labelLineHeight, fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</span>}
-    <span style={ndjcFieldControlStyle(focused, false, disabled)}>
-      <select aria-label={label} value={value} disabled={disabled} onChange={event => onChange(event.target.value)}
-        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={{ width: '100%', minWidth: 0,
-          border: 0, outline: 0, background: 'transparent', color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
-          fontFamily: 'inherit', fontSize: 16, fontWeight: 500, minHeight: 24 }} >{children}</select>
-    </span>
-  </label>
+  const options: { value: string; disabled: boolean; content: React.ReactNode }[] = []
+  function collect(nodes: React.ReactNode) {
+    React.Children.forEach(nodes, node => {
+      if (!React.isValidElement<{ value?: string | number; disabled?: boolean; children?: React.ReactNode }>(node)) return
+      if (node.type === React.Fragment) { collect(node.props.children); return }
+      if (node.type === 'option') options.push({
+        value: String(node.props.value ?? node.props.children ?? ''),
+        disabled: Boolean(node.props.disabled), content: node.props.children
+      })
+    })
+  }
+  collect(children)
+  const [open, setOpen] = React.useState(false)
+  const [active, setActive] = React.useState(0)
+  const [position, setPosition] = React.useState<{ left: number; top: number; width: number; maxHeight: number } | null>(null)
+  const trigger = React.useRef<HTMLButtonElement>(null)
+  const panel = React.useRef<HTMLDivElement>(null)
+  const id = React.useId()
+  const selected = options.findIndex(option => option.value === value)
+  const close = () => { setOpen(false); setPosition(null) }
+  function show() {
+    if (disabled || !trigger.current) return
+    setActive(selected >= 0 && !options[selected].disabled ? selected : Math.max(0, options.findIndex(option => !option.disabled)))
+    setOpen(true)
+  }
+  function choose(index: number) {
+    const option = options[index]
+    if (!option || option.disabled) return
+    onChange(option.value)
+    close()
+    trigger.current?.focus({ preventScroll: true })
+  }
+  React.useLayoutEffect(() => {
+    if (!open) return
+    function align() {
+      if (!trigger.current) return
+      const rect = trigger.current.getBoundingClientRect()
+      const margin = 8
+      const width = Math.min(rect.width, window.innerWidth - margin * 2)
+      const desired = Math.min(260, Math.max(40, options.length * 40 + 8))
+      const below = window.innerHeight - rect.bottom - margin - 6
+      const above = rect.top - margin - 6
+      const flip = below < desired && above > below
+      const maxHeight = Math.max(40, Math.min(desired, flip ? above : below))
+      setPosition({ left: Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin)),
+        top: flip ? rect.top - 6 - maxHeight : rect.bottom + 6, width, maxHeight })
+    }
+    align()
+    window.addEventListener('resize', align)
+    window.addEventListener('scroll', align, true)
+    return () => { window.removeEventListener('resize', align); window.removeEventListener('scroll', align, true) }
+  }, [open, options.length])
+  React.useEffect(() => { if (disabled && open) { setOpen(false); setPosition(null) } }, [disabled, open])
+  React.useEffect(() => {
+    if (!open || !position) return
+    const list = panel.current
+    const item = list?.querySelectorAll<HTMLElement>('[role="option"]')[active]
+    if (!list || !item) return
+    const bounds = list.getBoundingClientRect()
+    const itemBounds = item.getBoundingClientRect()
+    if (itemBounds.top < bounds.top) list.scrollTop -= bounds.top - itemBounds.top
+    else if (itemBounds.bottom > bounds.bottom) list.scrollTop += itemBounds.bottom - bounds.bottom
+  }, [open, active, Boolean(position)])
+  function move(direction: number, from = active) {
+    for (let step = 1; step <= options.length; step++) {
+      const next = (from + direction * step + options.length * 2) % options.length
+      if (!options[next].disabled) { setActive(next); return }
+    }
+  }
+  return <div style={{ width: '100%', minWidth: 0, display: 'grid', gap: hideLabel ? 0 : 7 }}>
+    {!hideLabel && <label htmlFor={id} style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+      fontSize: APK_EDIT_ITEM_UI.labelFontSize, lineHeight: APK_EDIT_ITEM_UI.labelLineHeight,
+      fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</label>}
+    <button id={id} ref={trigger} type="button" role="combobox" aria-label={label} aria-expanded={open}
+      data-value={value} aria-controls={open ? id + '-list' : undefined} aria-haspopup="listbox"
+      aria-activedescendant={open ? id + '-option-' + active : undefined} disabled={disabled}
+      onClick={() => open ? close() : show()}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close() }
+        else if (event.key === 'Tab') close()
+        else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault()
+          if (!open) show()
+          else move(event.key === 'ArrowDown' ? 1 : -1)
+        } else if (event.key === 'Home' || event.key === 'End') {
+          if (!open) return
+          event.preventDefault()
+          const available = options.map((option, index) => option.disabled ? -1 : index).filter(index => index >= 0)
+          setActive(event.key === 'Home' ? available[0] ?? 0 : available[available.length - 1] ?? 0)
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          if (open) choose(active)
+          else show()
+        }
+      }}
+      style={{ ...ndjcFieldControlStyle(open, false, disabled), display: 'flex', justifyContent: 'space-between',
+        gap: 12, textAlign: 'left', fontFamily: 'inherit', fontSize: 16, fontWeight: 500,
+        color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, cursor: disabled ? 'default' : 'pointer',
+        opacity: disabled ? 0.72 : 1 }}>
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{options[selected]?.content ?? 'Select'}</span>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+        <path d={open ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
+      </svg>
+    </button>
+    {open && position && createPortal(<div onPointerDown={event => { if (event.target === event.currentTarget) close() }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1000010 }}>
+      <div ref={panel} id={id + '-list'} role="listbox" aria-label={label} onMouseDown={event => event.preventDefault()}
+        style={{ position: 'fixed', left: position.left, top: position.top, width: position.width,
+          maxHeight: position.maxHeight, overflowY: 'auto', boxSizing: 'border-box', padding: 4,
+          background: APK_EDIT_ITEM_UI.fieldFocusedBackground, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+          border: `1px solid ${APK_EDIT_ITEM_UI.fieldBorderColor}`, boxShadow: '0 8px 24px rgba(0,0,0,0.14)' }}>
+        {options.map((option, index) => <div key={option.value} id={id + '-option-' + index}
+          role="option" aria-selected={index === selected} aria-disabled={option.disabled || undefined}
+          data-value={option.value} data-index={index}
+          onClick={() => choose(index)}
+          style={{ minHeight: 38, padding: '8px 12px', boxSizing: 'border-box', display: 'flex', alignItems: 'center',
+            justifyContent: 'space-between', gap: 8, borderRadius: 10, fontSize: 15,
+            color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, opacity: option.disabled ? 0.45 : 1,
+            background: index === active || index === selected ? 'rgba(0,0,0,0.08)' : 'transparent',
+            fontWeight: index === selected ? 600 : 400, cursor: option.disabled ? 'default' : 'pointer' }}>
+          {option.content}{index === selected && <span aria-hidden="true">✓</span>}
+        </div>)}
+      </div>
+    </div>, document.body)}
+  </div>
 }
 
 export function NdjcPasswordVisibilityToggle({

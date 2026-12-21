@@ -1,3 +1,4 @@
+import { openSelectOptions, chooseSelectValue } from './select-field-helper'
 import { test, expect, type Page } from '@playwright/test'
 import { selectDate } from './date-picker-helper'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
@@ -93,7 +94,8 @@ test('G-BOOKSET-01 G-X56 预约窗口、间隔和提醒模式保存', async ({ c
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByRole('button', { name: 'Appointment booking', exact: true })).toBeVisible()
-  await page.getByLabel('Booking window').selectOption('3')
+  await chooseSelectValue(page.getByLabel('Booking window'), '3')
+  await expect(page.getByRole('combobox', { name: 'Booking window' })).toHaveAttribute('data-value', '3')
   await page.locator('section.ndjc-admin-booking-settings-section').filter({ hasText: 'Slot interval' }).getByRole('button', { name: '60 min', exact: true }).click()
   await page.getByRole('button', { name: '24 hours before', exact: true }).click()
   await page.getByRole('button', { name: 'Save settings' }).click()
@@ -178,10 +180,11 @@ test('G-APPT-03 G-EMP-02 G-EMP-03 员工解绑或停用后顾客选择列表更�
   }
   try {
     await open()
-    const employee = guest.locator('label').filter({ hasText: /^Employee/ }).locator('select')
-    await expect(employee.getByRole('option', { name: 'Hair specialist' })).toHaveCount(1)
-    await expect(employee.getByRole('option', { name: 'Care specialist' })).toHaveCount(0)
-    await employee.selectOption('hair-employee')
+    const employee = guest.getByRole('combobox', { name: 'Employee', exact: true })
+    const employeeOptions = await openSelectOptions(employee)
+    await expect(employeeOptions.getByRole('option', { name: 'Hair specialist' })).toHaveCount(1)
+    await expect(employeeOptions.getByRole('option', { name: 'Care specialist' })).toHaveCount(0)
+    await chooseSelectValue(employee, 'hair-employee')
     await page.goto('/pwa/' + fixtureStore)
     await signIn(page)
     await page.getByRole('button', { name: /^Employees/ }).click()
@@ -191,7 +194,7 @@ test('G-APPT-03 G-EMP-02 G-EMP-03 员工解绑或停用后顾客选择列表更�
     await page.getByRole('button', { name: 'Save employee' }).click()
     await expect.poll(() => f.data.store_employees[0].active).toBe(false)
     await open()
-    await expect(employee.getByRole('option', { name: 'Hair specialist' })).toHaveCount(0)
+    await expect(employee).toBeDisabled()
   } finally { await gc.close() }
 })
 

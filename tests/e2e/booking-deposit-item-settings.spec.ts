@@ -1,3 +1,4 @@
+import { chooseSelectValue } from './select-field-helper'
 import { test, expect } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
@@ -86,6 +87,7 @@ test('停用定金后仍可清除旧金额以更换币种', async ({ context, pa
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: 'Payment settings' }).click()
+  await expect(page.getByLabel('Search services')).toBeVisible()
   await page.getByLabel('Search services').fill('Haircut')
   await expect(page.getByText('Deposit off · Saved amount')).toBeVisible()
   await page.getByRole('button', { name: 'Clear amount' }).click()
@@ -93,7 +95,8 @@ test('停用定金后仍可清除旧金额以更换币种', async ({ context, pa
   expect(f.data.fixture_deposit_services).toHaveLength(0)
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('button', { name: /^Booking settings/ }).click()
-  await page.getByLabel('Currency').selectOption('eur')
+  await page.getByRole('button', { name: 'Require deposits' }).click()
+  await chooseSelectValue(page.getByLabel('Currency'), 'eur')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
   expect(f.data.fixture_deposit_settings[0].currency).toBe('eur')
