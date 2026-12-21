@@ -566,9 +566,14 @@ export function pruneShowcaseAppointmentCaches(): number {
   let trimmedCaches = 0
 
   localStorageKeys()
-    .filter(key => key.startsWith(SHOWCASE_APPOINTMENTS_KEY_PREFIX))
+    .filter(key => key.startsWith(SHOWCASE_APPOINTMENTS_KEY_PREFIX) || key.startsWith('ndjc_scoped_appointments_v1_'))
     .forEach(key => {
       const current = readJson<CloudAppointmentStorageRecord[]>(key, [])
+      // Legacy snapshots were shared by all identities. Keep pending work for recovery.
+      if (key.startsWith(SHOWCASE_APPOINTMENTS_KEY_PREFIX) && !current.some(appointmentIsProtected)) {
+        if (removeStorageValue(key)) trimmedCaches += 1
+        return
+      }
       const latestById = new Map<string, CloudAppointmentStorageRecord>()
 
       current.forEach(item => {
@@ -593,7 +598,8 @@ export function pruneShowcaseAppointmentCaches(): number {
 
       if (removed > 0) {
         trimmedCaches += 1
-        writeJson(key, next)
+        if (!next.length && key.startsWith('ndjc_scoped_appointments_v1_')) removeStorageValue(key)
+        else writeJson(key, next)
       }
     })
 

@@ -1,5 +1,7 @@
 'use client'
 
+import { reportShowcaseCacheWriteFailure } from '../storage/showcaseCacheDiagnostics'
+
 export { normalizeSortMode, sortDishes, hasDiscount, parseHomePriceDraft } from '../catalog/showcaseCatalogDomain'
 import {
   buildDishPriceTextSnapshot,
@@ -337,7 +339,7 @@ export function writeJson<T>(key: string, value: T): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    // local persistence is best effort in PWA runtime
+    reportShowcaseCacheWriteFailure()
   }
 }
 

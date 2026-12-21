@@ -4,6 +4,7 @@ const NDJC_STATIC_CACHE = `${NDJC_SW_VERSION}-static`
 const NDJC_NAVIGATION_CACHE = `${NDJC_SW_VERSION}-navigation`
 const NDJC_CACHE_PREFIX = 'ndjc-pwa-'
 const NDJC_OFFLINE_URL = '/offline.html'
+const NDJC_NAVIGATION_CACHE_LIMIT = 30
 
 const NDJC_APP_SHELL_URLS = [
   NDJC_OFFLINE_URL,
@@ -147,17 +148,36 @@ async function ndjcCachedOfflinePage() {
   )
 }
 
+// Cache only public PWA shells. Query parameters remain available to the page.
+function ndjcNavigationCacheKey(request) {
+  const url = new URL(request.url)
+  if (!/^\/pwa\/[^/]+\/?$/.test(url.pathname)) return null
+  url.search = ''
+  url.hash = ''
+  return url.href
+}
+
+async function ndjcTrimNavigationCache(cache) {
+  const keys = await cache.keys()
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - NDJC_NAVIGATION_CACHE_LIMIT))
+    .map(key => cache.delete(key)))
+}
+
 function ndjcNetworkFirstNavigation(request, event) {
   const cachePromise = caches.open(NDJC_NAVIGATION_CACHE).catch(() => null)
-  const cachedPage = cachePromise.then(cache => cache?.match(request)).catch(() => null)
+  const cacheKey = ndjcNavigationCacheKey(request)
+  const cachedPage = cachePromise.then(cache => cacheKey ? cache?.match(cacheKey) : null).catch(() => null)
   const network = fetch(request)
 
   // Clone immediately, before the response body can be consumed by the page.
   const save = network.then(async response => {
-    if (!ndjcIsCacheableNavigationResponse(response)) return
+    if (!cacheKey || !ndjcIsCacheableNavigationResponse(response)) return
     const copy = response.clone()
     const cache = await cachePromise
-    if (cache) await cache.put(request, copy)
+    if (cache) {
+      await cache.put(cacheKey, copy)
+      await ndjcTrimNavigationCache(cache)
+    }
   }).catch(() => {})
   event.waitUntil(save)
 

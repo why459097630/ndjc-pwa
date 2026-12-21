@@ -3395,6 +3395,26 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
 
   useEffect(() => {
     if (previewMode === false) return
+    let cancel = () => {}
+    const maintain = () => {
+      if (document.visibilityState !== 'visible') return
+      cancel()
+      cancel = scheduleShowcaseStartupMaintenance(() => {
+        runShowcaseLocalCacheMaintenance(storeId)
+        void cleanupShowcaseBusinessCache(storeId).catch(() => {})
+      })
+    }
+    const timer = window.setInterval(maintain, 12 * 60 * 60 * 1000)
+    document.addEventListener('visibilitychange', maintain)
+    return () => {
+      cancel()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', maintain)
+    }
+  }, [previewMode, storeId])
+
+  useEffect(() => {
+    if (previewMode === false) return
     const cached = loadAppointmentsFromStorage(storeId, context.appointmentCacheScope)
     setAppointmentRequests(cached)
   }, [previewMode, storeId, context.appointmentCacheScope, setAppointmentRequests])

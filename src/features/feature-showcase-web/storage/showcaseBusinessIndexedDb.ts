@@ -1,3 +1,5 @@
+import { reportShowcaseCacheWriteFailure } from './showcaseCacheDiagnostics'
+
 type ShowcaseBusinessCacheKind =
   | 'dishes'
   | 'appointments'
@@ -306,16 +308,33 @@ export async function cleanupShowcaseBusinessCache(storeIdInput?: string): Promi
       ? records.filter(record => record.storeId === storeId)
       : records
 
+    const legacyAppointmentKeys = records.filter(record => record.kind === 'appointments' &&
+      (!Array.isArray(record.payload) || !record.payload.some(item => item && typeof item === 'object' &&
+        (item.dirty || ['pending', 'failed'].includes(String(item.syncState || '').toLowerCase())))))
+      .map(record => record.key)
     const expiredKeys = collectExpiredBusinessCacheKeys(scopedRecords, now)
     const overflowKeys = collectOverflowBusinessCacheKeys(records)
 
     await deleteBusinessCacheRecords(db, [
+      ...legacyAppointmentKeys,
       ...expiredKeys,
       ...overflowKeys
     ])
   } finally {
     db.close()
   }
+}
+
+let lastMaintenanceAt = 0
+let maintenanceInFlight: Promise<void> | null = null
+
+function scheduleBusinessCacheMaintenance(): Promise<void> {
+  if (maintenanceInFlight) return maintenanceInFlight
+  if (Date.now() - lastMaintenanceAt < 60_000) return Promise.resolve()
+  maintenanceInFlight = cleanupShowcaseBusinessCache().then(() => {
+    lastMaintenanceAt = Date.now()
+  }).finally(() => { maintenanceInFlight = null })
+  return maintenanceInFlight
 }
 
 export async function saveShowcaseBusinessCache<T>(
@@ -350,15 +369,17 @@ export async function saveShowcaseBusinessCache<T>(
       }
 
       transaction.onerror = () => {
+        reportShowcaseCacheWriteFailure()
         resolve()
       }
 
       transaction.onabort = () => {
+        reportShowcaseCacheWriteFailure()
         resolve()
       }
     })
 
-    await cleanupShowcaseBusinessCache(storeId)
+    await scheduleBusinessCacheMaintenance()
   } finally {
     db.close()
   }

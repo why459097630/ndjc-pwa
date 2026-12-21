@@ -1,5 +1,7 @@
 'use client'
 
+import { SHOWCASE_CACHE_WRITE_FAILED } from './storage/showcaseCacheDiagnostics'
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildCatalogFirstPagePaginationState } from './catalog/showcaseCatalogDomain'
 import { installShowcaseVisiblePolling } from './view-model/showcaseStartupTasks'
@@ -1522,6 +1524,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setChatFlashMessageId,
     setChatFlashSignal,
   })
+
+  useEffect(() => {
+    const onCacheFailure = () => showSnackbar('Device storage is unavailable. Offline changes may not be saved.')
+    window.addEventListener(SHOWCASE_CACHE_WRITE_FAILED, onCacheFailure)
+    return () => window.removeEventListener(SHOWCASE_CACHE_WRITE_FAILED, onCacheFailure)
+  }, [])
 
   function showSnackbar(message: string): void {
     setSnackbarMessage(message)
