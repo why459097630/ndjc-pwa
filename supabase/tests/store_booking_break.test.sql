@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(9);
-create temporary table break_settings (like public.appointment_settings including constraints);
+create temporary table break_settings (like public.appointment_settings including defaults including constraints);
 select lives_ok($$insert into break_settings (store_id, available_start_time, available_end_time)
   values ('break-test', '09:00', '17:00')$$, 'default break is optional');
 select lives_ok($$update break_settings set break_start_time = '12:00', break_end_time = '13:00'$$, 'valid break');

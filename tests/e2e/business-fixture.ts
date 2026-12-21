@@ -28,6 +28,16 @@ const session = (id: string) => ({ access_token: token(id), refresh_token: 'refr
   token_type: 'bearer', expires_in: 3600, expires_at: exp(), user: user(id) })
 
 export type Row = Record<string, unknown>
+
+function outsideStoreBreak(settings: Row | undefined, time: string, duration = 30): boolean {
+  const start = settings?.break_start_time
+  const end = settings?.break_end_time
+  if (typeof start !== 'string' || typeof end !== 'string') return true
+  const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5))
+  const slot = minutes(time)
+  return slot + duration <= minutes(start) || slot >= minutes(end)
+}
+
 export function filterRows(input: Row[], params: URLSearchParams): Row[] {
   let rows = [...input]
   for (const [key, value] of params) {
@@ -766,30 +776,33 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
       const employee = data.store_employees.find(r => r.id === body.p_employee_id && r.store_id === body.p_store_id)
       const day = new Date().toISOString().slice(0, 10)
+      const settings = data.appointment_settings.find(r => r.store_id === body.p_store_id)
       const off = Boolean(employee && Array.isArray(employee.date_exceptions) &&
         employee.date_exceptions.some((e: Row) => e.date === day && e.kind === 'off'))
       return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
         date: day, available: !off, reason: off ? 'Employee is off' : '', times: [
-          { time: '10:00', available: !off }, { time: '10:30', available: false }
+          { time: '10:00', available: !off && outsideStoreBreak(settings, '10:00') }, { time: '10:30', available: false }
         ]
       }] })
     }
     if (path === '/rest/v1/rpc/ndjc_booking_slots' && method === 'POST') {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
       const day = new Date().toISOString().slice(0, 10)
+      const settings = data.appointment_settings.find(r => r.store_id === body.p_store_id)
+      const available = outsideStoreBreak(settings, '10:00')
       return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
-        date: day, available: true, reason: '', times: [
-          { time: '10:00', available: true }, { time: '10:30', available: false }
+        date: day, available, reason: available ? '' : 'No available times', times: [
+          { time: '10:00', available }, { time: '10:30', available: false }
         ]
       }] })
     }
     if (path === '/rest/v1/rpc/ndjc_reschedule_slots' && method === 'POST') {
       const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
       if (!row || (actor?.store !== row.store_id && guest !== row.client_id)) return reply(route, { message: 'Forbidden' }, 403)
+      const settings = data.appointment_settings.find(r => r.store_id === body.p_store_id)
+      const times = ['10:00', '11:00'].map(time => ({ time, available: outsideStoreBreak(settings, time) }))
       return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
-        date: row.preferred_date, available: true, reason: '', times: [
-          { time: '10:00', available: true }, { time: '11:00', available: true }
-        ]
+        date: row.preferred_date, available: times.some(t => t.available), reason: '', times
       }] })
     }
     if (path === '/rest/v1/rpc/ndjc_assign_booking_employee' && method === 'POST') {
