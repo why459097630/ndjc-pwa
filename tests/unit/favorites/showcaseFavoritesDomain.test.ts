@@ -226,3 +226,18 @@ test('favorite storage keeps all snapshots and isolates stores', () => {
     else Reflect.deleteProperty(globalThis, 'window')
   }
 })
+
+test('favorite name sorting uses visible titles and snapshots with stable ID ties', () => {
+  const apple = makeDish('apple', { title: 'Apple', category: 'Care', originalPrice: 12 })
+  const same = makeDish('same', { title: 'Apple', category: 'Care', originalPrice: 8 })
+  const snapshot = favoriteSnapshotFromDish(makeDish('zebra', { title: 'Zebra', category: 'Hair', originalPrice: 20 }))
+  const data = normalizeFavoritesData(['zebra', 'same', 'apple'], {}, { zebra: snapshot })
+  const rows = buildFavoriteRows(data, { apple, same })
+  const ids = (sortMode: typeof favoriteFilters.sortMode, selectedCategory: string | null = null) =>
+    buildFavoriteCards(rows, { ...favoriteFilters, sortMode, selectedCategory }).map(item => item.dishId)
+
+  assert.deepEqual(ids('NameAsc'), ['apple', 'same', 'zebra'])
+  assert.deepEqual(ids('NameDesc'), ['zebra', 'apple', 'same'])
+  assert.deepEqual(ids('NameDesc', 'Care'), ['apple', 'same'])
+  assert.deepEqual(rows.map(row => row.dishId), ['zebra', 'same', 'apple'])
+})

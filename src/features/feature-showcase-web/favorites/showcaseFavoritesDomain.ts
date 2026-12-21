@@ -253,6 +253,10 @@ export function buildFavoriteCards(rows: FavoriteRow[], filters: FavoriteFilters
   next.sort((left, right) => {
     if (sortMode === 'PriceAsc') return left.priceValue - right.priceValue
     if (sortMode === 'PriceDesc') return right.priceValue - left.priceValue
+    if (sortMode === 'NameAsc' || sortMode === 'NameDesc') {
+      const direction = sortMode === 'NameAsc' ? 1 : -1
+      return direction * left.title.localeCompare(right.title, 'en') || left.dishId.localeCompare(right.dishId, 'en')
+    }
 
     const createdDiff = left.createdAt - right.createdAt
     if (createdDiff !== 0) return createdDiff

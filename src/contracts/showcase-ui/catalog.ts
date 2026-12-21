@@ -241,10 +241,7 @@ export type ShowcaseDetailActions = ShowcaseBottomNavigationActions & {
   onSavePreviewImage: (url: string) => void
 }
 
-export type ShowcaseFavoritesSort =
-  | 'Default'
-  | 'PriceAsc'
-  | 'PriceDesc'
+export type ShowcaseFavoritesSort = ShowcaseHomeSortMode
 
 export type ShowcaseFavoriteCard = {
   dishId: string
