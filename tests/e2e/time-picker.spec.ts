@@ -13,6 +13,15 @@ test('员工和预约设置共用时间选择器，支持分钟、取消和保�
   await start.click()
   let dialog = page.getByRole('dialog', { name: 'Start time' })
   await expect(dialog).toBeVisible()
+  if (testInfo.project.name === 'desktop') {
+    const popup = await dialog.boundingBox()
+    const surface = await page.locator('.ndjc-unified-background').boundingBox()
+    expect(popup).not.toBeNull()
+    expect(surface).not.toBeNull()
+    expect(popup!.width).toBeLessThanOrEqual(248)
+    expect(popup!.x).toBeGreaterThanOrEqual(surface!.x)
+    expect(popup!.x + popup!.width).toBeLessThanOrEqual(surface!.x + surface!.width)
+  }
   await expect(dialog.getByRole('group', { name: 'Hours' }).getByRole('button', { name: '09', exact: true }))
     .toHaveAttribute('aria-pressed', 'true')
   await page.screenshot({ path: testInfo.outputPath('employee-time-picker.png') })

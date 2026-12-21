@@ -32,7 +32,7 @@ function TimeColumn({ label, values, selected, onSelect }: {
     <span style={{ color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, fontWeight: 600 }}>{label}</span>
     <div ref={list} role="group" aria-label={label} style={{
       position: 'relative', overflowY: 'auto', overscrollBehavior: 'contain', height: 'min(260px, 38dvh)',
-      display: 'flex', flexDirection: 'column', gap: 4, padding: 4, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+      display: 'flex', flexDirection: 'column', gap: 4, padding: 4, scrollbarWidth: 'none', borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
       background: APK_EDIT_ITEM_UI.fieldBackground
     }}>
       {values.map(value => <button key={value} type="button" aria-pressed={selected === value}
@@ -53,7 +53,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
   isError?: boolean
 }) {
   const [open, setOpen] = React.useState(false)
-  const [position, setPosition] = React.useState<{ top: number; left: number } | null>(null)
+  const [position, setPosition] = React.useState<{ top: number; left: number; width: number } | null>(null)
   const [hour, setHour] = React.useState('00')
   const [minute, setMinute] = React.useState('00')
   const trigger = React.useRef<HTMLButtonElement>(null)
@@ -81,10 +81,14 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
     setMinute(parts[1])
     if (window.matchMedia('(min-width: 768px) and (pointer: fine)').matches && trigger.current) {
       const rect = trigger.current.getBoundingClientRect()
-      const width = Math.min(320, window.innerWidth - 24)
+      const surface = trigger.current.closest('.ndjc-unified-background, .ndjc-phone-surface')?.getBoundingClientRect()
+      const edgeLeft = Math.max(0, surface?.left ?? 0) + 12
+      const edgeRight = Math.min(window.innerWidth, surface?.right ?? window.innerWidth) - 12
+      const width = Math.max(0, Math.min(248, edgeRight - edgeLeft))
       const height = Math.min(390, window.innerHeight - 24)
       setPosition({
-        left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)),
+        width,
+        left: Math.max(edgeLeft, Math.min(rect.left, edgeRight - width)),
         top: Math.max(12, Math.min(rect.bottom + 8 + height <= window.innerHeight - 12
           ? rect.bottom + 8 : rect.top - height - 8, window.innerHeight - height - 12))
       })
@@ -96,7 +100,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
     window.requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
   }
   const title = label.replace(/\s*\*$/, '') + ' time'
-  const content = <div ref={panel} style={{ display: 'grid', gap: 16 }} onKeyDown={event => {
+  const content = <div ref={panel} style={{ display: 'grid', gap: 16, width: '100%', maxWidth: 248, margin: '0 auto' }} onKeyDown={event => {
     if (event.key !== 'Tab') return
     const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') || [])
     if (event.shiftKey && event.target === buttons[0]) {
@@ -105,7 +109,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
       event.preventDefault(); buttons[0]?.focus()
     }
   }}>
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
       <TimeColumn label="Hours" values={hours} selected={hour} onSelect={setHour} />
       <TimeColumn label="Minutes" values={minutes} selected={minute} onSelect={setMinute} />
     </div>
@@ -143,8 +147,8 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
       if (event.target === event.currentTarget) close()
     }} style={{ position: 'fixed', inset: 0, zIndex: 100000 }}>
       <div role="dialog" aria-modal="true" aria-label={title} style={{
-        position: 'fixed', ...position, width: 'min(320px, calc(100vw - 24px))', maxHeight: 'calc(100dvh - 24px)',
-        overflowY: 'auto', boxSizing: 'border-box', padding: 16, borderRadius: 20,
+        position: 'fixed', ...position, maxHeight: 'calc(100dvh - 24px)',
+        overflowY: 'auto', boxSizing: 'border-box', padding: 12, borderRadius: 20,
         background: '#f8f8f7', boxShadow: '0 8px 30px rgba(0, 0, 0, 0.16)'
       }}>
         <div style={{ fontWeight: 700, marginBottom: 12, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }}>{title}</div>
