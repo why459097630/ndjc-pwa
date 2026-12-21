@@ -10,6 +10,12 @@ test('必填项缺失时保存不可提交并定位到错误字段', async ({ co
   await page.getByRole('button', { name: 'Add employee' }).click()
   const name = page.getByRole('textbox', { name: 'Name *', exact: true })
   const save = page.getByRole('button', { name: 'Save employee', exact: true })
+  const addDate = page.getByRole('button', { name: 'Add date', exact: true })
+  const buttonShape = (button: typeof save) => button.evaluate(el => {
+    const style = getComputedStyle(el)
+    return { height: el.getBoundingClientRect().height, radius: style.borderRadius }
+  })
+  expect(await buttonShape(addDate)).toEqual(await buttonShape(save))
   await expect(save).toBeEnabled()
   await save.click()
   await expect(page.getByText('Name is required.', { exact: true })).toBeVisible()
@@ -17,7 +23,7 @@ test('必填项缺失时保存不可提交并定位到错误字段', async ({ co
   await expect(name).toHaveAttribute('aria-invalid', 'true')
   expect(fixture.data.store_employees).toHaveLength(0)
   await name.fill('Test employee')
-  await page.getByRole('button', { name: 'Add date' }).click()
+  await addDate.click()
   await save.click()
   const date = page.getByLabel('Date *', { exact: true })
   await expect(page.getByText('Date is required.', { exact: true })).toBeVisible()

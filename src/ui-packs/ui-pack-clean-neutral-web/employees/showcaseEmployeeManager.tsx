@@ -400,7 +400,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                     </div>
                   )
                 })}
-                <NdjcControlPillButton tone="normal" fullWidth onClick={() => setDraft({ ...draft,
+                <NdjcControlPillButton tone="normal" shape="adminAction" fullWidth onClick={() => setDraft({ ...draft,
                   dateExceptions: [...draft.dateExceptions, { date: '', kind: 'off' }] })}>
                   <span aria-hidden="true" style={{ display: 'inline-flex', verticalAlign: 'middle', marginRight: 4 }}>
                     <NdjcAdminEntryIcon name="add" />

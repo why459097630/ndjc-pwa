@@ -1230,7 +1230,8 @@ export function NdjcControlPillButton({
   onClick,
   disabled,
   tone = 'normal',
-  fullWidth = false
+  fullWidth = false,
+  shape
 }: {
   children: React.ReactNode
   className?: string
@@ -1240,6 +1241,7 @@ export function NdjcControlPillButton({
   disabled?: boolean
   tone?: 'normal' | 'accent' | 'subtle' | 'adminAction'
   fullWidth?: boolean
+  shape?: 'adminAction'
 }) {
   const isActive = active ?? selected ?? false
   const [pressed, setPressed] = React.useState(false)
@@ -1248,7 +1250,15 @@ export function NdjcControlPillButton({
     <button
       type="button"
       className={cx('ndjc-control-pill-button', isActive && 'is-selected', className)}
-      style={apkControlPillButtonStyle(isActive, disabled, tone, fullWidth, pressed)}
+      style={{
+        ...apkControlPillButtonStyle(isActive, disabled, tone, fullWidth, pressed),
+        ...(shape === 'adminAction' ? {
+          height: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
+          minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
+          borderRadius: NDJC_ADMIN_TOOL_UI.actionButtonRadius,
+          boxSizing: 'border-box'
+        } : {})
+      }}
       disabled={disabled}
       onClick={onClick}
       onPointerDown={() => {
