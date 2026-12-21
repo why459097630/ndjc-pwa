@@ -14,6 +14,7 @@ import {
   NDJC_GLOBAL_UI_TOKENS,
   EditItemSectionCard,
   EditItemSectionTitle,
+  EditItemErrorText,
   NdjcAdminEntryIcon,
   NdjcBaseDialog,
   NdjcCardBackButton,
@@ -52,25 +53,48 @@ function EmployeeLoadingStatus({ text, centered = false }: { text: string; cente
   )
 }
 
-function ShiftFields({ value, onChange }: { value: EmployeeShift; onChange: (value: EmployeeShift) => void }) {
+function EmployeeField({ error, children }: { error?: string; children: React.ReactNode }) {
+  return (
+    <div data-employee-error={error ? 'true' : undefined} style={{ display: 'grid', gap: 6 }}>
+      {children}
+      {error && <EditItemErrorText>{error}</EditItemErrorText>}
+    </div>
+  )
+}
+
+function ShiftFields({ value, onChange, errors = {}, prefix = '' }: {
+  value: EmployeeShift
+  onChange: (value: EmployeeShift) => void
+  errors?: Record<string, string>
+  prefix?: string
+}) {
+  const error = (field: string) => errors[prefix + '.' + field]
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       <div style={fieldGrid}>
-        <NdjcTextField label="Start" type="time" value={value.start}
-          onChange={start => onChange({ ...value, start })} />
-        <NdjcTextField label="End" type="time" value={value.end}
-          onChange={end => onChange({ ...value, end })} />
+        <EmployeeField error={error('start')}>
+          <NdjcTextField label="Start *" type="time" value={value.start} isError={Boolean(error('start'))}
+            onChange={start => onChange({ ...value, start })} />
+        </EmployeeField>
+        <EmployeeField error={error('end')}>
+          <NdjcTextField label="End *" type="time" value={value.end} isError={Boolean(error('end'))}
+            onChange={end => onChange({ ...value, end })} />
+        </EmployeeField>
       </div>
-      <NdjcToggleRow label="Break" checked={Boolean(value.breakStart)}
+      <NdjcToggleRow label="Break" checked={Boolean(value.breakStart || value.breakEnd)}
         onChange={enabled => onChange({
           ...value, breakStart: enabled ? '12:00' : undefined, breakEnd: enabled ? '13:00' : undefined
         })} />
-      {value.breakStart && (
+      {(value.breakStart || value.breakEnd) && (
         <div style={fieldGrid}>
-          <NdjcTextField label="Break starts" type="time" value={value.breakStart}
-            onChange={breakStart => onChange({ ...value, breakStart })} />
-          <NdjcTextField label="Break ends" type="time" value={value.breakEnd || ''}
-            onChange={breakEnd => onChange({ ...value, breakEnd })} />
+          <EmployeeField error={error('breakStart')}>
+            <NdjcTextField label="Break starts *" type="time" value={value.breakStart || ''} isError={Boolean(error('breakStart'))}
+              onChange={breakStart => onChange({ ...value, breakStart })} />
+          </EmployeeField>
+          <EmployeeField error={error('breakEnd')}>
+            <NdjcTextField label="Break ends *" type="time" value={value.breakEnd || ''} isError={Boolean(error('breakEnd'))}
+              onChange={breakEnd => onChange({ ...value, breakEnd })} />
+          </EmployeeField>
         </div>
       )}
     </div>
@@ -176,13 +200,31 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
   const [busy, setBusy] = React.useState(true)
   const [loadFailed, setLoadFailed] = React.useState(false)
   const [reload, setReload] = React.useState(0)
+  const [validationAttempt, setValidationAttempt] = React.useState(0)
+  const formRef = React.useRef<HTMLElement | null>(null)
   const initial = React.useRef('')
   const [exitTarget, setExitTarget] = React.useState<'back' | 'home' | null>(null)
   function startDraft(value: ShowcaseEmployee) {
     initial.current = JSON.stringify(value)
     setMessage('')
+    setValidationAttempt(0)
     setDraft(value)
   }
+
+  const errors = draft ? management.validate(draft) : {}
+  const valid = Object.keys(errors).length === 0
+  const visibleErrors = validationAttempt ? errors : {}
+
+  React.useEffect(() => {
+    if (!validationAttempt) return
+    const frame = window.requestAnimationFrame(() => {
+      const field = formRef.current?.querySelector<HTMLElement>('[data-employee-error="true"]')
+      if (!field) return
+      field.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      field.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [validationAttempt])
 
   React.useEffect(() => {
     let active = true
@@ -206,6 +248,10 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
 
   async function save() {
     if (!draft || busy) return
+    if (!valid) {
+      setValidationAttempt(n => n + 1)
+      return
+    }
     setBusy(true)
     setMessage('')
     try {
@@ -244,7 +290,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
           onOpen={employee => startDraft(structuredClone(employee))}
           onRetry={() => { setMessage(''); setReload(n => n + 1) }} />
       ) : (
-      <section style={{ width: '100%', height: '100%', minHeight: 0, overflowY: 'auto',
+      <section ref={formRef} style={{ width: '100%', height: '100%', minHeight: 0, overflowY: 'auto',
         padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom}px + env(safe-area-inset-bottom))`,
         boxSizing: 'border-box', WebkitOverflowScrolling: 'touch' }}>
         <div style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
@@ -258,9 +304,11 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
           <>
             <fieldset disabled={busy || actions.readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
               <EditItemSectionCard>
-                <EditItemSectionTitle title="Employee details" />
-                <NdjcTextField label="Name" value={draft.name}
-                  onChange={name => setDraft({ ...draft, name: name.slice(0, 100) })} />
+                <EditItemSectionTitle title="Employee details" subtitle="Fields marked * are required." />
+                <EmployeeField error={visibleErrors.name}>
+                  <NdjcTextField label="Name *" value={draft.name} isError={Boolean(visibleErrors.name)}
+                    onChange={name => setDraft({ ...draft, name: name.slice(0, 100) })} />
+                </EmployeeField>
                 <NdjcToggleRow label="Active" checked={draft.active}
                   onChange={active => setDraft({ ...draft, active })} />
               </EditItemSectionCard>
@@ -305,7 +353,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                       borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`, paddingBottom: 12 }}>
                       <NdjcToggleRow label={day} description={shift ? 'Working day' : 'Day off'}
                         checked={Boolean(shift)} onChange={enabled => update(enabled ? defaultShift() : null)} />
-                      {shift && <ShiftFields value={shift} onChange={update} />}
+                      {shift && <ShiftFields value={shift} onChange={update} errors={visibleErrors} prefix={'week.' + weekday} />}
                     </div>
                   )
                 })}
@@ -320,12 +368,15 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                       borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`, paddingBottom: 12 }}>
                       <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
                         fontSize: APK_EDIT_ITEM_UI.labelFontSize, fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>
-                        Date {index + 1}
+                        Date {index + 1} *
                       </span>
                       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto',
                         alignItems: 'center', gap: APK_EDIT_ITEM_UI.fieldGap }}>
-                        <NdjcTextField label="Date" hideLabel type="date" value={exception.date}
-                          onChange={date => update({ ...exception, date })} />
+                        <EmployeeField error={visibleErrors['date.' + index]}>
+                          <NdjcTextField label="Date *" hideLabel type="date" value={exception.date}
+                            isError={Boolean(visibleErrors['date.' + index])}
+                            onChange={date => update({ ...exception, date })} />
+                        </EmployeeField>
                         <NdjcCardBackButton iconOnly label={`Remove date ${index + 1}`} icon={
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -343,8 +394,9 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                           date: exception.date, kind: 'work', ...defaultShift()
                         })}>Special working hours</NdjcPillButton>
                       </div>
-                      {exception.kind === 'work' && <ShiftFields value={exception} onChange={value =>
-                        update({ ...value, date: exception.date, kind: 'work' })} />}
+                      {exception.kind === 'work' && <ShiftFields value={exception} errors={visibleErrors}
+                        prefix={'date.' + index} onChange={value =>
+                          update({ ...value, date: exception.date, kind: 'work' })} />}
                     </div>
                   )
                 })}
@@ -356,10 +408,28 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                   Add date
                 </NdjcControlPillButton>
               </EditItemSectionCard>
-              <NdjcControlPillButton tone="adminAction" active={!busy && !actions.readOnly}
-                fullWidth disabled={busy || actions.readOnly} onClick={() => void save()}>
-                {busy ? 'Saving…' : 'Save employee'}
-              </NdjcControlPillButton>
+              {visibleErrors.schedule && (
+                <EmployeeField error={visibleErrors.schedule}><span>Employee schedule</span></EmployeeField>
+              )}
+              <div
+                role={!valid && !busy && !actions.readOnly ? 'button' : undefined}
+                tabIndex={!valid && !busy && !actions.readOnly ? 0 : undefined}
+                aria-label={!valid && !busy && !actions.readOnly ? 'Save employee' : undefined}
+                onClick={!valid && !busy && !actions.readOnly ? () => void save() : undefined}
+                onKeyDown={!valid && !busy && !actions.readOnly ? event => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    void save()
+                  }
+                } : undefined}
+              >
+                <span aria-hidden={!valid ? true : undefined} style={{ display: 'block', pointerEvents: !valid ? 'none' : undefined }}>
+                  <NdjcControlPillButton tone="adminAction" active={valid && !busy && !actions.readOnly}
+                    fullWidth disabled={!valid || busy || actions.readOnly} onClick={() => void save()}>
+                    {busy ? 'Saving…' : 'Save employee'}
+                  </NdjcControlPillButton>
+                </span>
+              </div>
             </fieldset>
           </>
         </div>

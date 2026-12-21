@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { employeeScheduleFieldErrors } from './employees/showcaseEmployeeScheduleDomain'
 import { dishEditFingerprint, EMPTY_DISH_EDIT_FINGERPRINT } from './catalog/showcaseDishEditFingerprint'
 import { useCloudRenewal } from './view-model/useCloudRenewal'
 import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
@@ -4496,6 +4497,7 @@ const editDishState = buildShowcaseEditDishUiState({
 
   const employeeManagement = useMemo(() => ({
     load: () => repository.loadEmployees(storeId),
+    validate: employeeScheduleFieldErrors,
     loadServices: async () => {
       const services: { id: string; name: string }[] = []
       for (let offset = 0; ; offset += 200) {

@@ -23,6 +23,7 @@ export type ShowcaseEmployeeManagement = {
   load: () => Promise<ShowcaseEmployee[]>
   loadServices: () => Promise<EmployeeOption[]>
   save: (employee: ShowcaseEmployee) => Promise<boolean>
+  validate: (employee: ShowcaseEmployee) => Record<string, string>
 }
 
 export type ShowcaseEmployeeManagerActions = {

@@ -49,7 +49,7 @@ test('Employees keeps existing cards visible without a loading row during refres
   await signIn(page)
   await page.getByRole('button', { name: /^Employees/ }).click()
   await page.getByRole('button', { name: /Rose/ }).click()
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Rose edited')
+  await page.getByRole('textbox', { name: 'Name *', exact: true }).fill('Rose edited')
   let release!: () => void
   let refreshing = false
   const held = new Promise<void>(resolve => { release = resolve })
@@ -111,14 +111,14 @@ test('Employees loading uses the shared spinner and editor actions remain usable
   expect((await header.boundingBox())!.height).toBe(loadingHeaderHeight)
   await page.getByRole('button', { name: 'Add employee' }).click()
   await page.getByRole('button', { name: 'Add date' }).click()
-  await expect(page.getByLabel('Date', { exact: true })).toBeVisible()
-  const dateBox = (await page.getByLabel('Date', { exact: true }).boundingBox())!
+  await expect(page.getByLabel('Date *', { exact: true })).toBeVisible()
+  const dateBox = (await page.getByLabel('Date *', { exact: true }).boundingBox())!
   const remove = page.getByRole('button', { name: 'Remove date 1', exact: true })
   const removeBox = (await remove.boundingBox())!
   expect(removeBox.x).toBeGreaterThanOrEqual(dateBox.x + dateBox.width)
   await remove.click()
-  await expect(page.getByLabel('Date', { exact: true })).toHaveCount(0)
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Test employee')
+  await expect(page.getByLabel('Date *', { exact: true })).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'Name *', exact: true }).fill('Test employee')
   await expect(page.getByRole('button', { name: 'Save employee' })).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Back', exact: true }).click()
