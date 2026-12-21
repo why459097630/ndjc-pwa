@@ -9,6 +9,7 @@ import type {
 } from '../../../contracts/showcase-ui/employees'
 import {
   APK_EDIT_ITEM_UI,
+  APK_SHOWCASE_ITEM_UI,
   APK_SHELL_UI,
   NDJC_GLOBAL_UI_TOKENS,
   EditItemSectionCard,
@@ -99,12 +100,11 @@ function EmployeeList({
       <section onScroll={handleCollapseScroll} className="ndjc-apk-admin-employees-list"
         style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden',
           overflowAnchor: 'none', WebkitOverflowScrolling: 'touch', boxSizing: 'border-box',
-          padding: `${listTopPadding}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom}px + env(safe-area-inset-bottom))`,
+          padding: `${listTopPadding}px 25px calc(${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px + env(safe-area-inset-bottom))`,
           background: '#e9efed' }}>
-        <div style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-          margin: '0 auto', minHeight: '100%', display: 'flex', flexDirection: 'column',
-          gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
-          {busy && <EmployeeLoadingStatus text="Loading employees…" centered={!employees.length} />}
+        <div style={{ width: '100%', minHeight: '100%', display: 'flex', flexDirection: 'column',
+          gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
+          {busy && !employees.length && <EmployeeLoadingStatus text="Loading employees…" centered />}
           {loadFailed && (
             <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
               <p role="alert" style={{ margin: 0 }}>Unable to load employees.</p>
@@ -153,7 +153,7 @@ function EmployeeList({
             )}
             <span style={{ color: APK_EDIT_ITEM_UI.body55, whiteSpace: 'nowrap',
               fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight }}>
-              {busy || loadFailed ? '— employees' : `${employees.length} ${employees.length === 1 ? 'employee' : 'employees'}`}
+              {(busy || loadFailed) && !employees.length ? '— employees' : `${employees.length} ${employees.length === 1 ? 'employee' : 'employees'}`}
             </span>
           </div>
           <NdjcControlPillButton tone="adminAction" active={!busy && !readOnly} fullWidth disabled={busy || readOnly} onClick={onAdd}>

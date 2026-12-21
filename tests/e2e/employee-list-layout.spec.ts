@@ -19,6 +19,11 @@ test('Employees header collapses with the list and expands at the top', async ({
   await expect(description).toBeVisible()
   await expect(header.getByText('24 employees')).toBeVisible()
   await expect(list.getByRole('button', { name: /Employee 01/ })).toBeVisible()
+  const first = (await list.locator('.ndjc-linked-catalog-item-card').nth(0).boundingBox())!
+  const second = (await list.locator('.ndjc-linked-catalog-item-card').nth(1).boundingBox())!
+  const listBox = (await list.boundingBox())!
+  expect(first.x - listBox.x).toBeCloseTo(25, 0)
+  expect(second.y - first.y - first.height).toBeCloseTo(6, 0)
   await list.hover()
   await page.mouse.wheel(0, 600)
   await expect(description).toHaveCount(0)
@@ -32,6 +37,34 @@ test('Employees header collapses with the list and expands at the top', async ({
   await expect(header).toHaveCount(0)
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(description).toBeVisible()
+})
+
+test('Employees keeps existing cards visible without a loading row during refresh', async ({ context, page }) => {
+  const fixture = await installBusinessFixture(context)
+  fixture.data.store_employees.push({
+    id: 'employee-1', store_id: fixtureStore, name: 'Rose', active: true,
+    weekly_schedule: [], date_exceptions: [], service_ids: null, updated_at: '2026-01-01T00:00:00.000Z'
+  })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Employees/ }).click()
+  await page.getByRole('button', { name: /Rose/ }).click()
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Rose edited')
+  let release!: () => void
+  let refreshing = false
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/rest/v1/store_employees?*', async route => {
+    if (route.request().method() === 'GET') { refreshing = true; await held }
+    await route.fallback()
+  })
+  try {
+    await page.getByRole('button', { name: 'Save employee' }).click()
+    await expect.poll(() => refreshing).toBe(true)
+    await expect(page.locator('.ndjc-linked-catalog-item-card').filter({ hasText: 'Rose' })).toBeVisible()
+    await expect(page.getByText('Loading employees…', { exact: true })).toHaveCount(0)
+    await expect(page.locator('.ndjc-apk-admin-employees-header').getByText('1 employee')).toBeVisible()
+  } finally { release() }
+  await expect(page.getByRole('button', { name: /Rose edited/ })).toBeVisible()
 })
 
 test('Employees empty state has no refresh button and failed loads can be retried', async ({ context, page }) => {
