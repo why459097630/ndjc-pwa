@@ -125,7 +125,7 @@ async function createDirectAccount(country: unknown, store: string, m: string) {
   return a
 }
 async function merchantAction(req: Request, input: any, store: string) {
-  await requireMerchant(req, store, ['status', 'retry_refund'].includes(input.action))
+  await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_items', 'retry_refund'].includes(input.action))
   let account = await accountRow(store)
   if (input.action === 'status') {
     const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
@@ -135,6 +135,38 @@ async function merchantAction(req: Request, input: any, store: string) {
     const dishes = await db('dishes?store_id=eq.' + encodeURIComponent(store) + '&select=id,name&order=name.asc,id.asc&limit=501')
     return { configured, ...publicAccount(account), settings: settings[0] || null, services,
       settingsVersion: settings[0]?.updated_at ?? null, dishes: dishes.slice(0, 500), tooManyDishes: dishes.length > 500 }
+  }
+  if (input.action === 'deposit_status') {
+    const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
+    if (account && configured) account = await syncAccount(store, account)
+    const settings = await db('booking_deposit_settings?store_id=eq.' + encodeURIComponent(store) + '&select=*')
+    return { configured, ...publicAccount(account), settings: settings[0] || null, settingsVersion: settings[0]?.updated_at ?? null }
+  }
+  if (input.action === 'deposit_items') {
+    const offset = Number(input.offset ?? 0)
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000 || typeof input.search !== 'string' || input.search.length > 100)
+      throw new Failure(400, 'invalid_page')
+    return { items: await db('rpc/ndjc_deposit_items', { p_store_id: store, p_search: input.search, p_offset: offset, p_limit: 51 }) }
+  }
+  if (input.action === 'save_deposit_globals') {
+    if (input.enabled) {
+      pwaOrigin()
+      if (!env('STRIPE_CONNECT_WEBHOOK_SECRET') || !account || account.stripe_mode !== mode()) throw new Failure(409, 'account_not_ready')
+      account = await syncAccount(store, account)
+      if (account.needs_reconnect || !account.charges_enabled || !account.payouts_enabled || !account.details_submitted)
+        throw new Failure(409, 'account_not_ready')
+    }
+    if (!Object.prototype.hasOwnProperty.call(input, 'expectedVersion')) throw new Failure(409, 'settings_version_required')
+    await db('rpc/ndjc_save_deposit_globals', { p_store_id: store, p_enabled: input.enabled, p_currency: input.currency,
+      p_notice: input.cancelNoticeHours, p_expected_version: input.expectedVersion })
+    return { ok: true }
+  }
+  if (input.action === 'save_deposit_amount') {
+    if (!validId(input.dishId) || (input.amountMinor !== null && !Number.isSafeInteger(input.amountMinor)) ||
+        !Object.prototype.hasOwnProperty.call(input, 'expectedVersion')) throw new Failure(400, 'invalid_amount')
+    await db('rpc/ndjc_save_deposit_amount', { p_store_id: store, p_dish_id: input.dishId,
+      p_amount: input.amountMinor, p_expected_version: input.expectedVersion })
+    return { ok: true }
   }
   if (input.action === 'connect' || input.action === 'reconnect') {
     const m = mode()
@@ -172,21 +204,7 @@ async function merchantAction(req: Request, input: any, store: string) {
     const link = await stripe('accounts/' + encodeURIComponent(account.stripe_account_id) + '/login_links', new URLSearchParams())
     return { url: link.url }
   }
-  if (input.action === 'save_settings') {
-    if (input.enabled) {
-      if (!env('STRIPE_CONNECT_WEBHOOK_SECRET')) throw new Failure(503, 'payments_not_ready')
-      pwaOrigin()
-    }
-    if (input.enabled && (!account || account.stripe_mode !== mode())) throw new Failure(409, 'account_not_ready')
-    if (input.enabled && account) {
-      account = await syncAccount(store, account)
-      if (account.needs_reconnect) throw new Failure(409, 'account_reconnect_required')
-    }
-    if (!Object.prototype.hasOwnProperty.call(input, 'expectedVersion')) throw new Failure(409, 'settings_version_required')
-    await db('rpc/ndjc_save_deposit_settings_versioned', { p_store_id: store, p_expected_version: input.expectedVersion, p_enabled: input.enabled,
-      p_currency: input.currency, p_notice: input.cancelNoticeHours, p_services: input.services })
-    return { ok: true }
-  }
+  if (input.action === 'save_settings') throw new Failure(409, 'update_app_required')
   if (input.action === 'retry_refund') {
     if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
     const ok = await db('rpc/ndjc_retry_deposit_refund', { p_store: store, p_id: input.bookingId })

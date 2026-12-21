@@ -92,7 +92,7 @@ test('unconnected merchant cannot accept deposits or reconnect @PAY-03', async (
   const s = setup(null)
   const status = await (await s.call({action:'status'},true)).json()
   assert.equal(status.connected,false)
-  const enable = await s.call({action:'save_settings', enabled:true, currency:'usd', services:[]},true)
+  const enable = await s.call({action:'save_deposit_globals', enabled:true, currency:'usd', expectedVersion:null},true)
   assert.equal(enable.status,409)
   assert.equal((await enable.json()).error,'account_not_ready')
   const reconnect = await s.call({action:'reconnect',country:'US'},true)
