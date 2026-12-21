@@ -125,7 +125,7 @@ async function createDirectAccount(country: unknown, store: string, m: string) {
   return a
 }
 async function merchantAction(req: Request, input: any, store: string) {
-  await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_items', 'retry_refund'].includes(input.action))
+  await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund'].includes(input.action))
   let account = await accountRow(store)
   if (input.action === 'status') {
     const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
@@ -136,9 +136,9 @@ async function merchantAction(req: Request, input: any, store: string) {
     return { configured, ...publicAccount(account), settings: settings[0] || null, services,
       settingsVersion: settings[0]?.updated_at ?? null, dishes: dishes.slice(0, 500), tooManyDishes: dishes.length > 500 }
   }
-  if (input.action === 'deposit_status') {
+  if (input.action === 'deposit_status' || input.action === 'deposit_snapshot') {
     const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
-    if (account && configured) account = await syncAccount(store, account)
+    if (input.action === 'deposit_status' && account && configured) account = await syncAccount(store, account)
     const settings = await db('booking_deposit_settings?store_id=eq.' + encodeURIComponent(store) + '&select=*')
     return { configured, ...publicAccount(account), settings: settings[0] || null, settingsVersion: settings[0]?.updated_at ?? null }
   }

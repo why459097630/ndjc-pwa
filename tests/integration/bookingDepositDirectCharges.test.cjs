@@ -24,6 +24,7 @@ function setup(initial = legacy, quote = {required:true,available:true,amount_mi
     calls.push([url, opts])
     if (url.endsWith('/auth/v1/user')) return json(opts.headers.Authorization === 'Bearer guest-token'
       ? {id:'client', is_anonymous:true} : {id:'merchant', is_anonymous:false})
+    if (url.includes('/rpc/can_manage_store') && opts.headers?.Authorization === 'Bearer guest-token') return json(false)
     if (url.includes('/rpc/can_manage_store') || url.includes('/rpc/can_write_store') ||
         url.includes('/rpc/can_chat_public_store')) return json(true)
     if (url.includes('/store_payment_accounts?')) {
@@ -108,4 +109,18 @@ test('missing service amount stays unavailable even with a ready Stripe account'
   assert.equal(q.available,false)
   assert.equal(q.amount_minor,null)
   assert.ok(!s.calls.some(([url]) => url.startsWith('https://api.stripe.com/')))
+})
+
+test('deposit snapshot avoids Stripe while explicit refresh verifies the account', async () => {
+  const s = setup(full)
+  const snapshot = await s.call({ action:'deposit_snapshot' }, true)
+  assert.equal(snapshot.status, 200)
+  assert.equal((await snapshot.json()).chargesEnabled, true)
+  assert.ok(!s.calls.some(([url]) => url.startsWith('https://api.stripe.com/')))
+  const live = await s.call({ action:'deposit_status' }, true)
+  assert.equal(live.status, 200)
+  assert.equal((await live.json()).chargesEnabled, true)
+  assert.ok(s.calls.some(([url]) => url === 'https://api.stripe.com/v1/accounts/acct_new'))
+  const denied = await s.call({ action:'deposit_snapshot' })
+  assert.equal(denied.status, 403)
 })

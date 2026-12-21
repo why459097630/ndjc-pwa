@@ -4287,7 +4287,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   
 
   const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) => {
-    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_items', 'retry_refund'].includes(action)) {
+    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund'].includes(action)) {
       return Promise.reject(new Error('This store is read-only.'))
     }
     return repository.bookingPaymentAction(storeId, action, payload)

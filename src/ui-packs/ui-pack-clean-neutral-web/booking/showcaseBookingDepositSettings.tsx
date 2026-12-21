@@ -2,7 +2,7 @@
 
 import React from 'react'
 import type { BookingPaymentCurrency, DepositSettingsController } from '@/contracts/showcase-ui/bookingPayments'
-import { APK_EDIT_ITEM_UI, NdjcToggleRow, NdjcPillButton, NdjcTextField, NdjcSelectField,
+import { NDJC_GLOBAL_UI_TOKENS, NdjcToggleRow, NdjcPillButton, NdjcControlPillButton, NdjcTextField, NdjcSelectField,
   EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText } from '../showcaseCommonComponents'
 
 const currencies: BookingPaymentCurrency[] = ['usd','eur','gbp','jpy','cad','aud']
@@ -10,10 +10,10 @@ const currencies: BookingPaymentCurrency[] = ['usd','eur','gbp','jpy','cad','aud
 export function BookingDepositSettings({ settings, readOnly = false }: { settings: DepositSettingsController; readOnly?: boolean }) {
   const { status, ready, busy, message } = settings
   return <EditItemSectionCard>
-    <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
+    <section style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
       <EditItemSectionTitle title="Booking deposits" subtitle="Set the store-wide deposit policy." />
       {!status && !message && <p role="status">Loading…</p>}
-      {status && <>
+      {status && <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField }}>
         {!ready && <EditItemBodySmallText>Connect a verified Stripe account in Payment settings to enable deposits.</EditItemBodySmallText>}
         <NdjcToggleRow label="Require deposits" checked={settings.enabled}
           enabled={!busy && !readOnly && (settings.canEnable || settings.enabled)} onChange={settings.setEnabled} />
@@ -24,8 +24,10 @@ export function BookingDepositSettings({ settings, readOnly = false }: { setting
         <NdjcTextField label="Full refund notice (hours)" type="number" min="0" max="168" value={settings.hours}
           disabled={busy || readOnly} onChange={settings.setHours} />
         <EditItemBodySmallText>Choose services in the item editor and set their amounts in Payment settings. Clear existing amounts before changing currency.</EditItemBodySmallText>
-        <NdjcPillButton disabled={busy || readOnly} onClick={settings.saveGlobals}>{busy ? 'Saving…' : 'Save deposit settings'}</NdjcPillButton>
-      </>}
+        <NdjcControlPillButton disabled={busy || readOnly || (settings.enabled && !settings.canEnable)}
+          active={!busy && !readOnly && (!settings.enabled || settings.canEnable)} tone="adminAction" fullWidth
+          onClick={settings.saveGlobals}>{busy ? 'Saving…' : 'Save deposit settings'}</NdjcControlPillButton>
+      </div>}
       {message && <p role="status">{message}</p>}
       {message && <NdjcPillButton disabled={busy} onClick={settings.reload}>Reload settings</NdjcPillButton>}
     </section>

@@ -12,9 +12,9 @@ import {
 
 function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return <EditItemSectionCard>
-    <section style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
+    <section style={{ width: '100%', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
       <EditItemSectionTitle title={title} />
-      {children}
+      <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField }}>{children}</div>
     </section>
   </EditItemSectionCard>
 }
@@ -65,11 +65,11 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
     <section style={{ height: '100%', minHeight: 0, overflowY: 'auto', boxSizing: 'border-box',
       padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${APK_EDIT_ITEM_UI.screenPadding}px + env(safe-area-inset-bottom))` }}>
       <section style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-        margin: '0 auto', display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
+        margin: '0 auto', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection }}>
         <h1 style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
           fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight }}>Booking settings</h1>
         <section className="ndjc-admin-booking-settings-content" style={{ width: '100%', display: 'grid',
-          gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
+          gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection }}>
           {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={state.settingsReadOnly} />}
           <SettingsGroup title="Basic settings">
                 <section

@@ -32,6 +32,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   const scopeRef = useRef(scope)
   const previousScope = useRef(scope)
   const requestSequence = useRef(0)
+  const lastVerification = useRef<{ scope: string; at: number } | null>(null)
   scopeRef.current = scope
   const ready = Boolean(status?.configured && status.connected && !status.needsReconnect &&
     status.chargesEnabled && status.payoutsEnabled && status.detailsSubmitted)
@@ -47,6 +48,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
       previousScope.current = scope
       setSnapshot(null); setDraft(null); setItems([]); setAmounts({}); setPage(0); setSearch('')
       setBusy(false); setMessage(''); setVerified(null)
+      lastVerification.current = null
       requestSequence.current++
     }
   }, [scope])
@@ -58,6 +60,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   }, [scope])
 
   const reload = useCallback(() => {
+    lastVerification.current = null
     setMessage(''); setDraft(null); setAmounts({}); setItems([]); setPage(0); setRevision(n => n + 1)
   }, [])
 
@@ -67,9 +70,17 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
     let current = true
     const request = ++requestSequence.current
     setMessage('')
-    void action('deposit_status').then(value => {
+    void action('deposit_snapshot').then(async value => {
       if (!current || request !== requestSequence.current || scopeRef.current !== scope) return
-      applyStatus(value as BookingPaymentStatus)
+      const stored = value as BookingPaymentStatus
+      applyStatus(stored)
+      if (stored.configured && stored.connected &&
+        !(lastVerification.current?.scope === scope && Date.now() - lastVerification.current.at < 60000)) {
+        const live = await action('deposit_status') as BookingPaymentStatus
+        if (!current || request !== requestSequence.current || scopeRef.current !== scope) return
+        applyStatus(live)
+        lastVerification.current = { scope, at: Date.now() }
+      }
       setVerified({ scope, screen, revision })
     }).catch(() => {
       if (current && request === requestSequence.current) setMessage('Unable to sync deposit settings. Please retry.')
@@ -101,7 +112,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   }
 
   async function refreshVersion() {
-    const next = await action('deposit_status') as BookingPaymentStatus
+    const next = await action('deposit_snapshot') as BookingPaymentStatus
     applyStatus(next)
     return next
   }
@@ -110,7 +121,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
     if (!status || busy || !scope || (enabled && !canEnable)) return
     const notice = Number(hours)
     if (!/^\d+$/.test(hours) || notice > 168) { setMessage('Enter a refund notice from 0 to 168 hours.'); return }
-    const request = ++requestSequence.current
+    requestSequence.current++
     setBusy(true); setMessage('')
     void action('save_deposit_globals', { enabled, currency, cancelNoticeHours: notice, expectedVersion: status.settingsVersion ?? null })
       .then(async () => {
@@ -129,7 +140,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
     if (!status || busy || !scope) return
     const amount = clear ? null : parseDepositAmount(amounts[id] ?? '', status.settings?.currency ?? 'usd')
     if (!clear && amount === null) { setMessage('Enter a valid positive deposit amount.'); return }
-    const request = ++requestSequence.current
+    requestSequence.current++
     setBusy(true); setMessage('')
     void action('save_deposit_amount', { dishId: id, amountMinor: amount, expectedVersion: status.settingsVersion ?? null })
       .then(async () => {

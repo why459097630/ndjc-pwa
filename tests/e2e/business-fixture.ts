@@ -686,7 +686,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         deposit.state = 'refund_pending'
         return reply(route, { ok: true })
       }
-      if (body.action === 'deposit_status') return reply(route, { configured: true, connected: true,
+      if (body.action === 'deposit_status' || body.action === 'deposit_snapshot') return reply(route, { configured: true, connected: true,
         chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true, mode: 'test',
         settingsVersion: data.fixture_deposit_settings?.[0]?.updated_at ?? null,
         settings: data.fixture_deposit_settings?.[0] || null, ...(data.fixture_payment_status?.[0] || {}) })
