@@ -620,6 +620,8 @@ export function buildShowcaseAdminAppointmentsUiState(input: ShowcaseAdminAppoin
 
     bookingWindowDays: appointmentBookingWindowDays,
     availableHoursText: appointmentAvailableHoursText,
+    breakStartTime: input.appointmentSettings.breakStartTime ?? null,
+    breakEndTime: input.appointmentSettings.breakEndTime ?? null,
     slotIntervalMinutes: appointmentSlotIntervalMinutes,
     closedDays: appointmentClosedDays,
     minimumNotice: appointmentMinimumNotice,

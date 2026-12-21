@@ -138,6 +138,8 @@ export type ShowcaseAdminAppointmentsUiState = {
 
   bookingWindowDays: number
   availableHoursText: string
+  breakStartTime?: string | null
+  breakEndTime?: string | null
   slotIntervalMinutes: number
   closedDays: string[]
   minimumNotice: string
@@ -162,6 +164,8 @@ export type ShowcaseAppointmentSettingsSaveInput = {
   enabled: boolean
   bookingWindowDays: number
   availableHoursText: string
+  breakStartTime?: string | null
+  breakEndTime?: string | null
   slotIntervalMinutes: number
   closedDays: string[]
   minimumNotice: string

@@ -35,6 +35,9 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
     enabled: state.enabled,
     bookingWindowDays: state.bookingWindowDays,
     availableHoursText: state.availableHoursText,
+    breakEnabled: Boolean(state.breakStartTime && state.breakEndTime),
+    breakStartTime: state.breakStartTime || '12:00',
+    breakEndTime: state.breakEndTime || '13:00',
     slotIntervalMinutes: state.slotIntervalMinutes,
     closedDays: state.closedDays,
     minimumNotice: state.minimumNotice,
@@ -48,7 +51,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
   React.useEffect(() => {
     if (!dirty.current) setBookingSettingsDraft(initialDraft())
   }, [state.enabled, state.bookingWindowDays, state.availableHoursText, state.slotIntervalMinutes,
-    state.closedDays.join(','), state.minimumNotice, state.defaultDurationMinutes, state.storeTimeZone,
+    state.breakStartTime, state.breakEndTime, state.closedDays.join(','), state.minimumNotice, state.defaultDurationMinutes, state.storeTimeZone,
     state.employeeBookingEnabled, state.reminderMode])
 
   function updateBookingSettingsDraft(patch: Partial<typeof bookingSettingsDraft>) {
@@ -67,11 +70,14 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
     savingRef.current = true
     setSaving(true)
     try {
+      const { breakEnabled, ...draft } = bookingSettingsDraft
+      const input = { ...draft, breakStartTime: breakEnabled ? draft.breakStartTime : null,
+        breakEndTime: breakEnabled ? draft.breakEndTime : null }
       if (actions.onSaveAllBookingSettings) {
-        const result = await actions.onSaveAllBookingSettings({ ...bookingSettingsDraft }, dirty.current)
+        const result = await actions.onSaveAllBookingSettings(input, dirty.current)
         if (result.bookingSaved) dirty.current = false
       } else {
-        const saved = await actions.onSettingsSave({ ...bookingSettingsDraft })
+        const saved = await actions.onSettingsSave(input)
         if (saved !== false) dirty.current = false
       }
     } finally {
@@ -161,6 +167,21 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                         availableHoursText: `${normalizeAppointmentTimeText(availableHoursStart)} - ${end}`
                       })} />
                   </section>
+                </section>
+
+                <section className="ndjc-admin-booking-settings-section"
+                  style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}>
+                  <NdjcToggleRow label="Store break" checked={bookingSettingsDraft.breakEnabled}
+                    enabled={!settingsLocked} onCheckedChange={breakEnabled => updateBookingSettingsDraft({ breakEnabled })} />
+                  {bookingSettingsDraft.breakEnabled && <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))', gap: 12 }}>
+                      <NdjcTimePicker label="Break starts" disabled={settingsLocked} value={bookingSettingsDraft.breakStartTime}
+                        onChange={breakStartTime => updateBookingSettingsDraft({ breakStartTime })} />
+                      <NdjcTimePicker label="Break ends" disabled={settingsLocked} value={bookingSettingsDraft.breakEndTime}
+                        onChange={breakEndTime => updateBookingSettingsDraft({ breakEndTime })} />
+                    </div>
+                    <EditItemBodySmallText>Bookings cannot overlap this break for any employee.</EditItemBodySmallText>
+                  </>}
                 </section>
 
                 <section

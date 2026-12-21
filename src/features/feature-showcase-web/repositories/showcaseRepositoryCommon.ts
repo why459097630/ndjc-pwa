@@ -187,6 +187,8 @@ export type CloudAppointmentSettings = {
   bookingWindowDays: number
   availableStartTime: string
   availableEndTime: string
+  breakStartTime?: string | null
+  breakEndTime?: string | null
   slotIntervalMinutes: number
   closedDays: string[]
   minimumNotice: string

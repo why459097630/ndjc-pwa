@@ -532,6 +532,8 @@ export function buildCloudAppointmentSettings(
     ),
     availableStartTime: String(overrides.availableStartTime || normalizedHours.start),
     availableEndTime: String(overrides.availableEndTime || normalizedHours.end),
+    ...(overrides.breakStartTime === undefined ? {} : { breakStartTime: overrides.breakStartTime }),
+    ...(overrides.breakEndTime === undefined ? {} : { breakEndTime: overrides.breakEndTime }),
     slotIntervalMinutes: normalizeAppointmentSlotIntervalMinutes(
       Number(overrides.slotIntervalMinutes ?? current.slotIntervalMinutes)
     ),

@@ -761,12 +761,21 @@ const {
         showSnackbar('End time must be after start time.')
         return false
       }
+      const breakStart = value.breakStartTime
+      const breakEnd = value.breakEndTime
+      if ((breakStart || breakEnd) && (!breakStart || !breakEnd || !validTime(breakStart) || !validTime(breakEnd) ||
+          breakStart < hours[0] || breakStart >= breakEnd || breakEnd > hours[1])) {
+        showSnackbar('Break must be within available hours, with the end after the start.')
+        return false
+      }
       const normalizedHours = normalizeAppointmentAvailableHoursText(value.availableHoursText)
       const nextSettings = currentAppointmentSettingsForCloud({
         enabled: value.enabled,
         bookingWindowDays: value.bookingWindowDays,
         availableStartTime: normalizedHours.start,
         availableEndTime: normalizedHours.end,
+        ...(breakStart === undefined ? {} : { breakStartTime: breakStart }),
+        ...(breakEnd === undefined ? {} : { breakEndTime: breakEnd }),
         slotIntervalMinutes: value.slotIntervalMinutes,
         closedDays: value.closedDays,
         minimumNotice: value.minimumNotice,
