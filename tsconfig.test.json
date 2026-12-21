@@ -34,7 +34,8 @@
     "tests/unit/repositories/showcaseAccountRepository.test.ts",
     "tests/unit/repositories/showcasePushDeviceRepository.test.ts",
     "tests/unit/booking/showcaseBookingCalendarDomain.test.ts",
-    "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts"
+    "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
+    "tests/unit/repositories/showcaseEmployeeRepository.test.ts"
   ],
   "exclude": [
     "node_modules",

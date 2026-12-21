@@ -18,7 +18,7 @@ export class EmployeeRepository {
     const storeId = this.context.requireStoreId(storeIdInput)
     const [code, body] = await this.context.httpAuthGet(this.context.restUrl(
       'store_employees?select=id,name,active,weekly_schedule,date_exceptions,service_ids,updated_at&store_id=' +
-      this.context.encodeEq(storeId) + '&order=name.asc'), storeId)
+      this.context.encodeEq(storeId) + '&is_archived=eq.false&order=name.asc'), storeId)
     if (code < 200 || code >= 300) throw new Error('Unable to load employees.')
     return this.context.parseObjectArray(body).map(row => ({
       id: String(row.id), version: typeof row.updated_at === 'string' ? row.updated_at : null, name: String(row.name), active: row.active === true,
@@ -36,12 +36,24 @@ export class EmployeeRepository {
     const url = this.context.restUrl('store_employees')
     const [code, response] = employee.version
       ? await this.context.httpAuthPatch(url + '?store_id=' + this.context.encodeEq(storeId) +
-          '&id=' + this.context.encodeEq(employee.id) + '&updated_at=' + this.context.encodeEq(employee.version),
+          '&id=' + this.context.encodeEq(employee.id) + '&updated_at=' + this.context.encodeEq(employee.version) + '&is_archived=eq.false',
           body, 'return=representation', storeId)
       : await this.context.httpAuthPost(url, body, 'return=representation', storeId)
     if (code === 409 || (code >= 200 && code < 300 && !this.context.parseObjectArray(response).length)) {
       throw new Error('Employee changed on another device. Refresh and review your changes.')
     }
     return code >= 200 && code < 300
+  }
+
+  async remove(storeIdInput: string, employee: ShowcaseEmployee): Promise<void> {
+    const storeId = this.context.requireStoreId(storeIdInput)
+    if (!employee.version) throw new Error('Employee changed on another device. Refresh and review your changes.')
+    const url = this.context.restUrl('store_employees') + '?store_id=' + this.context.encodeEq(storeId) +
+      '&id=' + this.context.encodeEq(employee.id) + '&updated_at=' + this.context.encodeEq(employee.version) + '&is_archived=eq.false'
+    const [code, body] = await this.context.httpAuthPatch(url, JSON.stringify({ active: false, is_archived: true }),
+      'return=representation', storeId)
+    if (code === 409 || (code >= 200 && code < 300 && !this.context.parseObjectArray(body).length))
+      throw new Error('Employee changed on another device. Refresh and review your changes.')
+    if (code < 200 || code >= 300) throw new Error('Unable to delete employee. Please try again.')
   }
 }

@@ -4509,6 +4509,10 @@ const editDishState = buildShowcaseEditDishUiState({
     save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
       if (!isWriteAllowed) return Promise.reject(new Error('This store is read-only.'))
       return repository.saveEmployee(storeId, employee)
+    },
+    remove: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
+      if (!isWriteAllowed) return Promise.reject(new Error('This store is read-only.'))
+      return repository.removeEmployee(storeId, employee)
     }
   }), [repository, storeId, isWriteAllowed])
   const paymentReturnHandled = useRef('')

@@ -883,6 +883,9 @@ async renameCategoryById(input: {
   async saveEmployee(storeId: string, employee: ShowcaseEmployee): Promise<boolean> {
     return this.employeeRepository.save(storeId, employee)
   }
+  async removeEmployee(storeId: string, employee: ShowcaseEmployee): Promise<void> {
+    return this.employeeRepository.remove(storeId, employee)
+  }
 
   async fetchDepositQuote(storeId: string, clientId: string, dishId: string): Promise<unknown> {
     return this.bookingPaymentAction(storeId, 'quote', { dishId }, clientId)
