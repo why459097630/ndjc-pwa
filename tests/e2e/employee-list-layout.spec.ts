@@ -24,6 +24,7 @@ test('Employees header collapses with the list and expands at the top', async ({
   await expect(description).toHaveCount(0)
   await expect(header.getByRole('button', { name: 'Add employee' })).toBeVisible()
   await expect(header.getByRole('heading', { name: 'Employees' })).toBeVisible()
+  await expect(header.getByText('24 employees')).toBeVisible()
   await page.mouse.wheel(0, -2000)
   await expect(description).toBeVisible()
   await header.getByRole('button', { name: 'Add employee' }).click()
@@ -61,17 +62,28 @@ test('Employees loading uses the shared spinner and editor actions remain usable
     await held
     await route.fallback()
   })
+  let loadingHeaderHeight = 0
   try {
     await page.getByRole('button', { name: /^Employees/ }).click()
     const loading = page.getByRole('status').filter({ hasText: 'Loading employees…' })
     await expect(loading.locator('.ndjc-spinner')).toBeVisible()
+    const header = page.locator('.ndjc-apk-admin-employees-header')
+    await expect(header.getByText('— employees')).toBeVisible()
+    loadingHeaderHeight = (await header.boundingBox())!.height
   } finally {
     release()
   }
+  const header = page.locator('.ndjc-apk-admin-employees-header')
+  await expect(header.getByText('0 employees')).toBeVisible()
+  expect((await header.boundingBox())!.height).toBe(loadingHeaderHeight)
   await page.getByRole('button', { name: 'Add employee' }).click()
   await page.getByRole('button', { name: 'Add date' }).click()
   await expect(page.getByLabel('Date', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Remove date 1', exact: true }).click()
+  const dateBox = (await page.getByLabel('Date', { exact: true }).boundingBox())!
+  const remove = page.getByRole('button', { name: 'Remove date 1', exact: true })
+  const removeBox = (await remove.boundingBox())!
+  expect(removeBox.x).toBeGreaterThanOrEqual(dateBox.x + dateBox.width)
+  await remove.click()
   await expect(page.getByLabel('Date', { exact: true })).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Test employee')
   await expect(page.getByRole('button', { name: 'Save employee' })).toBeEnabled()
