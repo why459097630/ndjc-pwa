@@ -18,6 +18,7 @@ import {
   NdjcControlPillButton,
   NdjcInlineEmptyState,
   NdjcPillButton,
+  NdjcSpinner,
   NdjcTextField,
   NdjcToggleRow,
   NdjcUnifiedBackground,
@@ -35,6 +36,17 @@ const fieldGrid: React.CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))',
   gap: 12
+}
+
+function EmployeeLoadingStatus({ text, centered = false }: { text: string; centered?: boolean }) {
+  return (
+    <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: centered ? 'center' : 'flex-start',
+      gap: 8, flex: centered ? '1 1 auto' : undefined, minHeight: centered ? 120 : undefined,
+      color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
+      <NdjcSpinner size={18} />
+      <span>{text}</span>
+    </div>
+  )
 }
 
 function ShiftFields({ value, onChange }: { value: EmployeeShift; onChange: (value: EmployeeShift) => void }) {
@@ -92,7 +104,7 @@ function EmployeeList({
           margin: '0 auto', minHeight: '100%', display: 'flex', flexDirection: 'column',
           gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
           {message && <p role="status" style={{ margin: 0, color: APK_EDIT_ITEM_UI.body55 }}>{message}</p>}
-          {busy && <p role="status">Loading employees…</p>}
+          {busy && <EmployeeLoadingStatus text="Loading employees…" centered={!employees.length} />}
           {loadFailed && (
             <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
               <p role="alert" style={{ margin: 0 }}>Unable to load employees.</p>
@@ -257,7 +269,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                 {draft.serviceIds != null && (
                   <>
                     {servicesFailed && <p role="alert">Unable to load services.</p>}
-                    {!servicesLoaded && !servicesFailed && <p role="status">Loading services…</p>}
+                    {!servicesLoaded && !servicesFailed && <EmployeeLoadingStatus text="Loading services…" />}
                     {servicesLoaded && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                         {services.map(service => (
@@ -320,10 +332,11 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                     </div>
                   )
                 })}
-                <NdjcControlPillButton fullWidth onClick={() => setDraft({ ...draft,
+                <NdjcControlPillButton tone="normal" fullWidth onClick={() => setDraft({ ...draft,
                   dateExceptions: [...draft.dateExceptions, { date: '', kind: 'off' }] })}>Add date</NdjcControlPillButton>
               </EditItemSectionCard>
-              <NdjcControlPillButton tone="accent" fullWidth disabled={busy} onClick={() => void save()}>
+              <NdjcControlPillButton tone="adminAction" active={!busy && !actions.readOnly}
+                fullWidth disabled={busy || actions.readOnly} onClick={() => void save()}>
                 {busy ? 'Saving…' : 'Save employee'}
               </NdjcControlPillButton>
             </fieldset>

@@ -50,3 +50,32 @@ test('Employees empty state has no refresh button and failed loads can be retrie
     .toBeGreaterThanOrEqual(2)
   await expect(page.getByRole('button', { name: 'Add employee' })).toBeEnabled()
 })
+
+test('Employees loading uses the shared spinner and editor actions remain usable', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/rest/v1/store_employees?*', async route => {
+    await held
+    await route.fallback()
+  })
+  try {
+    await page.getByRole('button', { name: /^Employees/ }).click()
+    const loading = page.getByRole('status').filter({ hasText: 'Loading employees…' })
+    await expect(loading.locator('.ndjc-spinner')).toBeVisible()
+  } finally {
+    release()
+  }
+  await page.getByRole('button', { name: 'Add employee' }).click()
+  await page.getByRole('button', { name: 'Add date' }).click()
+  await expect(page.getByLabel('Date', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Remove date' }).click()
+  await expect(page.getByLabel('Date', { exact: true })).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Test employee')
+  await expect(page.getByRole('button', { name: 'Save employee' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Employees' })).toBeVisible()
+})
