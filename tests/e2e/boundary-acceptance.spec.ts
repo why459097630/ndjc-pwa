@@ -56,13 +56,13 @@ test('订金取消期限校验并保存供退款规则使用 @BOOKSET-04', async
   await expect(hours).toHaveValue('24')
   await hours.fill('169')
   await page.getByRole('button', { name: 'Save deposit settings' }).click()
-  await expect(page.getByText(/Enter valid amounts and a cancellation notice/)).toBeVisible()
+  await expect(page.getByText(/Enter a refund notice from 0 to 168 hours/)).toBeVisible()
   await hours.fill('48')
   await page.getByRole('button', { name: 'Save deposit settings' }).click()
   await expect(page.getByText('Deposit settings saved.')).toBeVisible()
   expect(f.data.fixture_deposit_settings[0].cancel_notice_hours).toBe(48)
   expect(f.requests.filter(r => r.path === '/functions/v1/booking_payments' &&
-    (r.body as { action?: string })?.action === 'save_settings')).toHaveLength(1)
+    (r.body as { action?: string })?.action === 'save_deposit_globals')).toHaveLength(1)
 })
 
 test('商家通知链接未登录时要求登录且不打开私密会话 @PWA-06', async ({ context, page }) => {

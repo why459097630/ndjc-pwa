@@ -10,7 +10,7 @@ test('G-PAY-03 未就绪账户不能启用订金并提示连接', async ({ conte
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByText(/Connect a verified Stripe account/)).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Require deposits' }).or(page.getByRole('button', { name: 'Require deposits' }))).toBeDisabled()
-  expect(f.requests.filter(r => (r.body as { action?: string })?.action === 'save_settings')).toHaveLength(0)
+  expect(f.requests.filter(r => (r.body as { action?: string })?.action === 'save_deposit_globals')).toHaveLength(0)
 })
 
 test('G-PAY-01 G-PAY-02 G-X59 保存订金设置保留旧订单快照', async ({ context, page }) => {
@@ -21,15 +21,12 @@ test('G-PAY-01 G-PAY-02 G-X59 保存订金设置保留旧订单快照', async ({
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await page.getByText('Require deposits', { exact: true }).click()
   await page.getByLabel('Full refund notice (hours)').fill('48')
-  await page.getByLabel('Test Haircut deposit').fill('15.00')
   await page.getByRole('button', { name: 'Save deposit settings' }).click()
   await expect(page.getByText('Deposit settings saved.')).toBeVisible()
   expect(f.data.fixture_deposit_settings[0]).toMatchObject({ enabled: true, currency: 'usd', cancel_notice_hours: 48 })
-  expect(f.data.fixture_deposit_services[0]).toMatchObject({ dish_id: 'dish-hair', amount_minor: 1500 })
   expect(f.data.fixture_deposits[0]).toMatchObject({ amount_minor: 1000, cancel_notice_hours: 24 })
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('button', { name: /^Booking settings/ }).click()
-  await expect(page.getByLabel('Test Haircut deposit')).toHaveValue('15.00')
   await expect(page.getByLabel('Full refund notice (hours)')).toHaveValue('48')
 })
 

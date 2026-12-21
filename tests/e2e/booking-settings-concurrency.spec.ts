@@ -69,7 +69,7 @@ for (const kind of ['booking', 'deposit'] as const) {
         await expect(page.getByText('Deposit settings saved.')).toBeVisible()
         await second.getByLabel('Full refund notice (hours)').fill('72')
         await second.getByRole('button', { name: 'Save deposit settings' }).click()
-        await expect(second.getByText(/Unable to save deposit settings/)).toBeVisible()
+        await expect(second.getByText(/Unable to save. Check Stripe readiness/)).toBeVisible()
         await expect(second.getByLabel('Full refund notice (hours)')).toHaveValue('72')
         expect(f.data.fixture_deposit_settings[0].cancel_notice_hours).toBe(48)
       }

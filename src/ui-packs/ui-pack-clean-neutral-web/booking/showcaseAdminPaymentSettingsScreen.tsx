@@ -47,7 +47,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
                 onClick={() => void open('reconnect')}>Reconnect Stripe account</NdjcPillButton> : !settings.ready &&
                 <NdjcPillButton disabled={busy || actions.readOnly || (!status.connected && !/^[A-Z]{2}$/.test(country))}
                   onClick={() => void open('connect')}>{status.connected ? 'Continue Stripe setup' : 'Connect Stripe'}</NdjcPillButton>}
-              {status.connected && <NdjcPillButton disabled={busy || actions.readOnly} onClick={() => void open('manage')}>Manage account in Stripe</NdjcPillButton>}
+              {status.connected && <NdjcPillButton disabled={busy || actions.readOnly} onClick={() => void open('manage')}>Manage account and payments in Stripe</NdjcPillButton>}
             </>}
             {message && <p role="alert">{message}</p>}
           </section>

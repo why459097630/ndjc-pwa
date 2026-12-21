@@ -122,6 +122,6 @@ test('到期商户可查看预约与付款设置但不能修改', async ({ conte
   await expect(page.getByRole('button', { name: 'Manage account and payments in Stripe' })).toBeDisabled()
   expect(f.requests.filter(r => r.method !== 'GET' && (
     r.path === '/rest/v1/appointment_settings' || r.path === '/rest/v1/store_employees' ||
-    (r.path === '/functions/v1/booking_payments' && (r.body as { action?: string })?.action === 'save_settings')
+    (r.path === '/functions/v1/booking_payments' && (r.body as { action?: string })?.action === 'save_deposit_globals')
   ))).toHaveLength(0)
 })

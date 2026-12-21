@@ -501,6 +501,20 @@ export function ShowcaseEditDish({
 
             <EditItemSpacer height={APK_EDIT_ITEM_UI.sectionTop} />
 
+            <EditItemSectionCard>
+              <EditItemSectionTitle title="Booking deposits" subtitle="Set whether this service requires a deposit." />
+                <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
+                  <NdjcToggleRow label="Require booking deposit" checked={state.bookingDepositRequired}
+                    enabled={!state.isSaving && (state.canEnableBookingDeposit || state.bookingDepositRequired)}
+                    onChange={actions.onToggleBookingDeposit} />
+                  <EditItemBodySmallText>{state.canEnableBookingDeposit
+                    ? 'Set the deposit amount in Payment settings.'
+                    : 'Enable deposits in Booking settings and connect a verified Stripe account first.'}</EditItemBodySmallText>
+                </section>
+            </EditItemSectionCard>
+
+            <EditItemSpacer height={APK_EDIT_ITEM_UI.sectionTop} />
+
             <EditItemSectionCard className="ndjc-apk-edit-visibility-card">
               <EditItemSectionTitle
                 title="Visibility"
@@ -515,15 +529,6 @@ export function ShowcaseEditDish({
                   gap: APK_EDIT_ITEM_UI.midGap
                 }}
               >
-                <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
-                  <NdjcToggleRow label="Require booking deposit" checked={state.bookingDepositRequired}
-                    enabled={!state.isSaving && (state.canEnableBookingDeposit || state.bookingDepositRequired)}
-                    onChange={actions.onToggleBookingDeposit} />
-                  <EditItemBodySmallText>{state.canEnableBookingDeposit
-                    ? 'Set the deposit amount in Payment settings.'
-                    : 'Enable deposits in Booking settings and connect a verified Stripe account first.'}</EditItemBodySmallText>
-                </section>
-
                 <section
                   className="ndjc-apk-edit-toggle-block"
                   style={{

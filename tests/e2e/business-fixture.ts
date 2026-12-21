@@ -641,14 +641,16 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         if (body.action === 'quote') {
           const settings = data.fixture_deposit_settings?.[0]
           const service = data.fixture_deposit_services?.find(r => r.dish_id === body.dishId)
-          return reply(route, settings?.enabled && service
-            ? { required: true, available: true, amount_minor: service.amount_minor, currency: settings.currency,
+          const dish = data.dishes.find(d => d.id === body.dishId && d.store_id === fixtureStore)
+          const required = dish?.booking_deposit_required ?? Boolean(service)
+          return reply(route, settings?.enabled && required
+            ? { required: true, available: Boolean(service), amount_minor: service?.amount_minor ?? null, currency: settings.currency,
                 cancel_notice_hours: settings.cancel_notice_hours } : { required: false })
         }
         if (body.action === 'checkout') {
           const settings = data.fixture_deposit_settings?.[0]
           const service = data.fixture_deposit_services?.find(r => r.dish_id === body.dishId)
-          if (!settings?.enabled || !service || service.amount_minor !== body.expectedAmountMinor)
+          if (!settings?.enabled || !service || data.dishes.find(d => d.id === body.dishId)?.booking_deposit_required === false || service.amount_minor !== body.expectedAmountMinor)
             return reply(route, { message: 'Invalid quote' }, 409)
           const id = String(body.requestId)
           if (!data.appointment_requests.some(r => r.id === id)) {
@@ -682,6 +684,43 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         if (!deposit || !data.appointment_requests.some(r => r.id === body.bookingId && r.store_id === actor.store))
           return reply(route, { message: 'Not retryable' }, 409)
         deposit.state = 'refund_pending'
+        return reply(route, { ok: true })
+      }
+      if (body.action === 'deposit_status') return reply(route, { configured: true, connected: true,
+        chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true, mode: 'test',
+        settingsVersion: data.fixture_deposit_settings?.[0]?.updated_at ?? null,
+        settings: data.fixture_deposit_settings?.[0] || null, ...(data.fixture_payment_status?.[0] || {}) })
+      if (body.action === 'deposit_items') {
+        const search = String(body.search || '').toLowerCase()
+        const rows = data.dishes.filter(d => d.store_id === actor.store &&
+          (d.booking_deposit_required || data.fixture_deposit_services?.some(v => v.dish_id === d.id)) &&
+          String(d.name).toLowerCase().includes(search)).sort((a,b) => String(a.name).localeCompare(String(b.name)))
+          .map(d => ({ id: d.id, name: d.name, required: Boolean(d.booking_deposit_required),
+            amount_minor: data.fixture_deposit_services?.find(v => v.dish_id === d.id)?.amount_minor ?? null }))
+        return reply(route, { items: rows.slice(Number(body.offset || 0), Number(body.offset || 0) + 51) })
+      }
+      if (['save_deposit_globals','save_deposit_amount'].includes(body.action)) {
+        if (body.expectedVersion !== (data.fixture_deposit_settings?.[0]?.updated_at ?? null))
+          return reply(route, { error: 'settings_changed' }, 409)
+        const old = data.fixture_deposit_settings?.[0]
+        const version = new Date(Math.max(Date.now(), Date.parse(String(old?.updated_at || '1970-01-01')) + 1)).toISOString()
+        if (body.action === 'save_deposit_globals') {
+          if (body.enabled && data.fixture_payment_status?.[0]?.chargesEnabled === false)
+            return reply(route, { error: 'account_not_ready' }, 409)
+          if (old && old.currency !== body.currency && data.fixture_deposit_services?.length)
+            return reply(route, { error: 'currency_in_use' }, 409)
+          data.fixture_deposit_settings = [{ enabled: body.enabled, currency: body.currency,
+            cancel_notice_hours: body.cancelNoticeHours, updated_at: version }]
+        } else {
+          const dish = data.dishes.find(d => d.id === body.dishId && d.store_id === actor.store)
+          if (!old || !dish || (body.amountMinor != null && !dish.booking_deposit_required))
+            return reply(route, { error: 'invalid_item' }, 409)
+          data.fixture_deposit_services ||= []
+          data.fixture_deposit_services = data.fixture_deposit_services.filter(v => v.dish_id !== dish.id)
+          if (body.amountMinor != null) data.fixture_deposit_services.push({ dish_id: dish.id, amount_minor: body.amountMinor })
+          dish.booking_deposit_amount_set = body.amountMinor != null
+          old.updated_at = version
+        }
         return reply(route, { ok: true })
       }
       if (body.action === 'status') return reply(route, { configured: true, connected: true,
