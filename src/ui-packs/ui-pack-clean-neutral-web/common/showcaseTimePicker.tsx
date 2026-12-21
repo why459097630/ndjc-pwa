@@ -6,6 +6,7 @@ import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
 import { NdjcControlPillButton } from './showcaseControls'
 import { NdjcFilterBottomSheet } from './showcaseFeedback'
 import { getPickerPopupPosition } from './showcasePickerPosition'
+import { usePickerPopupAlignment } from './showcasePickerAlignment'
 
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
@@ -59,6 +60,8 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
   const [minute, setMinute] = React.useState('00')
   const trigger = React.useRef<HTMLButtonElement>(null)
   const panel = React.useRef<HTMLDivElement>(null)
+  const popup = React.useRef<HTMLDivElement>(null)
+  usePickerPopupAlignment(open, position, setPosition, trigger, popup, 248)
   React.useEffect(() => {
     if (!open) return
     const frame = window.requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }))
@@ -136,7 +139,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
     {open && position && createPortal(<div onPointerDown={event => {
       if (event.target === event.currentTarget) close()
     }} style={{ position: 'fixed', inset: 0, zIndex: 100000 }}>
-      <div role="dialog" aria-modal="true" aria-label={title} style={{
+      <div ref={popup} role="dialog" aria-modal="true" aria-label={title} style={{
         position: 'fixed', ...position, maxHeight: 'calc(100dvh - 24px)',
         overflowY: 'auto', boxSizing: 'border-box', padding: 12, borderRadius: 20,
         background: '#f8f8f7', boxShadow: '0 8px 30px rgba(0, 0, 0, 0.16)'

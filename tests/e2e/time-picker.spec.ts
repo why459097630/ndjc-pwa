@@ -21,6 +21,12 @@ test('员工和预约设置共用时间选择器，支持分钟、取消和保�
     expect(popup!.width).toBeLessThanOrEqual(248)
     expect(popup!.x).toBeGreaterThanOrEqual(surface!.x)
     expect(popup!.x + popup!.width).toBeLessThanOrEqual(surface!.x + surface!.width)
+    const field = (await start.boundingBox())!
+    const viewportHeight = page.viewportSize()!.height
+    if (Math.max(field.y, viewportHeight - field.y - field.height) >= popup!.height + 20) {
+      const gap = Math.min(Math.abs(field.y - popup!.y - popup!.height), Math.abs(popup!.y - field.y - field.height))
+      expect(gap).toBeLessThanOrEqual(12)
+    }
   }
   await expect(dialog.getByRole('group', { name: 'Hours' }).getByRole('button', { name: '09', exact: true }))
     .toHaveAttribute('aria-pressed', 'true')
