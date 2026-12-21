@@ -45,13 +45,12 @@ function TimeColumn({ label, values, selected, onSelect }: {
   </div>
 }
 
-export function NdjcTimePicker({ label, value, onChange, disabled = false, isError = false, variant = 'field' }: {
+export function NdjcTimePicker({ label, value, onChange, disabled = false, isError = false }: {
   label: string
   value: string
   onChange: (value: string) => void
   disabled?: boolean
   isError?: boolean
-  variant?: 'field' | 'segment'
 }) {
   const [open, setOpen] = React.useState(false)
   const [position, setPosition] = React.useState<{ top: number; left: number } | null>(null)
@@ -96,8 +95,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
     setOpen(false)
     window.requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
   }
-  const segment = variant === 'segment'
-  const title = segment ? label + ' time' : label.replace(/\s*\*$/, '') + ' time'
+  const title = label.replace(/\s*\*$/, '') + ' time'
   const content = <div ref={panel} style={{ display: 'grid', gap: 16 }} onKeyDown={event => {
     if (event.key !== 'Tab') return
     const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') || [])
@@ -116,29 +114,26 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
       close()
     }}>Done</NdjcControlPillButton>
   </div>
-  return <div style={{ display: segment ? 'contents' : 'grid', gap: 7, minWidth: 0 }}>
-    {!segment && <span style={{ color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+  return <div style={{ display: 'grid', gap: 7, minWidth: 0 }}>
+    <span style={{ color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
       fontSize: APK_EDIT_ITEM_UI.labelFontSize, lineHeight: APK_EDIT_ITEM_UI.labelLineHeight,
-      fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</span>}
-    <button ref={trigger} type="button" disabled={disabled} aria-label={segment ? label + ' ' + value : label}
+      fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</span>
+    <button ref={trigger} type="button" disabled={disabled} aria-label={label}
       aria-invalid={isError || undefined} aria-haspopup="dialog" aria-expanded={open}
       onClick={show} style={{
         width: '100%', minWidth: 0, minHeight: APK_EDIT_ITEM_UI.fieldMinHeight, boxSizing: 'border-box',
-        border: segment ? 0 : `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${isError ? APK_EDIT_ITEM_UI.fieldErrorBorderColor : APK_EDIT_ITEM_UI.fieldBorderColor}`,
-        borderRadius: segment ? 0 : APK_EDIT_ITEM_UI.fieldRadius,
+        border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${isError ? APK_EDIT_ITEM_UI.fieldErrorBorderColor : APK_EDIT_ITEM_UI.fieldBorderColor}`,
+        borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
         padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
-        background: segment ? 'transparent' : APK_EDIT_ITEM_UI.fieldBackground,
+        background: APK_EDIT_ITEM_UI.fieldBackground,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
         color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis, cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.62 : 1, textAlign: 'left', fontFamily: 'inherit'
       }}>
-      {segment ? <>
-        <span style={{ color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, fontWeight: 650 }}>{label}</span>
-        <strong style={{ fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize, fontWeight: 650 }}>{value || '—'}</strong>
-      </> : <>
+      <>
         <span style={{ fontSize: 16, fontWeight: 500 }}>{value || '—'}</span>
         <span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><ClockIcon /></span>
-      </>}
+      </>
     </button>
     <NdjcFilterBottomSheet open={open && !position} title={title}
       showHeaderAction={false} showHeaderDivider={false} showApplyButton={false} onClose={close}>

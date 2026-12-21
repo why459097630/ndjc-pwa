@@ -149,27 +149,19 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   <EditItemSectionTitle title="Available hour" />
 
                   <section
-                    className="ndjc-admin-booking-available-hour-row"
                     style={{
                       width: '100%',
-                      minHeight: APK_EDIT_ITEM_UI.fieldMinHeight,
-                      boxSizing: 'border-box',
-                      borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-                      border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${APK_EDIT_ITEM_UI.fieldBorderColor}`,
-                      background: APK_EDIT_ITEM_UI.fieldBackground,
                       display: 'grid',
-                      gridTemplateColumns: 'minmax(0, 1fr) 1px minmax(0, 1fr)',
-                      alignItems: 'stretch',
-                      overflow: 'hidden'
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))',
+                      gap: 12
                     }}
                   >
-                    <NdjcTimePicker label="Start" variant="segment" disabled={settingsLocked}
+                    <NdjcTimePicker label="Start" disabled={settingsLocked}
                       value={normalizeAppointmentTimeText(availableHoursStart)}
                       onChange={start => updateBookingSettingsDraft({
                         availableHoursText: `${start} - ${normalizeAppointmentTimeText(availableHoursEnd)}`
                       })} />
-                    <span aria-hidden="true" style={{ width: 1, minHeight: '100%', background: APK_EDIT_ITEM_UI.fieldBorderColor }} />
-                    <NdjcTimePicker label="End" variant="segment" disabled={settingsLocked}
+                    <NdjcTimePicker label="End" disabled={settingsLocked}
                       value={normalizeAppointmentTimeText(availableHoursEnd)}
                       onChange={end => updateBookingSettingsDraft({
                         availableHoursText: `${normalizeAppointmentTimeText(availableHoursStart)} - ${end}`
