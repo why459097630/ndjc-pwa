@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
 import type {
   ShowcaseDetailActions,
   ShowcaseDetailUiState,
@@ -683,8 +684,13 @@ export function DetailScreen({
                   </strong>
                 )}
               </div>
-
-
+              {state.depositQuote?.required && <p role="status" style={{ margin: '8px 0 0' }}>
+                {state.depositQuote.amount_minor != null
+                  ? 'Booking deposit · ' + formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency) + ' ' + state.depositQuote.currency.toUpperCase()
+                  : 'Booking deposit is being configured.'}
+                {!state.depositQuote.available && ' · Booking currently unavailable.'}
+              </p>}
+              {state.depositQuoteFailed && <p role="status">Unable to load booking deposit details.</p>}
             </section>
 
             <div style={apkDetailDividerStyle} aria-hidden="true" />

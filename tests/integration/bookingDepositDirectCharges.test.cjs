@@ -10,7 +10,7 @@ const full = { id:'acct_new', country:'US', charges_enabled:true, payouts_enable
   controller:{ stripe_dashboard:{type:'full'}, fees:{payer:'account'}, losses:{payments:'stripe'} } }
 const legacy = { ...full, id:'acct_old', controller:{ stripe_dashboard:{type:'express'}, fees:{payer:'application_express'}, losses:{payments:'application'} } }
 
-function setup(initial = legacy) {
+function setup(initial = legacy, quote = {required:true,available:true,amount_minor:1000,currency:'usd'}) {
   let handler, row = initial ? { store_id:'store', stripe_account_id:initial.id, stripe_mode:'test',
     charges_enabled:true, payouts_enabled:true, details_submitted:true } : null
   const calls = []
@@ -40,7 +40,7 @@ function setup(initial = legacy) {
     if (url === 'https://api.stripe.com/v1/account_links') return json({url:'https://connect.stripe.com/setup/example'})
     if (url.includes('/booking_deposit_settings?') || url.includes('/booking_deposit_services?') ||
         url.includes('/dishes?store_id=') ) return json([])
-    if (url.includes('/rpc/ndjc_booking_deposit_quote')) return json({required:true,available:true,amount_minor:1000,currency:'usd'})
+    if (url.includes('/rpc/ndjc_booking_deposit_quote')) return json(quote)
     if (url.includes('/dishes?') && url.includes('id=eq.')) return json([{id:dish,name:'Service'}])
     if (url.includes('/rpc/ndjc_deposit_reserve')) return json({state:'awaiting',stripe_account_id:row.stripe_account_id,
       amount_minor:1000,currency:'usd',expires_at:new Date(Date.now()+35*60000).toISOString()})
@@ -99,4 +99,13 @@ test('unconnected merchant cannot accept deposits or reconnect @PAY-03', async (
   assert.equal(reconnect.status,409)
   assert.equal((await reconnect.json()).error,'account_not_connected')
   assert.ok(!s.calls.some(([url])=>url.startsWith('https://api.stripe.com/')))
+})
+
+
+test('missing service amount stays unavailable even with a ready Stripe account', async () => {
+  const s = setup(full, {required:true,available:false,amount_minor:null,currency:'usd',cancel_notice_hours:24})
+  const q = await (await s.call({action:'quote',dishId:dish})).json()
+  assert.equal(q.available,false)
+  assert.equal(q.amount_minor,null)
+  assert.ok(!s.calls.some(([url]) => url.startsWith('https://api.stripe.com/')))
 })

@@ -210,6 +210,8 @@ export type ShowcaseEditDishActions = {
 }
 
 export type ShowcaseDetailUiState = {
+  depositQuote?: import('./bookingPayments').BookingDepositQuote | null
+  depositQuoteFailed?: boolean
   statusMessage?: string | null
   bottomBar: ShowcaseBottomBarUiState
 

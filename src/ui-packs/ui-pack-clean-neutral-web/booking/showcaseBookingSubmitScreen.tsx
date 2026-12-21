@@ -428,7 +428,7 @@ export function ShowcaseAppointmentsScreen({
                   gap: APK_EDIT_ITEM_UI.fieldGap
                 }}
               >
-                {state.depositQuote?.required && <AppointmentSubmitConfirmInfo label="Deposit due now"
+                {state.depositQuote?.required && state.depositQuote.amount_minor != null && <AppointmentSubmitConfirmInfo label="Deposit due now"
                   value={formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency) + ' ' +
                     state.depositQuote.currency.toUpperCase() + ' · Full refund with ' +
                     state.depositQuote.cancel_notice_hours + 'h notice'} />}
@@ -674,10 +674,11 @@ export function ShowcaseAppointmentsScreen({
                 </NdjcPillButton>
               ) : null}
 
-              {state.depositQuote?.required && <MutedText>
+              {state.depositQuote?.required && state.depositQuote.amount_minor != null && <MutedText>
                 Deposit · {formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency)} {state.depositQuote.currency.toUpperCase()}
                 {state.depositQuote.available ? ' · Payment required to reserve.' : ' · Online payments are currently unavailable.'}
               </MutedText>}
+              {state.depositQuote?.required && state.depositQuote.amount_minor == null && <MutedText>Booking deposit is being configured. Booking currently unavailable.</MutedText>}
               {state.depositQuoteFailed && actions.onRetryDepositQuote && <NdjcPillButton onClick={actions.onRetryDepositQuote}>
                 Retry deposit details
               </NdjcPillButton>}

@@ -2903,6 +2903,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const bookingDeposit = useShowcaseBookingDeposit(repository, storeId, clientId, appointmentSourceDishId, screen === 'Appointments')
+  const detailDeposit = useShowcaseBookingDeposit(repository, storeId, clientId, selectedDish?.id ?? null,
+    screen === 'Detail' && Boolean(selectedDish?.bookingDepositRequired))
   const {
     buildShowcaseBookingUiActions,
     openAdminAppointmentManager,
@@ -3907,7 +3909,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     canLogin,
   })
 
-  const detailState = buildShowcaseDetailUiState({
+  const detailState = { ...buildShowcaseDetailUiState({
     unavailable: unavailableBookingDish?.storeId === storeId && unavailableBookingDish.id === selectedDishId,
     statusMessage,
     bottomBarState,
@@ -3920,7 +3922,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     safeDetailImageIndex,
     detailImageIndex,
     appointmentsEnabled,
-  })
+  }), depositQuote: detailDeposit.quote, depositQuoteFailed: detailDeposit.failed }
 
   const storeProfileState = buildShowcaseStoreProfileUiState({
     bottomBarState,

@@ -612,7 +612,7 @@ const {
           : crypto.randomUUID()
         bookingSubmissionRef.current = { fingerprint, requestId, inFlight: true }
 
-        if (!depositQuote || (depositQuote.required && !depositQuote.available)) {
+        if (!depositQuote || (depositQuote.required && (!depositQuote.available || depositQuote.amount_minor == null))) {
           throw new Error('Deposit quote unavailable')
         }
         if (depositQuote.required) {

@@ -104,7 +104,7 @@ async function updateAccount(store: string, accountId: string, patch: Record<str
 async function syncAccount(store: string, row: any) {
   if (row.stripe_mode !== mode()) throw new Failure(409, 'stripe_mode_mismatch')
   const a = await stripe('accounts/' + encodeURIComponent(row.stripe_account_id))
-  const patch = { charges_enabled: a.charges_enabled === true, payouts_enabled: a.payouts_enabled === true,
+  const patch = { charges_enabled: supportsDirectCharges(a) && a.charges_enabled === true, payouts_enabled: a.payouts_enabled === true,
     details_submitted: a.details_submitted === true, updated_at: new Date().toISOString() }
   const updated = await updateAccount(store, row.stripe_account_id, patch)
   return { ...updated, needs_reconnect: !supportsDirectCharges(a), country: a.country }
@@ -248,11 +248,12 @@ async function guestAction(req: Request, input: any, store: string) {
     if (!validId(input.dishId)) throw new Failure(400, 'invalid_dish')
     const quote = await db('rpc/ndjc_booking_deposit_quote', { p_store_id: store, p_dish_id: input.dishId },
       anonKey(), scopedHeaders(store, client))
-    if (!quote.required) return quote
+    if (!quote.required || !quote.available || quote.amount_minor == null) return quote
     const row = await accountRow(store)
-    if (!row || row.stripe_mode !== mode()) return { ...quote, available: false }
+    if (!row || !env('STRIPE_CONNECT_WEBHOOK_SECRET') || !env('NDJC_PWA_ORIGIN') ||
+        !/^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) || row.stripe_mode !== mode()) return { ...quote, available: false }
     const current = await stripe('accounts/' + encodeURIComponent(row.stripe_account_id))
-    return { ...quote, available: accountReady(current) }
+    return { ...quote, available: quote.available === true && accountReady(current) }
   }
   if (input.action === 'cancel_checkout') {
     if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')

@@ -2,10 +2,20 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import type { ShowcaseCloudRepository } from '../showcaseCloudRepository'
-import type { BookingPaymentCurrency } from '@/contracts/showcase-ui/bookingPayments'
+import type { BookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
+export type { BookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
 
-export type BookingDepositQuote = { required: false } | {
-  required: true; amount_minor: number; currency: BookingPaymentCurrency; cancel_notice_hours: number; available: boolean
+export function parseBookingDepositQuote(value: unknown): BookingDepositQuote {
+  if (!value || typeof value !== 'object') throw new Error('Invalid quote')
+  const q = value as Record<string, unknown>
+  if (q.required === false) return { required: false }
+  if (q.required !== true || typeof q.available !== 'boolean' ||
+      !['usd','eur','gbp','jpy','cad','aud'].includes(String(q.currency)) ||
+      !Number.isInteger(q.cancel_notice_hours) || Number(q.cancel_notice_hours) < 0 || Number(q.cancel_notice_hours) > 168 ||
+      !(q.amount_minor === null && !q.available || Number.isSafeInteger(q.amount_minor) && Number(q.amount_minor) > 0)) {
+    throw new Error('Invalid quote')
+  }
+  return q as BookingDepositQuote
 }
 
 export function useShowcaseBookingDeposit(repository: ShowcaseCloudRepository, storeId: string, clientId: string,
@@ -19,9 +29,7 @@ export function useShowcaseBookingDeposit(repository: ShowcaseCloudRepository, s
     let active = true
     void repository.fetchDepositQuote(storeId, clientId, dishId).then(value => {
       if (!active) return
-      const q = value as BookingDepositQuote
-      if (!q || typeof q.required !== 'boolean' || (q.required &&
-          (!Number.isSafeInteger(q.amount_minor) || q.amount_minor <= 0 || !q.currency))) throw new Error('Invalid quote')
+      const q = parseBookingDepositQuote(value)
       setResult({ key, revision, quote: q })
     }).catch(() => { if (active) setResult({ key, revision, quote: null }) })
     return () => { active = false }

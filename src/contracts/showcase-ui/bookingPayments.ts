@@ -59,3 +59,11 @@ export type DepositSettingsController = {
   setAmount: (id: string, value: string) => void
   saveAmount: (id: string, clear?: boolean) => void
 }
+
+export type BookingDepositQuote = { required: false } | {
+  required: true
+  amount_minor: number | null
+  currency: BookingPaymentCurrency
+  cancel_notice_hours: number
+  available: boolean
+}

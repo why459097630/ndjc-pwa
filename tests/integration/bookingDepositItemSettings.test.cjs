@@ -39,12 +39,16 @@ test('deposit preferences, amounts, quotes and permissions stay isolated', async
     await db.exec(readFileSync('supabase/migrations/' + migration, 'utf8'))
     const cleanup = readdirSync('supabase/migrations').find(x => x.endsWith('_deposit_amount_cleanup.sql'))
     await db.exec(readFileSync('supabase/migrations/' + cleanup, 'utf8'))
+    await db.exec('create trigger guard_deposit before insert or update on appointment_requests for each row execute function ndjc_private.guard_booking_deposit(); grant insert on appointment_requests to authenticated')
     const id = '00000000-0000-4000-8000-000000000001'
     await q("insert into dishes(id,store_id,name) values ($1,'a','Cut')", [id])
     await assert.rejects(q('update dishes set booking_deposit_required=true where id=$1', [id]))
     await q("insert into store_payment_accounts values ('a','acct','test',true,true,true)")
     await q("select ndjc_save_deposit_globals('a',true,'usd',24,null)")
     await q('update dishes set booking_deposit_required=true where id=$1', [id])
+    await db.exec('set role authenticated')
+    await assert.rejects(q("insert into appointment_requests(id,store_id,source_dish_id,status) values (gen_random_uuid(),'a',$1,'pending')", [id]))
+    await db.exec('reset role')
     const version = async () => (await q("select updated_at::text v from booking_deposit_settings where store_id='a'"))[0].v
     const quote = async () => (await q("select ndjc_booking_deposit_quote('a',$1) q", [id]))[0].q
     assert.deepEqual(await quote(), { required: true, amount_minor: null, currency: 'usd', cancel_notice_hours: 24, available: false })
