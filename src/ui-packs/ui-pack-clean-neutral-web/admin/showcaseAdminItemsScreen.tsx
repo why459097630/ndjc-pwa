@@ -365,7 +365,7 @@ export function ShowcaseAdminItems({
             </section>
 
             <SortRow
-              columns={3}
+              columns={5}
               variant="segmented"
               ariaLabel="Sort items"
             >
@@ -377,16 +377,30 @@ export function ShowcaseAdminItems({
               />
 
               <SortNavEqualItem
-                text="Low–High"
+                text="Price ↑"
                 selected={lowHighSelected}
                 onClick={() => actions.onItemsSortModeChange('PriceAsc')}
                 variant="segmented"
               />
 
               <SortNavEqualItem
-                text="High–Low"
+                text="Price ↓"
                 selected={highLowSelected}
                 onClick={() => actions.onItemsSortModeChange('PriceDesc')}
+                variant="segmented"
+              />
+
+              <SortNavEqualItem
+                text="A–Z"
+                selected={state.itemsSortMode === 'NameAsc'}
+                onClick={() => actions.onItemsSortModeChange('NameAsc')}
+                variant="segmented"
+              />
+
+              <SortNavEqualItem
+                text="Z–A"
+                selected={state.itemsSortMode === 'NameDesc'}
+                onClick={() => actions.onItemsSortModeChange('NameDesc')}
                 variant="segmented"
               />
             </SortRow>
