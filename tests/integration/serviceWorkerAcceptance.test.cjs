@@ -48,7 +48,7 @@ test('offline navigation uses cached page or offline shell and excludes API @PWA
   await install
   const fetchEvent = request => {
     let response
-    w.listeners.get('fetch')({ request, respondWith(p) { response = p } })
+    w.listeners.get('fetch')({ request, respondWith(p) { response = p }, waitUntil() {} })
     return response
   }
   assert.equal(fetchEvent({ method: 'POST', url: 'https://app.example/api/private' }), undefined)
@@ -173,4 +173,41 @@ test('private pushes and clicks respect store-specific local access after logout
   w.grants.set('store-a', true)
   await click(payload)
   assert.equal(w.opened.length, 1)
+})
+
+test('navigation returns network response before cache write and tolerates write failure', async () => {
+  const w = worker()
+  const version = fs.readFileSync('public/sw.js', 'utf8').match(/const NDJC_SW_VERSION = '([^']+)'/)[1]
+  const cache = await w.caches.open(version + '-navigation')
+  let release, started = false, lifetime
+  const gate = new Promise(resolve => { release = resolve })
+  w.caches.open = async name => name.endsWith('-navigation') ? {
+    match: cache.match,
+    async put() { started = true; await gate; throw Error('storage full') }
+  } : cache
+  const response = { status: 200, type: 'basic', headers: { get: () => 'text/html' }, clone() { return { ...this } } }
+  w.setNetwork(async () => response)
+  let result
+  w.listeners.get('fetch')({
+    request: { method: 'GET', url: 'https://app.example/pwa/a', mode: 'navigate' },
+    respondWith(p) { result = p }, waitUntil(p) { lifetime = p }
+  })
+  assert.equal(await result, response)
+  assert.equal(started, true)
+  release()
+  await lifetime
+})
+
+test('Next static assets use cached content without a network request', async () => {
+  const w = worker()
+  const version = fs.readFileSync('public/sw.js', 'utf8').match(/const NDJC_SW_VERSION = '([^']+)'/)[1]
+  const cache = await w.caches.open(version + '-static')
+  const request = { method: 'GET', url: 'https://app.example/_next/static/chunks/abc.js' }
+  await cache.put(request, { cached: true })
+  let network = 0, result, lifetime
+  w.setNetwork(async () => { network++; throw Error('unexpected') })
+  w.listeners.get('fetch')({ request, respondWith(p) { result = p }, waitUntil(p) { lifetime = p } })
+  assert.equal((await result).cached, true)
+  await lifetime
+  assert.equal(network, 0)
 })

@@ -127,32 +127,15 @@ async function ndjcNetworkFirstStoreManifest(request) {
   }
 }
 
-async function ndjcNetworkFirstNavigation(request) {
-  const navigationCache = await caches.open(NDJC_NAVIGATION_CACHE)
-
+async function ndjcCachedOfflinePage() {
   try {
-    const networkResponse = await fetch(request)
-
-    if (ndjcIsCacheableNavigationResponse(networkResponse)) {
-      await navigationCache.put(request, networkResponse.clone())
-    }
-
-    return networkResponse
-  } catch (error) {
-    const cachedPage = await navigationCache.match(request)
-
-    if (cachedPage) {
-      return cachedPage
-    }
-
     const staticCache = await caches.open(NDJC_STATIC_CACHE)
     const offlinePage = await staticCache.match(NDJC_OFFLINE_URL)
 
-    if (offlinePage) {
-      return offlinePage
-    }
+    if (offlinePage) return offlinePage
+  } catch {}
 
-    return new Response(
+  return new Response(
       '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title></head><body><main style="font-family:Arial,sans-serif;padding:24px"><h1>Offline</h1><p>The app shell is not available yet. Connect to the internet and open the app once.</p></main></body></html>',
       {
         status: 503,
@@ -161,8 +144,55 @@ async function ndjcNetworkFirstNavigation(request) {
           'Cache-Control': 'no-store'
         }
       }
-    )
-  }
+  )
+}
+
+function ndjcNetworkFirstNavigation(request, event) {
+  const cachePromise = caches.open(NDJC_NAVIGATION_CACHE).catch(() => null)
+  const cachedPage = cachePromise.then(cache => cache?.match(request)).catch(() => null)
+  const network = fetch(request)
+
+  // Clone immediately, before the response body can be consumed by the page.
+  const save = network.then(async response => {
+    if (!ndjcIsCacheableNavigationResponse(response)) return
+    const copy = response.clone()
+    const cache = await cachePromise
+    if (cache) await cache.put(request, copy)
+  }).catch(() => {})
+  event.waitUntil(save)
+
+  return (async () => {
+    let timer
+    try {
+      const timeout = new Promise(resolve => {
+        timer = setTimeout(() => resolve(null), 2500)
+      })
+      const response = await Promise.race([network, timeout])
+      if (response) return response
+      const cached = await cachedPage
+      if (cached) return cached
+      return await network
+    } catch {
+      return (await cachedPage) || await ndjcCachedOfflinePage()
+    } finally {
+      clearTimeout(timer)
+    }
+  })()
+}
+
+function ndjcCacheFirstNextAsset(request, event) {
+  const cachePromise = caches.open(NDJC_STATIC_CACHE).catch(() => null)
+  const result = (async () => {
+    const cache = await cachePromise
+    const cached = await cache?.match(request).catch(() => null)
+    if (cached) return { response: cached, saved: Promise.resolve() }
+    const response = await fetch(request)
+    const copy = cache && ndjcIsCacheableStaticResponse(response) ? response.clone() : null
+    const saved = copy ? cache.put(request, copy).catch(() => {}) : Promise.resolve()
+    return { response, saved }
+  })()
+  event.waitUntil(result.then(value => value.saved).catch(() => {}))
+  return result.then(value => value.response)
 }
 
 self.addEventListener('install', event => {
@@ -233,7 +263,7 @@ self.addEventListener('fetch', event => {
   }
 
   if (ndjcIsHtmlNavigationRequest(request)) {
-    event.respondWith(ndjcNetworkFirstNavigation(request))
+    event.respondWith(ndjcNetworkFirstNavigation(request, event))
     return
   }
 
@@ -243,6 +273,11 @@ self.addEventListener('fetch', event => {
   }
 
   if (!ndjcIsStaticAssetRequest(url)) {
+    return
+  }
+
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(ndjcCacheFirstNextAsset(request, event))
     return
   }
 

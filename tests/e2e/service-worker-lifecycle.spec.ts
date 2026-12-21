@@ -9,13 +9,25 @@ test.use({ serviceWorkers: 'allow' })
 let server: Server
 let origin: string
 let version: number
+let navigationGate: Promise<void> | undefined
+let releaseNavigation: (() => void) | undefined
+let assetHits: number
 
 test.beforeEach(async () => {
   version = 1
+  navigationGate = undefined
+  releaseNavigation = undefined
+  assetHits = 0
   const worker = readFileSync('public/sw.js', 'utf8')
   server = createServer((req, res) => {
     const path = new URL(req.url || '/', 'http://localhost').pathname
     res.setHeader('Cache-Control', 'no-store')
+    if (path === '/_next/static/chunks/test.js') {
+      assetHits++
+      res.setHeader('Content-Type', 'application/javascript')
+      res.end('/* immutable asset */')
+      return
+    }
     if (path === '/sw.js') {
       res.setHeader('Content-Type', 'application/javascript')
       res.end(worker.replace(/const NDJC_SW_VERSION = '[^']+'/, "const NDJC_SW_VERSION = 'ndjc-pwa-test-" + version + "'"))
@@ -29,7 +41,9 @@ test.beforeEach(async () => {
       return
     }
     res.setHeader('Content-Type', 'text/html')
-    res.end('<!doctype html><title>Test store</title><h1>Store page</h1>')
+    const send = () => res.end('<!doctype html><title>Test store</title><h1>Store page</h1>')
+    if (navigationGate) void navigationGate.then(send)
+    else send()
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
@@ -84,6 +98,33 @@ test('新工作线程等待确认后激活并清理旧缓存 @PWA-03', async ({ 
   })
   await expect.poll(async () => (await page.evaluate(() => caches.keys())).some(key => key.startsWith('ndjc-pwa-test-1'))).toBe(false)
   expect((await page.evaluate(() => caches.keys())).some(key => key.startsWith('ndjc-pwa-test-2'))).toBeTruthy()
+})
+
+test('弱网优先显示已缓存页面，静态资源复用缓存', async ({ page }) => {
+  await install(page)
+  await page.goto(origin + '/pwa/test')
+  await expect.poll(() => page.evaluate(async () => {
+    const keys = await caches.keys()
+    const name = keys.find(key => key.endsWith('-navigation'))
+    return Boolean(name && await (await caches.open(name)).match(location.href))
+  })).toBe(true)
+  const asset = origin + '/_next/static/chunks/test.js'
+  await page.evaluate(url => fetch(url).then(r => r.text()), asset)
+  await expect.poll(() => page.evaluate(async url => {
+    const keys = await caches.keys()
+    const name = keys.find(key => key.endsWith('-static'))
+    return Boolean(name && await (await caches.open(name)).match(url))
+  }, asset)).toBe(true)
+  await page.evaluate(url => fetch(url).then(r => r.text()), asset)
+  expect(assetHits).toBe(1)
+  navigationGate = new Promise<void>(resolve => { releaseNavigation = resolve })
+  try {
+    await page.goto(origin + '/pwa/test', { timeout: 10000 })
+    await expect(page.getByRole('heading', { name: 'Store page' })).toBeVisible()
+  } finally {
+    releaseNavigation?.()
+    navigationGate = undefined
+  }
 })
 
 test('商家退出后工作线程拒绝私密通知且其他商户不受影响 @PWA-05', async ({ page, context }) => {
