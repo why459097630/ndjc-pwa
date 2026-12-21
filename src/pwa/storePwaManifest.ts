@@ -267,6 +267,10 @@ export async function resolveStorePwaPageMetadata(storeIdInput: unknown): Promis
   const profile = await resolveStorePwaProfile(storeIdInput)
   const encodedStoreId = encodeStorePathPart(profile.storeId)
   const manifestUrl = `/pwa/${encodedStoreId}/manifest.webmanifest`
+  const source = profile.iconVariants.icon512
+  const rounded = isStoreIconSourceAllowed(source)
+  const pageIcon = (variant: 'any-192' | 'any-512', fallback: string) =>
+    rounded ? roundedStoreIconUrl(profile.storeId, variant, source, profile.backgroundColor) : fallback
 
   return {
     title: profile.appName,
@@ -276,12 +280,12 @@ export async function resolveStorePwaPageMetadata(storeIdInput: unknown): Promis
     icons: {
       icon: [
         {
-          url: profile.iconVariants.icon192,
+          url: pageIcon('any-192', profile.iconVariants.icon192),
           sizes: '192x192',
           type: 'image/png'
         },
         {
-          url: profile.iconVariants.icon512,
+          url: pageIcon('any-512', profile.iconVariants.icon512),
           sizes: '512x512',
           type: 'image/png'
         }

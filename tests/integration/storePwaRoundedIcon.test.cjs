@@ -46,3 +46,38 @@ test('icon sources are restricted to configured public storage', () => {
     else process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = previous
   }
 })
+
+const manifest = loadTypeScript('src/pwa/storePwaManifest.ts', name =>
+  name === './storePwaIconUrl' ? urls : require(name))
+
+test('page icons use the same rounded URLs as the manifest for public store images', async () => {
+  const previousUrl = process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL
+  const previousKey = process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY
+  const previousFetch = global.fetch
+  process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = 'https://example.supabase.co'
+  process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY = 'test-key'
+  let row = {
+    store_id: 'store_000001',
+    icon_192_url: 'https://example.supabase.co/storage/v1/object/public/icons/192.png',
+    icon_512_url: 'https://example.supabase.co/storage/v1/object/public/icons/512.png',
+    background_color: '#ffffff'
+  }
+  global.fetch = async () => ({ ok: true, json: async () => [row] })
+  try {
+    const page = await manifest.resolveStorePwaPageMetadata(row.store_id)
+    const app = await manifest.buildStorePwaManifest(row.store_id)
+    assert.equal(page.icons.icon[0].url, app.icons[0].src)
+    assert.equal(page.icons.icon[1].url, app.icons[1].src)
+    assert.match(page.icons.icon[0].url, /\/rounded-icon\/any-192\?v=/)
+    row = { ...row, icon_192_url: '/legacy-192.png', icon_512_url: '/legacy-512.png' }
+    const legacy = await manifest.resolveStorePwaPageMetadata(row.store_id)
+    assert.equal(legacy.icons.icon[0].url, '/legacy-192.png')
+    assert.equal(legacy.icons.icon[1].url, '/legacy-512.png')
+  } finally {
+    global.fetch = previousFetch
+    if (previousUrl === undefined) delete process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL
+    else process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = previousUrl
+    if (previousKey === undefined) delete process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY
+    else process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY = previousKey
+  }
+})
