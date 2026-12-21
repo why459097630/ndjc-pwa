@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CloudRenewalPeriod, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import { requestCloudRenewal, type CloudRenewalQuote } from '../cloudRenewalApi'
-import { isPayPalApprovalUrl, estimateRenewalEnd } from '../cloudRenewalDomain'
+import { isPayPalApprovalUrl, estimateRenewalEnd, renewalTimeState, bestValueRenewalPeriod } from '../cloudRenewalDomain'
 
 type PendingCheckout = { orderId: string; url: string }
 const pendingKey = (storeId: string) => 'ndjc:cloud-renewal:' + storeId
@@ -127,14 +127,30 @@ export function useCloudRenewal(input: {
   }, [storeId, selected, pending, quote])
 
   const period = quote?.periods.find(p => p.id === selected)
+  const now = Date.now()
+  const timeState = renewalTimeState(quote?.store.service_end_at || null, now)
+  const bestValue = bestValueRenewalPeriod(quote?.periods || [])
+  const status = quote?.store.service_status
+  const statusLabels: Record<string, string> = { active: 'Cloud Active', read_only: 'Read only', deleted: 'Deleted' }
   const state: CloudRenewalUiState = {
     storeId, selected, busy, message, error, hasPending: Boolean(pending),
     canCheckout: Boolean(quote && period && !busy && !pending),
-    statusLabel: quote?.store.service_status || '—',
+    remainingLabel: timeState.daysLeft === null ? null : timeState.daysLeft === 0 ? 'Expired' :
+      timeState.daysLeft + (timeState.daysLeft === 1 ? ' day left' : ' days left'),
+    renewalBasisText: timeState.startsFromNow ? 'Renewal starts from the current time.' :
+      'Your cloud service will be extended from the current expiry date.',
+    selectedPriceLabel: period ? priceLabel(period.amountCents, quote!.currency) : null,
+    statusLabel: status ? statusLabels[status] || status : '—',
     currentEndLabel: dateLabel(quote?.store.service_end_at || null),
     deleteAtLabel: dateLabel(quote?.store.delete_at || null),
-    estimatedEndLabel: period ? dateLabel(estimateRenewalEnd(quote?.store.service_end_at || null, period.days, Date.now())) : '—',
-    options: (quote?.periods || []).map(p => ({ id: p.id, label: p.days + ' days', priceLabel: priceLabel(p.amountCents, quote!.currency) }))
+    estimatedEndLabel: period ? dateLabel(estimateRenewalEnd(quote?.store.service_end_at || null, period.days, now)) : '—',
+    options: (quote?.periods || []).map(p => ({
+      id: p.id, label: p.days + ' days', priceLabel: priceLabel(p.amountCents, quote!.currency),
+      dailyPriceLabel: p.days > 0 ? priceLabel(Math.round(p.amountCents / p.days), quote!.currency) + ' / day' : '',
+      isBestValue: p.id === bestValue,
+      description: p.id === bestValue ? 'Best value' : p.id === '30d' ? 'Short extension' :
+        p.id === '90d' ? 'Fewer renewals' : 'Longer extension'
+    }))
   }
   return {
     state, retry: () => setAttempt(n => n + 1), select: setSelected, checkout: () => void checkout(),

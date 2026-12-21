@@ -2,11 +2,14 @@ export type CloudRenewalPeriod = '30d' | '90d' | '180d'
 
 export type CloudRenewalUiState = {
   storeId: string
+  remainingLabel: string | null
+  renewalBasisText: string
+  selectedPriceLabel: string | null
   statusLabel: string
   currentEndLabel: string
   deleteAtLabel: string
   estimatedEndLabel: string
-  options: Array<{ id: CloudRenewalPeriod; label: string; priceLabel: string }>
+  options: Array<{ id: CloudRenewalPeriod; label: string; priceLabel: string; dailyPriceLabel: string; isBestValue: boolean; description: string }>
   selected: CloudRenewalPeriod
   busy: boolean
   canCheckout: boolean

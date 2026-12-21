@@ -28,18 +28,25 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
       }}>
         <section style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
           margin: '0 auto', display: 'grid', gap: rhythm.titleToFirstSection }}>
-          <EditItemHeaderText title="Cloud renewal" subtitle="Review your cloud service and extend its subscription." />
+          <EditItemHeaderText title="Cloud renewal" subtitle="Extend cloud service for this customer hub." />
           <div style={{ display: 'grid', gap: rhythm.sectionToSection }}>
             <EditItemSectionCard>
-              <EditItemSectionTitle title="Cloud status" subtitle={state.storeId ? 'Store · ' + state.storeId : undefined} />
+              <EditItemSectionTitle title="Customer hub" />
+              <StatusValue label="Store ID" value={state.storeId} />
+              <EditItemBodySmallText>This renewal applies only to this customer hub. No new hub will be generated.</EditItemBodySmallText>
+            </EditItemSectionCard>
+            <EditItemSectionCard>
+              <EditItemSectionTitle title="Current cloud service" />
+              {state.remainingLabel && <strong style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+                fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight }}>{state.remainingLabel}</strong>}
               <div style={{ display: 'grid', gap: rhythm.fieldToField }}>
                 <StatusValue label="Status" value={state.statusLabel} />
                 <StatusValue label="Current expiry" value={state.currentEndLabel} />
-                <StatusValue label="Scheduled deletion" value={state.deleteAtLabel} />
+                {state.deleteAtLabel !== '—' && <StatusValue label="Scheduled deletion" value={state.deleteAtLabel} />}
               </div>
             </EditItemSectionCard>
             {state.options.length > 0 && <EditItemSectionCard>
-              <EditItemSectionTitle title="Renewal period" subtitle="Choose how long to extend cloud service." />
+              <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />
               <div role="radiogroup" aria-label="Renewal period" style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
                 {state.options.map(option => {
                   const selected = state.selected === option.id
@@ -52,15 +59,27 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                     <input type="radio" name="renewal-period" checked={selected}
                       disabled={state.busy || state.hasPending} onChange={() => actions.onSelect(option.id)}
                       style={{ margin: 0, accentColor: NDJC_GLOBAL_UI_TOKENS.colors.brandStrong }} />
-                    <span style={{ flex: 1 }}>{option.label}</span><strong>{option.priceLabel}</strong>
+                    <span style={{ flex: 1, display: 'grid', gap: 2 }}>
+                      <strong>{option.priceLabel}</strong>
+                      <span>{option.label} renewal{option.isBestValue ? ' · Best value' : ''}</span>
+                      <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
+                        {option.description} · {option.dailyPriceLabel}
+                      </span>
+                    </span>
                   </label>
                 })}
               </div>
             </EditItemSectionCard>}
             {state.options.length > 0 && <EditItemSectionCard>
-              <EditItemSectionTitle title="Renewal summary" />
+              <EditItemSectionTitle title="After this renewal" />
+              <StatusValue label="Current expiry" value={state.currentEndLabel} />
               <StatusValue label="Estimated new expiry" value={state.estimatedEndLabel} />
+              <EditItemBodySmallText>{state.renewalBasisText}</EditItemBodySmallText>
             </EditItemSectionCard>}
+            <EditItemSectionCard>
+              <EditItemSectionTitle title="What stays active" />
+              <EditItemBodySmallText>Cloud service supports bookings, chats, updates and push notifications.</EditItemBodySmallText>
+            </EditItemSectionCard>
           </div>
           <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
             {state.error && <p role="alert" style={{ margin: 0, color: APK_EDIT_ITEM_UI.error80 }}>{state.error}</p>}
@@ -74,7 +93,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
               </button>
             </> : <>
               <NdjcPillButton disabled={!state.canCheckout} onClick={actions.onCheckout}>
-                {state.busy ? 'Please wait…' : 'Continue with PayPal'}
+                {state.busy ? 'Please wait…' : 'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
               </NdjcPillButton>
               {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
             </>}

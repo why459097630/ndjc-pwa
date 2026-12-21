@@ -9,7 +9,7 @@ const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
 }).outputText
 const moduleObject = { exports: {} }
 vm.runInNewContext(code, { module: moduleObject, exports: moduleObject.exports, URL, Date })
-const { isPayPalApprovalUrl, estimateRenewalEnd } = moduleObject.exports
+const { isPayPalApprovalUrl, estimateRenewalEnd, renewalTimeState, bestValueRenewalPeriod } = moduleObject.exports
 
 test('renewal estimates use the later of expiry and now @CLOUD-02', () => {
   const now = Date.parse('2026-12-18T00:00:00Z')
@@ -22,4 +22,17 @@ test('only HTTPS PayPal approval links are accepted', () => {
   for (const url of ['http://paypal.com', 'https://paypal.com.evil.test', 'https://paypal.com@evil.test', 'invalid']) {
     assert.equal(isPayPalApprovalUrl(url), false)
   }
+})
+
+
+test('renewal copy uses actual time and the lowest daily rate', () => {
+  const now = Date.parse('2026-12-18T00:00:00Z')
+  assert.equal(renewalTimeState(null, now).daysLeft, null)
+  assert.equal(renewalTimeState('2026-12-17T00:00:00Z', now).startsFromNow, true)
+  assert.equal(renewalTimeState('2026-12-18T01:00:00Z', now).daysLeft, 1)
+  assert.equal(renewalTimeState('2026-12-20T00:00:00Z', now).daysLeft, 2)
+  assert.equal(bestValueRenewalPeriod([{ id: 'a', days: 30, amountCents: 4900 },
+    { id: 'b', days: 90, amountCents: 13900 }, { id: 'c', days: 180, amountCents: 26900 }]), 'c')
+  assert.equal(bestValueRenewalPeriod([{ id: 'a', days: 30, amountCents: 3000 },
+    { id: 'b', days: 60, amountCents: 6000 }]), null)
 })
