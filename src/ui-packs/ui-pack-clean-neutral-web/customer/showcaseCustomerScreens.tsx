@@ -300,14 +300,14 @@ export function ShowcaseHome({
                 />
 
                 <SortNavEqualItem
-                  text="Low–High"
+                  text="Price ↑"
                   selected={state.sortMode === 'PriceAsc'}
                   onClick={() => actions.onSortModeChange('PriceAsc')}
                   variant="segmented"
                 />
 
                 <SortNavEqualItem
-                  text="High–Low"
+                  text="Price ↓"
                   selected={state.sortMode === 'PriceDesc'}
                   onClick={() => actions.onSortModeChange('PriceDesc')}
                   variant="segmented"
