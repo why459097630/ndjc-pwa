@@ -5,9 +5,9 @@ import { BookingDepositSettings } from './showcaseBookingDepositSettings'
 import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
 import {
   APK_EDIT_ITEM_UI, APK_FILTER_UI, NDJC_GLOBAL_UI_TOKENS,
-  NdjcUnifiedBackground, NdjcSnackbarHost, NdjcFilterBottomSheet, NdjcToggleRow,
+  NdjcUnifiedBackground, NdjcSnackbarHost, NdjcTimePicker, NdjcToggleRow,
   NdjcPillButton, NdjcControlPillButton, EditItemSectionTitle, EditItemSectionCard,
-  normalizeAppointmentTimeText, splitAppointmentAvailableHours, appointmentTimeOptions
+  normalizeAppointmentTimeText, splitAppointmentAvailableHours
 } from '../showcaseCommonComponents'
 
 function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }) {
@@ -38,8 +38,6 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
   })
   const [bookingSettingsDraft, setBookingSettingsDraft] = React.useState(initialDraft)
   const dirty = React.useRef(false)
-  const [editingAvailableTimeTarget, setEditingAvailableTimeTarget] = React.useState<'start' | 'end' | null>(null)
-  const [pendingAvailableTimeValue, setPendingAvailableTimeValue] = React.useState<string | null>(null)
   React.useEffect(() => {
     if (!dirty.current) setBookingSettingsDraft(initialDraft())
   }, [state.enabled, state.bookingWindowDays, state.availableHoursText, state.slotIntervalMinutes,
@@ -57,8 +55,6 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
       d === day ? !selected.includes(d) : selected.includes(d)) })
   }
   const [availableHoursStart, availableHoursEnd] = splitAppointmentAvailableHours(bookingSettingsDraft.availableHoursText)
-  const bookingSettingsSheetInnerPaddingX = 0
-  const bookingSettingsSheetTitlePaddingX = APK_EDIT_ITEM_UI.screenPadding
   async function saveSettings() {
     if (settingsLocked) return
     const saved = await actions.onSettingsSave({ ...bookingSettingsDraft })
@@ -167,128 +163,17 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       overflow: 'hidden'
                     }}
                   >
-                    <button
-                      type="button"
-                      disabled={settingsLocked}
-                      style={{
-                        width: '100%',
-                        minWidth: 0,
-                        minHeight: APK_EDIT_ITEM_UI.fieldMinHeight,
-                        border: 0,
-                        borderRadius: 0,
-                        padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: 10,
-                        color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-                        background: 'transparent',
-                        boxShadow: 'none',
-                        cursor: settingsLocked ? 'not-allowed' : 'pointer',
-                        opacity: settingsLocked ? 0.62 : 1,
-                        appearance: 'none',
-                        WebkitAppearance: 'none',
-                        WebkitTapHighlightColor: 'transparent',
-                        touchAction: 'manipulation'
-                      }}
-                      onClick={() => {
-                        if (settingsLocked) return
-                        setPendingAvailableTimeValue(normalizeAppointmentTimeText(availableHoursStart))
-                        setEditingAvailableTimeTarget('start')
-                      }}
-                    >
-                      <span
-                        style={{
-                          margin: 0,
-                          color: APK_EDIT_ITEM_UI.body55,
-                          fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                          lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                          fontWeight: 650,
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        Start
-                      </span>
-
-                      <strong
-                        style={{
-                          margin: 0,
-                          color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-                          fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-                          lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                          fontWeight: 650,
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        {normalizeAppointmentTimeText(availableHoursStart)}
-                      </strong>
-                    </button>
-
-                    <span
-                      style={{
-                        width: 1,
-                        minHeight: '100%',
-                        background: APK_EDIT_ITEM_UI.fieldBorderColor
-                      }}
-                      aria-hidden="true"
-                    />
-
-                    <button
-                      type="button"
-                      disabled={settingsLocked}
-                      style={{
-                        width: '100%',
-                        minWidth: 0,
-                        minHeight: APK_EDIT_ITEM_UI.fieldMinHeight,
-                        border: 0,
-                        borderRadius: 0,
-                        padding: `${APK_EDIT_ITEM_UI.fieldPaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: 10,
-                        color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-                        background: 'transparent',
-                        boxShadow: 'none',
-                        cursor: settingsLocked ? 'not-allowed' : 'pointer',
-                        opacity: settingsLocked ? 0.62 : 1,
-                        appearance: 'none',
-                        WebkitAppearance: 'none',
-                        WebkitTapHighlightColor: 'transparent',
-                        touchAction: 'manipulation'
-                      }}
-                      onClick={() => {
-                        if (settingsLocked) return
-                        setPendingAvailableTimeValue(normalizeAppointmentTimeText(availableHoursEnd))
-                        setEditingAvailableTimeTarget('end')
-                      }}
-                    >
-                      <span
-                        style={{
-                          margin: 0,
-                          color: APK_EDIT_ITEM_UI.body55,
-                          fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                          lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                          fontWeight: 650,
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        End
-                      </span>
-
-                      <strong
-                        style={{
-                          margin: 0,
-                          color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-                          fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-                          lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                          fontWeight: 650,
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        {normalizeAppointmentTimeText(availableHoursEnd)}
-                      </strong>
-                    </button>
+                    <NdjcTimePicker label="Start" variant="segment" disabled={settingsLocked}
+                      value={normalizeAppointmentTimeText(availableHoursStart)}
+                      onChange={start => updateBookingSettingsDraft({
+                        availableHoursText: `${start} - ${normalizeAppointmentTimeText(availableHoursEnd)}`
+                      })} />
+                    <span aria-hidden="true" style={{ width: 1, minHeight: '100%', background: APK_EDIT_ITEM_UI.fieldBorderColor }} />
+                    <NdjcTimePicker label="End" variant="segment" disabled={settingsLocked}
+                      value={normalizeAppointmentTimeText(availableHoursEnd)}
+                      onChange={end => updateBookingSettingsDraft({
+                        availableHoursText: `${normalizeAppointmentTimeText(availableHoursStart)} - ${end}`
+                      })} />
                   </section>
                 </section>
 
@@ -492,110 +377,5 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
       </section>
     </section>
     <NdjcSnackbarHost message={state.statusMessage} />
-        <NdjcFilterBottomSheet
-          open={editingAvailableTimeTarget !== null}
-          title={editingAvailableTimeTarget === 'start' ? 'Start time' : 'End time'}
-          clearText=""
-          applyText="Done"
-          showPriceFields={false}
-          showHeaderAction={false}
-          showHeaderDivider={false}
-          headerPaddingX={bookingSettingsSheetTitlePaddingX}
-          showApplyButton={false}
-          onClose={() => {
-            setEditingAvailableTimeTarget(null)
-            setPendingAvailableTimeValue(null)
-          }}
-          onApply={() => {
-            setEditingAvailableTimeTarget(null)
-            setPendingAvailableTimeValue(null)
-          }}
-          onClear={() => {
-            setEditingAvailableTimeTarget(null)
-            setPendingAvailableTimeValue(null)
-          }}
-        >
-          <section
-            className="ndjc-admin-booking-time-sheet-content"
-            style={{
-              width: '100%',
-              boxSizing: 'border-box',
-              display: 'grid',
-              gap: APK_EDIT_ITEM_UI.sectionCardGap
-            }}
-          >
-            <EditItemSectionCard className="ndjc-admin-booking-time-sheet-card">
-              <section
-                className="ndjc-admin-booking-time-sheet-inner"
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  paddingLeft: bookingSettingsSheetInnerPaddingX,
-                  paddingRight: bookingSettingsSheetInnerPaddingX,
-                  display: 'grid',
-                  gap: APK_EDIT_ITEM_UI.sectionCardGap
-                }}
-              >
-                <section
-                  className="ndjc-admin-booking-time-options"
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'center',
-                    gap: 8
-                  }}
-                >
-                  {appointmentTimeOptions().map(time => {
-                    const currentSelectedTime = pendingAvailableTimeValue
-                      || (editingAvailableTimeTarget === 'start'
-                        ? normalizeAppointmentTimeText(availableHoursStart)
-                        : normalizeAppointmentTimeText(availableHoursEnd))
-                    const active = currentSelectedTime === time
-
-                    return (
-                      <NdjcPillButton
-                        key={time}
-                        selected={active}
-                        disabled={settingsLocked}
-                        onClick={() => {
-                          if (settingsLocked) return
-                          setPendingAvailableTimeValue(time)
-                        }}
-                      >
-                        {time}
-                      </NdjcPillButton>
-                    )
-                  })}
-                </section>
-
-                <NdjcControlPillButton
-                  disabled={settingsLocked || !pendingAvailableTimeValue}
-                  active={!settingsLocked && Boolean(pendingAvailableTimeValue)}
-                  tone="adminAction"
-                  fullWidth
-                  onClick={() => {
-                    if (settingsLocked || !pendingAvailableTimeValue || !editingAvailableTimeTarget) return
-
-                    const nextStart = editingAvailableTimeTarget === 'start'
-                      ? pendingAvailableTimeValue
-                      : normalizeAppointmentTimeText(availableHoursStart)
-                    const nextEnd = editingAvailableTimeTarget === 'end'
-                      ? pendingAvailableTimeValue
-                      : normalizeAppointmentTimeText(availableHoursEnd)
-
-                    updateBookingSettingsDraft({
-                      availableHoursText: `${nextStart} - ${nextEnd}`
-                    })
-                    setEditingAvailableTimeTarget(null)
-                    setPendingAvailableTimeValue(null)
-                  }}
-                >
-                  Done
-                </NdjcControlPillButton>
-              </section>
-            </EditItemSectionCard>
-          </section>
-        </NdjcFilterBottomSheet>
   </NdjcUnifiedBackground>
 }

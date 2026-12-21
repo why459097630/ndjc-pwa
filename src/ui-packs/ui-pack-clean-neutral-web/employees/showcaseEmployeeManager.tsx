@@ -25,6 +25,7 @@ import {
   NdjcPillButton,
   NdjcSpinner,
   NdjcTextField,
+  NdjcTimePicker,
   NdjcToggleRow,
   NdjcUnifiedBackground,
   useNdjcCollapsibleAdminHeader
@@ -83,11 +84,11 @@ function ShiftFields({ value, onChange, errors = {}, prefix = '' }: {
     <div style={{ display: 'grid', gap: 12 }}>
       <div style={fieldGrid}>
         <EmployeeField error={error('start')}>
-          <NdjcTextField label="Start *" type="time" value={value.start} isError={Boolean(error('start'))}
+          <NdjcTimePicker label="Start *" value={value.start} isError={Boolean(error('start'))}
             onChange={start => onChange({ ...value, start })} />
         </EmployeeField>
         <EmployeeField error={error('end')}>
-          <NdjcTextField label="End *" type="time" value={value.end} isError={Boolean(error('end'))}
+          <NdjcTimePicker label="End *" value={value.end} isError={Boolean(error('end'))}
             onChange={end => onChange({ ...value, end })} />
         </EmployeeField>
       </div>
@@ -98,11 +99,11 @@ function ShiftFields({ value, onChange, errors = {}, prefix = '' }: {
       {(value.breakStart || value.breakEnd) && (
         <div style={fieldGrid}>
           <EmployeeField error={error('breakStart')}>
-            <NdjcTextField label="Break starts *" type="time" value={value.breakStart || ''} isError={Boolean(error('breakStart'))}
+            <NdjcTimePicker label="Break starts *" value={value.breakStart || ''} isError={Boolean(error('breakStart'))}
               onChange={breakStart => onChange({ ...value, breakStart })} />
           </EmployeeField>
           <EmployeeField error={error('breakEnd')}>
-            <NdjcTextField label="Break ends *" type="time" value={value.breakEnd || ''} isError={Boolean(error('breakEnd'))}
+            <NdjcTimePicker label="Break ends *" value={value.breakEnd || ''} isError={Boolean(error('breakEnd'))}
               onChange={breakEnd => onChange({ ...value, breakEnd })} />
           </EmployeeField>
         </div>
@@ -241,7 +242,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
       const field = formRef.current?.querySelector<HTMLElement>('[data-employee-error="true"]')
       if (!field) return
       field.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      field.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true })
+      field.querySelector<HTMLElement>('input, textarea, button')?.focus({ preventScroll: true })
     })
     return () => window.cancelAnimationFrame(frame)
   }, [validationAttempt])

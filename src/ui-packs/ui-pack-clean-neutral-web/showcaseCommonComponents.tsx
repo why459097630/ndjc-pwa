@@ -1,5 +1,7 @@
 'use client'
 
+export { NdjcTimePicker } from './common/showcaseTimePicker'
+
 export {
   notificationOptInMessageText,
   NdjcPwaUpdateBanner,

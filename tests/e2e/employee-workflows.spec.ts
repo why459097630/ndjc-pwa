@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { selectTime } from './time-picker-helper'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
@@ -82,11 +83,11 @@ test('无效员工班次提示错误且不写入 @EMP-05', async ({ context, pag
   await page.getByRole('button', { name: /^Employees/ }).click()
   await page.getByRole('button', { name: 'Add employee' }).click()
   await page.getByRole('textbox', { name: 'Name *', exact: true }).fill('Invalid shift')
-  await page.getByLabel('Start *', { exact: true }).first().fill('18:00')
+  await selectTime(page, page.getByRole('button', { name: 'Start *', exact: true }).first(), '18:00')
   await page.getByRole('button', { name: 'Save employee' }).click()
   await expect(page.getByText('End time must be after start time.')).toBeVisible()
   expect(f.data.store_employees).toHaveLength(0)
-  await page.getByLabel('Start *', { exact: true }).first().fill('09:00')
+  await selectTime(page, page.getByRole('button', { name: 'Start *', exact: true }).first(), '09:00')
   await page.getByRole('button', { name: 'Save employee' }).click()
   await expect.poll(() => f.data.store_employees.length).toBe(1)
 })

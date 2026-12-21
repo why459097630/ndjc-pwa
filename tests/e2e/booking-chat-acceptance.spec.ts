@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { selectTime } from './time-picker-helper'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn, otherStore } from './business-fixture'
 import { SHOWCASE_PAGE_SIZE } from '../../src/features/feature-showcase-web/showcaseCloudConfig'
@@ -44,9 +45,7 @@ test('预约设置拒绝结束早于开始且不保存 @BOOKSET-02', async ({ co
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
-  await page.getByRole('button', { name: /^End / }).click()
-  await page.getByRole('button', { name: '08:00', exact: true }).click()
-  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await selectTime(page, page.getByRole('button', { name: /^End / }), '08:00')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('End time must be after start time.', { exact: true })).toBeVisible()
   expect(f.data.appointment_settings).toHaveLength(0)
@@ -57,9 +56,7 @@ test('预约设置保存新的营业结束时间 @BOOKSET-01', async ({ context,
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
-  await page.getByRole('button', { name: /^End / }).click()
-  await page.getByRole('button', { name: '16:00', exact: true }).click()
-  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await selectTime(page, page.getByRole('button', { name: /^End / }), '16:00')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect.poll(() => f.data.appointment_settings.find(row => row.store_id === fixtureStore)?.available_end_time).toBe('16:00')
 })
