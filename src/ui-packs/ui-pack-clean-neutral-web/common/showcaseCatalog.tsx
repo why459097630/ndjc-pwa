@@ -1017,6 +1017,7 @@ export function NdjcCatalogItemCard({
 export function NdjcLinkedCatalogItemCard({
   title,
   imageUrl,
+  mediaContent,
   subtitle,
   price,
   originalPrice,
@@ -1035,6 +1036,7 @@ export function NdjcLinkedCatalogItemCard({
 }: {
   title: string
   imageUrl?: string | null
+  mediaContent?: React.ReactNode
   subtitle?: string
   price?: string
   originalPrice?: string | null
@@ -1130,7 +1132,7 @@ export function NdjcLinkedCatalogItemCard({
             boxSizing: 'border-box'
           }}
         >
-          {available ? (
+          {mediaContent != null ? mediaContent : available ? (
             <NdjcShimmerImage
               src={resolvedImageUrl}
               alt={cleanTitle}

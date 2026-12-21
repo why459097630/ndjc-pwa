@@ -13,12 +13,12 @@ import {
   NDJC_GLOBAL_UI_TOKENS,
   EditItemSectionCard,
   EditItemSectionTitle,
-  NdjcAdminEntryButton,
   NdjcAdminEntryIcon,
   NdjcBaseDialog,
   NdjcCardBackButton,
   NdjcControlPillButton,
   NdjcInlineEmptyState,
+  NdjcLinkedCatalogItemCard,
   NdjcPillButton,
   NdjcSpinner,
   NdjcTextField,
@@ -77,12 +77,11 @@ function ShiftFields({ value, onChange }: { value: EmployeeShift; onChange: (val
 }
 
 function EmployeeList({
-  employees, busy, loadFailed, message, readOnly, onAdd, onOpen, onRetry
+  employees, busy, loadFailed, readOnly, onAdd, onOpen, onRetry
 }: {
   employees: ShowcaseEmployee[]
   busy: boolean
   loadFailed: boolean
-  message: string
   readOnly?: boolean
   onAdd: () => void
   onOpen: (employee: ShowcaseEmployee) => void
@@ -105,7 +104,6 @@ function EmployeeList({
         <div style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
           margin: '0 auto', minHeight: '100%', display: 'flex', flexDirection: 'column',
           gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
-          {message && <p role="status" style={{ margin: 0, color: APK_EDIT_ITEM_UI.body55 }}>{message}</p>}
           {busy && <EmployeeLoadingStatus text="Loading employees…" centered={!employees.length} />}
           {loadFailed && (
             <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
@@ -122,11 +120,14 @@ function EmployeeList({
             </div>
           )}
           {employees.map(employee => (
-            <NdjcAdminEntryButton key={employee.id} iconName="employees" disabled={busy}
-              description={employee.active ? 'Active · View schedule' : 'Inactive · View schedule'}
-              onClick={() => onOpen(employee)}>
-              {employee.name}
-            </NdjcAdminEntryButton>
+            <NdjcLinkedCatalogItemCard key={employee.id} title={employee.name}
+              mediaContent={<span style={{ display: 'grid', placeItems: 'center', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}>
+                <NdjcAdminEntryIcon name="employees" />
+              </span>}
+              bottom={<span style={{ color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
+                {employee.active ? 'Active · View schedule' : 'Inactive · View schedule'}
+              </span>}
+              onOpen={busy ? undefined : () => onOpen(employee)} />
           ))}
         </div>
       </section>
@@ -213,7 +214,6 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
         return
       }
       setDraft(null)
-      setMessage('Employee saved.')
       setReload(n => n + 1)
     } catch (error) {
       setMessage(error instanceof Error && error.message.includes('another device') ? error.message : 'Unable to save employee.')
@@ -239,7 +239,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
     <NdjcUnifiedBackground className="ndjc-apk-admin-employees-screen"
       topNav={{ onBack: () => leave('back'), onHome: () => leave('home') }}>
       {!draft ? (
-        <EmployeeList employees={employees} busy={busy} loadFailed={loadFailed} message={message}
+        <EmployeeList employees={employees} busy={busy} loadFailed={loadFailed}
           readOnly={actions.readOnly} onAdd={() => startDraft(newEmployee())}
           onOpen={employee => startDraft(structuredClone(employee))}
           onRetry={() => { setMessage(''); setReload(n => n + 1) }} />

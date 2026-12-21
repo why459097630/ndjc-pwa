@@ -31,6 +31,8 @@ test('员工绑定服务并停用后列表保留状态 @EMP-01 @EMP-03', async (
   await page.getByRole('button', { name: 'Test Haircut', exact: true }).click()
   await page.getByRole('button', { name: 'Save employee' }).click()
   await expect(page.getByText('Hair specialist', { exact: true })).toBeVisible()
+  await expect(page.locator('.ndjc-linked-catalog-item-card').filter({ hasText: 'Hair specialist' })).toBeVisible()
+  await expect(page.getByText('Employee saved.', { exact: true })).toHaveCount(0)
   await expect.poll(() => f.data.store_employees.length).toBe(1)
   expect(f.data.store_employees[0].service_ids).toEqual(['dish-hair'])
   await page.getByRole('button', { name: /Hair specialist/ }).click()
