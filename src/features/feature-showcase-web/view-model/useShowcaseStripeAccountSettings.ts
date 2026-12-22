@@ -5,6 +5,8 @@ import type { BookingPaymentAction } from '@/contracts/showcase-ui/bookingPaymen
 import type { StripeAccountSettingsController, StripeAccountSettingsStatus } from '@/contracts/showcase-ui/stripeAccountSettings'
 import { readStripeAccountStatus, writeStripeAccountStatus } from '../storage/showcaseStripeAccountStatusCache'
 
+const resumeRefreshAfterMs = 5 * 60 * 1000
+
 function openStripeLink(value: unknown) {
   if (!value || typeof value !== 'object' || !('url' in value) || typeof value.url !== 'string') throw new Error('Invalid link')
   const url = new URL(value.url)
@@ -21,22 +23,26 @@ export function useShowcaseStripeAccountSettings(action: BookingPaymentAction, s
   const [verifiedScope, setVerifiedScope] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const scopeRef = useRef(scope)
+  const actionRef = useRef(action)
+  const operationVersion = useRef(0)
   const sequence = useRef(0)
   const operation = useRef(false)
   const flight = useRef<{ scope: string; promise: Promise<void> } | null>(null)
   const lastCheck = useRef(0)
   scopeRef.current = scope
+  actionRef.current = action
   const status = snapshot?.scope === scope ? snapshot.status : cached
 
   const load = useCallback((): Promise<void> => {
     if (!scope) return Promise.resolve()
     if (flight.current?.scope === scope) return flight.current.promise
     const request = ++sequence.current
+    const requestAction = actionRef.current
     setRefreshing(true)
     setMessage('')
     const promise = (async () => {
       try {
-        const next = await action('payment_accounts_status') as StripeAccountSettingsStatus
+        const next = await Promise.resolve().then(() => requestAction('payment_accounts_status')) as StripeAccountSettingsStatus
         if (scopeRef.current !== scope || request !== sequence.current) return
         writeStripeAccountStatus(scope, next)
         setSnapshot({ scope, status: next })
@@ -56,10 +62,11 @@ export function useShowcaseStripeAccountSettings(action: BookingPaymentAction, s
     })()
     flight.current = { scope, promise }
     return promise
-  }, [action, scope])
+  }, [scope])
 
   useEffect(() => {
     sequence.current++
+    operationVersion.current++
     flight.current = null
     operation.current = false
     lastCheck.current = 0
@@ -67,7 +74,7 @@ export function useShowcaseStripeAccountSettings(action: BookingPaymentAction, s
     if (!scope) return
     void load()
     function onVisible() {
-      if (document.visibilityState === 'visible' && !operation.current && Date.now() - lastCheck.current > 15000) void load()
+      if (document.visibilityState === 'visible' && !operation.current && Date.now() - lastCheck.current > resumeRefreshAfterMs) void load()
     }
     function onPageShow(event: PageTransitionEvent) {
       if (event.persisted && !operation.current) void load()
@@ -76,6 +83,7 @@ export function useShowcaseStripeAccountSettings(action: BookingPaymentAction, s
     window.addEventListener('pageshow', onPageShow)
     return () => {
       sequence.current++
+      operationVersion.current++
       flight.current = null
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('pageshow', onPageShow)
@@ -83,23 +91,31 @@ export function useShowcaseStripeAccountSettings(action: BookingPaymentAction, s
   }, [scope, load])
 
   function run(name: string, payload: Record<string, unknown> = {}, redirect = false) {
-    if (!scope || verifiedScope !== scope || operation.current || flight.current) return
+    if (!scope || verifiedScope !== scope || operation.current) return
     const owner = scope
+    const version = ++operationVersion.current
+    const isCurrent = () => scopeRef.current === owner && operationVersion.current === version
     operation.current = true
+    // A background response must not overwrite the result of a newer operation.
+    if (flight.current) {
+      sequence.current++
+      flight.current = null
+      setRefreshing(false)
+    }
     setBusy(true); setMessage('')
     void (async () => {
       try {
-        const result = await action(name, payload)
-        if (scopeRef.current !== owner) return
+        const result = await actionRef.current(name, payload)
+        if (!isCurrent()) return
         if (redirect) openStripeLink(result)
         else await load()
       } catch {
-        if (scopeRef.current === owner) {
+        if (isCurrent()) {
           await load()
-          if (scopeRef.current === owner) setMessage('Unable to complete the request. Check the account status and try again.')
+          if (isCurrent()) setMessage('Unable to complete the request. Check the account status and try again.')
         }
       } finally {
-        if (scopeRef.current === owner) { operation.current = false; setBusy(false) }
+        if (isCurrent()) { operation.current = false; setBusy(false) }
       }
     })()
   }

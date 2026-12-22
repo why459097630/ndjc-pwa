@@ -21,7 +21,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
   const [choosingCountry, setChoosingCountry] = React.useState<'configured' | 'draft' | 'initial' | null>(null)
   const [country, setCountry] = React.useState('')
   const [dialog, setDialog] = React.useState<'create' | 'activate' | 'cancel' | null>(null)
-  const locked = Boolean(busy || refreshing || !verified || actions.readOnly)
+  const locked = Boolean(busy || !verified || actions.readOnly)
   const sectionStyle = { display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }
   const buttonStyle = { display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.sm }
 
@@ -56,7 +56,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
   return <NdjcUnifiedBackground topNav={{ onBack: actions.onBack, onHome: actions.onBackToHome }}>
     <section style={{ height: '100%', minHeight: 0, overflowY: 'auto', boxSizing: 'border-box',
       padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${APK_EDIT_ITEM_UI.screenPadding}px + env(safe-area-inset-bottom))` }}>
-      <section aria-busy={busy || refreshing} style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth, margin: '0 auto',
+      <section aria-busy={busy || (!verified && refreshing)} style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth, margin: '0 auto',
         display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection }}>
         <EditItemHeaderText title="Payment settings" subtitle="Connect Stripe to receive booking deposits directly." />
         {!status && !message && <NdjcLoadingStatus />}
@@ -68,7 +68,6 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
               <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
                 <p role="status" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontWeight: 600 }}>Ready to receive payments</p>
                 <EditItemBodySmallText>Country · {countryName(current.country)}</EditItemBodySmallText>
-                {current.mode && <EditItemBodySmallText>{current.mode === 'test' ? 'Test mode · No real payments are collected.' : 'Live mode'}</EditItemBodySmallText>}
               </div>
               <div style={buttonStyle}>
                 <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={accounts.manage}>Manage Stripe account</NdjcControlPillButton>
@@ -84,7 +83,6 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
               <p role="status" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontWeight: 600 }}>
                 {pending?.ready ? 'Ready to confirm' : 'Setup incomplete'}
               </p>
-              {(pending?.mode ?? current?.mode) === 'test' && <EditItemBodySmallText>Test mode · No real payments are collected.</EditItemBodySmallText>}
               {ready && pending && <EditItemBodySmallText>Your configured account remains in use until you confirm the switch.</EditItemBodySmallText>}
               <div style={buttonStyle}>
                 {pending?.ready
@@ -113,7 +111,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
           {actions.readOnly && <EditItemBodySmallText>Payment settings are read-only.</EditItemBodySmallText>}
         </>}
         {message && <div role="alert"><EditItemErrorText>{message}</EditItemErrorText></div>}
-        {message && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={busy || refreshing} onClick={accounts.reload}>Reload settings</NdjcControlPillButton>}
+        {message && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={busy} onClick={accounts.reload}>Reload settings</NdjcControlPillButton>}
       </section>
     </section>
     {dialog && <NdjcBaseDialog

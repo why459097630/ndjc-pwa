@@ -10,7 +10,7 @@ test('Stripe 未完成验证时显示主操作和测试模式说明', async ({ c
   await signIn(page)
   await page.getByRole('button', { name: 'Payment settings' }).click()
   await expect(page.getByText('Setup incomplete')).toBeVisible()
-  await expect(page.getByText('Test mode · No real payments are collected.')).toBeVisible()
+  await expect(page.getByText(/Test mode|No real payments are collected/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Continue setup' })).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Manage Stripe account' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Change country' })).toBeEnabled()
