@@ -57,6 +57,7 @@ import type {
 } from './pwa'
 
 export type ShowcaseUiRenderer = {
+  Startup: () => ReactNode
   OfflineStatusBanner: (input: { message?: string | null }) => ReactNode
   StoreUnavailableOverlay: (input: {
     state: ShowcaseStoreUnavailableUiState

@@ -537,6 +537,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     pendingProduct: ShowcaseChatProductShare | null = null,
     pendingAppointment: ShowcaseChatAppointmentShare | null = null
   ): Promise<void> {
+    if (!clientId) return
     const restoreSeq = beginChatRestoreTask()
 
     setChatMode('Client')

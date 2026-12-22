@@ -517,6 +517,10 @@ const {
     }
 
     async function submitAppointmentRequest(): Promise<void> {
+      if (!clientId) {
+        setAppointmentError('Connecting your guest session. Please try again shortly.')
+        return
+      }
       if (appointmentsRefreshing || bookingSubmissionRef.current?.inFlight) {
         return
       }
@@ -1544,6 +1548,7 @@ const {
     statusMessageOverride: string | null = null,
     filtersInput: AppointmentCloudQueryFilters = currentCustomerAppointmentCloudFilters()
   ): Promise<void> {
+    if (!clientId) return
     const requests = bookingListRequestSeqRef.current
     const seq = ++requests.customer
     const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.customer === seq

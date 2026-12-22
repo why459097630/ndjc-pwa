@@ -1118,7 +1118,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
         seq,
         bindingsCount: bindings.length
       })
-    } else {
+    } else if (clientId) {
       const conversation = await repository.findOrCreateChatConversation({
         storeId,
         clientId,

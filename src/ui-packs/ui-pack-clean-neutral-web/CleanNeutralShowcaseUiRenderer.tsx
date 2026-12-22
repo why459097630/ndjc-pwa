@@ -30,6 +30,8 @@ import {
   ShowcaseStoreProfileView
 } from './showcaseLayouts'
 import {
+  NdjcListLoadingStatus,
+  NdjcUnifiedBackground,
   NdjcNotificationOptInFloatingButton,
   NdjcNotificationOptInPanel,
   NdjcOfflineStatusBanner,
@@ -40,6 +42,12 @@ import {
 import type { ShowcaseUiRenderer } from './ShowcaseUiRenderer'
 
 export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
+  Startup: () => (
+    <NdjcUnifiedBackground>
+      <NdjcListLoadingStatus text="Loading store…" />
+    </NdjcUnifiedBackground>
+  ),
+
   OfflineStatusBanner: ({ message }) => (
     <NdjcOfflineStatusBanner message={message} />
   ),

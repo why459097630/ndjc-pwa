@@ -284,7 +284,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const chatRepository = chatRepositoryRef.current
-  const initialClientIdRef = useRef<string>(input.guestClientId || '')
+  const clientId = input.guestClientId || ''
+  const initialClientIdRef = useRef<string>(clientId)
+  initialClientIdRef.current = clientId
   const defaultUiState = useMemo(() => createDefaultShowcaseUiState(), [])
   const defaultChatUiState = useMemo(() => createDefaultShowcaseChatUiState(), [])
 
@@ -295,7 +297,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const [adminAnnouncementPendingExitTarget, setAdminAnnouncementPendingExitTarget] = useState<'back' | 'home' | null>(null)
   const [isHydrated, setIsHydrated] = useState(false)
 
-  const [clientId] = useState(initialClientIdRef.current)
   const {
     buildShowcaseAuthUiActions,
     merchantSession,
@@ -390,6 +391,25 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     currentScreenRef.current = screen
     syncAuthSnapshotRefs()
   }, [screen, isAdminLoggedIn, merchantSession])
+
+  // Public browsing mounts immediately. Restore identity-scoped state once the guest session arrives.
+  useEffect(() => {
+    if (!clientId) return
+    setStatusMessage(current => current === 'Connecting your guest session. Please try again shortly.' ? null : current)
+    const pending = pendingPushRouteRef.current
+    if (pending && ['customer', 'client'].includes(String(pending.openAs || '').toLowerCase())) {
+      setPendingShowcasePushRoute(null)
+      void handlePushRoute(pending)
+      void refreshHomeBadgeData()
+      return
+    }
+    if (isAdminLoggedIn) return
+    void restoreClientChatContext().catch(() => {})
+    void refreshHomeBadgeData()
+    if (currentScreenRef.current === ShowcaseScreens.CustomerBookings) {
+      void refreshCustomerAppointmentsFromCloud()
+    }
+  }, [clientId])
 
   useEffect(bindCurrentMerchantSession, [merchantSession, repository, storeId])
 
@@ -2029,6 +2049,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     pendingProduct: ShowcaseChatProductShare | null = null,
     pendingAppointment: ShowcaseChatAppointmentShare | null = null
   ): Promise<void> {
+    if (!clientId) {
+      setStatusMessage('Connecting your guest session. Please try again shortly.')
+      showSnackbar('Connecting your guest session. Please try again shortly.')
+      return
+    }
     chatBackTargetRef.current = backTarget
     setPreviousScreen(backTarget)
 
@@ -3388,6 +3413,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   async function handlePushRoute(routeInput: PendingShowcasePushRoute): Promise<void> {
+    if (!clientId && ['customer', 'client'].includes(String(routeInput.openAs || '').toLowerCase())) {
+      setPendingShowcasePushRoute(routeInput)
+      return
+    }
     await handleShowcasePushRouteInBootstrap(routeInput, {
       beginPushRouteTask,
       setPendingShowcasePushRoute,

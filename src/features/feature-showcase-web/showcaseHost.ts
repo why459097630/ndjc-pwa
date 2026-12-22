@@ -404,38 +404,56 @@ export function ShowcaseHost(input: ShowcaseHostInput): ReactNode {
 }
 
 function ShowcaseGuestSessionHost({ input }: { input: ShowcaseHostInput }): ReactNode {
-  const [guest, setGuest] = useState<{ ready: boolean; id: string }>({ ready: false, id: '' })
+  const [mounted, setMounted] = useState(false)
+  const [guest, setGuest] = useState<{ id: string; unavailable: boolean; generation: number }>({
+    id: '', unavailable: false, generation: 0
+  })
 
   useEffect(() => {
+    setMounted(true)
     let active = true
+    let inFlight = false
+    let retry: number | undefined
+    let failures = 0
     const initialize = () => {
+      if (!active || inFlight) return
+      if (retry !== undefined) window.clearTimeout(retry)
+      inFlight = true
       void ensureShowcaseGuestSession().then(session => {
-        if (active) setGuest(previous => previous.id === session.user.id
-          ? previous : { ready: true, id: session.user.id })
+        if (!active) return
+        failures = 0
+        setGuest(previous => previous.id === session.user.id && !previous.unavailable ? previous : {
+          id: session.user.id,
+          unavailable: false,
+          generation: previous.generation + (previous.id && previous.id !== session.user.id ? 1 : 0)
+        })
       }).catch(() => {
-        // Public browsing remains available when anonymous authentication is offline.
-        if (active) setGuest(previous => previous.ready ? previous : { ready: true, id: '' })
-      })
+        if (!active) return
+        setGuest(previous => previous.id ? previous : { ...previous, unavailable: true })
+        const delay = Math.min(60000, 5000 * 2 ** Math.min(failures++, 4))
+        retry = window.setTimeout(initialize, delay)
+      }).finally(() => { inFlight = false })
     }
-    const fallback = window.setTimeout(() => {
-      if (active) setGuest(previous => previous.ready ? previous : { ready: true, id: '' })
-    }, 8000)
     initialize()
     window.addEventListener('online', initialize)
     window.addEventListener('focus', initialize)
     return () => {
       active = false
-      window.clearTimeout(fallback)
+      if (retry !== undefined) window.clearTimeout(retry)
       window.removeEventListener('online', initialize)
       window.removeEventListener('focus', initialize)
     }
   }, [])
 
-  if (!guest.ready) return null
-  return createElement(ShowcaseHostRuntime, { key: guest.id || 'guest-unavailable', input, guestClientId: guest.id })
+  // The server and the first client render share a stable shell. Mount the local-data
+  // runtime after hydration, independently of guest authentication.
+  if (!mounted) return input.ui.Startup()
+  return createElement(ShowcaseHostRuntime, {
+    key: guest.generation, input, guestClientId: guest.id, guestUnavailable: guest.unavailable
+  })
 }
 
-function ShowcaseHostRuntime({ input, guestClientId }: { input: ShowcaseHostInput; guestClientId: string }): ReactNode {
+function ShowcaseHostRuntime({ input, guestClientId, guestUnavailable }: { input: ShowcaseHostInput; guestClientId: string; guestUnavailable: boolean }): ReactNode {
   const debugScreen = typeof window !== 'undefined'
     ? window.location.search.match(/[?&]screen=([^&]+)/)?.[1]
     : null
@@ -477,7 +495,7 @@ function ShowcaseHostRuntime({ input, guestClientId }: { input: ShowcaseHostInpu
     Fragment,
     null,
     input.ui.OfflineStatusBanner({
-      message: viewModel.offlineStatus.bannerMessage || (!guestClientId ? 'Guest session unavailable. Please reconnect and try again.' : null)
+      message: viewModel.offlineStatus.bannerMessage || (guestUnavailable ? 'Guest session unavailable. Retrying in the background.' : null)
     }),
     renderShowcaseHostScreen(viewModel, input.ui)
   )
