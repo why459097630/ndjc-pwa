@@ -9,22 +9,27 @@ test('商家配置商品定金并在顾客预约中展示金额', async ({ brows
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await page.getByText('Require deposits', { exact: true }).click()
+  await chooseSelectValue(page.getByLabel('Default deposit method'), 'percent')
+  await page.getByLabel('Default percentage').fill('20')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('button', { name: /^Items/ }).click()
   await page.getByRole('button', { name: /Test Haircut/ }).first().click()
   await page.getByText('Require booking deposit', { exact: true }).click()
+  await expect(page.getByText('Booking deposit · 5.00 USD')).toBeVisible()
+  await chooseSelectValue(page.getByLabel('Deposit method'), 'fixed')
+  await page.getByLabel('Deposit amount · USD').fill('15.00')
+  await expect(page.getByText('Booking deposit · 15.00 USD')).toBeVisible()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(() => f.data.dishes.find(d => d.id === 'dish-hair')?.booking_deposit_required).toBe(true)
-  await expect(page.getByText('Deposit amount needed').first()).toBeVisible()
+  expect(f.data.dishes.find(d => d.id === 'dish-hair')).toMatchObject({
+    booking_deposit_mode: 'fixed', booking_deposit_value: 1500
+  })
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeHidden()
+  await page.getByRole('button', { name: /Test Haircut/ }).first().click()
+  await expect(page.getByLabel('Deposit amount · USD')).toHaveValue('15.00')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await page.getByRole('button', { name: 'Payment settings' }).click()
-  await expect(page.getByText('Deposit amount needed')).toBeVisible()
-  await page.getByLabel('Test Haircut · USD').fill('15.00')
-  await page.getByRole('button', { name: 'Save amount' }).click()
-  await expect(page.getByText('Deposit amount saved.')).toBeVisible()
-  expect(f.data.fixture_deposit_services).toContainEqual({ dish_id: 'dish-hair', amount_minor: 1500 })
   const guestContext = await browser.newContext({ serviceWorkers: 'block' })
   await installBusinessFixture(guestContext, { sharedData: f.data })
   const guest = await guestContext.newPage()
@@ -60,7 +65,7 @@ test('未连接 Stripe 时不能开启商品定金', async ({ context, page }) =
   await signIn(page)
   await page.getByRole('button', { name: /^Items/ }).click()
   await page.getByRole('button', { name: /Test Haircut/ }).first().click()
-  await expect(page.getByText('Enable deposits in Booking settings and connect a verified Stripe account first.')).toBeVisible()
+  await expect(page.getByText('Enable booking and deposits and connect a verified Stripe account first.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Require booking deposit' })).toBeDisabled()
   expect(f.data.dishes.find(d => d.id === 'dish-hair')?.booking_deposit_required).toBeFalsy()
 })
@@ -68,7 +73,7 @@ test('未连接 Stripe 时不能开启商品定金', async ({ context, page }) =
 test('缺少金额时顾客不能提交预约', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.dishes.find(d => d.id === 'dish-hair')!.booking_deposit_required = true
-  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24, default_mode: 'fixed', default_value: 5000 }]
   f.data.fixture_deposit_services = []
   await page.goto('/pwa/' + fixtureStore)
   await page.getByText('Test Haircut', { exact: true }).click()
@@ -80,24 +85,26 @@ test('缺少金额时顾客不能提交预约', async ({ context, page }) => {
 })
 
 
-test('停用定金后仍可清除旧金额以更换币种', async ({ context, page }) => {
+test('服务百分比覆盖与默认值变更相互隔离', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
-  f.data.fixture_deposit_settings = [{ enabled: false, currency: 'usd', cancel_notice_hours: 24, updated_at: '2026-01-01T00:00:00.000Z' }]
-  f.data.fixture_deposit_services = [{ dish_id: 'dish-hair', amount_minor: 1500 }]
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24,
+    default_mode: 'percent', default_value: 20, updated_at: '2026-01-01T00:00:00.000Z' }]
+  const dish = f.data.dishes.find(d => d.id === 'dish-hair')!
+  dish.booking_deposit_required = true
+  dish.booking_deposit_mode = 'percent'
+  dish.booking_deposit_value = 50
+  dish.discount_price = 20
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
-  await page.getByRole('button', { name: 'Payment settings' }).click()
-  await expect(page.getByLabel('Search services')).toBeVisible()
-  await page.getByLabel('Search services').fill('Haircut')
-  await expect(page.getByText('Deposit off · Saved amount')).toBeVisible()
-  await page.getByRole('button', { name: 'Clear amount' }).click()
-  await expect(page.getByText('Deposit amount cleared.')).toBeVisible()
-  expect(f.data.fixture_deposit_services).toHaveLength(0)
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('button', { name: /^Booking settings/ }).click()
-  await page.getByRole('button', { name: 'Require deposits' }).click()
-  await chooseSelectValue(page.getByLabel('Currency'), 'eur')
+  await page.getByLabel('Default percentage').fill('10')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
-  expect(f.data.fixture_deposit_settings[0].currency).toBe('eur')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: /^Items/ }).click()
+  await page.getByRole('button', { name: /Test Haircut/ }).first().click()
+  await expect(page.getByLabel('Deposit percentage')).toHaveValue('50')
+  await expect(page.getByText('Booking deposit · 10.00 USD')).toBeVisible()
+  await chooseSelectValue(page.getByLabel('Deposit method'), 'default')
+  await expect(page.getByText('Booking deposit · 2.00 USD')).toBeVisible()
 })

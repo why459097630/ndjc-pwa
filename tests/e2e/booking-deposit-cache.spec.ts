@@ -90,13 +90,12 @@ test('统一保存先校验押金，校验失败不写预约设置', async ({ co
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByLabel('Full refund notice (hours)')).toBeVisible()
-  await page.getByRole('button', { name: 'Appointment booking', exact: true }).click()
   await page.getByLabel('Full refund notice (hours)').fill('169')
   await expect(page.getByRole('button', { name: 'Save settings', exact: true })).toHaveCount(1)
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect(page.getByText(/Enter a refund notice from 0 to 168 hours/)).toBeVisible()
   expect(f.requests.filter(r => r.path === '/rest/v1/appointment_settings' && r.method !== 'GET')).toHaveLength(0)
-  expect(f.requests.filter(r => (r.body as { action?: string })?.action === 'save_deposit_globals')).toHaveLength(0)
+  expect(f.requests.filter(r => (r.body as { action?: string })?.action === 'save_deposit_rules')).toHaveLength(0)
 })
 
 test('统一保存部分失败后保留押金草稿，重试不重复保存预约', async ({ context, page }) => {
@@ -104,7 +103,7 @@ test('统一保存部分失败后保留押金草稿，重试不重复保存预�
   f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
   let failDeposit = true
   await context.route('**/functions/v1/booking_payments', async route => {
-    if (route.request().postDataJSON()?.action === 'save_deposit_globals' && failDeposit) {
+    if (route.request().postDataJSON()?.action === 'save_deposit_rules' && failDeposit) {
       failDeposit = false
       await route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' },
         contentType: 'application/json', body: '{"error":"unavailable"}' })
@@ -114,14 +113,13 @@ test('统一保存部分失败后保留押金草稿，重试不重复保存预�
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByLabel('Full refund notice (hours)')).toBeVisible()
-  await page.getByRole('button', { name: 'Appointment booking', exact: true }).click()
   await page.getByLabel('Full refund notice (hours)').fill('48')
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect(page.getByText(/Unable to save. Check Stripe readiness/)).toBeVisible()
   await expect(page.getByLabel('Full refund notice (hours)')).toHaveValue('48')
   const bookingWrites = () => f.requests.filter(r => r.path === '/rest/v1/appointment_settings' && r.method !== 'GET').length
   const writes = bookingWrites()
-  expect(writes).toBeGreaterThan(0)
+  expect(writes).toBe(0)
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect(page.getByText('Settings saved.', { exact: true })).toBeVisible()
   expect(bookingWrites()).toBe(writes)
@@ -135,10 +133,10 @@ test('一次点击同时保存预约与押金设置', async ({ context, page }) 
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByLabel('Full refund notice (hours)')).toBeVisible()
-  await page.getByRole('button', { name: 'Appointment booking', exact: true }).click()
   await page.getByLabel('Full refund notice (hours)').fill('36')
+  await page.getByRole('button', { name: 'Appointment booking', exact: true }).click()
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect(page.getByText('Settings saved.', { exact: true })).toBeVisible()
   expect(f.data.appointment_settings[0].enabled).toBe(false)
-  expect(f.data.fixture_deposit_settings[0].cancel_notice_hours).toBe(36)
+  expect(f.data.fixture_deposit_settings[0]).toMatchObject({ enabled: false, cancel_notice_hours: 36 })
 })

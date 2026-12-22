@@ -43,6 +43,8 @@ test('service deposit migration preserves fixed rules and computes trusted quote
     `)
     const file = readdirSync('supabase/migrations').find(x => x.endsWith('_service_deposit_rules.sql'))
     await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'))
+    const alignment = readdirSync('supabase/migrations').find(x => x.endsWith('_align_deposit_booking_defaults.sql'))
+    await db.exec(readFileSync('supabase/migrations/' + alignment, 'utf8'))
     const quote = async () => (await query("select ndjc_booking_deposit_quote('a','00000000-0000-0000-0000-000000000001') q"))[0].q
     assert.equal((await quote()).amount_minor, 1500)
     await db.exec("update dishes set booking_deposit_mode='percent',booking_deposit_value=25")

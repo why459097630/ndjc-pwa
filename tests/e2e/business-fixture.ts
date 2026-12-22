@@ -29,6 +29,20 @@ const session = (id: string) => ({ access_token: token(id), refresh_token: 'refr
 
 export type Row = Record<string, unknown>
 
+function fixtureDepositAmount(dish: Row | undefined, settings: Row | undefined, legacy: Row | undefined): number | null {
+  if (!dish || !settings) return null
+  if (!dish.booking_deposit_mode && legacy) return Number(legacy.amount_minor)
+  const mode = dish.booking_deposit_mode === 'fixed' || dish.booking_deposit_mode === 'percent'
+    ? dish.booking_deposit_mode : settings.default_mode
+  const value = dish.booking_deposit_mode === 'fixed' || dish.booking_deposit_mode === 'percent'
+    ? dish.booking_deposit_value : settings.default_value
+  if (!mode || value == null) return null
+  const price = Number(dish.discount_price ?? dish.price ?? dish.original_price)
+  const minor = Math.round(price * (settings.currency === 'jpy' ? 1 : 100))
+  const amount = mode === 'percent' ? Math.round(minor * Number(value) / 100) : Number(value)
+  return Number.isSafeInteger(amount) && amount > 0 && amount <= minor ? amount : null
+}
+
 function outsideStoreBreak(settings: Row | undefined, time: string, duration = 30): boolean {
   const start = settings?.break_start_time
   const end = settings?.break_end_time
@@ -335,7 +349,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, { ok: false }, 400)
     }
     if (path === '/rest/v1/rpc/ndjc_public_catalog_filters' && method === 'POST') {
-      if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Store unavailable' }, 403)
+      if (![fixtureStore, otherStore].includes(body?.p_store_id)) return reply(route, { message: 'Store unavailable' }, 403)
       const grouped = new Map<string | null, Set<string>>()
       for (const row of data.dishes.filter(r => r.store_id === body.p_store_id && !r.hidden)) {
         const id = row.category_id ? String(row.category_id) : null
@@ -442,7 +456,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
     }
     if (path === '/rest/v1/rpc/ndjc_public_catalog_page' && method === 'POST') {
-      if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Store unavailable' }, 403)
+      if (![fixtureStore, otherStore].includes(body?.p_store_id)) return reply(route, { message: 'Store unavailable' }, 403)
       let rows = data.dishes.filter(r => r.store_id === body.p_store_id && !r.hidden)
       const category = String(body.p_category || '').trim().toLowerCase()
       const search = String(body.p_search || '').trim().toLowerCase()
@@ -501,7 +515,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const offset = Number(body.p_offset || 0)
       return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
     }
-    if (path === '/rest/v1/rpc/ndjc_save_catalog_item' && method === 'POST') {
+    if (['/rest/v1/rpc/ndjc_save_catalog_item', '/rest/v1/rpc/ndjc_save_catalog_item_with_deposit'].includes(path) && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
       const dish = body.p_dish as Row
       const images = body.p_image_urls as string[]
@@ -512,7 +526,8 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const existing = data.dishes.find(r => r.id === dish.id && r.store_id === actor.store)
       if (!category || (existing && Number(existing.updated_at || 0) !== body.p_dish.expected_updated_at) ||
           (!existing && body.p_dish.expected_updated_at != null)) return reply(route, { code: '40001', message: 'Item or category changed' }, 409)
-      const row = { ...dish, store_id: actor.store, category_id: category.id, image_url: images[0] }
+      const row = { ...dish, store_id: actor.store, category_id: category.id, image_url: images[0],
+        booking_deposit_amount_set: Boolean(dish.booking_deposit_required) }
       if (existing) Object.assign(existing, row)
       else data.dishes.push(row)
       data.dish_images = data.dish_images.filter(r => r.store_id !== actor.store || r.dish_id !== dish.id)
@@ -653,14 +668,17 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           const service = data.fixture_deposit_services?.find(r => r.dish_id === body.dishId)
           const dish = data.dishes.find(d => d.id === body.dishId && d.store_id === fixtureStore)
           const required = dish?.booking_deposit_required ?? Boolean(service)
+          const amount = fixtureDepositAmount(dish, settings, service)
           return reply(route, settings?.enabled && required
-            ? { required: true, available: Boolean(service), amount_minor: service?.amount_minor ?? null, currency: settings.currency,
+            ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
                 cancel_notice_hours: settings.cancel_notice_hours } : { required: false })
         }
         if (body.action === 'checkout') {
           const settings = data.fixture_deposit_settings?.[0]
           const service = data.fixture_deposit_services?.find(r => r.dish_id === body.dishId)
-          if (!settings?.enabled || !service || data.dishes.find(d => d.id === body.dishId)?.booking_deposit_required === false || service.amount_minor !== body.expectedAmountMinor)
+          const dish = data.dishes.find(d => d.id === body.dishId)
+          const amount = fixtureDepositAmount(dish, settings, service)
+          if (!settings?.enabled || !amount || !(dish?.booking_deposit_required ?? Boolean(service)) || amount !== body.expectedAmountMinor)
             return reply(route, { message: 'Invalid quote' }, 409)
           const id = String(body.requestId)
           if (!data.appointment_requests.some(r => r.id === id)) {
@@ -670,7 +688,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
               booking_start_local: body.date + 'T' + body.time + ':00', booking_time_zone: 'UTC',
               status: 'pending', created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
             data.fixture_deposits ||= []
-            data.fixture_deposits.push({ booking_id: id, state: 'awaiting', amount_minor: service.amount_minor,
+            data.fixture_deposits.push({ booking_id: id, state: 'awaiting', amount_minor: amount,
               currency: settings.currency, cancel_notice_hours: settings.cancel_notice_hours })
           }
           return reply(route, { bookingId: id, state: 'awaiting', url: 'https://checkout.stripe.com/test/' + id })
@@ -709,18 +727,19 @@ export async function installBusinessFixture(context: BrowserContext, options: {
             amount_minor: data.fixture_deposit_services?.find(v => v.dish_id === d.id)?.amount_minor ?? null }))
         return reply(route, { items: rows.slice(Number(body.offset || 0), Number(body.offset || 0) + 51) })
       }
-      if (['save_deposit_globals','save_deposit_amount'].includes(body.action)) {
+      if (['save_deposit_globals','save_deposit_rules','save_deposit_amount'].includes(body.action)) {
         if (body.expectedVersion !== (data.fixture_deposit_settings?.[0]?.updated_at ?? null))
           return reply(route, { error: 'settings_changed' }, 409)
         const old = data.fixture_deposit_settings?.[0]
         const version = new Date(Math.max(Date.now(), Date.parse(String(old?.updated_at || '1970-01-01')) + 1)).toISOString()
-        if (body.action === 'save_deposit_globals') {
+        if (body.action === 'save_deposit_globals' || body.action === 'save_deposit_rules') {
           if (body.enabled && data.fixture_payment_status?.[0]?.chargesEnabled === false)
             return reply(route, { error: 'account_not_ready' }, 409)
           if (old && old.currency !== body.currency && data.fixture_deposit_services?.length)
             return reply(route, { error: 'currency_in_use' }, 409)
           data.fixture_deposit_settings = [{ enabled: body.enabled, currency: body.currency,
-            cancel_notice_hours: body.cancelNoticeHours, updated_at: version }]
+            cancel_notice_hours: body.cancelNoticeHours, default_mode: body.mode ?? 'fixed',
+            default_value: body.value ?? 2000, updated_at: version }]
         } else {
           const dish = data.dishes.find(d => d.id === body.dishId && d.store_id === actor.store)
           if (!old || !dish || (body.amountMinor != null && !dish.booking_deposit_required))
@@ -768,8 +787,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (path === '/rest/v1/rpc/ndjc_booking_deposit_quote' && method === 'POST') {
       const settings = data.fixture_deposit_settings?.[0]
       const service = (data.fixture_deposit_services || []).find(r => r.dish_id === body?.p_dish_id)
-      return reply(route, settings?.enabled && service
-        ? { required: true, available: true, amount_minor: service.amount_minor, currency: settings.currency, cancel_notice_hours: settings.cancel_notice_hours }
+      const dish = data.dishes.find(d => d.id === body?.p_dish_id)
+      const amount = fixtureDepositAmount(dish, settings, service)
+      return reply(route, settings?.enabled && (dish?.booking_deposit_required ?? Boolean(service))
+        ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency, cancel_notice_hours: settings.cancel_notice_hours }
         : { required: false })
     }
     if (path === '/rest/v1/rpc/ndjc_employee_booking_slots' && method === 'POST') {
