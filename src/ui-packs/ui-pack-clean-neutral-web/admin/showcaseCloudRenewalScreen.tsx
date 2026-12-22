@@ -4,7 +4,7 @@ import React from 'react'
 import { CloudServiceStatusCard, CloudStatusRefreshNotice } from './cloudServiceStatusCard'
 import type { CloudRenewalActions, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import {
-  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcPrimaryActionButton, NdjcLoadingStatus,
+  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcControlPillButton, NdjcLoadingStatus,
   EditItemHeaderText, EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText
 } from '../showcaseCommonComponents'
 
@@ -106,9 +106,9 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                 <EditItemBodySmallText>Clear saved checkout</EditItemBodySmallText>
               </button>
             </> : (state.availability === 'scheduled' || state.availability === 'payment') && <>
-              <NdjcPrimaryActionButton disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
+              <NdjcControlPillButton tone="accent" active fullWidth disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
                 {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
-              </NdjcPrimaryActionButton>
+              </NdjcControlPillButton>
               {state.policyUrls && <p style={{ margin: 0, textAlign: 'center',
                 fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
                 color: colors.textMuted }}>
