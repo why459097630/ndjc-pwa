@@ -19,6 +19,8 @@ test('Stripe account requests preserve the current destination until confirmed',
     `)
     const file = readdirSync('supabase/migrations').find(x=>x.endsWith('_stripe_account_replacement.sql'))
     await db.exec(readFileSync('supabase/migrations/'+file,'utf8'))
+    const cancellation = readdirSync('supabase/migrations').find(x=>x.endsWith('_stripe_account_request_cancellation.sql'))
+    await db.exec(readFileSync('supabase/migrations/'+cancellation,'utf8'))
     const begin = async (store,country,replace,expected) => (await q(
       'select ndjc_begin_stripe_account($1,\'test\',$2,$3,$4) r',[store,country,replace,expected]))[0].r
     const attach = async (store,id,account,ready=false) => (await q(
@@ -42,6 +44,10 @@ test('Stripe account requests preserve the current destination until confirmed',
     const c=await begin('a','JP',true,'acct_new')
     await attach('a',c.id,'acct_cancel')
     await finish('a',c.id,'acct_new',false)
+    assert.equal(await current('a'),'acct_new')
+    const d=await begin('a','US',true,'acct_new')
+    await q("select ndjc_cancel_stripe_account('a',$1,'acct_new','test')",[d.id])
+    assert.equal((await attach('a',d.id,'acct_late')).state,'cancelled')
     assert.equal(await current('a'),'acct_new')
     await db.exec("update stores set service_status='deleted' where store_id='a'")
     assert.equal((await q("select count(*)::int n from store_stripe_account_requests where store_id='a'"))[0].n,0)

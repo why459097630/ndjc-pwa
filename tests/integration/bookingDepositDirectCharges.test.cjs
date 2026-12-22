@@ -56,20 +56,12 @@ function setup(initial = legacy, quote = {required:true,available:true,amount_mi
     body:JSON.stringify({storeId:'store', ...body}) }))
   return {call, calls, getRow:()=>row}
 }
-test('legacy account requires explicit reconnect and new account has merchant-paid fees @PAY-01', async () => {
+test('legacy account cannot be continued as a direct charge account @PAY-01', async () => {
   const s = setup()
   const status = await (await s.call({action:'status'},true)).json()
   assert.equal(status.needsReconnect,true); assert.equal(status.chargesEnabled,false)
   assert.equal((await s.call({action:'connect'},true)).status,409)
-  const r = await s.call({action:'reconnect',country:'US'},true)
-  assert.equal(r.status,200); assert.equal(s.getRow().stripe_account_id,'acct_new')
-  const [,opts] = s.calls.find(([url])=>url==='https://api.stripe.com/v1/accounts')
-  assert.equal(opts.body.get('controller[stripe_dashboard][type]'),'full')
-  assert.equal(opts.body.get('controller[fees][payer]'),'account')
-  assert.equal(opts.body.get('controller[losses][payments]'),'stripe')
-  assert.equal(opts.body.get('capabilities[card_payments][requested]'),'true')
-  assert.equal(opts.body.get('capabilities[transfers][requested]'),'true')
-  assert.ok(!s.calls.some(([url])=>url.includes('/booking_deposit_payments')))
+  assert.equal(s.getRow().stripe_account_id,'acct_old')
 })
 test('legacy account cannot quote as available or reserve a checkout', async () => {
   const s = setup()

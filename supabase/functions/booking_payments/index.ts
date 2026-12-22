@@ -114,19 +114,105 @@ function publicAccount(row: any) {
     detailsSubmitted: !row.needs_reconnect && row.details_submitted, mode: row.stripe_mode, needsReconnect: row.needs_reconnect === true,
     country: row.country } : { connected: false }
 }
-async function createDirectAccount(country: unknown, store: string, m: string) {
-  if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) throw new Failure(400, 'invalid_country')
+// Countries generally available on Stripe. Connect eligibility is also checked by Stripe.
+const stripeCountries = 'AU AT BE BR BG CA HR CY CZ DK EE FI FR DE GI GR HK HU IE IT JP LV LI LT LU MY MT MX NL NZ NO PL PT RO SG SK SI ES SE CH GB US'.split(' ')
+async function createDirectAccount(country: unknown, requestId: string, m: string) {
+  if (typeof country !== 'string' || !stripeCountries.includes(country)) throw new Failure(400, 'invalid_country')
   const a = await stripe('accounts', new URLSearchParams({
     country, 'controller[stripe_dashboard][type]': 'full', 'controller[fees][payer]': 'account',
     'controller[losses][payments]': 'stripe',
-    'capabilities[card_payments][requested]': 'true', 'capabilities[transfers][requested]': 'true'
-  }), undefined, 'ndjc-connect-full-v2-' + m + '-' + store + '-' + country)
+    'capabilities[card_payments][requested]': 'true', 'capabilities[transfers][requested]': 'true',
+    'metadata[ndjc_account_request]': requestId
+  }), undefined, 'ndjc-connect-account-' + m + '-' + requestId)
   if (!a.id || !supportsDirectCharges(a)) throw new Failure(409, 'unsupported_stripe_account')
   return a
 }
+async function accountRequest(store: string, id: string) {
+  if (!validId(id)) throw new Failure(400, 'invalid_request')
+  const rows = await db('store_stripe_account_requests?store_id=eq.' + encodeURIComponent(store) + '&id=eq.' + id + '&select=*')
+  if (!rows[0] || rows[0].stripe_mode !== mode()) throw new Failure(404, 'account_request_not_found')
+  return rows[0]
+}
+async function ensureRequestedAccount(store: string, r: any) {
+  if (r.state === 'cancelled' || r.state === 'retired') throw new Failure(409, 'account_request_closed')
+  if (r.stripe_account_id) return r
+  const a = await createDirectAccount(r.country, r.id, r.stripe_mode)
+  const attached = await db('rpc/ndjc_attach_stripe_account', {
+    p_store: store, p_request: r.id, p_account: a.id, p_charges: a.charges_enabled === true,
+    p_payouts: a.payouts_enabled === true, p_details: a.details_submitted === true
+  })
+  if (attached.state === 'cancelled') throw new Failure(409, 'account_request_closed')
+  return attached
+}
+async function onboardingLink(store: string, accountId: string) {
+  const base = pwaOrigin() + '/pwa/' + encodeURIComponent(store) + '?ndjc_payments=1'
+  const link = await stripe('account_links', new URLSearchParams({
+    account: accountId, type: 'account_onboarding', refresh_url: base, return_url: base
+  }))
+  return { url: link.url }
+}
+async function beginAccount(store: string, country: unknown, replace: boolean, expected: unknown) {
+  const m = mode()
+  pwaOrigin()
+  if (typeof country !== 'string' || !stripeCountries.includes(country) ||
+    (expected !== null && typeof expected !== 'string')) throw new Failure(400, 'invalid_account_request')
+  const r = await db('rpc/ndjc_begin_stripe_account', {
+    p_store: store, p_mode: m, p_country: country, p_replace: replace, p_expected: expected
+  })
+  return await ensureRequestedAccount(store, r)
+}
+async function paymentAccountAction(input: any, store: string, current: any) {
+  if (input.action === 'payment_accounts_status') {
+    const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) &&
+      Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
+    if (current && configured) current = await syncAccount(store, current)
+    const rows = await db('store_stripe_account_requests?store_id=eq.' + encodeURIComponent(store) +
+      '&state=in.(creating,pending)&select=*')
+    let pending = rows[0] || null
+    if (pending && configured && pending.stripe_mode === mode() && pending.stripe_account_id) {
+      const a = await stripe('accounts/' + encodeURIComponent(pending.stripe_account_id))
+      pending = { ...pending, country: a.country, ready: accountReady(a) }
+    }
+    return { configured, current: current ? { ...publicAccount(current), id: current.stripe_account_id,
+      ready: !current.needs_reconnect && current.charges_enabled && current.payouts_enabled && current.details_submitted } : null,
+      pending: pending ? { id: pending.id, country: pending.country, state: pending.state,
+        ready: pending.ready === true, mode: pending.stripe_mode } : null, countries: stripeCountries }
+  }
+  if (input.action === 'create_stripe_account') {
+    if (typeof input.replace !== 'boolean' || !Object.hasOwn(input, 'expectedAccountId')) throw new Failure(400, 'invalid_account_request')
+    const r = await beginAccount(store, input.country, input.replace, input.expectedAccountId)
+    return await onboardingLink(store, r.stripe_account_id)
+  }
+  if (input.action === 'resume_stripe_account') {
+    const r = await accountRequest(store, input.requestId)
+    if (!['creating','pending'].includes(r.state)) throw new Failure(409, 'account_request_closed')
+    const attached = await ensureRequestedAccount(store, r)
+    return await onboardingLink(store, attached.stripe_account_id)
+  }
+  if (input.action === 'activate_stripe_account' || input.action === 'cancel_stripe_account') {
+    const r = await accountRequest(store, input.requestId)
+    if (!Object.hasOwn(input, 'expectedAccountId') ||
+      !(typeof input.expectedAccountId === 'string' || (input.action === 'cancel_stripe_account' && input.expectedAccountId === null)))
+      throw new Failure(400, 'invalid_account_request')
+    if (input.action === 'cancel_stripe_account') {
+      await db('rpc/ndjc_cancel_stripe_account', { p_store: store, p_request: r.id,
+        p_expected: input.expectedAccountId, p_mode: mode() })
+    } else {
+      if (r.state !== 'pending' || !r.stripe_account_id) throw new Failure(409, 'account_not_ready')
+      const a = await stripe('accounts/' + encodeURIComponent(r.stripe_account_id))
+      if (!accountReady(a)) throw new Failure(409, 'account_not_ready')
+      await db('rpc/ndjc_finish_stripe_account', { p_store: store, p_request: r.id,
+        p_expected: input.expectedAccountId, p_mode: mode(), p_activate: true })
+    }
+    return { ok: true }
+  }
+  throw new Failure(400, 'unknown_action')
+}
 async function merchantAction(req: Request, input: any, store: string) {
-  await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund'].includes(input.action))
+  await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status'].includes(input.action))
   let account = await accountRow(store)
+  if (['payment_accounts_status','create_stripe_account','resume_stripe_account','activate_stripe_account','cancel_stripe_account'].includes(input.action))
+    return await paymentAccountAction(input, store, account)
   if (input.action === 'status') {
     const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
     if (account && configured) account = await syncAccount(store, account)
@@ -184,32 +270,15 @@ async function merchantAction(req: Request, input: any, store: string) {
   }
   if (input.action === 'connect' || input.action === 'reconnect') {
     const m = mode()
-    const base = pwaOrigin() + '/pwa/' + encodeURIComponent(store) + '?ndjc_payments=1'
     if (account && account.stripe_mode !== m) throw new Failure(409, 'stripe_mode_mismatch')
-    if (!account) {
-      if (input.action === 'reconnect') throw new Failure(409, 'account_not_connected')
-      const a = await createDirectAccount(input.country, store, m)
-      const row = { store_id: store, stripe_account_id: a.id, stripe_mode: m,
-        charges_enabled: a.charges_enabled === true, payouts_enabled: a.payouts_enabled === true,
-        details_submitted: a.details_submitted === true }
-      await db('store_payment_accounts?on_conflict=store_id', row, serviceKey(), { Prefer: 'resolution=ignore-duplicates' })
-      account = await accountRow(store)
+    if (!account || input.action === 'reconnect') {
+      if (!account && input.action === 'reconnect') throw new Failure(409, 'account_not_connected')
+      const r = await beginAccount(store, input.country, Boolean(account), account?.stripe_account_id ?? null)
+      return await onboardingLink(store, r.stripe_account_id)
     }
-    if (!account || account.stripe_mode !== m) throw new Failure(409, 'stripe_mode_mismatch')
     const current = await stripe('accounts/' + encodeURIComponent(account.stripe_account_id))
-    if (!supportsDirectCharges(current)) {
-      if (input.action !== 'reconnect') throw new Failure(409, 'account_reconnect_required')
-      const replacement = await createDirectAccount(input.country, store, m)
-      // Old payments retain their original account ID for refunds and webhooks.
-      account = await updateAccount(store, account.stripe_account_id, {
-        stripe_account_id: replacement.id, charges_enabled: replacement.charges_enabled === true,
-        payouts_enabled: replacement.payouts_enabled === true, details_submitted: replacement.details_submitted === true,
-        updated_at: new Date().toISOString()
-      })
-    }
-    const link = await stripe('account_links', new URLSearchParams({ account: account.stripe_account_id,
-      type: 'account_onboarding', refresh_url: base, return_url: base }))
-    return { url: link.url }
+    if (!supportsDirectCharges(current)) throw new Failure(409, 'account_reconnect_required')
+    return await onboardingLink(store, account.stripe_account_id)
   }
   if (input.action === 'manage') {
     if (!account || account.stripe_mode !== mode()) throw new Failure(409, 'account_not_connected')
@@ -383,7 +452,7 @@ async function webhook(req: Request) {
         '&stripe_mode=eq.' + mode() + '&select=*')
       if (rows[0]) {
         await updateAccount(rows[0].store_id, account.id, {
-          charges_enabled: account.charges_enabled === true, payouts_enabled: account.payouts_enabled === true,
+          charges_enabled: supportsDirectCharges(account) && account.charges_enabled === true, payouts_enabled: account.payouts_enabled === true,
           details_submitted: account.details_submitted === true, updated_at: new Date().toISOString()
         })
       }
