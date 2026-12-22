@@ -102,3 +102,27 @@ test('从浏览器恢复页面时重新核实 Stripe 状态', async ({ context, 
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
   await expect(page.getByText('Country · Japan')).toBeVisible()
 })
+
+test('付款设置主次按钮统一外形并区分黑白配色', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_payment_status = [{ connected: true, country: 'US', mode: 'test',
+    chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
+  await openSettings(page)
+  const primary = page.getByRole('button', { name: 'Continue setup' })
+  const secondary = ['Manage Stripe account', 'Replace Stripe account'].map(name => page.getByRole('button', { name }))
+  await expect(primary).toHaveCSS('background-color', 'rgb(43, 48, 51)')
+  await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)')
+  for (const button of [primary, ...secondary]) {
+    await expect(button).toHaveCSS('height', '32px')
+    await expect(button).toHaveCSS('border-radius', '14px')
+    await expect(button).toHaveCSS('border-top-width', '0px')
+  }
+  for (const button of secondary) {
+    await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(button).toHaveCSS('color', 'rgb(43, 48, 51)')
+  }
+  await secondary[1].click()
+  await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toHaveCSS('border-radius', '14px')
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(primary).toBeVisible()
+})

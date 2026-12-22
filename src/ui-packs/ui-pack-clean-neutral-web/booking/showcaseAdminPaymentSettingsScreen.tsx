@@ -59,8 +59,8 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
                 {!replacing && !pending && <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.sm }}>
                   {!current.ready && !current.needsReconnect && <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
                     onClick={accounts.continueCurrent}>Continue setup</NdjcControlPillButton>}
-                  {!current.needsReconnect && <NdjcControlPillButton tone="subtle" shape="adminAction" fullWidth disabled={locked} onClick={accounts.manage}>Manage Stripe account</NdjcControlPillButton>}
-                  <NdjcControlPillButton tone="subtle" shape="adminAction" fullWidth disabled={locked} onClick={() => { setCountry(''); setReplacing(true) }}>Replace Stripe account</NdjcControlPillButton>
+                  {!current.needsReconnect && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={accounts.manage}>Manage Stripe account</NdjcControlPillButton>}
+                  <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => { setCountry(''); setReplacing(true) }}>Replace Stripe account</NdjcControlPillButton>
                 </div>}
               </> : <EditItemBodySmallText>No Stripe account has been created.</EditItemBodySmallText>}
               {showCreate && <>
@@ -71,7 +71,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
                 </NdjcSelectField>
                 <EditItemBodySmallText>Choose the country where your business is registered.</EditItemBodySmallText>
                 <NdjcControlPillButton tone="adminAction" fullWidth active={!locked && Boolean(country)} disabled={locked || !country} onClick={() => setDialog('create')}>Create Stripe account</NdjcControlPillButton>
-                {replacing && <NdjcControlPillButton tone="subtle" fullWidth disabled={locked} onClick={() => { setReplacing(false); setCountry('') }}>Cancel</NdjcControlPillButton>}
+                {replacing && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => { setReplacing(false); setCountry('') }}>Cancel</NdjcControlPillButton>}
               </>}
             </section>
           </EditItemSectionCard>
@@ -84,14 +84,14 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
               {pending.ready
                 ? <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked} onClick={() => setDialog('activate')}>Switch receiving account</NdjcControlPillButton>
                 : <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked} onClick={() => accounts.resume(pending.id)}>Continue setup</NdjcControlPillButton>}
-              <NdjcControlPillButton tone="subtle" fullWidth disabled={locked} onClick={accounts.reload}>Check status</NdjcControlPillButton>
-              <NdjcControlPillButton tone="subtle" fullWidth disabled={locked} onClick={() => setDialog('cancel')}>Cancel account request</NdjcControlPillButton>
+              <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={accounts.reload}>Check status</NdjcControlPillButton>
+              <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => setDialog('cancel')}>Cancel account request</NdjcControlPillButton>
             </section>
           </EditItemSectionCard>}
           {actions.readOnly && <EditItemBodySmallText>Payment settings are read-only.</EditItemBodySmallText>}
         </>}
         {message && <div role="alert"><EditItemErrorText>{message}</EditItemErrorText></div>}
-        {message && <NdjcControlPillButton tone="subtle" fullWidth disabled={busy || refreshing} onClick={accounts.reload}>Reload settings</NdjcControlPillButton>}
+        {message && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={busy || refreshing} onClick={accounts.reload}>Reload settings</NdjcControlPillButton>}
       </section>
     </section>
     {dialog && <NdjcBaseDialog
