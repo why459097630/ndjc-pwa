@@ -112,7 +112,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
             {state.message && <p role="status" style={{ margin: 0 }}>{state.message}</p>}
             {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
             {state.availability === 'unavailable' && <p role="status">This cloud store can no longer be renewed.</p>}
-            {state.availability === 'unknown' && <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>}
+            {state.availability === 'unknown' && !state.error && (state.refreshingPrices ? <p role="status">Checking cloud status…</p> : <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>)}
             {state.hasPending ? <>
               <NdjcPillButton disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcPillButton>
               <NdjcPillButton disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcPillButton>
