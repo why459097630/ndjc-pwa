@@ -12,7 +12,7 @@ test('续费期限切换更新预计到期时间 @CLOUD-01 @CLOUD-02', async ({ 
   await expect(radios).toHaveCount(3)
   await expect(page.getByText('Customer hub', { exact: true })).toBeVisible()
   await expect(page.getByText('What cloud service does', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Best value/)).toHaveCount(2)
+  await expect(page.getByText('Best value', { exact: true })).toHaveCount(1)
   await expect(page.getByText(/\/ day/)).toHaveCount(3)
   await expect(page.getByRole('button', { name: /^Continue with PayPal ·/ })).toBeEnabled()
   await expect(page.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', 'https://ndjc-test.invalid/terms')

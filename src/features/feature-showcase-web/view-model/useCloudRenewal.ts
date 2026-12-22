@@ -23,7 +23,7 @@ function savePending(storeId: string, value: PendingCheckout | null) {
 }
 function dateLabel(value: string | null): string {
   if (!value || !Number.isFinite(Date.parse(value))) return '—'
-  return new Date(value).toLocaleString()
+  return new Date(value).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 function priceLabel(cents: number, currency: string): string {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(cents / 100) }
