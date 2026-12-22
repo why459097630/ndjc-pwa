@@ -89,6 +89,7 @@ export function createDefaultShowcaseCloudStatusUi(
     storeId: '',
     planLabel: '',
     statusLabel: '',
+    statusTone: 'muted',
     daysRemainingLabel: '',
     serviceEndAtLabel: '',
     deleteAtLabel: '',

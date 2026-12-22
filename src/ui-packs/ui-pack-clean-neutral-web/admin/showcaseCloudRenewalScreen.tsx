@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { CloudServiceStatusCard } from './cloudServiceStatusCard'
 import type { CloudRenewalActions, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import {
   APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcPrimaryActionButton,
@@ -48,22 +49,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
           margin: '0 auto', display: 'grid', gap: rhythm.sectionToSection }}>
           <EditItemHeaderText title="Cloud renewal" subtitle="Extend cloud service for this customer hub." />
 
-          <section style={surfaceStyle} aria-label="Current cloud service">
-            <EditItemSectionTitle title="Current cloud service" />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm }}>
-              {state.remainingLabel && <strong style={{ color: colors.textStrong,
-                fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing }}>{state.remainingLabel}</strong>}
-              {state.statusLabel !== '—' && <RenewalBadge positive={state.statusLabel === 'Cloud Active'}>{state.statusLabel}</RenewalBadge>}
-            </div>
-            <div style={{ display: 'grid', gap: rhythm.fieldToHelper }}>
-              <StatusValue label="Current expiry" value={state.currentEndLabel} />
-              {state.deleteAtLabel !== '—' && <StatusValue label="Scheduled deletion" value={state.deleteAtLabel} />}
-            </div>
-            <div style={{ borderTop: `1px solid ${colors.divider}`, paddingTop: spacing.lg }}>
-              <StatusValue label="Customer hub" value={state.storeId} />
-            </div>
-          </section>
+          {state.cloudStatusCard && <CloudServiceStatusCard state={state.cloudStatusCard} />}
 
           {(state.availability === 'scheduled' || state.availability === 'payment') && <EditItemSectionCard>
             <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />

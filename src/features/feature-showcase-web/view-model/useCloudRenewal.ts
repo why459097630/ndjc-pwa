@@ -1,10 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { buildCloudServiceStatusCard, formatCloudServiceDate } from '../cloudServiceStatus'
 import type { CloudRenewalPeriod, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import type { CloudStoreServiceStatus } from '../showcaseCloudRepository'
 import { requestCloudRenewal, cloudRenewalPolicyUrls, type CloudRenewalQuote } from '../cloudRenewalApi'
-import { isPayPalApprovalUrl, estimateRenewalEnd, renewalTimeState, bestValueRenewalPeriod, renewalAvailability } from '../cloudRenewalDomain'
+import { isPayPalApprovalUrl, estimateRenewalEnd, bestValueRenewalPeriod, renewalAvailability } from '../cloudRenewalDomain'
 import { cloudRenewalPriceScope, readCloudRenewalPrices, writeCloudRenewalPrices, type CloudRenewalPrices } from '../storage/cloudRenewalPriceCache'
 
 type PendingCheckout = { orderId: string; url: string }
@@ -22,8 +23,7 @@ function savePending(storeId: string, value: PendingCheckout | null) {
   } catch {}
 }
 function dateLabel(value: string | null): string {
-  if (!value || !Number.isFinite(Date.parse(value))) return '—'
-  return new Date(value).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  return formatCloudServiceDate(value) || '—'
 }
 function priceLabel(cents: number, currency: string): string {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(cents / 100) }
@@ -181,25 +181,21 @@ export function useCloudRenewal(input: {
   const status = quoted ? { storeId, serviceStatus: quoted.service_status, serviceEndAt: quoted.service_end_at, deleteAt: quoted.delete_at } : adminStatus
   const period = prices?.periods.find(p => p.id === selected)
   const now = Date.now()
-  const timeState = renewalTimeState(status?.serviceEndAt || null, now)
   const availability = renewalAvailability(status?.serviceStatus, status?.serviceEndAt, status?.deleteAt, now)
   const renewable = availability === 'scheduled' || availability === 'payment'
   const bestValue = bestValueRenewalPeriod(prices?.periods || [])
-  const statusLabels: Record<string, string> = { active: 'Cloud Active', read_only: 'Read only', deleted: 'Deleted' }
+  const cloudStatusCard = status ? buildCloudServiceStatusCard({
+    storeId, serviceStatus: status.serviceStatus, serviceEndAt: status.serviceEndAt, deleteAt: status.deleteAt,
+    canWrite: adminStatus?.serviceStatus === status.serviceStatus ? adminStatus.isWriteAllowed : undefined
+  }, now) : null
   const state: CloudRenewalUiState = {
     storeId, policyUrls: cloudRenewalPolicyUrls(), selected, busy: busy || refreshingPrices,
     refreshingPrices, hasPrices: Boolean(prices), message, error, hasPending: Boolean(pending),
     availability, renewalStartLabel: availability === 'scheduled' ? dateLabel(status?.serviceEndAt || null) : 'Upon payment confirmation',
     canCheckout: Boolean(renewable && period && verifiedScope === scope && scope && !busy && !refreshingPrices && !pending),
-    remainingLabel: timeState.daysLeft === null ? null : timeState.daysLeft === 0 ? 'Expired' :
-      timeState.daysLeft + (timeState.daysLeft === 1 ? ' day left' : ' days left'),
+    cloudStatusCard,
     renewalBasisText: availability === 'payment' ? 'The final expiry is confirmed after payment.' : '',
     selectedPriceLabel: period ? priceLabel(period.amountCents, prices!.currency) : null,
-    statusLabel: availability === 'unavailable' && status?.serviceStatus !== 'deleted' ? 'Unavailable' :
-      availability === 'payment' && status?.serviceEndAt && Date.parse(status.serviceEndAt) <= now ? 'Read only' :
-      status ? statusLabels[status.serviceStatus] || status.serviceStatus : '—',
-    currentEndLabel: dateLabel(status?.serviceEndAt || null),
-    deleteAtLabel: dateLabel(status?.deleteAt || null),
     estimatedEndLabel: period && status && renewable ? dateLabel(estimateRenewalEnd(status.serviceEndAt, period.days, now)) : '—',
     options: (prices?.periods || []).map(p => ({
       id: p.id, label: p.days + ' days', priceLabel: priceLabel(p.amountCents, prices!.currency),

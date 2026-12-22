@@ -1,11 +1,11 @@
 'use client'
 
+import { CloudServiceStatusCard } from './cloudServiceStatusCard'
 import type {
   ShowcaseAdminActions,
   ShowcaseAdminUiState
 } from '@/contracts/showcase-ui'
 import {
-  APK_SHOWCASE_COLOR_TOKENS,
   NDJC_GLOBAL_UI_TOKENS,
   NdjcUnifiedBackground,
   NdjcAdminEntryButton,
@@ -14,10 +14,7 @@ import {
   AdminSpacer,
   AdminTitleText,
   AdminSyncNoticeText,
-  AdminCloudTitleText,
   AdminSectionLabel,
-  AdminBodySmallText,
-  NdjcAdminCloudMark,
   AdminStatusMessageText
 } from '../showcaseCommonComponents'
 
@@ -98,186 +95,7 @@ export function ShowcaseAdmin({
   <>
     <AdminSpacer height={10} />
 
-    <section
-      role="button"
-      tabIndex={0}
-      aria-label="Cloud status and renewal"
-      onClick={actions.onOpenCloudRenewal}
-      onKeyDown={event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          actions.onOpenCloudRenewal()
-        }
-      }}
-      className="ndjc-apk-admin-section ndjc-apk-admin-cloud-section"
-      style={{
-        width: '100%',
-        cursor: 'pointer',
-        position: 'relative',
-        overflow: 'hidden',
-        borderRadius: NDJC_GLOBAL_UI_TOKENS.components.card.radius,
-        padding: `${NDJC_GLOBAL_UI_TOKENS.components.card.paddingTop}px ${NDJC_GLOBAL_UI_TOKENS.components.card.paddingX}px ${NDJC_GLOBAL_UI_TOKENS.components.card.paddingBottom}px`,
-        boxSizing: 'border-box',
-        background: NDJC_GLOBAL_UI_TOKENS.colors.cardBackground,
-        boxShadow: NDJC_GLOBAL_UI_TOKENS.shadow.card,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: NDJC_GLOBAL_UI_TOKENS.spacing.lg
-      }}
-    >
-      <span aria-hidden="true" style={{ position: 'absolute', right: 14, top: '50%', opacity: 0.55 }}>›</span>
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          right: NDJC_GLOBAL_UI_TOKENS.spacing.xl,
-          top: NDJC_GLOBAL_UI_TOKENS.spacing.lg,
-          color: `rgba(${NDJC_GLOBAL_UI_TOKENS.colors.brandStrongRgb}, 0.075)`,
-          pointerEvents: 'none'
-        }}
-      >
-        <NdjcAdminCloudMark />
-      </div>
-
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12
-        }}
-      >
-        <AdminCloudTitleText>
-          Cloud status
-        </AdminCloudTitleText>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            flexWrap: 'wrap'
-          }}
-        >
-          {state.cloudStatus.daysRemainingLabel ? (
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                minHeight: 24,
-                padding: '0 10px',
-                borderRadius: 999,
-                background: `rgba(${APK_SHOWCASE_COLOR_TOKENS.primaryRgb}, 0.08)`,
-                color: APK_SHOWCASE_COLOR_TOKENS.primary,
-                fontSize: 12,
-                lineHeight: 1,
-                fontWeight: 650
-              }}
-            >
-              {state.cloudStatus.daysRemainingLabel}
-            </span>
-          ) : null}
-
-          <AdminBodySmallText color={APK_ADMIN_UI.cloudStatusColor}>
-            {state.cloudStatus.statusLabel}
-          </AdminBodySmallText>
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4
-          }}
-        >
-          <span
-            style={{
-              color: '#667085',
-              fontSize: 12,
-              lineHeight: 1.25,
-              fontWeight: 500
-            }}
-          >
-            {state.cloudStatus.planLabel} plan
-          </span>
-
-          <span
-            style={{
-              color: APK_ADMIN_UI.cloudPlanColor,
-              fontSize: 13,
-              lineHeight: 1.35,
-              fontWeight: 500,
-              overflowWrap: 'anywhere'
-            }}
-          >
-            {state.cloudStatus.storeId}
-          </span>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '58px minmax(0, 1fr)',
-            rowGap: 6,
-            columnGap: 10,
-            alignItems: 'baseline'
-          }}
-        >
-          {state.cloudStatus.serviceEndAtLabel ? (
-            <>
-              <span
-                style={{
-                  color: '#98A2B3',
-                  fontSize: 12,
-                  lineHeight: 1.25,
-                  fontWeight: 500
-                }}
-              >
-                Expires
-              </span>
-
-              <span
-                style={{
-                  color: APK_ADMIN_UI.cloudDateColor,
-                  fontSize: 12,
-                  lineHeight: 1.25,
-                  fontWeight: 500
-                }}
-              >
-                {state.cloudStatus.serviceEndAtLabel}
-              </span>
-            </>
-          ) : null}
-
-          {state.cloudStatus.deleteAtLabel ? (
-            <>
-              <span
-                style={{
-                  color: '#98A2B3',
-                  fontSize: 12,
-                  lineHeight: 1.25,
-                  fontWeight: 500
-                }}
-              >
-                Deletes
-              </span>
-
-              <span
-                style={{
-                  color: APK_ADMIN_UI.cloudDateColor,
-                  fontSize: 12,
-                  lineHeight: 1.25,
-                  fontWeight: 500
-                }}
-              >
-                {state.cloudStatus.deleteAtLabel}
-              </span>
-            </>
-          ) : null}
-        </div>
-      </div>
-    </section>
+    <CloudServiceStatusCard state={state.cloudStatus} onOpen={actions.onOpenCloudRenewal} showPlan />
 
     <AdminSpacer height={APK_ADMIN_UI.spacer6} />
   </>

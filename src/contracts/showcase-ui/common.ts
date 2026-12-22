@@ -106,6 +106,7 @@ export type ShowcaseCloudStatusUi = {
   storeId: string
   planLabel: string
   statusLabel: string
+  statusTone: 'active' | 'warning' | 'muted'
   daysRemainingLabel: string
   serviceEndAtLabel: string
   deleteAtLabel: string

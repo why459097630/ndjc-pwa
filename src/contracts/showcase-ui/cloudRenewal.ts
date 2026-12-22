@@ -1,16 +1,15 @@
+import type { ShowcaseCloudStatusUi } from './common'
+
 export type CloudRenewalPeriod = '30d' | '90d' | '180d'
 
 export type CloudRenewalUiState = {
   policyUrls: { terms: string; refund: string } | null
   storeId: string
-  remainingLabel: string | null
+  cloudStatusCard: ShowcaseCloudStatusUi | null
   availability: 'scheduled' | 'payment' | 'unavailable' | 'unknown'
   renewalStartLabel: string
   renewalBasisText: string
   selectedPriceLabel: string | null
-  statusLabel: string
-  currentEndLabel: string
-  deleteAtLabel: string
   estimatedEndLabel: string
   options: Array<{ id: CloudRenewalPeriod; label: string; priceLabel: string; dailyPriceLabel: string; isBestValue: boolean; description: string }>
   selected: CloudRenewalPeriod

@@ -54,7 +54,6 @@ import type {
   ShowcaseUiState
 } from './showcaseUiInternalContract'
 import type {
-  ShowcaseCloudServiceStatus,
   ShowcaseCloudStatus
 } from '../showcaseModels'
 import {
@@ -62,7 +61,7 @@ import {
   SyncOverviewStates
 } from './showcaseUiState'
 import { pickDisplayText } from '../showcaseI18n'
-import { buildCloudDaysRemainingLabel } from '../view-model/showcaseViewModelUtils'
+import { buildCloudServiceStatusCard } from '../cloudServiceStatus'
 
 export type ShowcaseUiWiringState = ShowcaseUiState
 
@@ -244,60 +243,6 @@ export function buildEmptyProductClipboardPayload(): string {
   return ''
 }
 
-export function parseCloudIsoMillis(raw: string): number | null {
-  const value = String(raw || '').trim()
-  if (!value) return null
-
-  const normalized = value
-    .replace(' ', 'T')
-    .replace(/([+-]\d{2})$/, '$1:00')
-
-  const date = new Date(normalized)
-  const time = date.getTime()
-
-  if (Number.isFinite(time)) {
-    return time
-  }
-
-  return null
-}
-
-export function formatCloudDateTimeLabel(raw: string): string {
-  const millis = parseCloudIsoMillis(raw)
-  if (millis == null) return String(raw || '').trim()
-
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit'
-    }).format(new Date(millis))
-  } catch {
-    return new Date(millis).toLocaleString()
-  }
-}
-
-export function buildCloudStatusLabel(
-  status: ShowcaseCloudServiceStatus,
-  canWrite: boolean
-): string {
-  if (status === 'Active') {
-    return canWrite ? 'Running · Writable' : 'Running · Not writable'
-  }
-
-  if (status === 'ReadOnly') {
-    return 'Read-only · Not writable'
-  }
-
-  if (status === 'Deleted') {
-    return 'Deleted · Not writable'
-  }
-
-  return canWrite ? 'Unknown · Writable' : 'Unknown · Not writable'
-}
-
 export function buildAdminSyncNoticeLabel(
   state: ShowcaseSyncOverviewState,
   pendingCount: number,
@@ -377,21 +322,12 @@ export function buildCloudStatusUiFromService(
   const serviceEndAt = String(status.serviceEndAt || '').trim()
   const deleteAt = String(status.deleteAt || '').trim()
 
-  return {
+  return buildCloudServiceStatusCard({
     storeId: String(status.storeId || '').trim(),
-    planLabel: status.planType === 'Standard'
-      ? 'Standard'
-      : status.planType === 'Trial'
-        ? 'Trial'
-        : status.planType === 'Paid'
-          ? 'Paid'
-          : 'Unknown',
-    statusLabel: buildCloudStatusLabel(status.serviceStatus, status.canWrite),
-    daysRemainingLabel: serviceEndAt ? buildCloudDaysRemainingLabel(serviceEndAt) : '',
-    serviceEndAtLabel: serviceEndAt ? formatCloudDateTimeLabel(serviceEndAt) : '',
-    deleteAtLabel: deleteAt ? formatCloudDateTimeLabel(deleteAt) : '',
-    canWrite: Boolean(status.canWrite)
-  }
+    planLabel: status.planType === 'Standard' || status.planType === 'Trial' || status.planType === 'Paid' ? status.planType : 'Unknown',
+    serviceStatus: status.serviceStatus, serviceEndAt: serviceEndAt || null,
+    deleteAt: deleteAt || null, canWrite: status.canWrite
+  }, Date.now())
 }
 
 export function buildSyncCloudWiringState(

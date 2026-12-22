@@ -15,7 +15,7 @@ test('G-ADMIN-03 当前商户云端状态与续费入口', async ({ context, pag
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   const status = page.getByRole('button', { name: 'Cloud status and renewal' })
-  await expect(status).toContainText('Running · Writable')
+  await expect(status).toContainText('Cloud Active')
   await expect(status).toContainText(/days left/i)
   await status.click()
   await expect(page.getByText(/renew/i).first()).toBeVisible()

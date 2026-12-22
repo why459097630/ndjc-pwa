@@ -1,6 +1,7 @@
 'use client'
 
 import { reportShowcaseCacheWriteFailure } from '../storage/showcaseCacheDiagnostics'
+import { buildCloudServiceStatusCard } from '../cloudServiceStatus'
 
 export { normalizeSortMode, sortDishes, hasDiscount, parseHomePriceDraft } from '../catalog/showcaseCatalogDomain'
 import {
@@ -1428,100 +1429,13 @@ export function mapCloudPlanType(valueInput: string | null | undefined): string 
   return valueInput ? String(valueInput) : 'Trial'
 }
 
-export function buildCloudStatusLabel(valueInput: string | null | undefined, canWrite: boolean): string {
-  const value = String(valueInput || '').trim().toLowerCase()
-
-  if (value === 'active') {
-    return canWrite ? 'Running · Writable' : 'Running · Not writable'
-  }
-
-  if (value === 'read_only' || value === 'readonly') {
-    return 'Read-only · Not writable'
-  }
-
-  if (value === 'deleted') {
-    return 'Deleted · Not writable'
-  }
-
-  if (value === 'expired') {
-    return 'Expired · Not writable'
-  }
-
-  return canWrite ? 'Unknown · Writable' : 'Unknown · Not writable'
-}
-export function parseCloudIsoMillis(valueInput: string | null | undefined): number | null {
-  const value = String(valueInput || '').trim()
-  if (!value) return null
-
-  const parsed = Date.parse(value)
-  if (!Number.isFinite(parsed)) return null
-
-  return parsed
-}
-
-export function formatCloudDateTimeLabel(valueInput: string | null | undefined): string {
-  const millis = parseCloudIsoMillis(valueInput)
-
-  if (millis == null) {
-    return String(valueInput || '').trim()
-  }
-
-  const date = new Date(millis)
-  const monthDayYear = date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric'
-  })
-  const timeText = date.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  })
-
-  return `${monthDayYear}, ${timeText}`
-}
-
-export function buildCloudDaysRemainingLabel(serviceEndAtInput: string | null | undefined): string {
-  const endAtMs = parseCloudIsoMillis(serviceEndAtInput)
-  if (endAtMs == null) return ''
-
-  const now = new Date()
-  const end = new Date(endAtMs)
-
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const endDayStart = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime()
-  const oneDayMs = 24 * 60 * 60 * 1000
-  const days = Math.floor((endDayStart - todayStart) / oneDayMs)
-
-  if (endAtMs - Date.now() <= 0) {
-    return 'Expired'
-  }
-
-  if (days <= 0) {
-    return 'Expires today'
-  }
-
-  if (days === 1) {
-    return '1 day left'
-  }
-
-  return `${days} days left`
-}
 export function cloudStatusToUi(status: CloudStoreServiceStatus | null, storeId: string): ShowcaseCloudStatusUi | null {
   if (!status) return null
-
-  const serviceEndAtRaw = String(status.serviceEndAt || '').trim()
-  const deleteAtRaw = String(status.deleteAt || '').trim()
-
-  return {
-    storeId: status.storeId || storeId,
-    planLabel: mapCloudPlanType(status.planType),
-    statusLabel: buildCloudStatusLabel(status.serviceStatus, status.isWriteAllowed),
-    daysRemainingLabel: buildCloudDaysRemainingLabel(serviceEndAtRaw),
-    serviceEndAtLabel: serviceEndAtRaw ? formatCloudDateTimeLabel(serviceEndAtRaw) : '',
-    deleteAtLabel: deleteAtRaw ? formatCloudDateTimeLabel(deleteAtRaw) : '',
-    canWrite: status.isWriteAllowed
-  }
+  return buildCloudServiceStatusCard({
+    storeId: status.storeId || storeId, planLabel: mapCloudPlanType(status.planType),
+    serviceStatus: status.serviceStatus, serviceEndAt: status.serviceEndAt,
+    deleteAt: status.deleteAt, canWrite: status.isWriteAllowed
+  }, Date.now())
 }
 
 export function categoryOptionsFromDishes(dishes: DemoDish[]): string[] {
