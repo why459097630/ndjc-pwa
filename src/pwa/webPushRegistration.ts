@@ -1,3 +1,13 @@
+import { isIosDevice, isRunningStandalone } from './pwaInstallController'
+
+export function readWebPushAvailability(): 'ios-install-required' | 'unsupported' | 'available' {
+  if (!isBrowser()) return 'unsupported'
+  if (isIosDevice() && !isRunningStandalone()) return 'ios-install-required'
+  if (!window.isSecureContext || !('Notification' in window) ||
+      !('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported'
+  return 'available'
+}
+
 export type NdjcPushRegistrationDiagnosticStatus =
   | 'success'
   | 'failed'
@@ -368,6 +378,7 @@ export function readNdjcNotificationPermission(): NotificationPermission | 'unsu
 }
 
 export async function requestNdjcNotificationPermission(): Promise<NotificationPermission> {
+  if (readWebPushAvailability() !== 'available') return 'default'
   const permission = readNdjcNotificationPermission()
   if (permission === 'unsupported') return 'default'
   if (permission !== 'default') return permission
@@ -409,14 +420,8 @@ async function createNdjcWebPushRegistrationToken(): Promise<string | null> {
     return null
   }
 
-  const permission = await requestNdjcNotificationPermission()
-
-  if (permission !== 'granted') {
-    console.warn('[NDJC_PUSH] Notification permission was not granted.', {
-      permission
-    })
-    return null
-  }
+  // Background registration must never trigger a browser permission prompt.
+  if (Notification.permission !== 'granted' || readWebPushAvailability() !== 'available') return null
 
   let registration: ServiceWorkerRegistration | null = null
 

@@ -67,6 +67,7 @@ export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
   ),
 
   NotificationOptInPanel: ({
+    audience,
     open,
     busy,
     registered,
@@ -81,6 +82,7 @@ export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
     onClose
   }) => (
     <NdjcNotificationOptInPanel
+      audience={audience}
       open={open}
       busy={busy}
       registered={registered}

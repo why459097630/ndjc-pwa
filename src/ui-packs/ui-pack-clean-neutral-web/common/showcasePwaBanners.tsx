@@ -10,6 +10,10 @@ import { NdjcControlPillButton } from './showcaseControls'
 import { APK_SHELL_UI, NdjcCardBackButton, NdjcWhiteCard } from './showcaseLayout'
 
 export function notificationOptInMessageText(messageCode: ShowcaseNotificationMessageCode): string | null {
+  if (messageCode === 'notifications-ios-install-required') {
+    return 'Add this hub to your Home Screen, then open it from its icon to enable notifications.'
+  }
+
   if (messageCode === 'notifications-allowed-auto') {
     return 'Notifications are allowed. This device will stay registered automatically.'
   }
@@ -306,6 +310,7 @@ export function NdjcPwaUpdateBanner({
 }
 
 export function NdjcNotificationOptInPanel({
+  audience,
   open,
   busy,
   permissionState,
@@ -317,6 +322,7 @@ export function NdjcNotificationOptInPanel({
   onInstall,
   onClose
 }: {
+  audience: 'customer' | 'merchant'
   open: boolean
   busy: boolean
   registered: boolean
@@ -334,12 +340,15 @@ export function NdjcNotificationOptInPanel({
   const failed = registrationState === 'failed'
   const title = 'Notifications'
   const description = registrationState === 'registered'
-    ? 'This device has notification access. Manage activity notifications on the Announcements page.'
+    ? audience === 'merchant'
+      ? 'Chat and booking notifications are registered for this store.'
+      : 'Notifications are registered for this store. Manage activity notifications on the Announcements page.'
     : blocked
       ? 'Allow notifications in browser settings to receive chat, booking, and announcement updates.'
       : failed
         ? 'Device registration failed. Retry to receive chat, booking, and announcement updates.'
-        : 'Enable notifications to receive chat, booking, and announcement updates.'
+        : audience === 'merchant' ? 'Enable chat and booking notifications for this store.'
+          : 'Enable notifications to receive chat, booking, and announcement updates.'
   const statusLabel = registrationState === 'registered'
     ? 'On'
     : blocked
@@ -639,6 +648,7 @@ export function NdjcNotificationOptInPanel({
                   {notificationOptInMessageText(messageCode) || description}
                 </p>
 
+                {messageCode !== 'notifications-ios-install-required' && messageCode !== 'notifications-unsupported-browser' && !blocked ? (
                 <div
                   style={{
                     display: 'flex',
@@ -657,6 +667,7 @@ export function NdjcNotificationOptInPanel({
                     </NdjcControlPillButton>
                   </div>
                 </div>
+                ) : null}
               </div>
             </div>
           </section>

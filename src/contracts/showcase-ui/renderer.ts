@@ -69,6 +69,7 @@ export type ShowcaseUiRenderer = {
     onDismiss: () => void
   }) => ReactNode
   NotificationOptInPanel: (input: {
+    audience: 'customer' | 'merchant'
     open: boolean
     busy: boolean
     registered: boolean

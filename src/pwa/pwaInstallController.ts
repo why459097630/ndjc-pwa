@@ -29,7 +29,7 @@ export type PwaInstallController = {
 const NDJC_PWA_LAST_STANDALONE_SEEN_AT_KEY = 'ndjc:pwa-last-standalone-seen-at'
 const NDJC_PWA_LAST_PROMPT_SEEN_AT_KEY = 'ndjc:pwa-last-prompt-seen-at'
 
-function isRunningStandalone(): boolean {
+export function isRunningStandalone(): boolean {
   if (typeof window === 'undefined') return false
 
   const navigatorWithStandalone = window.navigator as Navigator & {
@@ -42,7 +42,7 @@ function isRunningStandalone(): boolean {
   )
 }
 
-function isIosDevice(): boolean {
+export function isIosDevice(): boolean {
   if (typeof window === 'undefined') return false
 
   const userAgent = window.navigator.userAgent || ''

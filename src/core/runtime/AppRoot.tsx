@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Assembly } from '@/core/assembly/types'
 import { NDJCAppHost } from './host'
 import type { Hooks } from './hooks'
@@ -70,6 +70,8 @@ export function AppRoot<
   const [notificationPermissionState, setNotificationPermissionState] = useState<TPermissionState>(businessLifecycle.initialNotificationState.permissionState)
   const [notificationRegistrationState, setNotificationRegistrationState] = useState<TRegistrationState>(businessLifecycle.initialNotificationState.registrationState)
   const [notificationDisplayScreen, setNotificationDisplayScreen] = useState('')
+  const notificationAudience = businessLifecycle.getNotificationAudience(notificationDisplayScreen)
+  const registrationAttempt = useRef(0)
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -146,14 +148,17 @@ useEffect(() => {
       setNotificationOptInDebugMessage(null)
     }
 
+    const attempt = ++registrationAttempt.current
     setNotificationOptInBusy(true)
 
     try {
       const result = await businessLifecycle.registerPushDeviceForCurrentStore({
         runtimeStoreId,
+        audience: notificationAudience,
         source
       })
 
+      if (attempt !== registrationAttempt.current) return false
       setNotificationPermissionState(result.permissionState)
       setNotificationRegistrationState(result.registrationState)
       setNotificationRegistered(result.registered)
@@ -170,13 +175,36 @@ useEffect(() => {
 
       return result.success
     } finally {
-      setNotificationOptInBusy(false)
+      if (attempt === registrationAttempt.current) setNotificationOptInBusy(false)
     }
   }
 
+  const hasNotificationScreen = businessLifecycle.canShowNotificationOptInOnScreen(notificationDisplayScreen)
   useEffect(() => {
+    if (!hasNotificationScreen) { setNotificationOptInBusy(false); return }
+    setNotificationRegistered(false)
+    setNotificationRegistrationState(businessLifecycle.initialNotificationState.registrationState)
+    setNotificationOptInMessageCode(null)
     void registerPushDeviceForCurrentStore('startup')
-  }, [runtimeStoreId, businessLifecycle])
+    return () => { registrationAttempt.current += 1 }
+  }, [runtimeStoreId, businessLifecycle, notificationAudience, hasNotificationScreen])
+
+  useEffect(() => {
+    if (!hasNotificationScreen || notificationOptInBusy) return
+    const refreshPermission = () => {
+      if (document.visibilityState !== 'visible') return
+      const inspected = businessLifecycle.inspectNotificationPermission()
+      if (inspected.permissionState !== notificationPermissionState) {
+        void registerPushDeviceForCurrentStore('startup')
+      }
+    }
+    window.addEventListener('focus', refreshPermission)
+    document.addEventListener('visibilitychange', refreshPermission)
+    return () => {
+      window.removeEventListener('focus', refreshPermission)
+      document.removeEventListener('visibilitychange', refreshPermission)
+    }
+  }, [hasNotificationScreen, notificationAudience, notificationPermissionState, notificationOptInBusy, businessLifecycle, runtimeStoreId])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -245,6 +273,7 @@ useEffect(() => {
       registrationState: notificationRegistrationState,
       messageCode: notificationOptInMessageCode,
       debugMessage: notificationOptInDebugMessage,
+      audience: notificationAudience,
       installState: pwaInstallState.installState,
       installBusy: pwaInstallState.installBusy,
       onRegister: () => {

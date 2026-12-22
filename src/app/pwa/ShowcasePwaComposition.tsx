@@ -100,6 +100,7 @@ const showcaseBusinessLifecycle: AppRootBusinessLifecyclePort<
     messageCode: null
   },
   inspectNotificationPermission: inspectShowcaseNotificationPermission,
+  getNotificationAudience: screen => screen === 'Admin' ? 'merchant' : 'customer',
   registerPushDeviceForCurrentStore: registerShowcasePushDeviceForCurrentStore,
   recordOnlineState: recordShowcaseOnlineState,
   dispatchAppLifecycleEvent: dispatchShowcaseAppLifecycleEvent,

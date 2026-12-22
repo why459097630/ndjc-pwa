@@ -12,6 +12,7 @@ export type ShowcaseNotificationRegistrationState =
   | 'failed'
 
 export type ShowcaseNotificationMessageCode =
+  | 'notifications-ios-install-required'
   | 'notifications-allowed-auto'
   | 'notifications-blocked-site-settings'
   | 'notifications-unsupported-browser'

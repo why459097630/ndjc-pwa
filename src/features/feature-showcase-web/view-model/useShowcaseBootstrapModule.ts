@@ -1,5 +1,7 @@
 'use client'
 
+import { hasPushOptIn } from '../push/pushOptInPreference'
+
 import { prepareShowcaseImageVariants } from './showcaseImageProcessing'
 
 import { queueAnnouncementImageCleanup, flushAnnouncementImageCleanup } from './showcaseAnnouncementImageCleanup'
@@ -2735,6 +2737,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     if (!isBrowser()) return
     if (isAdminLoggedIn) return
     if (currentChatRole() === 'merchant') return
+    if (!hasPushOptIn(storeId, 'customer')) return
 
     const conversationId = String(conversationIdInput || '').trim()
     if (!conversationId) return
@@ -2801,6 +2804,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     if (!isBrowser()) return
     if (isAdminLoggedIn) return
     if (currentChatRole() === 'merchant') return
+    if (!hasPushOptIn(storeId, 'customer')) return
 
     const key = [
       storeId,
@@ -2872,6 +2876,8 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
       })
       return
     }
+
+    if (!hasPushOptIn(storeId, 'merchant', merchantSession?.authUserId)) return
 
     if (isAdminLoggedIn && merchantSession?.accessToken) {
       await setMerchantPushAccess(storeId, 'initialize')

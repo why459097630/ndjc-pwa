@@ -61,8 +61,10 @@ export type AppRootBusinessLifecyclePort<
     permissionState: TPermissionState
     messageCode: TMessageCode | null
   }
+  getNotificationAudience: (screenName: string) => 'customer' | 'merchant'
   registerPushDeviceForCurrentStore: (input: {
     runtimeStoreId: string
+    audience: 'customer' | 'merchant'
     source: AppRootPushRegistrationSource
   }) => Promise<AppRootPushRegistrationResult<TPermissionState, TRegistrationState, TMessageCode>>
   recordOnlineState: (online: boolean) => void
@@ -83,6 +85,7 @@ export type AppRootUiPresentationPort<
     onDismiss: () => void
   }) => ReactNode
   NotificationOptInPanel: (input: {
+    audience: 'customer' | 'merchant'
     open: boolean
     busy: boolean
     registered: boolean
