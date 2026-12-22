@@ -2,6 +2,20 @@ import { test, expect } from '@playwright/test'
 import { fixtureStore, defaultGuestId } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
+test('Stripe 未完成验证时显示主操作和测试模式说明', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_payment_status = [{ connected: true, chargesEnabled: false, payoutsEnabled: false,
+    detailsSubmitted: false, mode: 'test' }]
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Payment settings' }).click()
+  await expect(page.getByText('Setup or verification required')).toBeVisible()
+  await expect(page.getByText('Test mode · No real payments are collected.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue Stripe setup' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Manage Stripe account' })).toBeEnabled()
+  await expect(page.getByPlaceholder('US')).toHaveCount(0)
+})
+
 test('G-PAY-03 未就绪账户不能启用订金并提示连接', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_payment_status = [{ connected: false, chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
@@ -38,7 +52,10 @@ test('G-X57 G-X58 Stripe 连接与管理跳转返回后重新读取状态', asyn
   await signIn(page)
   await page.getByRole('button', { name: 'Payment settings' }).click()
   await expect(page.getByText('Not connected')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Payment settings' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Connect Stripe' })).toBeDisabled()
   await page.getByPlaceholder('US').fill('US')
+  await expect(page.getByRole('button', { name: 'Connect Stripe' })).toBeEnabled()
   await page.getByRole('button', { name: 'Connect Stripe' }).click()
   await expect(page.getByText('Stripe test page')).toBeVisible()
   f.data.fixture_payment_status = [{ connected: true, chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }]
@@ -46,7 +63,7 @@ test('G-X57 G-X58 Stripe 连接与管理跳转返回后重新读取状态', asyn
   await signIn(page)
   await page.getByRole('button', { name: 'Payment settings' }).click()
   await expect(page.getByText('Ready to receive payments')).toBeVisible()
-  await page.getByRole('button', { name: 'Manage account and payments in Stripe' }).click()
+  await page.getByRole('button', { name: 'Manage Stripe account' }).click()
   await expect(page.getByText('Stripe test page')).toBeVisible()
   await page.goBack()
   await signIn(page)
