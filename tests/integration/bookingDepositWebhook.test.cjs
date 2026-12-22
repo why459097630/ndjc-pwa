@@ -42,7 +42,7 @@ test('refund worker authenticates and uses a stable Stripe idempotency key', asy
       let value = null
       if (url.endsWith('/ndjc_verify_deposit_worker')) value = true
       if (url.endsWith('/ndjc_claim_deposit_refunds')) value = [{booking_id:'booking',stripe_mode:'test',
-        stripe_account_id:'acct',stripe_payment_intent_id:'pi',amount_minor:1000,refunded_minor:250,refund_generation:2}]
+        stripe_account_id:'acct_original',stripe_payment_intent_id:'pi',amount_minor:1000,refunded_minor:250,refund_generation:2}]
       if (url.endsWith('/ndjc_claim_deposit_notifications')) value = [{booking_id:'booking',store_id:'store',client_id:'client'}]
       if (url === 'https://api.stripe.com/v1/refunds') value = {id:'re',status:'succeeded'}
       return new Response(JSON.stringify(value),{status:200})
@@ -55,7 +55,9 @@ test('refund worker authenticates and uses a stable Stripe idempotency key', asy
   const stripe = calls.find(([url])=>url==='https://api.stripe.com/v1/refunds')
   assert.equal(stripe[1].headers['Idempotency-Key'],'ndjc-refund-booking-2-250')
   assert.equal(stripe[1].body.get('amount'),'750')
-  assert.equal(stripe[1].headers['Stripe-Account'],'acct')
+  assert.equal(stripe[1].headers['Stripe-Account'],'acct_original')
+  assert.ok(!calls.some(([url])=>url.includes('/store_payment_accounts')),
+    'refunds use the original payment account without consulting the current destination')
   assert.ok(calls.some(([url])=>url.endsWith('/ndjc_deposit_refund_result')))
   assert.ok(calls.some(([url])=>url.endsWith('/ndjc_finish_deposit_notification')))
 })

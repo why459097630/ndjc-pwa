@@ -16,8 +16,10 @@ function setup() {
   const json=v=>new Response(JSON.stringify(v),{status:200})
   const fetch=async (url,opts={})=>{
     calls.push([url,opts])
-    if(url.endsWith('/auth/v1/user')) return json({id:'merchant'})
-    if(url.includes('/rpc/can_manage_store') || url.includes('/rpc/can_write_store')) return json(true)
+    if(url.endsWith('/auth/v1/user')) return opts.headers.Authorization === 'Bearer expired'
+      ? new Response('{}',{status:401}) : json({id:'merchant'})
+    if(url.includes('/rpc/can_manage_store') || url.includes('/rpc/can_write_store'))
+      return json(opts.headers.Authorization !== 'Bearer guest')
     if(url.includes('/store_payment_accounts?')) {
       if(opts.method==='PATCH') {current={...current,...JSON.parse(opts.body)};return json([current])}
       return json(current?[current]:[])
@@ -68,5 +70,8 @@ test('replacement requires fresh readiness and keeps old account until confirmat
 test('invalid country and unauthenticated requests do not create accounts',async()=>{
   const s=setup()
   assert.equal((await s.call({action:'create_stripe_account',country:'XX',replace:true,expectedAccountId:'acct_old'})).status,400)
+  const create={action:'create_stripe_account',country:'US',replace:true,expectedAccountId:'acct_old'}
+  assert.equal((await s.call(create,'expired')).status,401)
+  assert.equal((await s.call(create,'guest')).status,403)
   assert.equal(s.calls.filter(([u])=>u==='https://api.stripe.com/v1/accounts').length,0)
 })
