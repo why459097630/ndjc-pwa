@@ -25,3 +25,26 @@
 1. 补充自动化覆盖安装引导、授权、订阅写入、恢复及失败分支，核对测试中的系统能力模拟边界。
 2. 运行类型检查、相关回归测试及 Playwright 桌面与移动模拟点击。真实 iOS/macOS 系统安装与推送需真机验收。
 3. 逐轮通过测试后提交 main，记录提交与测试结果，提供真机验收步骤。
+
+## 执行记录
+
+- R1 已提交 8f4dd3b。类型检查和安装控制器单测通过。
+- R2 已提交 907b59f。类型检查和门店、角色隔离单测通过。已只读核对 app-cloud-us 的 push_devices 字段，现有结构足够，无需数据库迁移。历史仅有全局标记的设备需在对应门店重新点击开启，避免自动订阅其他门店。
+- R3 完成桌面与移动端 Playwright 安装、授权、拒绝后恢复、部分失败重试、商家和游客隔离，以及正式构建下的离线启动和 Service Worker 接收模拟推送测试。类型检查、验收类型检查、生产构建及相关推送回归测试通过。测试使用模拟权限、订阅和云端响应。真实推送服务、系统通知展示及安装仍需真机验证。
+
+## 人工验收
+
+1. 在 Windows Chrome 或 Edge 打开门店页面，点铃铛进入 App setup。有安装提示时点击 Add，没有提示时按菜单说明安装。取消后仍可继续使用网页。
+2. 在 Android Chrome 打开页面，按安装提示添加图标。点击 Enable 后允许通知。关闭应用后发送测试消息或预约，检查系统通知和点击跳转。
+3. 在 iPhone 或 iPad 的浏览器里打开门店，确认先出现添加到主屏幕说明。添加后从新图标打开，进入 App setup，再点击 Enable 并允许通知。iOS/iPadOS 需支持主屏幕 Web Push。
+4. 在 Mac Safari 使用 File → Add to Dock，从程序坞打开后开启通知。Mac Chrome 或 Edge 可从浏览器菜单安装，也可直接在网页中开启通知。
+5. 游客和已登录商家分别开启通知。商家登录本身不应弹授权。用另一台设备发送聊天或创建预约，确认各角色收到对应消息。退出商家后确认不再显示该商家的私密推送。
+6. 拒绝通知后检查页面给出系统设置说明，修改浏览器或系统权限并返回页面，再主动开启。测试断网后恢复和注册失败重试。确认不同门店的开启状态互不影响。
+
+## 自动化复查
+
+运行 npm run typecheck、npm run test:acceptance-types。单测使用 node --test tests/unit/pwaInstallController.test.mjs tests/unit/pushOptInPreference.test.mjs。
+
+安装 Playwright Chromium 后运行 npx playwright test tests/e2e/pwa-install-push-platforms.spec.ts tests/e2e/push-permission-supplement.spec.ts tests/e2e/pwa-navigation.spec.ts。
+
+正式构建并配置测试环境变量后，设置 NDJC_E2E_PRODUCTION=1，运行 tests/e2e/pwa-app-lifecycle.spec.ts 和 tests/e2e/pwa-push-worker.spec.ts。推送测试通过浏览器调试协议投递模拟消息，检查真实工作线程发起展示请求。系统通知中心与外部推送服务需单独真机验证。
