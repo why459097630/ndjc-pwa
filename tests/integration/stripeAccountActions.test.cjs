@@ -30,7 +30,14 @@ function setup() {
       pending ||= {id:requestId,stripe_mode:b.p_mode,country:b.p_country,state:'creating',expected_account_id:b.p_expected}
       return json(pending)
     }
-    if(url==='https://api.stripe.com/v1/accounts') return json(accounts.acct_new)
+    if(url.endsWith('/rpc/ndjc_replace_pending_stripe_request')) {
+      const b=JSON.parse(opts.body)
+      if (!pending || pending.id !== b.p_request) return new Response('{}',{status:409})
+      pending={id:'00000000-0000-4000-8000-000000000002',stripe_mode:b.p_mode,
+        country:b.p_country,state:'creating',expected_account_id:b.p_expected}
+      return json(pending)
+    }
+    if(url==='https://api.stripe.com/v1/accounts') return json(pending?.country === 'BE' ? {...accounts.acct_new,id:'acct_be'} : accounts.acct_new)
     if(url.startsWith('https://api.stripe.com/v1/accounts/')) return json(accounts[url.split('/').pop()])
     if(url.endsWith('/rpc/ndjc_attach_stripe_account')) {
       const b=JSON.parse(opts.body)
@@ -74,4 +81,16 @@ test('invalid country and unauthenticated requests do not create accounts',async
   assert.equal((await s.call(create,'expired')).status,401)
   assert.equal((await s.call(create,'guest')).status,403)
   assert.equal(s.calls.filter(([u])=>u==='https://api.stripe.com/v1/accounts').length,0)
+})
+
+test('reselecting a country replaces only the pending request and rejects invalid IDs',async()=>{
+  const s=setup()
+  const create={action:'create_stripe_account',country:'US',replace:true,expectedAccountId:'acct_old'}
+  assert.equal((await s.call(create)).status,200)
+  assert.equal((await s.call({...create,country:'BE',expectedRequestId:'invalid'})).status,400)
+  assert.equal((await s.call({...create,country:'BE',expectedRequestId:requestId})).status,200)
+  assert.equal(s.current().stripe_account_id,'acct_old')
+  assert.equal(s.pending().country,'BE')
+  const call=s.calls.find(([u])=>u.endsWith('/rpc/ndjc_replace_pending_stripe_request'))
+  assert.equal(JSON.parse(call[1].body).p_request,requestId)
 })

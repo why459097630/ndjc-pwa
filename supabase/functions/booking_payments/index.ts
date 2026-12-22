@@ -151,14 +151,21 @@ async function onboardingLink(store: string, accountId: string) {
   }))
   return { url: link.url }
 }
-async function beginAccount(store: string, country: unknown, replace: boolean, expected: unknown) {
+async function beginAccount(store: string, country: unknown, replace: boolean, expected: unknown, expectedRequest?: string) {
   const m = mode()
   pwaOrigin()
   if (typeof country !== 'string' || !stripeCountries.includes(country) ||
     (expected !== null && typeof expected !== 'string')) throw new Failure(400, 'invalid_account_request')
-  const r = await db('rpc/ndjc_begin_stripe_account', {
-    p_store: store, p_mode: m, p_country: country, p_replace: replace, p_expected: expected
-  })
+  if (expectedRequest && (!validId(expectedRequest) || replace !== Boolean(expected))) {
+    throw new Failure(400, 'invalid_account_request')
+  }
+  const r = expectedRequest
+    ? await db('rpc/ndjc_replace_pending_stripe_request', {
+      p_store: store, p_mode: m, p_country: country, p_expected: expected, p_request: expectedRequest
+    })
+    : await db('rpc/ndjc_begin_stripe_account', {
+      p_store: store, p_mode: m, p_country: country, p_replace: replace, p_expected: expected
+    })
   return await ensureRequestedAccount(store, r)
 }
 async function paymentAccountAction(input: any, store: string, current: any) {
@@ -180,7 +187,11 @@ async function paymentAccountAction(input: any, store: string, current: any) {
   }
   if (input.action === 'create_stripe_account') {
     if (typeof input.replace !== 'boolean' || !Object.hasOwn(input, 'expectedAccountId')) throw new Failure(400, 'invalid_account_request')
-    const r = await beginAccount(store, input.country, input.replace, input.expectedAccountId)
+    if (Object.hasOwn(input, 'expectedRequestId') &&
+      (typeof input.expectedRequestId !== 'string' || !validId(input.expectedRequestId))) {
+      throw new Failure(400, 'invalid_account_request')
+    }
+    const r = await beginAccount(store, input.country, input.replace, input.expectedAccountId, input.expectedRequestId)
     return await onboardingLink(store, r.stripe_account_id)
   }
   if (input.action === 'resume_stripe_account') {
