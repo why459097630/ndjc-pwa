@@ -29,8 +29,9 @@ test('更换期间保留当前账户，验证后确认切换', async ({ context,
   await expect(page.getByText('Country · United States')).toBeVisible()
   await expect(page.getByText('Country · Japan')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Switch receiving account' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Check status' })).toHaveCount(0)
   f.data.fixture_stripe_pending[0].ready = true
-  await page.getByRole('button', { name: 'Check status' }).click()
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
   await page.getByRole('button', { name: 'Switch receiving account' }).click()
   await expect(page.getByRole('dialog')).toContainText('Existing payments, refunds and disputes')
   await page.getByRole('button', { name: 'Go back' }).click()

@@ -94,7 +94,6 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
                     : !current?.needsReconnect && <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
                         onClick={accounts.continueCurrent}>Continue setup</NdjcControlPillButton>}
                 <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => chooseCountry('draft')}>Change country</NdjcControlPillButton>
-                {pending && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={accounts.reload}>Check status</NdjcControlPillButton>}
                 {ready && pending && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked}
                   onClick={() => setDialog('cancel')}>Cancel account request</NdjcControlPillButton>}
               </div>
