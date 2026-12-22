@@ -49,6 +49,9 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                 {state.deleteAtLabel !== '—' && <StatusValue label="Scheduled deletion" value={state.deleteAtLabel} />}
               </div>
             </EditItemSectionCard>
+            {state.refreshingPrices && <EditItemBodySmallText>
+              {state.hasPrices ? 'Updating prices…' : 'Loading renewal prices…'}
+            </EditItemBodySmallText>}
             {state.options.length > 0 && <EditItemSectionCard>
               <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />
               <div role="radiogroup" aria-label="Renewal period" style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>

@@ -12,6 +12,8 @@ export type CloudRenewalUiState = {
   estimatedEndLabel: string
   options: Array<{ id: CloudRenewalPeriod; label: string; priceLabel: string; dailyPriceLabel: string; isBestValue: boolean; description: string }>
   selected: CloudRenewalPeriod
+  refreshingPrices: boolean
+  hasPrices: boolean
   busy: boolean
   canCheckout: boolean
   message: string | null

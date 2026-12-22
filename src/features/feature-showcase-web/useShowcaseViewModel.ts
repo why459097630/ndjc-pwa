@@ -4679,6 +4679,8 @@ const editDishState = buildShowcaseEditDishUiState({
 
   const cloudRenewal = useCloudRenewal({
     storeId, enabled: screen === 'AdminCloudRenewal' && isAdminLoggedIn,
+    merchantId: isAdminLoggedIn ? merchantSession?.authUserId || null : null,
+    cloudStatus,
     refresh: () => refreshAdminHomeCloudState(false)
   })
 
