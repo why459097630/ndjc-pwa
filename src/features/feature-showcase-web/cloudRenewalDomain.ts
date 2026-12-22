@@ -28,3 +28,14 @@ export function bestValueRenewalPeriod(periods: Array<{ id: string; days: number
   const cheapest = valid.filter(p => p.amountCents / p.days === rate)
   return cheapest.length === 1 ? cheapest[0].id : null
 }
+
+export type RenewalAvailability = 'scheduled' | 'payment' | 'unavailable' | 'unknown'
+
+export function renewalAvailability(status: string | null | undefined, end: string | null | undefined,
+  deleteAt: string | null | undefined, now: number): RenewalAvailability {
+  const deletion = deleteAt ? Date.parse(deleteAt) : NaN
+  if (status === 'deleted' || (Number.isFinite(deletion) && deletion <= now)) return 'unavailable'
+  if (status !== 'active' && status !== 'read_only') return 'unknown'
+  const expiry = end ? Date.parse(end) : NaN
+  return Number.isFinite(expiry) && expiry > now ? 'scheduled' : 'payment'
+}
