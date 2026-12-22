@@ -59,8 +59,8 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
                 {!replacing && !pending && <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.sm }}>
                   {!current.ready && !current.needsReconnect && <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
                     onClick={accounts.continueCurrent}>Continue setup</NdjcControlPillButton>}
-                  {!current.needsReconnect && <NdjcControlPillButton tone="subtle" fullWidth disabled={locked} onClick={accounts.manage}>Manage Stripe account</NdjcControlPillButton>}
-                  <NdjcControlPillButton tone="subtle" fullWidth disabled={locked} onClick={() => { setCountry(''); setReplacing(true) }}>Replace Stripe account</NdjcControlPillButton>
+                  {!current.needsReconnect && <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked} onClick={accounts.manage}>Manage Stripe account</NdjcControlPillButton>}
+                  <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked} onClick={() => { setCountry(''); setReplacing(true) }}>Replace Stripe account</NdjcControlPillButton>
                 </div>}
               </> : <EditItemBodySmallText>No Stripe account has been created.</EditItemBodySmallText>}
               {showCreate && <>
