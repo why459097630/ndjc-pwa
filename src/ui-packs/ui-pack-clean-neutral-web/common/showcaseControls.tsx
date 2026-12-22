@@ -1364,7 +1364,7 @@ export function apkAdminActionButtonStyle(
 export function apkControlPillButtonStyle(
   active?: boolean,
   disabled?: boolean,
-  tone: 'normal' | 'accent' | 'subtle' | 'adminAction' = 'normal',
+  tone: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'text' = 'normal',
   fullWidth = false,
   pressed = false
 ): React.CSSProperties {
@@ -1395,7 +1395,8 @@ export function apkControlPillButtonStyle(
     borderWidth: selected ? 0 : APK_CORE_UI.controlPillBorderWidth
   }
 
-  const palette = tone === 'accent' ? accent : tone === 'subtle' ? subtle : normal
+  const palette = tone === 'text' ? { ...subtle, borderWidth: 0 }
+    : tone === 'accent' ? accent : tone === 'subtle' ? subtle : normal
 
   return {
     width: fullWidth ? '100%' : undefined,
@@ -1440,7 +1441,7 @@ export function NdjcControlPillButton({
   onClick?: () => void
   disabled?: boolean
   isLoading?: boolean
-  tone?: 'normal' | 'accent' | 'subtle' | 'adminAction'
+  tone?: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'text'
   fullWidth?: boolean
   shape?: 'adminAction'
 }) {
