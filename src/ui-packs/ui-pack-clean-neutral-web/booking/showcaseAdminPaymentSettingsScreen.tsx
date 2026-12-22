@@ -11,6 +11,23 @@ function countryName(code?: string) {
   try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code } catch { return code }
 }
 
+function AccountStatusRow({ country, tone, children }: {
+  country?: string
+  tone: 'positive' | 'warning' | 'neutral'
+  children: React.ReactNode
+}) {
+  const { colors, spacing, typography } = NDJC_GLOBAL_UI_TOKENS
+  return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm }}>
+    <span style={{ minWidth: 0, overflowWrap: 'anywhere', color: colors.textMuted,
+      fontSize: typography.bodyMedium.fontSize, lineHeight: typography.bodyMedium.lineHeight, fontWeight: 400 }}>
+      Country · {countryName(country)}
+    </span>
+    <div role="status" style={{ display: 'flex', marginLeft: 'auto', flexShrink: 0 }}>
+      <NdjcStatusBadge tone={tone}>{children}</NdjcStatusBadge>
+    </div>
+  </div>
+}
+
 export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSettingsActions }) {
   const accounts = actions.accounts
   const { status, busy, refreshing, verified, message } = accounts
@@ -67,12 +84,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
           {ready && current && <EditItemSectionCard>
             <section style={sectionStyle}>
               <EditItemSectionTitle title="Configured account" />
-              <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
-                <div role="status" style={{ display: 'flex' }}>
-                  <NdjcStatusBadge tone="positive">Ready to receive payments</NdjcStatusBadge>
-                </div>
-                <EditItemBodySmallText>Country · {countryName(current.country)}</EditItemBodySmallText>
-              </div>
+              <AccountStatusRow country={current.country} tone="positive">Ready to receive payments</AccountStatusRow>
               <div style={actionListStyle}>
                 <div style={actionStyle}>
                   <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={accounts.manage}>Manage Stripe account</NdjcControlPillButton>
@@ -89,14 +101,9 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
           {showDraft && <EditItemSectionCard>
             <section style={sectionStyle}>
               <EditItemSectionTitle title="Account in progress" />
-              <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
-                <div role="status" style={{ display: 'flex' }}>
-                  <NdjcStatusBadge tone={pending?.ready ? 'neutral' : 'warning'}>
-                    {pending?.ready ? 'Ready to confirm' : 'Setup incomplete'}
-                  </NdjcStatusBadge>
-                </div>
-                <EditItemBodySmallText>Country · {countryName(pending?.country ?? current?.country)}</EditItemBodySmallText>
-              </div>
+              <AccountStatusRow country={pending?.country ?? current?.country} tone={pending?.ready ? 'neutral' : 'warning'}>
+                {pending?.ready ? 'Ready to confirm' : 'Setup incomplete'}
+              </AccountStatusRow>
               {ready && pending && <EditItemBodySmallText>Your configured account remains in use until you confirm the switch.</EditItemBodySmallText>}
               <div style={actionListStyle}>
                 {pending?.ready

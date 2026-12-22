@@ -110,6 +110,11 @@ test('付款设置主次按钮统一外形并区分黑白配色', async ({ conte
     chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
   await openSettings(page)
   const incomplete = page.getByText('Setup incomplete', { exact: true })
+  const country = page.getByText('Country · United States', { exact: true })
+  const countryBox = await country.boundingBox()
+  const badgeBox = await incomplete.boundingBox()
+  expect(countryBox && badgeBox && countryBox.x + countryBox.width <= badgeBox.x).toBeTruthy()
+  expect(countryBox && badgeBox && Math.abs((countryBox.y + countryBox.height / 2) - (badgeBox.y + badgeBox.height / 2)) < 2).toBeTruthy()
   await expect(incomplete).toHaveCSS('background-color', 'rgba(180, 35, 42, 0.08)')
   await expect(incomplete).toHaveCSS('color', 'rgb(180, 35, 42)')
   await expect(page.getByText('Complete your Stripe account verification.')).toBeVisible()
