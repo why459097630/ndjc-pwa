@@ -3,8 +3,8 @@ import { renewalAvailability, renewalTimeState } from './cloudRenewalDomain'
 
 export function formatCloudServiceDate(value: string | null | undefined): string {
   if (!value || !Number.isFinite(Date.parse(value))) return ''
-  return new Date(value).toLocaleString(undefined, {
-    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+  return new Date(value).toLocaleString('en-US', {
+    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true
   })
 }
 

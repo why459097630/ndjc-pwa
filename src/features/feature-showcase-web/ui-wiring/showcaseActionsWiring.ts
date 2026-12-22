@@ -118,6 +118,7 @@ export function createNoopAdminActions(
   overrides: Partial<ShowcaseAdminActions> = {}
 ): ShowcaseAdminActions {
   return {
+    onRetryCloudStatus: noop,
     onBackToHome: noop,
     onBack: noop,
     onLogout: noop,

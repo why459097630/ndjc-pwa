@@ -2,12 +2,13 @@
 
 import { SHOWCASE_CACHE_WRITE_FAILED } from './storage/showcaseCacheDiagnostics'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildCatalogFirstPagePaginationState } from './catalog/showcaseCatalogDomain'
 import { installShowcaseVisiblePolling } from './view-model/showcaseStartupTasks'
 import { employeeScheduleFieldErrors } from './employees/showcaseEmployeeScheduleDomain'
 import { dishEditFingerprint, EMPTY_DISH_EDIT_FINGERPRINT } from './catalog/showcaseDishEditFingerprint'
 import { useCloudRenewal } from './view-model/useCloudRenewal'
+import { useCloudServiceStatusDisplay } from './view-model/useCloudServiceStatusDisplay'
 import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
 import { useShowcaseAnnouncementImageAccess, resolveAnnouncementCardImages } from './view-model/useShowcaseAnnouncementImageAccess'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
@@ -555,12 +556,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   } = useShowcaseCatalogState(storeId, input.previewMode, defaultUiState)
   const [detailImageIndex, setDetailImageIndex] = useState(0)
 
-  const [cloudStatus, setCloudStatusValue] = useState<CloudStoreServiceStatus | null>(null)
-  const [cloudStatusResolvedStoreId, setCloudStatusResolvedStoreId] = useState<string | null>(null)
-  const setCloudStatus = useCallback((next: SetStateAction<CloudStoreServiceStatus | null>) => {
-    setCloudStatusValue(next)
-    setCloudStatusResolvedStoreId(storeId)
-  }, [storeId])
+  const [cloudStatus, setCloudStatus] = useState<CloudStoreServiceStatus | null>(null)
+  const cloudStatusDisplay = useCloudServiceStatusDisplay({
+    storeId, merchantId: isAdminLoggedIn ? merchantSession?.authUserId || null : null,
+    enabled: isAdminLoggedIn && (screen === 'Admin' || screen === 'AdminCloudRenewal'), refreshKey: screen, repository
+  })
   const [isLoading, setIsLoading] = useState(defaultUiState.isLoading)
   const [isCloudLoading, setIsCloudLoading] = useState(false)
   const [isWriteAllowed, setIsWriteAllowed] = useState(defaultUiState.cloudStatus?.canWrite ?? true)
@@ -3873,9 +3873,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
 
   const cloudStatusUi = cloudStatusToUi(cloudStatus?.storeId === storeId ? cloudStatus : null, storeId)
-  const adminCloudStatusUi = cloudStatusUi ?? {
+  const adminCloudStatusUi = cloudStatusToUi(cloudStatusDisplay.status, storeId) ?? {
     storeId, planLabel: '', canWrite: false, statusTone: 'muted' as const,
-    statusLabel: cloudStatusResolvedStoreId === storeId ? 'Unavailable' : 'Loading…',
+    statusLabel: cloudStatusDisplay.failed ? 'Unavailable' : 'Loading…',
     daysRemainingLabel: '—', serviceEndAtLabel: '—', deleteAtLabel: '—'
   }
 
@@ -4246,6 +4246,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     isLoading,
     statusMessage,
     cloudStatus: adminCloudStatusUi,
+    cloudStatusRefreshFailed: cloudStatusDisplay.failed,
 
     itemsSortMode: adminItemsSortMode,
     itemsSortAscending: adminItemsSortAscending,
@@ -4690,12 +4691,13 @@ const editDishState = buildShowcaseEditDishUiState({
   const cloudRenewal = useCloudRenewal({
     storeId, enabled: screen === 'AdminCloudRenewal' && isAdminLoggedIn,
     merchantId: isAdminLoggedIn ? merchantSession?.authUserId || null : null,
-    cloudStatus,
+    cloudStatus: cloudStatusDisplay.status,
     refresh: () => refreshAdminHomeCloudState(false)
   })
 
   const adminActions: ShowcaseAdminActions = {
     ...adminCatalogActions,
+    onRetryCloudStatus: cloudStatusDisplay.retry,
 
     onBackToHome: closeToHome,
 
@@ -4829,12 +4831,12 @@ const editDishState = buildShowcaseEditDishUiState({
     showcaseWiring,
     offlineStatus,
     cloudRenewal: {
-      state: cloudRenewal.state,
+      state: { ...cloudRenewal.state, cloudStatusRefreshFailed: cloudStatusDisplay.failed },
       actions: {
         onBack: handleShowcaseBack, onBackToHome: closeToHome,
         onSelect: cloudRenewal.select, onCheckout: cloudRenewal.checkout,
         onCheck: cloudRenewal.check, onResume: cloudRenewal.resume, onDiscard: cloudRenewal.discard,
-        onRetry: cloudRenewal.retry
+        onRetry: cloudRenewal.retry, onRetryCloudStatus: cloudStatusDisplay.retry
       }
     },
     storeUnavailableState,

@@ -115,6 +115,7 @@ export function buildAdminWiringState(uiState: ShowcaseUiState): ShowcaseAdminUi
       statusLabel: 'Loading…', statusTone: 'muted', daysRemainingLabel: '—',
       serviceEndAtLabel: '—', deleteAtLabel: '—', canWrite: false
     }),
+    cloudStatusRefreshFailed: false,
 
     itemsSortMode: uiState.adminItemsSortMode,
     itemsSortAscending: uiState.adminItemsSortAscending,

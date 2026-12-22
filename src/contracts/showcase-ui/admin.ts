@@ -49,6 +49,7 @@ export type ShowcaseAdminUiState = {
   isLoading: boolean
   statusMessage: string | null
   cloudStatus: ShowcaseCloudStatusUi
+  cloudStatusRefreshFailed: boolean
 
   itemsSortMode: ShowcaseHomeSortMode
   itemsSortAscending: boolean
@@ -96,6 +97,7 @@ export type ShowcaseAdminUiState = {
 }
 
 export type ShowcaseAdminActions = {
+  onRetryCloudStatus: () => void
   onBackToHome: () => void
   onBack: () => void
   onLogout: () => void

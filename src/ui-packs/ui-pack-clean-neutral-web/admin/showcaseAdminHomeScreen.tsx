@@ -1,6 +1,6 @@
 'use client'
 
-import { CloudServiceStatusCard } from './cloudServiceStatusCard'
+import { CloudServiceStatusCard, CloudStatusRefreshNotice } from './cloudServiceStatusCard'
 import type {
   ShowcaseAdminActions,
   ShowcaseAdminUiState
@@ -93,6 +93,7 @@ export function ShowcaseAdmin({
 
               <AdminSpacer height={10} />
               <CloudServiceStatusCard state={state.cloudStatus} onOpen={actions.onOpenCloudRenewal} />
+              {state.cloudStatusRefreshFailed && <CloudStatusRefreshNotice onRetry={actions.onRetryCloudStatus} />}
               <AdminSpacer height={APK_ADMIN_UI.spacer6} />
 
 

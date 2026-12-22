@@ -1,9 +1,16 @@
 'use client'
 
 import type { ShowcaseCloudStatusUi } from '@/contracts/showcase-ui/common'
-import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, EditItemSectionTitle, EditItemBodySmallText } from '../showcaseCommonComponents'
+import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, EditItemSectionTitle, EditItemBodySmallText, NdjcPillButton } from '../showcaseCommonComponents'
 
 const { colors, components, rhythm, spacing, shadow } = NDJC_GLOBAL_UI_TOKENS
+
+export function CloudStatusRefreshNotice({ onRetry }: { onRetry: () => void }) {
+  return <div role="status" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm }}>
+    <EditItemBodySmallText>Could not refresh cloud status.</EditItemBodySmallText>
+    <NdjcPillButton onClick={onRetry}>Retry</NdjcPillButton>
+  </div>
+}
 
 function CloudStatusValue({ label, value }: { label: string; value: string }) {
   return <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.sm }}>

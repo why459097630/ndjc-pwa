@@ -6,6 +6,7 @@ export type CloudRenewalUiState = {
   policyUrls: { terms: string; refund: string } | null
   storeId: string
   cloudStatusCard: ShowcaseCloudStatusUi | null
+  cloudStatusRefreshFailed?: boolean
   availability: 'scheduled' | 'payment' | 'unavailable' | 'unknown'
   renewalStartLabel: string
   renewalBasisText: string
@@ -23,6 +24,7 @@ export type CloudRenewalUiState = {
 }
 
 export type CloudRenewalActions = {
+  onRetryCloudStatus?: () => void
   onBack: () => void
   onBackToHome: () => void
   onSelect: (id: CloudRenewalPeriod) => void

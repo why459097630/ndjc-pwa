@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { CloudServiceStatusCard } from './cloudServiceStatusCard'
+import { CloudServiceStatusCard, CloudStatusRefreshNotice } from './cloudServiceStatusCard'
 import type { CloudRenewalActions, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import {
   APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcPrimaryActionButton, NdjcLoadingStatus,
@@ -50,6 +50,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
           <EditItemHeaderText title="Cloud renewal" subtitle="Extend cloud service for this customer hub." />
 
           {state.cloudStatusCard && <CloudServiceStatusCard state={state.cloudStatusCard} />}
+          {state.cloudStatusRefreshFailed && actions.onRetryCloudStatus && <CloudStatusRefreshNotice onRetry={actions.onRetryCloudStatus} />}
 
           {(state.availability === 'scheduled' || state.availability === 'payment') && <EditItemSectionCard>
             <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />
