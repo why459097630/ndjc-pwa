@@ -9,7 +9,7 @@ import {
   intersectCalendarIntervals, layoutCalendarEntries
 } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton, NdjcDatePicker, NdjcSelectField,
-  NdjcInlineEmptyState, EditItemSectionTitle } from '../showcaseCommonComponents'
+  NdjcInlineEmptyState, NdjcLoadingStatus, EditItemSectionTitle } from '../showcaseCommonComponents'
 
 export type BookingCalendarMode = 'list' | 'day' | 'week'
 
@@ -238,7 +238,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
       </NdjcSelectField>}
     </div>
     <span style={{ color: colors.textMuted, fontSize: 12 }}>Time zone · {zone}</span>
-    {!data && !error && <p role="status">Loading calendar…</p>}
+    {!data && !error && <NdjcLoadingStatus text="Loading calendar…" layout="centered" />}
     {error && <div role="alert"><p>Unable to load the calendar.</p>
       <NdjcPillButton onClick={() => setRetry(n => n + 1)}>Retry</NdjcPillButton></div>}
     {data && <>

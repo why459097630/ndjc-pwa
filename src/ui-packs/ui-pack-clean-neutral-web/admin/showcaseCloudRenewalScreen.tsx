@@ -4,7 +4,7 @@ import React from 'react'
 import { CloudServiceStatusCard } from './cloudServiceStatusCard'
 import type { CloudRenewalActions, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import {
-  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcPrimaryActionButton,
+  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcPrimaryActionButton, NdjcLoadingStatus,
   EditItemHeaderText, EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText
 } from '../showcaseCommonComponents'
 
@@ -53,9 +53,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
 
           {(state.availability === 'scheduled' || state.availability === 'payment') && <EditItemSectionCard>
             <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />
-            {state.refreshingPrices && <EditItemBodySmallText>
-              {state.hasPrices ? 'Updating prices…' : 'Loading renewal prices…'}
-            </EditItemBodySmallText>}
+            {state.refreshingPrices && !state.hasPrices && <NdjcLoadingStatus text="Loading renewal prices…" />}
             {state.options.length > 0 && <div role="radiogroup" aria-label="Renewal period" style={{ display: 'grid', gap: spacing.md }}>
               {state.options.map(option => {
                 const selected = state.selected === option.id
@@ -98,7 +96,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
             {state.message && <p role="status" style={{ margin: 0 }}>{state.message}</p>}
             {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
             {state.availability === 'unavailable' && <p role="status">This cloud store can no longer be renewed.</p>}
-            {state.availability === 'unknown' && !state.error && (state.refreshingPrices ? <p role="status">Checking cloud status…</p> : <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>)}
+            {state.availability === 'unknown' && !state.error && (state.refreshingPrices ? <NdjcLoadingStatus text="Checking cloud status…" /> : <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>)}
             {state.hasPending ? <>
               <NdjcPillButton disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcPillButton>
               <NdjcPillButton disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcPillButton>

@@ -33,8 +33,9 @@ test('首次加载显示等待，再次进入先显示价格并复用 Admin 状�
   f.respondNext('POST', endpoint, 200, quote(19900))
   try {
     await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
-    await expect(page.getByText('Updating prices…')).toBeVisible()
     await expect(page.getByRole('radio')).toHaveCount(3)
+    await expect(page.getByText('Updating prices…')).toHaveCount(0)
+    await expect(page.getByText('Loading renewal prices…')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeDisabled()
     await expect(page.getByText('Current expiry', { exact: true }).first().locator('..')).toContainText('2040')
   } finally { releaseAgain() }

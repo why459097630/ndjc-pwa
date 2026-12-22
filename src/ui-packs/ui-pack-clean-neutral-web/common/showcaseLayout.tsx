@@ -2116,7 +2116,7 @@ export function NdjcPullRefreshContainer({
     resetPullState()
   }
 
-  const hintText = activeRefreshing
+  const hintText = pullRefreshing
     ? 'Refreshing...'
     : pullHintState === 'release'
       ? 'Release to refresh'
@@ -2151,10 +2151,10 @@ export function NdjcPullRefreshContainer({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: activeRefreshing ? 7 : 0
+              gap: pullRefreshing ? 7 : 0
             }}
           >
-            {activeRefreshing ? (
+            {pullRefreshing ? (
               <NdjcPullRefreshHintSpinner />
             ) : null}
 

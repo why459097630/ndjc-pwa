@@ -22,6 +22,42 @@ import {
   apkSheetContentStyle
 } from './showcaseControls'
 
+export function NdjcLoadingStatus({
+  text = 'Loading…',
+  layout = 'inline'
+}: {
+  text?: string
+  layout?: 'inline' | 'centered'
+}) {
+  const [visible, setVisible] = React.useState(false)
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 250)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  if (!visible) return null
+
+  return (
+    <div
+      role="status"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: layout === 'centered' ? 'center' : 'flex-start',
+        gap: 8,
+        minHeight: layout === 'centered' ? 120 : undefined,
+        color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+        fontSize: 12,
+        lineHeight: 1.4
+      }}
+    >
+      <NdjcSpinner size={18} />
+      <span>{text}</span>
+    </div>
+  )
+}
+
 export const apkDialogBackdropStyle: React.CSSProperties = {
   position: 'fixed',
   inset: 0,

@@ -3,7 +3,7 @@
 import React from 'react'
 import type { BookingPaymentCurrency, DepositSettingsController } from '@/contracts/showcase-ui/bookingPayments'
 import { NDJC_GLOBAL_UI_TOKENS, NdjcToggleRow, NdjcPillButton, NdjcTextField, NdjcSelectField,
-  EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText } from '../showcaseCommonComponents'
+  EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText, NdjcLoadingStatus } from '../showcaseCommonComponents'
 
 const currencies: BookingPaymentCurrency[] = ['usd','eur','gbp','jpy','cad','aud']
 
@@ -12,7 +12,7 @@ export function BookingDepositSettings({ settings, readOnly = false }: { setting
   return <EditItemSectionCard>
     <section style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
       <EditItemSectionTitle title="Booking deposits" />
-      {!status && !message && <p role="status">Loading…</p>}
+      {!status && !message && <NdjcLoadingStatus />}
       {status && <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField }}>
         <NdjcToggleRow label="Require deposits"
           checked={settings.enabled}

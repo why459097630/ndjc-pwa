@@ -3,7 +3,7 @@
 import React from 'react'
 import type { PaymentSettingsActions } from '@/contracts/showcase-ui/bookingPayments'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton,
-  EditItemSectionCard, EditItemSectionTitle, NdjcTextField, EditItemBodySmallText } from '../showcaseCommonComponents'
+  EditItemSectionCard, EditItemSectionTitle, NdjcTextField, EditItemBodySmallText, NdjcLoadingStatus } from '../showcaseCommonComponents'
 
 export function openStripePage(value: unknown) {
   if (!value || typeof value !== 'object' || !('url' in value) || typeof value.url !== 'string') throw new Error('Invalid link')
@@ -35,7 +35,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
         <EditItemSectionCard>
           <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
             <EditItemSectionTitle title="Stripe account" subtitle="Receive booking deposits in your own connected account." />
-            {!status && !settings.message && <p role="status">Loading…</p>}
+            {!status && !settings.message && <NdjcLoadingStatus />}
             {status && !status.configured && <EditItemBodySmallText>Stripe is not configured for this platform yet.</EditItemBodySmallText>}
             {status?.configured && <>
               <p role="status" style={{ margin: 0 }}>{status.needsReconnect ? 'Reconnect Stripe to receive deposits directly' :

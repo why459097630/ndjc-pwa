@@ -25,7 +25,7 @@ import {
   NdjcLinkedCatalogItemCard,
   NdjcNoMoreListFooter,
   NdjcPillButton,
-  NdjcSpinner,
+  NdjcLoadingStatus,
   NdjcTextField,
   NdjcTimePicker,
   NdjcToggleRow,
@@ -52,17 +52,6 @@ function EmployeeTrashIcon() {
       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" />
     </svg>
-  )
-}
-
-function EmployeeLoadingStatus({ text, centered = false }: { text: string; centered?: boolean }) {
-  return (
-    <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: centered ? 'center' : 'flex-start',
-      gap: 8, flex: centered ? '1 1 auto' : undefined, minHeight: centered ? 120 : undefined,
-      color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
-      <NdjcSpinner size={18} />
-      <span>{text}</span>
-    </div>
   )
 }
 
@@ -142,7 +131,7 @@ function EmployeeList({
           background: '#e9efed' }}>
         <div style={{ width: '100%', minHeight: '100%', display: 'flex', flexDirection: 'column',
           gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
-          {busy && !employees.length && <EmployeeLoadingStatus text="Loading employees…" centered />}
+          {busy && !employees.length && <NdjcLoadingStatus text="Loading employees…" layout="centered" />}
           {loadFailed && (
             <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
               <p role="alert" style={{ margin: 0 }}>Unable to load employees.</p>
@@ -359,7 +348,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                 {draft.serviceIds != null && (
                   <>
                     {servicesFailed && <p role="alert">Unable to load services.</p>}
-                    {!servicesLoaded && !servicesFailed && <EmployeeLoadingStatus text="Loading services…" />}
+                    {!servicesLoaded && !servicesFailed && <NdjcLoadingStatus text="Loading services…" />}
                     {servicesLoaded && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                         {services.map(service => (
