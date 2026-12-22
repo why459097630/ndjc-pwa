@@ -109,20 +109,80 @@ test('付款设置主次按钮统一外形并区分黑白配色', async ({ conte
     chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
   await openSettings(page)
   const primary = page.getByRole('button', { name: 'Continue setup' })
-  const secondary = ['Manage Stripe account', 'Replace Stripe account'].map(name => page.getByRole('button', { name }))
+  const secondary = page.getByRole('button', { name: 'Change country' })
   await expect(primary).toHaveCSS('background-color', 'rgb(43, 48, 51)')
   await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)')
-  for (const button of [primary, ...secondary]) {
+  for (const button of [primary, secondary]) {
     await expect(button).toHaveCSS('height', '32px')
     await expect(button).toHaveCSS('border-radius', '14px')
     await expect(button).toHaveCSS('border-top-width', '0px')
   }
-  for (const button of secondary) {
-    await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-    await expect(button).toHaveCSS('color', 'rgb(43, 48, 51)')
-  }
-  await secondary[1].click()
-  await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toHaveCSS('border-radius', '14px')
+  await expect(secondary).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(secondary).toHaveCSS('color', 'rgb(43, 48, 51)')
+  await secondary.click()
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(primary).toBeVisible()
+})
+
+test('两个未完成账户仅显示最新申请，可再次选择国家', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_payment_status = [{ connected: true, country: 'US', mode: 'test',
+    chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
+  f.data.fixture_stripe_pending = [{ id: 'request-old', country: 'BE', state: 'pending', ready: false, mode: 'test' }]
+  await page.route('https://connect.stripe.com/**', route => route.fulfill({ contentType: 'text/html', body: '<p>Stripe test page</p>' }))
+  await openSettings(page)
+  await expect(page.getByRole('heading', { name: 'Configured account', exact: true })).toHaveCount(0)
+  await expect(page.getByText('Country · Belgium')).toBeVisible()
+  await expect(page.getByText('Country · United States')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Manage Stripe account' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Change country' }).click()
+  await page.getByRole('combobox', { name: 'Business country or region' }).click()
+  await page.getByRole('option', { name: 'Japan' }).click()
+  await page.getByRole('button', { name: 'Create Stripe account' }).click()
+  await expect(page.getByRole('dialog')).toContainText('previous unfinished request will be replaced')
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page.getByText('Stripe test page')).toBeVisible()
+  expect(f.data.fixture_stripe_pending[0].country).toBe('JP')
+  expect(f.data.fixture_stripe_pending[0].id).not.toBe('request-old')
+  expect(f.data.fixture_payment_status[0].country).toBe('US')
+})
+
+test('已配置账户继续显示，重复替换只保留最新待配置申请', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_payment_status = [{ connected: true, country: 'US', mode: 'test',
+    chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }]
+  f.data.fixture_stripe_pending = [{ id: 'request-old', country: 'BE', state: 'pending', ready: false, mode: 'test' }]
+  await page.route('https://connect.stripe.com/**', route => route.fulfill({ contentType: 'text/html', body: '<p>Stripe test page</p>' }))
+  await openSettings(page)
+  await expect(page.getByRole('heading', { name: 'Configured account', exact: true })).toBeVisible()
+  await expect(page.getByText('Country · Belgium')).toBeVisible()
+  await page.getByRole('button', { name: 'Replace Stripe account' }).click()
+  await page.getByRole('combobox', { name: 'Business country or region' }).click()
+  await page.getByRole('option', { name: 'Japan' }).click()
+  await page.getByRole('button', { name: 'Create Stripe account' }).click()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page.getByText('Stripe test page')).toBeVisible()
+  await page.goBack()
+  await signIn(page)
+  await page.getByRole('button', { name: 'Payment settings' }).click()
+  await expect(page.getByText('Country · United States')).toBeVisible()
+  await expect(page.getByText('Country · Japan')).toBeVisible()
+  await expect(page.getByText('Country · Belgium')).toHaveCount(0)
+  expect(f.data.fixture_payment_status[0].country).toBe('US')
+})
+
+test('旧账户未完成时新账户确认后才成为配置账户', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_payment_status = [{ connected: true, country: 'US', mode: 'test',
+    chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
+  f.data.fixture_stripe_pending = [{ id: 'request-new', country: 'JP', state: 'pending', ready: true, mode: 'test' }]
+  await openSettings(page)
+  await expect(page.getByRole('heading', { name: 'Configured account', exact: true })).toHaveCount(0)
+  await expect(page.getByText('Country · United States')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Confirm account' }).click()
+  await page.getByRole('button', { name: 'Confirm switch' }).click()
+  await expect(page.getByRole('heading', { name: 'Configured account', exact: true })).toBeVisible()
+  await expect(page.getByText('Country · Japan')).toBeVisible()
+  expect(f.data.fixture_payment_status[0].country).toBe('JP')
+  expect(f.data.fixture_stripe_pending).toHaveLength(0)
 })

@@ -710,15 +710,18 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (body.action === 'payment_accounts_status') {
         const s = { configured: true, connected: true, chargesEnabled: true, payoutsEnabled: true,
           detailsSubmitted: true, mode: 'test', country: 'US', ...(data.fixture_payment_status?.[0] || {}) } as Record<string, unknown>
-        return reply(route, { configured: s.configured, countries: ['US','JP','GB','CA'],
+        return reply(route, { configured: s.configured, countries: ['US','JP','GB','CA','BE'],
           current: s.connected ? { id: 'acct_current', country: s.country, mode: s.mode,
             detailsSubmitted: s.detailsSubmitted, needsReconnect: s.needsReconnect,
             ready: Boolean(s.chargesEnabled && s.payoutsEnabled && s.detailsSubmitted && !s.needsReconnect) } : null,
           pending: data.fixture_stripe_pending?.[0] || null })
       }
       if (body.action === 'create_stripe_account') {
-        if (!['US','JP','GB','CA'].includes(body.country) || data.fixture_stripe_pending?.length) return reply(route, {}, 409)
-        if (body.replace) data.fixture_stripe_pending = [{ id: 'request-new', country: body.country, state: 'pending', ready: false, mode: 'test' }]
+        const previous = data.fixture_stripe_pending?.[0]
+        if (!['US','JP','GB','CA','BE'].includes(body.country) ||
+          (previous ? previous.id !== body.expectedRequestId : Boolean(body.expectedRequestId))) return reply(route, {}, 409)
+        if (body.replace || previous) data.fixture_stripe_pending = [{ id: 'request-' + crypto.randomUUID(),
+          country: body.country, state: 'pending', ready: false, mode: 'test' }]
         else data.fixture_payment_status = [{ connected: true, country: body.country, mode: 'test',
           chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
         return reply(route, { url: 'https://connect.stripe.com/test/create' })
