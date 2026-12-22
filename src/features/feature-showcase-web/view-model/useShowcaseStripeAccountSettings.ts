@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BookingPaymentAction } from '@/contracts/showcase-ui/bookingPayments'
 import type { StripeAccountSettingsController, StripeAccountSettingsStatus } from '@/contracts/showcase-ui/stripeAccountSettings'
+import { readStripeAccountStatus, writeStripeAccountStatus } from '../storage/showcaseStripeAccountStatusCache'
 
 function openStripeLink(value: unknown) {
   if (!value || typeof value !== 'object' || !('url' in value) || typeof value.url !== 'string') throw new Error('Invalid link')
@@ -13,36 +14,76 @@ function openStripeLink(value: unknown) {
 }
 
 export function useShowcaseStripeAccountSettings(action: BookingPaymentAction, scope: string | null): StripeAccountSettingsController {
+  const cached = useMemo(() => readStripeAccountStatus(scope), [scope])
   const [snapshot, setSnapshot] = useState<{ scope: string; status: StripeAccountSettingsStatus } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [verifiedScope, setVerifiedScope] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const scopeRef = useRef(scope)
   const sequence = useRef(0)
   const operation = useRef(false)
+  const flight = useRef<{ scope: string; promise: Promise<void> } | null>(null)
+  const lastCheck = useRef(0)
   scopeRef.current = scope
-  const status = snapshot?.scope === scope ? snapshot.status : null
+  const status = snapshot?.scope === scope ? snapshot.status : cached
 
-  const load = useCallback(async () => {
-    if (!scope) return
+  const load = useCallback((): Promise<void> => {
+    if (!scope) return Promise.resolve()
+    if (flight.current?.scope === scope) return flight.current.promise
     const request = ++sequence.current
-    try {
-      const next = await action('payment_accounts_status') as StripeAccountSettingsStatus
-      if (scopeRef.current === scope && request === sequence.current) setSnapshot({ scope, status: next })
-    } catch {
-      if (scopeRef.current === scope && request === sequence.current) setMessage('Unable to load Stripe accounts. Please retry.')
-    }
+    setRefreshing(true)
+    setMessage('')
+    const promise = (async () => {
+      try {
+        const next = await action('payment_accounts_status') as StripeAccountSettingsStatus
+        if (scopeRef.current !== scope || request !== sequence.current) return
+        writeStripeAccountStatus(scope, next)
+        setSnapshot({ scope, status: next })
+        setVerifiedScope(scope)
+        lastCheck.current = Date.now()
+      } catch {
+        if (scopeRef.current === scope && request === sequence.current) {
+          setVerifiedScope(null)
+          setMessage('Unable to refresh Stripe accounts. Please retry.')
+        }
+      } finally {
+        if (scopeRef.current === scope && request === sequence.current) {
+          flight.current = null
+          setRefreshing(false)
+        }
+      }
+    })()
+    flight.current = { scope, promise }
+    return promise
   }, [action, scope])
 
   useEffect(() => {
     sequence.current++
+    flight.current = null
     operation.current = false
-    setSnapshot(null); setBusy(false); setMessage('')
-    if (scope) { setBusy(true); void load().finally(() => { if (scopeRef.current === scope) setBusy(false) }) }
-    return () => { sequence.current++ }
+    lastCheck.current = 0
+    setSnapshot(null); setBusy(false); setRefreshing(false); setVerifiedScope(null); setMessage('')
+    if (!scope) return
+    void load()
+    function onVisible() {
+      if (document.visibilityState === 'visible' && !operation.current && Date.now() - lastCheck.current > 15000) void load()
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted && !operation.current) void load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      sequence.current++
+      flight.current = null
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('pageshow', onPageShow)
+    }
   }, [scope, load])
 
   function run(name: string, payload: Record<string, unknown> = {}, redirect = false) {
-    if (!scope || operation.current) return
+    if (!scope || verifiedScope !== scope || operation.current || flight.current) return
     const owner = scope
     operation.current = true
     setBusy(true); setMessage('')
@@ -64,9 +105,8 @@ export function useShowcaseStripeAccountSettings(action: BookingPaymentAction, s
   }
 
   return {
-    status, busy, message,
-    reload: () => { if (!scope || operation.current) return; setMessage(''); setBusy(true)
-      void load().finally(() => { if (scopeRef.current === scope) setBusy(false) }) },
+    status, busy, refreshing, verified: Boolean(scope && verifiedScope === scope), message,
+    reload: () => { if (scope && !operation.current) void load() },
     create: country => run('create_stripe_account', { country, replace: Boolean(status?.current),
       expectedAccountId: status?.current?.id ?? null }, true),
     resume: requestId => run('resume_stripe_account', { requestId }, true),

@@ -21,6 +21,8 @@ export type StripeAccountSettingsStatus = {
 export type StripeAccountSettingsController = {
   status: StripeAccountSettingsStatus | null
   busy: boolean
+  refreshing: boolean
+  verified: boolean
   message: string
   reload: () => void
   create: (country: string) => void
