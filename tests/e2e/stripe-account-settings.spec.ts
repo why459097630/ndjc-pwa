@@ -109,6 +109,9 @@ test('付款设置主次按钮统一外形并区分黑白配色', async ({ conte
   f.data.fixture_payment_status = [{ connected: true, country: 'US', mode: 'test',
     chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
   await openSettings(page)
+  const incomplete = page.getByText('Setup incomplete', { exact: true })
+  await expect(incomplete).toHaveCSS('background-color', 'rgba(180, 35, 42, 0.08)')
+  await expect(incomplete).toHaveCSS('color', 'rgb(180, 35, 42)')
   await expect(page.getByText('Complete your Stripe account verification.')).toBeVisible()
   await expect(page.getByText('Create a new account with a different country.')).toBeVisible()
   const primary = page.getByRole('button', { name: 'Continue setup' })
@@ -158,6 +161,9 @@ test('已配置账户继续显示，重复替换只保留最新待配置申请',
   await page.route('https://connect.stripe.com/**', route => route.fulfill({ contentType: 'text/html', body: '<p>Stripe test page</p>' }))
   await openSettings(page)
   await expect(page.getByRole('heading', { name: 'Configured account', exact: true })).toBeVisible()
+  const configured = page.getByText('Ready to receive payments', { exact: true })
+  await expect(configured).toHaveCSS('background-color', 'rgba(21, 128, 61, 0.12)')
+  await expect(configured).toHaveCSS('color', 'rgb(21, 128, 61)')
   await expect(page.getByText('View payments, payouts and account details.')).toBeVisible()
   await expect(page.getByText('Set up a new account to receive future deposits.')).toBeVisible()
   await expect(page.getByText('Country · Belgium')).toBeVisible()

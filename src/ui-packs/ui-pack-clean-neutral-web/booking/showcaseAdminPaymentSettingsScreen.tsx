@@ -4,7 +4,7 @@ import React from 'react'
 import type { PaymentSettingsActions } from '@/contracts/showcase-ui/bookingPayments'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcControlPillButton,
   EditItemHeaderText, EditItemSectionCard, EditItemSectionTitle, NdjcSelectField, EditItemBodySmallText,
-  EditItemErrorText, NdjcLoadingStatus, SectionDivider, NdjcBaseDialog } from '../showcaseCommonComponents'
+  EditItemErrorText, NdjcLoadingStatus, SectionDivider, NdjcBaseDialog, NdjcStatusBadge } from '../showcaseCommonComponents'
 
 function countryName(code?: string) {
   if (!code) return 'Unknown'
@@ -68,7 +68,9 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
             <section style={sectionStyle}>
               <EditItemSectionTitle title="Configured account" />
               <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
-                <p role="status" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontWeight: 600 }}>Ready to receive payments</p>
+                <div role="status" style={{ display: 'flex' }}>
+                  <NdjcStatusBadge tone="positive">Ready to receive payments</NdjcStatusBadge>
+                </div>
                 <EditItemBodySmallText>Country · {countryName(current.country)}</EditItemBodySmallText>
               </div>
               <div style={actionListStyle}>
@@ -88,9 +90,11 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
             <section style={sectionStyle}>
               <EditItemSectionTitle title="Account in progress" />
               <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
-                <p role="status" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontWeight: 600 }}>
-                  {pending?.ready ? 'Ready to confirm' : 'Setup incomplete'}
-                </p>
+                <div role="status" style={{ display: 'flex' }}>
+                  <NdjcStatusBadge tone={pending?.ready ? 'neutral' : 'warning'}>
+                    {pending?.ready ? 'Ready to confirm' : 'Setup incomplete'}
+                  </NdjcStatusBadge>
+                </div>
                 <EditItemBodySmallText>Country · {countryName(pending?.country ?? current?.country)}</EditItemBodySmallText>
               </div>
               {ready && pending && <EditItemBodySmallText>Your configured account remains in use until you confirm the switch.</EditItemBodySmallText>}

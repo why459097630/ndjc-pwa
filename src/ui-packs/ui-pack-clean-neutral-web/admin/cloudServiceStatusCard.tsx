@@ -1,7 +1,7 @@
 'use client'
 
 import type { ShowcaseCloudStatusUi } from '@/contracts/showcase-ui/common'
-import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, EditItemSectionTitle, EditItemBodySmallText, NdjcPillButton } from '../showcaseCommonComponents'
+import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, EditItemSectionTitle, EditItemBodySmallText, NdjcPillButton, NdjcStatusBadge } from '../showcaseCommonComponents'
 
 const { colors, components, rhythm, spacing, shadow } = NDJC_GLOBAL_UI_TOKENS
 
@@ -23,10 +23,6 @@ function CloudStatusValue({ label, value }: { label: string; value: string }) {
 export function CloudServiceStatusCard({ state, onOpen }: {
   state: ShowcaseCloudStatusUi; onOpen?: () => void
 }) {
-  const badgeColor = state.statusTone === 'active' ? colors.success :
-    state.statusTone === 'warning' ? colors.brandStrong : colors.textMuted
-  const badgeBackground = state.statusTone === 'active' ? colors.successSoft :
-    state.statusTone === 'warning' ? colors.brandSoft : 'transparent'
   return <section
     role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined}
     aria-label={onOpen ? 'Cloud status and renewal' : 'Cloud status'}
@@ -49,9 +45,9 @@ export function CloudServiceStatusCard({ state, onOpen }: {
       {state.daysRemainingLabel && <strong style={{ color: colors.textStrong,
         fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
         letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing }}>{state.daysRemainingLabel}</strong>}
-      <span style={{ display: 'inline-flex', alignItems: 'center', padding: `${spacing.xxs}px ${components.badge.paddingX}px`,
-        borderRadius: components.badge.radius, background: badgeBackground, color: badgeColor,
-        fontSize: components.badge.fontSize, fontWeight: components.badge.fontWeight, lineHeight: 1.25 }}>{state.statusLabel}</span>
+      <NdjcStatusBadge tone={state.statusTone === 'active' ? 'positive' : state.statusTone === 'warning' ? 'warning' : 'neutral'}>
+        {state.statusLabel}
+      </NdjcStatusBadge>
     </div>
     {(state.serviceEndAtLabel || state.deleteAtLabel) && <div style={{ display: 'grid', gap: rhythm.fieldToHelper }}>
       {state.serviceEndAtLabel && <CloudStatusValue label="Current expiry" value={state.serviceEndAtLabel} />}

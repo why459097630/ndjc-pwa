@@ -1,5 +1,6 @@
 'use client'
 
+export { NdjcStatusBadge } from './common/showcaseFeedback'
 export { NdjcTimePicker } from './common/showcaseTimePicker'
 export { NdjcDatePicker } from './common/showcaseDatePicker'
 
