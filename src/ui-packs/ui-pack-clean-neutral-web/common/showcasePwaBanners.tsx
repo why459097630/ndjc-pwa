@@ -355,19 +355,24 @@ export function NdjcNotificationOptInPanel({
         ? 'Retry'
         : 'Enable'
   const installInstallable = installState === 'installable'
-  const installManual = installState === 'ios-manual' || installState === 'safari-required'
-  const installGuideDescription = 'Open the browser menu and choose Add to Home Screen or Install app for faster access and better notification support. If you do not see this option, try Chrome, Edge, or Safari. Already added? You can ignore this.'
-  const installStatusLabel = installInstallable
-    ? 'Ready'
-    : installManual
-      ? 'Manual'
-      : 'Guide'
-  const installTitle = 'Add to Home Screen'
+  const installVisible = installState !== 'standalone' && installState !== 'unknown'
+  const installTitle = installState === 'ios-manual' || installState === 'safari-required'
+    ? 'Add to Home Screen'
+    : installState === 'mac-safari-manual' ? 'Add to Dock' : 'Install app'
+  const installStatusLabel = installInstallable ? 'Ready' : 'Guide'
   const installDescription = installInstallable
-    ? 'Add this customer hub to your device for faster access and better notification support. Already added? You can ignore this.'
-    : installManual
-      ? 'On iPhone, tap Share, add this hub to your Home Screen, then open it from there to enable notifications. Already added? You can ignore this.'
-      : installGuideDescription
+    ? 'Install this hub for quick access from your device.'
+    : installState === 'ios-manual'
+      ? 'Tap Share, then Add to Home Screen. Open the new icon to enable notifications.'
+      : installState === 'safari-required'
+        ? 'Use Share and Add to Home Screen if available. Otherwise open this page in Safari. Open the new icon to enable notifications.'
+        : installState === 'mac-safari-manual'
+          ? 'In Safari, choose File → Add to Dock. Open the web app from the Dock to set up its notifications.'
+          : installState === 'android-manual'
+            ? 'Open your browser menu and choose Install app or Add to Home screen if available.'
+            : installState === 'desktop-manual'
+              ? 'In Chrome, look for Install app in the browser menu. In Edge, choose Apps → Install this site as an app.'
+              : 'Look for Install app or Add to Home Screen in your browser menu if available.'
   const installActionLabel = installBusy ? 'Opening...' : 'Add'
 
   return (
@@ -656,6 +661,7 @@ export function NdjcNotificationOptInPanel({
             </div>
           </section>
 
+          {installVisible ? (
           <section
             style={{
               borderRadius: 16,
@@ -827,6 +833,7 @@ export function NdjcNotificationOptInPanel({
               </div>
             </div>
           </section>
+          ) : null}
         </div>
         </NdjcWhiteCard>
       </div>

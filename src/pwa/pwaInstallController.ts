@@ -94,6 +94,15 @@ function inspectPwaInstallState(hasInstallPrompt: boolean): PwaInstallState {
     return isSafariBrowser() ? 'ios-manual' : 'safari-required'
   }
 
+  const userAgent = window.navigator.userAgent || ''
+  const platform = window.navigator.platform || ''
+
+  if (/Android/i.test(userAgent)) return 'android-manual'
+  if (/Mac/i.test(platform) && isSafariBrowser()) return 'mac-safari-manual'
+  if (/Win|Mac|Linux|CrOS/i.test(platform) || /Windows|Macintosh|Linux|CrOS/i.test(userAgent)) {
+    return 'desktop-manual'
+  }
+
   return 'browser'
 }
 
@@ -211,6 +220,8 @@ export function createPwaInstallController(): PwaInstallController {
 
     void (async () => {
       try {
+        // Browser install events can only be used once, even if prompting fails.
+        if (installPromptEvent === activePromptEvent) installPromptEvent = null
         await activePromptEvent.prompt()
         await activePromptEvent.userChoice
 
