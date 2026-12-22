@@ -605,6 +605,7 @@ export function ShowcaseEditDish({
                 tone="adminAction"
                 fullWidth
                 disabled={state.isBlocking || state.isSaving}
+                isLoading={state.isSaving}
                 onClick={() => {
                   actions.onSave()
                 }}

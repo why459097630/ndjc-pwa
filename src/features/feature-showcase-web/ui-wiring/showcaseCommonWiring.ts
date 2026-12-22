@@ -122,6 +122,7 @@ export type ShowcaseUiWiringActions = {
 }
 
 export type ShowcaseMerchantChatListWiringState = {
+  initialLoading: boolean
   threads: ShowcaseChatThreadSummaryUi[]
   visibleThreads: ShowcaseChatThreadSummaryUi[]
   searchQuery: string

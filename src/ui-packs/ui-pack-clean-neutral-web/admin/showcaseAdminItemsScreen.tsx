@@ -7,6 +7,7 @@ import type {
 } from '@/contracts/showcase-ui'
 import type { ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import {
+  NdjcListLoadingStatus,
   NDJC_GLOBAL_UI_TOKENS,
   APK_EDIT_ITEM_UI,
   APK_SHELL_UI,
@@ -177,7 +178,7 @@ export function ShowcaseAdminItems({
     )
   }}
 >
-          {state.dishes.length ? (
+          {state.initialListLoading ? <NdjcListLoadingStatus text="Loading items…" /> : state.dishes.length ? (
             <>
               {state.dishes.map(dish => (
                 <AdminDishRow

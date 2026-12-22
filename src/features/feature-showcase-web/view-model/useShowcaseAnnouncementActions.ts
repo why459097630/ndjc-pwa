@@ -32,6 +32,7 @@ type ShowcasePaginationRuntimeStateLike = {
 type StateSetter<T> = (value: T | ((current: T) => T)) => void
 
 type ShowcaseAnnouncementActionsContext = {
+  setPublicAnnouncementsLoading: (loading: boolean) => void
   clientId: string
   announcementsEntryPollingTimerRef: { current: number | null }
   setPendingShowcasePushRoute: (route: { type: 'announcement'; announcementId: string } | null) => void
@@ -1145,6 +1146,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
   function beginAnnouncementListRefresh(): number {
     const requests = announcementListRequestsRef.current
+    context.setPublicAnnouncementsLoading(false)
     requests.publicMore = false
     requests.adminMore = false
     return ++requests.generation
@@ -1156,6 +1158,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
   async function syncPublicAnnouncementsFromCloud(_markViewedAfterSync = false): Promise<void> {
     const generation = beginAnnouncementListRefresh()
+    context.setPublicAnnouncementsLoading(true)
     setAnnouncementLoadError(null)
     try {
       const latest = await repository.fetchAnnouncements({
@@ -1177,6 +1180,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       setAnnouncementLoadError('Could not load announcements. Please try again.')
       setAnnouncements(current => current.length ? current : cached)
       setPublicAnnouncementsPagination({ nextOffset: 0, hasMore: false, isLoadingMore: false })
+    } finally {
+      if (announcementListIsCurrent(generation)) context.setPublicAnnouncementsLoading(false)
     }
   }
 

@@ -20,6 +20,7 @@ import type {
   ShowcaseAppointmentCard
 } from '@/contracts/showcase-ui'
 import {
+  NdjcListLoadingStatus,
   NDJC_GLOBAL_UI_TOKENS,
   APK_FILTER_UI,
   APK_EDIT_ITEM_UI,
@@ -307,6 +308,7 @@ function AppointmentDetailsBottomSheet({
 
               <NdjcControlPillButton
                 disabled={statusActionDisabled}
+                isLoading={statusSubmitting}
                 active={!statusActionDisabled}
                 tone="adminAction"
                 fullWidth
@@ -524,7 +526,7 @@ export function ShowcaseAdminAppointmentManager({
                 breakStart={state.breakStartTime} breakEnd={state.breakEndTime}
                 load={actions.onLoadCalendar} onOpen={setDetailsItem} revision={calendarRevision} />
                 : <NdjcInlineEmptyState title="Calendar unavailable" message="Refresh and try again." verticalPadding={0} />
-            ) : state.items.length ? (
+            ) : state.initialListLoading ? <NdjcListLoadingStatus text="Loading appointments…" /> : state.items.length ? (
               <section
                 className="ndjc-admin-appointments-list-items"
                 style={{

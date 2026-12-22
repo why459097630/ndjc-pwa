@@ -130,6 +130,7 @@ export type ShowcaseUiRenderer = {
   AdminAnnouncementEdit: (input: { state: ShowcaseAnnouncementEditUiState; actions: ShowcaseAnnouncementEditActions }) => ReactNode
 
   MerchantChatList: (input: {
+    initialLoading: boolean
     threads: ShowcaseChatThreadSummaryUi[]
     searchQuery: string
     refreshing: boolean

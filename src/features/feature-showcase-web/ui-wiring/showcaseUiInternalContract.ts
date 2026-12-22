@@ -142,6 +142,7 @@ export type ShowcaseUiState = {
   merchantChatThreads: ShowcaseChatThreadSummaryUi[]
   merchantChatListSearchQuery: string
   merchantChatListRefreshing: boolean
+  merchantChatListInitialLoading: boolean
   merchantChatListPagination: ShowcasePaginationUiState
 
   announcements: ShowcaseAnnouncementCard[]

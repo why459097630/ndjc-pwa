@@ -6,6 +6,7 @@ import type {
   ShowcaseAnnouncementsUiState
 } from '@/contracts/showcase-ui'
 import {
+  NdjcListLoadingStatus,
   ShowcaseBottomBar,
   NdjcUnifiedBackground,
   NdjcInlineEmptyState,
@@ -118,7 +119,8 @@ export function ShowcaseAnnouncementsScreen({
             verticalPadding={0}
           />
         ) : null}
-        {state.items.length === 0 && !state.isLoading && !state.focusedAnnouncementId && !state.unavailableAnnouncementId && !state.announcementLoadError ? (
+        {state.initialListLoading && <NdjcListLoadingStatus text="Loading announcements…" />}
+        {state.items.length === 0 && !state.initialListLoading && !state.isLoading && !state.focusedAnnouncementId && !state.unavailableAnnouncementId && !state.announcementLoadError ? (
           <NdjcInlineEmptyState
             title="No updates yet"
             message="New announcements will appear here when the business posts them."

@@ -199,6 +199,8 @@ test('保存处理中防止重复写入商品 @EDIT-05', async ({ context, page 
   await page.getByPlaceholder('Item name').fill('Updated once')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('button', { name: /Saving/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /Saving/ })).toHaveAttribute('aria-busy', 'true')
+  await expect(page.getByRole('button', { name: /Saving/ }).locator('.ndjc-spinner')).toBeVisible()
   await expect.poll(() => f.data.dishes.find((r) => r.id === 'dish-hair')?.name).toBe('Updated once')
   expect(f.requests.filter((r) => r.method === 'POST' && r.path === '/rest/v1/rpc/ndjc_save_catalog_item_with_deposit')).toHaveLength(1)
 })

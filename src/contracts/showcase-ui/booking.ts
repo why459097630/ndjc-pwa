@@ -126,6 +126,7 @@ export type ShowcaseRescheduleActions = {
 export type ShowcaseBookingReminderMode = 'off' | '24h' | '1h' | 'both'
 
 export type ShowcaseAdminAppointmentsUiState = {
+  initialListLoading?: boolean
   reschedule?: ShowcaseRescheduleUiState | null
   enabled: boolean
   items: ShowcaseAppointmentCard[]
@@ -176,6 +177,7 @@ export type ShowcaseAppointmentSettingsSaveInput = {
 }
 
 export type ShowcaseCustomerBookingsUiState = {
+  initialListLoading?: boolean
   reschedule?: ShowcaseRescheduleUiState | null
   bottomBar: ShowcaseBottomBarUiState
 

@@ -6,6 +6,7 @@ import type {
   ShowcaseAdminUiState
 } from '@/contracts/showcase-ui'
 import {
+  NdjcListLoadingStatus,
   NDJC_GLOBAL_UI_TOKENS,
   APK_EDIT_ITEM_UI,
   NdjcTextField,
@@ -369,6 +370,7 @@ export function ShowcaseAdminCategories({
                   gap: APK_EDIT_ITEM_UI.chipGap
                 }}
               >
+                {state.initialListLoading && <NdjcListLoadingStatus text="Loading categories…" />}
                 {state.adminCategories.map(category => (
                   <NdjcPillButton
                     key={category}

@@ -201,10 +201,11 @@ export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
     <ShowcaseAdminAnnouncementEdit state={state} actions={actions} />
   ),
 
-  MerchantChatList: ({ threads, searchQuery, refreshing, pagination, actions }) => (
+  MerchantChatList: ({ threads, searchQuery, initialLoading, refreshing, pagination, actions }) => (
     <ShowcaseMerchantChatList
       threads={threads}
       searchQuery={searchQuery}
+      initialLoading={initialLoading}
       refreshing={refreshing}
       pagination={pagination}
       actions={actions}

@@ -8,6 +8,7 @@ import type {
   ShowcasePaginationUiState
 } from '@/contracts/showcase-ui'
 import {
+  NdjcListLoadingStatus,
   NDJC_BOTTOM_BAR_RESERVE_CSS_VAR,
   cx,
   NDJC_GLOBAL_UI_TOKENS,
@@ -358,12 +359,14 @@ function MerchantChatThreadRow({
 export function ShowcaseMerchantChatListScreen({
   threads,
   searchQuery,
+  initialLoading,
   refreshing,
   pagination,
   actions
 }: {
   threads: ShowcaseChatThreadSummaryUi[]
   searchQuery: string
+  initialLoading: boolean
   refreshing: boolean
   pagination: ShowcasePaginationUiState
   actions: ShowcaseMerchantChatListActions
@@ -474,7 +477,7 @@ export function ShowcaseMerchantChatListScreen({
             }}
           >
             {pagination.error ? <ChatQueryError message={pagination.error} onRetry={actions.onLoadMore} /> : null}
-            {visibleThreads.length ? (
+            {initialLoading ? <NdjcListLoadingStatus text="Loading conversations…" /> : visibleThreads.length ? (
               <section
                 className="ndjc-merchant-chat-list-items"
                 style={{
@@ -739,12 +742,14 @@ export function ShowcaseMerchantChatListScreen({
 export function ShowcaseMerchantChatList({
   threads,
   searchQuery,
+  initialLoading,
   refreshing,
   pagination,
   actions
 }: {
   threads: ShowcaseChatThreadSummaryUi[]
   searchQuery: string
+  initialLoading: boolean
   refreshing: boolean
   pagination: ShowcasePaginationUiState
   actions: ShowcaseMerchantChatListActions
@@ -753,6 +758,7 @@ export function ShowcaseMerchantChatList({
     <ShowcaseMerchantChatListScreen
       threads={threads}
       searchQuery={searchQuery}
+      initialLoading={initialLoading}
       refreshing={refreshing}
       pagination={pagination}
       actions={actions}

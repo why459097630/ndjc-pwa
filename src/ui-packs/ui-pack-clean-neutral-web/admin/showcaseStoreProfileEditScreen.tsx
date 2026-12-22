@@ -695,6 +695,7 @@ Sun: Closed`}
               tone="adminAction"
               fullWidth
               disabled={state.isSaving}
+              isLoading={state.isSaving}
               onClick={() => {
                 if (serviceDraft.trim()) {
                   setServiceLocalError(true)

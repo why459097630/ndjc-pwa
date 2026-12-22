@@ -26,6 +26,7 @@ import {
   NdjcNoMoreListFooter,
   NdjcPillButton,
   NdjcLoadingStatus,
+  NdjcListLoadingStatus,
   NdjcTextField,
   NdjcTimePicker,
   NdjcToggleRow,
@@ -104,10 +105,11 @@ function ShiftFields({ value, onChange, errors = {}, prefix = '' }: {
 }
 
 function EmployeeList({
-  employees, busy, loadFailed, readOnly, onAdd, onOpen, onRetry, onDelete
+  employees, busy, loaded, loadFailed, readOnly, onAdd, onOpen, onRetry, onDelete
 }: {
   employees: ShowcaseEmployee[]
   busy: boolean
+  loaded: boolean
   loadFailed: boolean
   readOnly?: boolean
   onAdd: () => void
@@ -131,7 +133,7 @@ function EmployeeList({
           background: '#e9efed' }}>
         <div style={{ width: '100%', minHeight: '100%', display: 'flex', flexDirection: 'column',
           gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
-          {busy && !employees.length && <NdjcLoadingStatus text="Loading employees…" layout="centered" />}
+          {busy && !loaded && !employees.length && <NdjcListLoadingStatus text="Loading employees…" />}
           {loadFailed && (
             <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
               <p role="alert" style={{ margin: 0 }}>Unable to load employees.</p>
@@ -140,7 +142,7 @@ function EmployeeList({
               </NdjcControlPillButton>
             </div>
           )}
-          {!busy && !loadFailed && !employees.length && (
+          {(!busy || loaded) && !loadFailed && !employees.length && (
             <div style={{ flex: '1 1 auto', minHeight: 120, display: 'grid' }}>
               <NdjcInlineEmptyState title="No employees yet" message="Add an employee to manage services and working hours."
                 verticalPadding={0} fillParentMaxSize />
@@ -208,6 +210,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
   const [draft, setDraft] = React.useState<ShowcaseEmployee | null>(null)
   const [message, setMessage] = React.useState('')
   const [busy, setBusy] = React.useState(true)
+  const [loaded, setLoaded] = React.useState(false)
   const [loadFailed, setLoadFailed] = React.useState(false)
   const [reload, setReload] = React.useState(0)
   const [pendingDelete, setPendingDelete] = React.useState<ShowcaseEmployee | null>(null)
@@ -243,7 +246,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
     let active = true
     setBusy(true)
     setLoadFailed(false)
-    void management.load().then(rows => { if (active) setEmployees(rows) })
+    void management.load().then(rows => { if (active) { setEmployees(rows); setLoaded(true) } })
       .catch(() => { if (active) setLoadFailed(true) })
       .finally(() => { if (active) setBusy(false) })
     return () => { active = false }
@@ -313,7 +316,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
     <NdjcUnifiedBackground className="ndjc-apk-admin-employees-screen"
       topNav={{ onBack: () => leave('back'), onHome: () => leave('home') }}>
       {!draft ? (
-        <EmployeeList employees={employees} busy={busy} loadFailed={loadFailed}
+        <EmployeeList employees={employees} busy={busy} loaded={loaded} loadFailed={loadFailed}
           readOnly={actions.readOnly} onAdd={() => startDraft(newEmployee())}
           onOpen={employee => startDraft(structuredClone(employee))}
           onDelete={employee => { setDeleteError(''); setPendingDelete(employee) }}
@@ -435,7 +438,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
               {visibleErrors.schedule && (
                 <EmployeeField error={visibleErrors.schedule}><span>Employee schedule</span></EmployeeField>
               )}
-              <NdjcControlPillButton tone="adminAction" active={!busy && !actions.readOnly}
+              <NdjcControlPillButton tone="adminAction" active={!busy && !actions.readOnly} isLoading={busy}
                 fullWidth disabled={busy || actions.readOnly} onClick={() => void save()}>
                 {busy ? 'Saving…' : 'Save employee'}
               </NdjcControlPillButton>

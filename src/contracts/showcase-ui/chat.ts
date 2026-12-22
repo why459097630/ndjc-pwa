@@ -110,6 +110,7 @@ export type ShowcaseChatThreadSummaryUi = {
 }
 
 export type ShowcaseChatUiState = {
+  initialListLoading?: boolean
   title: string
   subtitle: string
   messages: ShowcaseChatMessage[]

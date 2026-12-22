@@ -18,6 +18,7 @@ export type ShowcaseAnnouncementCard = {
 }
 
 export type ShowcaseAnnouncementsUiState = {
+  initialListLoading?: boolean
   announcementNotificationsEnabled: boolean | null
   announcementNotificationsBusy: boolean
   bottomBar: ShowcaseBottomBarUiState

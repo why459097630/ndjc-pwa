@@ -9,6 +9,7 @@ import type {
   ShowcaseChatUiState
 } from '@/contracts/showcase-ui'
 import {
+  NdjcListLoadingStatus,
   cx,
   NDJC_GLOBAL_UI_TOKENS,
   APK_SHELL_UI,
@@ -1825,13 +1826,13 @@ export function ShowcaseChatThread({
 
       <ChatFindBar state={state} actions={actions} />
 
-      <NdjcPaginationFooter
+      {state.initialListLoading ? <NdjcListLoadingStatus text="Loading messages…" /> : <NdjcPaginationFooter
         pagination={state.pagination}
         idleText="Load earlier messages"
         loadingText="Loading earlier messages..."
         endText=""
         onLoadMore={actions.onLoadOlderMessages}
-      />
+      />}
 
       <div ref={threadVisibilityRef}>
       {state.messages.length ? (

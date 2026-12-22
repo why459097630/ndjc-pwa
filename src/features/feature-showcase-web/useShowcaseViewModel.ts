@@ -190,6 +190,7 @@ import { createShowcaseBookingActions } from './view-model/useShowcaseBookingAct
 import { useShowcaseBookingDeposit } from './view-model/useShowcaseBookingDeposit'
 import { useShowcaseDepositConfiguration } from './view-model/useShowcaseDepositConfiguration'
 import { useShowcaseStripeAccountSettings } from './view-model/useShowcaseStripeAccountSettings'
+import { useShowcaseInitialListLoading } from './view-model/useShowcaseInitialListLoading'
 import { defaultServiceDepositDraft, serviceDepositInput, serviceDepositPreview, type ServiceDepositDraft } from './catalog/showcaseServiceDepositDomain'
 import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
 import {
@@ -566,6 +567,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
   const [isLoading, setIsLoading] = useState(defaultUiState.isLoading)
   const [isCloudLoading, setIsCloudLoading] = useState(false)
+  const [adminItemsLoading, setAdminItemsLoading] = useState(false)
+  const [adminCategoriesLoading, setAdminCategoriesLoading] = useState(false)
+  const [publicAnnouncementsLoading, setPublicAnnouncementsLoading] = useState(false)
   const [isWriteAllowed, setIsWriteAllowed] = useState(defaultUiState.cloudStatus?.canWrite ?? true)
   const [statusMessage, setStatusMessage] = useState<string | null>(defaultUiState.statusMessage)
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null)
@@ -2542,6 +2546,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     closeFavorites,
     startNewDish,
   } = createShowcaseCatalogActions({
+    setAdminItemsLoading,
+    setAdminCategoriesLoading,
     adminCategoriesRefreshInFlightRef,
     isMerchantLoggedInInStoreSession,
     merchantSession,
@@ -3185,6 +3191,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshAnnouncements,
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
+    setPublicAnnouncementsLoading,
     clientId,
     setAnnouncementNotificationsEnabled,
     setAnnouncementNotificationsBusy,
@@ -4082,6 +4089,27 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     } : {})
   }
 
+  const listLoading = screen === 'AdminItems' ? adminItemsLoading
+    : screen === 'AdminCategories' ? adminCategoriesLoading
+    : screen === 'AdminAppointmentManager' || screen === 'CustomerBookings' ? appointmentsRefreshing
+    : screen === 'MerchantChatList' ? merchantChatListRefreshing
+    : screen === 'Chat' ? chatIsOpening
+    : screen === 'ChatSearchResults' ? chatSearchPagination.isLoadingMore
+    : screen === 'ChatMedia' ? chatMediaPagination.isLoadingMore
+    : screen === 'Announcements' ? publicAnnouncementsLoading : false
+  const listHasData = screen === 'AdminItems' ? adminVisibleDishes.length > 0
+    : screen === 'AdminCategories' ? adminCategories.length > 0
+    : screen === 'AdminAppointmentManager' ? filteredAdminAppointmentCards.length > 0
+    : screen === 'CustomerBookings' ? filteredCustomerAppointmentCards.length > 0
+    : screen === 'MerchantChatList' ? merchantThreadSummaries.length > 0
+    : screen === 'Chat' ? chatUiMessages.length > 0
+    : screen === 'ChatSearchResults' ? chatSearchResults.length > 0
+    : screen === 'ChatMedia' ? chatMediaItems.length > 0
+    : screen === 'Announcements' ? announcementCards.length > 0 : false
+  const listKey = storeId + ':' + screen + (screen === 'Chat' || screen === 'ChatMedia' || screen === 'ChatSearchResults'
+    ? ':' + activeConversationId : '') + (screen === 'ChatSearchResults' ? ':' + chatFindQuery.trim() : '')
+  const initialListLoading = useShowcaseInitialListLoading(listKey, listLoading, listHasData)
+
   const customerBookingsState = { ...buildShowcaseCustomerBookingsUiState({
     bottomBarState,
     appointmentsEnabled,
@@ -4099,7 +4127,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentCustomerServiceFilter,
     customerAppointmentsPagination,
   }),
-    reschedule: rescheduleDraft?.role === 'customer' ? rescheduleUi : null
+    initialListLoading, reschedule: rescheduleDraft?.role === 'customer' ? rescheduleUi : null
   }
 
   const adminAppointmentsState = { ...buildShowcaseAdminAppointmentsUiState({
@@ -4126,7 +4154,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentAdminHistoryDateFilter,
     adminAppointmentsPagination,
   }),
-    settingsReadOnly: !isWriteAllowed,
+    initialListLoading, settingsReadOnly: !isWriteAllowed,
     reschedule: rescheduleDraft?.role === 'merchant' ? rescheduleUi : null
   }
 
@@ -4142,7 +4170,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const displayAnnouncementCards = announcementCards.map(card => resolveAnnouncementCardImages(card, resolveAnnouncementImage))
   const displayAdminAnnouncementCards = adminAnnouncementCards.map(card => resolveAnnouncementCardImages(card, resolveAnnouncementImage))
 
-  const announcementsState = buildShowcaseAnnouncementsUiState({
+  const announcementsState = { ...buildShowcaseAnnouncementsUiState({
     announcementNotificationsEnabled,
     announcementNotificationsBusy,
     bottomBarState,
@@ -4155,7 +4183,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     unavailableAnnouncementId,
     announcementLoadError,
     publicAnnouncementsPagination,
-  })
+  }), initialListLoading }
 
   
   
@@ -4242,6 +4270,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   // Only display signed chat images. Keep the original references in messages and storage.
   const secureChatState = {
     ...chatState,
+    initialListLoading,
     messages: chatState.messages.map(message => ({
       ...message,
       imageUrls: message.imageUrls.map(resolveChatImage).filter((url): url is string => Boolean(url)),
@@ -4261,6 +4290,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const adminState: ShowcaseAdminUiState = {
+    initialListLoading,
     snackbarMessage,
     isLoading,
     statusMessage,
@@ -4502,6 +4532,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     merchantChatThreads: merchantThreadSummaries,
     merchantChatListSearchQuery,
     merchantChatListRefreshing,
+    merchantChatListInitialLoading: screen === 'MerchantChatList' && initialListLoading,
     merchantChatListPagination: pageStateForUi(
       merchantChatListSearchActive
         ? merchantChatListSearchPagination
@@ -4910,7 +4941,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     announcementEditState,
     announcementEditActions,
 
-    chatState,
+    chatState: { ...chatState, initialListLoading },
     chatActions,
 
     chatMediaActions,

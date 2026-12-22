@@ -69,6 +69,8 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   mergeDishEntities: (items: DemoDish[]) => void
   setPendingSyncOperations: (operations: PendingSyncOperation[]) => void
   adminCategoriesRefreshInFlightRef: { current: boolean }
+  setAdminItemsLoading: (loading: boolean) => void
+  setAdminCategoriesLoading: (loading: boolean) => void
   isMerchantLoggedInInStoreSession: () => boolean
   merchantSession: MerchantAuthSession | null
   selectedCategory: string | null
@@ -720,6 +722,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     if (adminCategoriesRefreshInFlightRef.current) return
 
     adminCategoriesRefreshInFlightRef.current = true
+    ctx.setAdminCategoriesLoading(true)
 
     ndjcTrace('ENTER refreshAdminCategoriesData', {
       screen,
@@ -785,6 +788,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       })
 
       adminCategoriesRefreshInFlightRef.current = false
+      ctx.setAdminCategoriesLoading(false)
     }
   }
 
@@ -1007,6 +1011,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
   function invalidateAdminItemsRequests(clearSelection = false): number {
     adminItemsSearchRequestSeqRef.current += 1
+    ctx.setAdminItemsLoading(false)
     if (adminItemsSearchDebounceTimerRef.current != null && isBrowser()) {
       window.clearTimeout(adminItemsSearchDebounceTimerRef.current)
       adminItemsSearchDebounceTimerRef.current = null
@@ -1027,6 +1032,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   ): Promise<void> {
     const seq = requestSeq ?? invalidateAdminItemsRequests()
     if (seq !== adminItemsSearchRequestSeqRef.current) return
+    ctx.setAdminItemsLoading(true)
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
       if (seq !== adminItemsSearchRequestSeqRef.current) return
@@ -1051,6 +1057,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       const message = error instanceof Error ? error.message : 'Failed to refresh items.'
       setStatusMessage(message)
       showSnackbar(message)
+    } finally {
+      if (seq === adminItemsSearchRequestSeqRef.current) ctx.setAdminItemsLoading(false)
     }
   }
 

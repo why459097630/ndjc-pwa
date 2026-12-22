@@ -717,6 +717,7 @@ export function ShowcaseAdminAnnouncementEdit({
                 >
                   <NdjcControlPillButton
                     disabled={!state.canSaveDraft || state.isSubmitting}
+                    isLoading={state.submittingAction === 'save'}
                     active={state.canSaveDraft && !state.isSubmitting}
                     tone="adminAction"
                     fullWidth

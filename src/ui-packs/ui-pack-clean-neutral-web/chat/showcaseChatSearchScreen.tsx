@@ -7,6 +7,7 @@ import type {
   ShowcaseChatUiState
 } from '@/contracts/showcase-ui'
 import {
+  NdjcListLoadingStatus,
   NDJC_BOTTOM_BAR_RESERVE_CSS_VAR,
   NDJC_GLOBAL_UI_TOKENS,
   APK_EDIT_ITEM_UI,
@@ -106,7 +107,7 @@ export function ShowcaseChatSearchResults({
           }}
         >
           {state.searchPagination.error ? <ChatQueryError message={state.searchPagination.error} onRetry={actions.onLoadMoreSearchResults} /> : null}
-          {results.length ? (
+          {state.initialListLoading ? <NdjcListLoadingStatus text="Loading results…" /> : results.length ? (
             <section
               className="ndjc-chat-search-results-list"
               style={{

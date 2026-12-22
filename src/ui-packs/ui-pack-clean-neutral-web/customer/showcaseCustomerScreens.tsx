@@ -78,7 +78,7 @@ import {
   NdjcFilterIconButton,
   NdjcToggleRow,
   NdjcInlineEmptyState,
-  NdjcLoadingStatus,
+  NdjcListLoadingStatus,
   NdjcPaginationFooter,
   NdjcNoMoreListFooter,
   ndjcHandleLoadMoreScroll,
@@ -439,7 +439,7 @@ export function ShowcaseHome({
                 />
               </>
             ) : state.isInitialLoading ? (
-              <NdjcLoadingStatus text="Loading items…" layout="centered" />
+              <NdjcListLoadingStatus text="Loading items…" />
             ) : (
               <NdjcInlineEmptyState
                 title="No items yet"

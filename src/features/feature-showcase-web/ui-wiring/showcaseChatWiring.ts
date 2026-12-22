@@ -69,6 +69,7 @@ export function buildMerchantChatListWiringState(
     visibleThreads,
     searchQuery: uiState.merchantChatListSearchQuery || '',
     refreshing: uiState.merchantChatListRefreshing,
+    initialLoading: uiState.merchantChatListInitialLoading,
     unreadTotal,
     pinnedCount,
     empty: visibleThreads.length === 0,

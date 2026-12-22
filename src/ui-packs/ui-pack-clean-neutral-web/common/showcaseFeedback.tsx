@@ -58,6 +58,12 @@ export function NdjcLoadingStatus({
   )
 }
 
+export function NdjcListLoadingStatus({ text = 'Loading…' }: { text?: string }) {
+  return <div style={{ width: '100%', minHeight: 120, flex: '1 1 auto', display: 'grid', placeItems: 'center' }}>
+    <NdjcLoadingStatus text={text} layout="centered" />
+  </div>
+}
+
 export const apkDialogBackdropStyle: React.CSSProperties = {
   position: 'fixed',
   inset: 0,

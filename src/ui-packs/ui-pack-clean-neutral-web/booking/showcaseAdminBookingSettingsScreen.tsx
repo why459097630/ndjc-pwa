@@ -334,6 +334,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
           {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={settingsLocked} bookingEnabled={bookingSettingsDraft.enabled} />}
                 <NdjcControlPillButton
                   disabled={settingsLocked}
+                  isLoading={saving || state.settingsSubmitting}
                   active={!settingsLocked}
                   tone="adminAction"
                   fullWidth

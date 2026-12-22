@@ -270,6 +270,7 @@ export function createDefaultShowcaseUiState(
     merchantChatThreads: [],
     merchantChatListSearchQuery: '',
     merchantChatListRefreshing: false,
+    merchantChatListInitialLoading: false,
     merchantChatListPagination: {
       hasMore: false,
       isLoadingMore: false

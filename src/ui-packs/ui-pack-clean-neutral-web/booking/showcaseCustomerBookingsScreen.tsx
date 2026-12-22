@@ -13,6 +13,7 @@ import type {
   ShowcaseCustomerBookingsUiState
 } from '@/contracts/showcase-ui'
 import {
+  NdjcListLoadingStatus,
   NDJC_BOTTOM_BAR_RESERVE_CSS_VAR,
   NDJC_GLOBAL_UI_TOKENS,
   APK_FILTER_UI,
@@ -569,7 +570,7 @@ return (
               )
             }}
           >
-            {state.items.length ? (
+            {state.initialListLoading ? <NdjcListLoadingStatus text="Loading bookings…" /> : state.items.length ? (
               <section
                 className="ndjc-bookings-list-items"
                 style={{

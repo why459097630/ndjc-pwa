@@ -45,6 +45,7 @@ export type ShowcaseLoginActions = {
 }
 
 export type ShowcaseAdminUiState = {
+  initialListLoading?: boolean
   snackbarMessage?: string | null
   isLoading: boolean
   statusMessage: string | null

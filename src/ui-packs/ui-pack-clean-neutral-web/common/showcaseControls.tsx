@@ -1428,6 +1428,7 @@ export function NdjcControlPillButton({
   active,
   onClick,
   disabled,
+  isLoading = false,
   tone = 'normal',
   fullWidth = false,
   shape
@@ -1438,11 +1439,13 @@ export function NdjcControlPillButton({
   active?: boolean
   onClick?: () => void
   disabled?: boolean
+  isLoading?: boolean
   tone?: 'normal' | 'accent' | 'subtle' | 'adminAction'
   fullWidth?: boolean
   shape?: 'adminAction'
 }) {
   const isActive = active ?? selected ?? false
+  const blocked = Boolean(disabled || isLoading)
   const [pressed, setPressed] = React.useState(false)
 
   return (
@@ -1450,7 +1453,7 @@ export function NdjcControlPillButton({
       type="button"
       className={cx('ndjc-control-pill-button', isActive && 'is-selected', className)}
       style={{
-        ...apkControlPillButtonStyle(isActive, disabled, tone, fullWidth, pressed),
+        ...apkControlPillButtonStyle(isActive, blocked, tone, fullWidth, pressed),
         ...(shape === 'adminAction' ? {
           height: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
           minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
@@ -1458,10 +1461,11 @@ export function NdjcControlPillButton({
           boxSizing: 'border-box'
         } : {})
       }}
-      disabled={disabled}
-      onClick={onClick}
+      disabled={blocked}
+      aria-busy={isLoading || undefined}
+      onClick={() => { if (!blocked) onClick?.() }}
       onPointerDown={() => {
-        if (!disabled) {
+        if (!blocked) {
           setPressed(true)
         }
       }}
@@ -1470,6 +1474,7 @@ export function NdjcControlPillButton({
       onPointerLeave={() => setPressed(false)}
       aria-pressed={isActive}
     >
+      {isLoading && <NdjcSpinner size={16} stroke={2} />}
       <span
         style={{
           minWidth: 0,

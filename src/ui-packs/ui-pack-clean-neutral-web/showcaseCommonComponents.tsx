@@ -49,6 +49,7 @@ export {
   NoMoreFooter,
   NdjcInlineEmptyState,
   NdjcLoadingStatus,
+  NdjcListLoadingStatus,
   NdjcPaginationFooter,
   NdjcNoMoreListFooter,
   ndjcShouldLoadMoreFromScroll,

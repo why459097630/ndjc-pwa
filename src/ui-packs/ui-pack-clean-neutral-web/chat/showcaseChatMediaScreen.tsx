@@ -7,6 +7,7 @@ import type {
   ShowcaseChatUiState
 } from '@/contracts/showcase-ui'
 import {
+  NdjcListLoadingStatus,
   NDJC_BOTTOM_BAR_RESERVE_CSS_VAR,
   NDJC_GLOBAL_UI_TOKENS,
   APK_EDIT_ITEM_UI,
@@ -121,7 +122,7 @@ export function ShowcaseChatMedia({
           }}
         >
           {state.mediaPagination.error ? <ChatQueryError message={state.mediaPagination.error} onRetry={actions.onLoadMoreMediaItems} /> : null}
-          {mediaItems.length > 0 ? (
+          {state.initialListLoading ? <NdjcListLoadingStatus text="Loading photos…" /> : mediaItems.length > 0 ? (
             <section
               className="ndjc-chat-media-gallery-groups"
               style={{
