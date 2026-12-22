@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { defaultServiceDepositDraft, serviceDepositDraftFromItem, serviceDepositInput,
+  resolveServiceDeposit, serviceDepositPreview } from '../../../src/features/feature-showcase-web/catalog/showcaseServiceDepositDomain'
 import {
   buildCatalogCardDisplay,
   buildHomeCardDisplay,
@@ -286,4 +288,16 @@ test('name ordering handles ties without mutating input @HOME-05', () => {
   assert.deepEqual(sortDishes(items, 'NameAsc').map(x => x.id), ['a', 'b', 'c'])
   assert.deepEqual(sortDishes(items, 'NameDesc').map(x => x.id), ['c', 'a', 'b'])
   assert.deepEqual(items.map(x => x.id), ['b', 'c', 'a'])
+})
+
+test('service deposit rules preserve overrides and use the discounted price', () => {
+  const inherited = defaultServiceDepositDraft()
+  assert.equal(serviceDepositPreview(inherited, 'usd', 80, 'percent', 25), 2000)
+  const fixed = serviceDepositDraftFromItem({ bookingDepositMode: 'fixed', bookingDepositValue: 1550 })
+  assert.equal(serviceDepositInput(fixed, 'usd'), '15.50')
+  assert.deepEqual(resolveServiceDeposit(fixed, 'usd'), { mode: 'fixed', value: 1550 })
+  assert.equal(serviceDepositPreview(fixed, 'usd', 10, 'fixed', 2000), null)
+  const percent = { mode: 'percent' as const, storedValue: null, input: '101' }
+  assert.equal(resolveServiceDeposit(percent, 'usd').value, null)
+  assert.equal(serviceDepositPreview({ ...percent, input: '50' }, 'jpy', 99, 'fixed', 20), 50)
 })

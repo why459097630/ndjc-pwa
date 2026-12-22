@@ -6,6 +6,7 @@ export type DishEditFields = {
   discountPrice: string
   bookingDuration: string
   bookingDepositRequired?: boolean
+  depositDraft?: import('./showcaseServiceDepositDomain').ServiceDepositDraft
   recommended: boolean
   hidden: boolean
   images: string[]
@@ -20,6 +21,7 @@ export function dishEditFingerprint(fields: DishEditFields): string {
     fields.discountPrice.trim(),
     fields.bookingDuration.trim(),
     Boolean(fields.bookingDepositRequired),
+    fields.depositDraft ?? { mode: 'default', storedValue: null, input: null },
     fields.recommended,
     fields.hidden,
     fields.images

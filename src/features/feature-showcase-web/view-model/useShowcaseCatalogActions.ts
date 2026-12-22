@@ -1,3 +1,5 @@
+import { defaultServiceDepositDraft, serviceDepositDraftFromItem, resolveServiceDeposit, serviceDepositPreview, type ServiceDepositDraft } from '../catalog/showcaseServiceDepositDomain'
+import type { DepositSettingsController, ServiceDepositMode } from '@/contracts/showcase-ui/bookingPayments'
 import { mergeImageVariantMap, imageVariantUrls } from '../showcaseImageVariantMap'
 import { type ShowcaseBottomNavigationActions, type ShowcaseHomeActions, type ShowcaseChatProductShare, type ShowcaseChatAppointmentShare, type ShowcaseDetailActions, type ShowcaseFavoritesActions, type ShowcaseEditDishActions, type ShowcaseAdminActions } from '../showcaseUiContract'
 import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
@@ -51,6 +53,10 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   editDishDiscountPrice: string
   editDishBookingDuration: string
   editDishBookingDepositRequired: boolean
+  editDepositDraft: ServiceDepositDraft
+  setEditDepositDraft: (value: ServiceDepositDraft) => void
+  depositCurrency: string
+  depositSettings: DepositSettingsController
   editDishDescription: string
   editDishCategory: string | null
   isSavingEditDish: boolean
@@ -285,6 +291,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     editDishDiscountPrice,
     editDishBookingDuration,
     editDishBookingDepositRequired,
+    editDepositDraft, setEditDepositDraft, depositCurrency, depositSettings,
     editDishId,
     editDishImageUrls,
     editDishName,
@@ -446,6 +453,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       .filter((item, index, all) => all.indexOf(item) === index)
       .slice(0, 9)
 
+    const depositRule = resolveServiceDeposit(editDepositDraft, depositCurrency)
     return {
       id,
       name,
@@ -456,6 +464,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       discountPrice,
       bookingDurationMinutes: normalizeDishBookingDurationMinutes(Number(editDishBookingDuration.trim())),
       bookingDepositRequired: editDishBookingDepositRequired,
+      bookingDepositMode: depositRule.mode,
+      bookingDepositValue: depositRule.value,
       bookingDepositAmountSet: existing?.bookingDepositAmountSet || false,
       isRecommended: editDishRecommended,
       isSoldOut: existing?.isSoldOut || false,
@@ -519,6 +529,14 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       }
     }
 
+    if (editDishBookingDepositRequired) {
+      const settings = depositSettings.status?.settings
+      if (!settings) return 'Verify deposit settings before saving.'
+      if (serviceDepositPreview(editDepositDraft, depositCurrency, Number(discountText || priceText),
+        settings.default_mode ?? 'fixed', settings.default_value ?? 2000) === null) {
+        return 'Enter a valid deposit no greater than the service price.'
+      }
+    }
     return null
   }
 
@@ -573,6 +591,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishDiscountPrice(draft?.discountPrice || '')
     setEditDishBookingDuration(draft?.bookingDuration || '')
     setEditDishBookingDepositRequired(Boolean(draft?.bookingDepositRequired))
+    setEditDepositDraft(draft?.depositDraft ?? defaultServiceDepositDraft())
     setEditDishRecommended(false)
     setEditDishHidden(false)
     setEditDishImageUrlsState([])
@@ -597,6 +616,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       discountPrice: dish.discountPrice ? formatPlainNumber(dish.discountPrice) : '',
       bookingDuration: dish.bookingDurationMinutes?.toString() || '',
       bookingDepositRequired: Boolean(dish.bookingDepositRequired),
+      depositDraft: serviceDepositDraftFromItem(dish),
       recommended: Boolean(dish.isRecommended),
       hidden: Boolean(dish.isHidden),
       images: resolveDishImages(dish)
@@ -610,6 +630,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setEditDishDiscountPrice(useCachedForEdit ? cached?.discountPrice || '' : dish.discountPrice ? formatPlainNumber(dish.discountPrice) : '')
     setEditDishBookingDuration(useCachedForEdit ? cached?.bookingDuration ?? dish.bookingDurationMinutes?.toString() ?? '' : dish.bookingDurationMinutes?.toString() || '')
     setEditDishBookingDepositRequired(useCachedForEdit ? cached?.bookingDepositRequired ?? Boolean(dish.bookingDepositRequired) : Boolean(dish.bookingDepositRequired))
+    setEditDepositDraft(useCachedForEdit ? cached?.depositDraft ?? serviceDepositDraftFromItem(dish) : serviceDepositDraftFromItem(dish))
     setEditDishRecommended(Boolean(dish.isRecommended))
     setEditDishHidden(Boolean(dish.isHidden))
 
@@ -634,6 +655,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       discountPrice: editDishDiscountPrice.trim(),
       bookingDuration: editDishBookingDuration.trim(),
       bookingDepositRequired: editDishBookingDepositRequired,
+      depositDraft: editDepositDraft,
       description: editDishDescription.trim(),
       category: editDishCategory?.trim() || null
     })
@@ -1950,6 +1972,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     discountPrice?: string
     bookingDuration?: string
     bookingDepositRequired?: boolean
+    depositDraft?: ServiceDepositDraft
     isRecommended?: boolean
     isHidden?: boolean
     imageUrls?: string[]
@@ -1968,6 +1991,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     if (patch.discountPrice !== undefined) setEditDishDiscountPrice(patch.discountPrice)
     if (patch.bookingDuration !== undefined) setEditDishBookingDuration(patch.bookingDuration)
     if (patch.bookingDepositRequired !== undefined) setEditDishBookingDepositRequired(patch.bookingDepositRequired)
+    if (patch.depositDraft !== undefined) setEditDepositDraft(patch.depositDraft)
     if (patch.isRecommended !== undefined) setEditDishRecommended(patch.isRecommended)
     if (patch.isHidden !== undefined) setEditDishHidden(patch.isHidden)
     if (patch.imageUrls !== undefined) setEditDishImageUrls(patch.imageUrls)
@@ -1980,6 +2004,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       discountPrice: nextDiscountPrice.trim(),
       bookingDuration: nextBookingDuration.trim(),
       bookingDepositRequired: patch.bookingDepositRequired ?? editDishBookingDepositRequired,
+      depositDraft: patch.depositDraft ?? editDepositDraft,
       description: nextDescription.trim(),
       category: nextCategory?.trim() || null
     })
@@ -2872,6 +2897,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       onDiscountPriceChange: onEditDiscountPriceChange,
       onBookingDurationChange: onEditBookingDurationChange,
       onToggleBookingDeposit: value => updateEditDraft({ bookingDepositRequired: value }),
+      onDepositModeChange: (mode: ServiceDepositMode) => updateEditDraft({ depositDraft: { mode, storedValue: null, input: null } }),
+      onDepositInputChange: input => updateEditDraft({ depositDraft: { ...editDepositDraft, input } }),
 
       onDescriptionChange: onEditDescriptionChange,
 

@@ -218,6 +218,7 @@ export type CachedItemEditorDraft = {
   discountPrice: string
   bookingDuration?: string
   bookingDepositRequired?: boolean
+  depositDraft?: import('./catalog/showcaseServiceDepositDomain').ServiceDepositDraft
   description: string
   category: string | null
 }
@@ -306,6 +307,8 @@ export function createDefaultDemoDish(input: Partial<DemoDish> & Pick<DemoDish, 
     bookingDurationMinutes: normalizeDishBookingDurationMinutes(input.bookingDurationMinutes),
     bookingDepositRequired: Boolean(input.bookingDepositRequired),
     bookingDepositAmountSet: Boolean(input.bookingDepositAmountSet),
+    bookingDepositMode: input.bookingDepositMode ?? 'default',
+    bookingDepositValue: input.bookingDepositValue ?? null,
     isRecommended: Boolean(input.isRecommended),
     isSoldOut: Boolean(input.isSoldOut),
     isHidden: Boolean(input.isHidden),
@@ -623,6 +626,8 @@ export function loadDishesFromStorage(storeId: string): DemoDish[] {
         bookingDurationMinutes: normalizeDishBookingDurationMinutes(record.bookingDurationMinutes),
         bookingDepositRequired: Boolean(record.bookingDepositRequired),
         bookingDepositAmountSet: Boolean(record.bookingDepositAmountSet),
+        bookingDepositMode: record.bookingDepositMode === 'fixed' || record.bookingDepositMode === 'percent' ? record.bookingDepositMode : 'default',
+        bookingDepositValue: typeof record.bookingDepositValue === 'number' ? record.bookingDepositValue : null,
         isRecommended: normalizeStorageBoolean(record.isRecommended, false),
         isSoldOut: normalizeStorageBoolean(record.isSoldOut, false),
         isHidden: normalizeStorageBoolean(record.isHidden, false),
@@ -657,6 +662,8 @@ export function saveDishesToStorage(storeId: string, dishes: DemoDish[]): void {
       bookingDurationMinutes: normalizeDishBookingDurationMinutes(dish.bookingDurationMinutes),
       bookingDepositRequired: Boolean(dish.bookingDepositRequired),
       bookingDepositAmountSet: Boolean(dish.bookingDepositAmountSet),
+      bookingDepositMode: dish.bookingDepositMode ?? 'default',
+      bookingDepositValue: dish.bookingDepositValue ?? null,
       isRecommended: Boolean(dish.isRecommended),
       isSoldOut: Boolean(dish.isSoldOut),
       isHidden: Boolean(dish.isHidden),
@@ -979,6 +986,9 @@ export function loadItemEditorDraftFromStorage(storeId: string): CachedItemEdito
     discountPrice,
     ...(typeof raw.bookingDuration === 'string' ? { bookingDuration } : {}),
     ...(typeof raw.bookingDepositRequired === 'boolean' ? { bookingDepositRequired: raw.bookingDepositRequired } : {}),
+    ...(raw.depositDraft && typeof raw.depositDraft === 'object' &&
+      ['default','fixed','percent'].includes(String((raw.depositDraft as Record<string, unknown>).mode))
+      ? { depositDraft: raw.depositDraft as import('./catalog/showcaseServiceDepositDomain').ServiceDepositDraft } : {}),
     description,
     category
   }
@@ -997,6 +1007,7 @@ export function saveItemEditorDraftToStorage(
     discountPrice: draft.discountPrice,
     bookingDuration: draft.bookingDuration || '',
     bookingDepositRequired: Boolean(draft.bookingDepositRequired),
+    depositDraft: draft.depositDraft,
     description: draft.description,
     category: draft.category ?? null
   })

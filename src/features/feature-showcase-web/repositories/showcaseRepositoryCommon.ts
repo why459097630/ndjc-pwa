@@ -99,6 +99,8 @@ export type CloudDish = {
   bookingDurationMinutes: number | null
   bookingDepositRequired: boolean
   bookingDepositAmountSet: boolean
+  bookingDepositMode: import('@/contracts/showcase-ui/bookingPayments').ServiceDepositMode
+  bookingDepositValue: number | null
   recommended: boolean
   soldOut: boolean
   hidden: boolean

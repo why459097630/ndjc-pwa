@@ -830,7 +830,8 @@ type ShowcaseEditDishUiInput = {
   editDishPendingExitTarget: "back" | "home" | null
 }
 
-export function buildShowcaseEditDishUiState(input: ShowcaseEditDishUiInput): ShowcaseEditDishUiState {
+export function buildShowcaseEditDishUiState(input: ShowcaseEditDishUiInput): Omit<ShowcaseEditDishUiState,
+  'depositMode' | 'depositInput' | 'depositCurrency' | 'depositDefaultText' | 'depositPreviewText' | 'depositInvalid'> {
   const {
     editValidationError,
     editDishName,

@@ -102,6 +102,8 @@ export class CatalogRepository {
       bookingDurationMinutes: normalizeDishBookingDurationMinutes(jsonNullableNumber(raw, 'booking_duration_minutes')),
       bookingDepositRequired: jsonBoolean(raw, 'booking_deposit_required', false),
       bookingDepositAmountSet: jsonBoolean(raw, 'booking_deposit_amount_set', false),
+      bookingDepositMode: raw.booking_deposit_mode === 'fixed' || raw.booking_deposit_mode === 'percent' ? raw.booking_deposit_mode : 'default',
+      bookingDepositValue: jsonNullableNumber(raw, 'booking_deposit_value'),
       recommended: jsonBoolean(raw, 'recommended', jsonBoolean(raw, 'is_recommended', false)),
       soldOut: jsonBoolean(raw, 'sold_out', jsonBoolean(raw, 'is_sold_out', false)),
       hidden: jsonBoolean(raw, 'hidden', jsonBoolean(raw, 'is_hidden', false)),
@@ -137,6 +139,8 @@ export class CatalogRepository {
       bookingDurationMinutes: dish.bookingDurationMinutes,
       bookingDepositRequired: dish.bookingDepositRequired,
       bookingDepositAmountSet: dish.bookingDepositAmountSet,
+      bookingDepositMode: dish.bookingDepositMode,
+      bookingDepositValue: dish.bookingDepositValue,
       isRecommended: dish.recommended,
       isSoldOut: dish.soldOut,
       isHidden: dish.hidden,
@@ -171,6 +175,8 @@ export class CatalogRepository {
       discount_price: dish.discountPrice == null ? null : Number(dish.discountPrice || 0),
       booking_duration_minutes: normalizeDishBookingDurationMinutes(dish.bookingDurationMinutes),
       booking_deposit_required: Boolean(dish.bookingDepositRequired),
+      booking_deposit_mode: dish.bookingDepositMode ?? 'default',
+      booking_deposit_value: dish.bookingDepositValue ?? null,
       recommended: Boolean(dish.isRecommended),
       sold_out: Boolean(dish.isSoldOut),
       hidden: Boolean(dish.isHidden),
@@ -784,7 +790,7 @@ const orQuery = [
       description_changed: guard.descriptionChanged,
       edit_language: resolveShowcaseDisplayLanguage()
     }
-    const url = this.context.restUrl('rpc/ndjc_save_catalog_item')
+    const url = this.context.restUrl('rpc/ndjc_save_catalog_item_with_deposit')
     const [code, body] = await this.context.httpAuthPost(url, {
       p_store_id: storeId,
       p_dish: payload,

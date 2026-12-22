@@ -12,7 +12,7 @@ import {
   NdjcUnifiedBackground,
   NdjcPillButton,
   NdjcControlPillButton,
-  NdjcToggleRow,
+  NdjcToggleRow, NdjcSelectField,
   NdjcSnackbarHost,
   NdjcBaseDialog,
   NdjcEditableImageGrid,
@@ -508,8 +508,23 @@ export function ShowcaseEditDish({
                     enabled={!state.isSaving && (state.canEnableBookingDeposit || state.bookingDepositRequired)}
                     onChange={actions.onToggleBookingDeposit} />
                   <EditItemBodySmallText>{state.canEnableBookingDeposit
-                    ? 'Set the deposit amount in Payment settings.'
-                    : 'Enable deposits in Booking settings and connect a verified Stripe account first.'}</EditItemBodySmallText>
+                    ? 'Use the booking default or set a custom deposit for this service.'
+                    : 'Enable booking and deposits and connect a verified Stripe account first.'}</EditItemBodySmallText>
+                  {state.bookingDepositRequired && <>
+                    <NdjcSelectField label="Deposit method" value={state.depositMode} disabled={state.isSaving}
+                      onChange={value => actions.onDepositModeChange(value as typeof state.depositMode)}>
+                      <option value="default">Use booking default · {state.depositDefaultText}</option>
+                      <option value="fixed">Custom fixed amount</option>
+                      <option value="percent">Custom percentage</option>
+                    </NdjcSelectField>
+                    {state.depositMode !== 'default' && <NdjcTextField
+                      label={state.depositMode === 'percent' ? 'Deposit percentage' : 'Deposit amount · ' + state.depositCurrency.toUpperCase()}
+                      value={state.depositInput} inputMode={state.depositMode === 'percent' ? 'numeric' : 'decimal'}
+                      disabled={state.isSaving} isError={state.depositInvalid} onChange={actions.onDepositInputChange} />}
+                    <EditItemBodySmallText>{state.depositPreviewText
+                      ? 'Booking deposit · ' + state.depositPreviewText
+                      : 'Enter a valid deposit no greater than the service price.'}</EditItemBodySmallText>
+                  </>}
                 </section>
             </EditItemSectionCard>
 

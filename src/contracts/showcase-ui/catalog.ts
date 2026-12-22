@@ -30,6 +30,8 @@ export type ShowcaseCatalogItem = {
   bookingDurationMinutes?: number | null
   bookingDepositRequired?: boolean
   bookingDepositAmountSet?: boolean
+  bookingDepositMode?: import('./bookingPayments').ServiceDepositMode
+  bookingDepositValue?: number | null
   isRecommended: boolean
   isSoldOut: boolean
   isHidden: boolean
@@ -157,6 +159,12 @@ export type ShowcaseEditDishUiState = {
   discountPrice: string
   bookingDepositRequired: boolean
   canEnableBookingDeposit: boolean
+  depositMode: import('./bookingPayments').ServiceDepositMode
+  depositInput: string
+  depositCurrency: string
+  depositDefaultText: string
+  depositPreviewText: string | null
+  depositInvalid: boolean
   bookingDuration: string
   bookingDurationError: boolean
   isRecommended: boolean
@@ -196,6 +204,8 @@ export type ShowcaseEditDishActions = {
   onPriceChange: (value: string) => void
   onDiscountPriceChange: (value: string) => void
   onToggleBookingDeposit: (value: boolean) => void
+  onDepositModeChange: (value: import('./bookingPayments').ServiceDepositMode) => void
+  onDepositInputChange: (value: string) => void
   onBookingDurationChange: (value: string) => void
   onDescriptionChange: (value: string) => void
   onCategorySelected: (value: string | null) => void

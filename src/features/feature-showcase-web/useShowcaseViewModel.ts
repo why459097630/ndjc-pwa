@@ -189,6 +189,8 @@ import { createShowcaseCatalogActions } from './view-model/useShowcaseCatalogAct
 import { createShowcaseBookingActions } from './view-model/useShowcaseBookingActions'
 import { useShowcaseBookingDeposit } from './view-model/useShowcaseBookingDeposit'
 import { useShowcaseDepositConfiguration } from './view-model/useShowcaseDepositConfiguration'
+import { defaultServiceDepositDraft, serviceDepositInput, serviceDepositPreview, type ServiceDepositDraft } from './catalog/showcaseServiceDepositDomain'
+import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
 import {
   activeDishForAppointment,
   appointmentProductFromDish,
@@ -2480,6 +2482,18 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setAdminCannotDeleteCategory(null)
   }
 
+  const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) => {
+    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund'].includes(action)) {
+      return Promise.reject(new Error('This store is read-only.'))
+    }
+    return repository.bookingPaymentAction(storeId, action, payload)
+  }, [repository, storeId, isWriteAllowed])
+  const depositSettings = useShowcaseDepositConfiguration(paymentAction, screen, storeId,
+    isAdminLoggedIn ? merchantSession?.authUserId || null : null)
+
+  const [editDepositDraft, setEditDepositDraft] = useState<ServiceDepositDraft>(defaultServiceDepositDraft)
+  const depositCurrency = depositSettings.status?.settings?.currency ?? 'usd'
+
   const editDishBaselineRef = useRef<string | null>(null)
   const editDishSourceRef = useRef<DemoDish | null>(null)
 
@@ -2492,6 +2506,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       discountPrice: editDishDiscountPrice,
       bookingDuration: editDishBookingDuration,
       bookingDepositRequired: editDishBookingDepositRequired,
+      depositDraft: editDepositDraft,
       recommended: editDishRecommended,
       hidden: editDishHidden,
       images: editDishImageUrls
@@ -2576,6 +2591,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     editDishDiscountPrice,
     editDishBookingDuration,
     editDishBookingDepositRequired,
+    editDepositDraft, setEditDepositDraft, depositCurrency, depositSettings,
     editDishId,
     editDishImageUrls,
     editDishName,
@@ -4315,16 +4331,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   
 
-  const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) => {
-    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund'].includes(action)) {
-      return Promise.reject(new Error('This store is read-only.'))
-    }
-    return repository.bookingPaymentAction(storeId, action, payload)
-  }, [repository, storeId, isWriteAllowed])
-  const depositSettings = useShowcaseDepositConfiguration(paymentAction, screen, storeId,
-    isAdminLoggedIn ? merchantSession?.authUserId || null : null)
-
-const editDishState = buildShowcaseEditDishUiState({
+const editDishState = { ...buildShowcaseEditDishUiState({
     editValidationError,
     editDishName,
     editDishOriginalPrice,
@@ -4336,7 +4343,7 @@ const editDishState = buildShowcaseEditDishUiState({
     editDishDiscountPrice,
     editDishBookingDuration,
     editDishBookingDepositRequired,
-    canEnableBookingDeposit: depositSettings.canEnable && Boolean(depositSettings.status?.settings?.enabled),
+    canEnableBookingDeposit: appointmentsEnabled && depositSettings.canEnable && Boolean(depositSettings.status?.settings?.enabled),
     editDishRecommended,
     editDishHidden,
     getDishEntityById,
@@ -4349,7 +4356,24 @@ const editDishState = buildShowcaseEditDishUiState({
     editDishCanSave,
     hasUnsavedEditDraft,
     editDishPendingExitTarget,
-  })
+  }),
+    depositMode: editDepositDraft.mode,
+    depositInput: serviceDepositInput(editDepositDraft, depositCurrency),
+    depositCurrency,
+    depositDefaultText: depositSettings.status?.settings?.default_mode === 'percent'
+      ? String(depositSettings.status.settings.default_value ?? 20) + '%'
+      : formatDepositAmount(depositSettings.status?.settings?.default_value ?? (depositCurrency === 'jpy' ? 20 : 2000), depositCurrency) + ' ' + depositCurrency.toUpperCase(),
+    depositPreviewText: (() => {
+      const settings = depositSettings.status?.settings
+      const amount = serviceDepositPreview(editDepositDraft, depositCurrency,
+        Number(editDishDiscountPrice || editDishOriginalPrice), settings?.default_mode ?? 'fixed',
+        settings?.default_value ?? (depositCurrency === 'jpy' ? 20 : 2000))
+      return amount === null ? null : formatDepositAmount(amount, depositCurrency) + ' ' + depositCurrency.toUpperCase()
+    })(),
+    depositInvalid: Boolean(editDishBookingDepositRequired && depositSettings.status?.settings &&
+      serviceDepositPreview(editDepositDraft, depositCurrency, Number(editDishDiscountPrice || editDishOriginalPrice),
+        depositSettings.status.settings.default_mode ?? 'fixed', depositSettings.status.settings.default_value ?? 2000) === null)
+  }
 
   const changePasswordState = buildShowcaseChangePasswordUiState({
     changePasswordCurrentDraft,
