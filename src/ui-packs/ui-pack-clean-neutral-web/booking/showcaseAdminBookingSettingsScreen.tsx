@@ -109,6 +109,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     enabled={!settingsLocked}
                     onCheckedChange={nextEnabled => {
                       updateBookingSettingsDraft({ enabled: nextEnabled })
+                      if (!nextEnabled) actions.depositSettings?.setEnabled(false)
                     }}
                   />
                 </section>
@@ -330,7 +331,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                 </section>
 
           </SettingsGroup>
-          {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={settingsLocked} />}
+          {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={settingsLocked} bookingEnabled={bookingSettingsDraft.enabled} />}
                 <NdjcControlPillButton
                   disabled={settingsLocked}
                   active={!settingsLocked}

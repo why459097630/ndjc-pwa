@@ -1,5 +1,7 @@
 export type BookingPaymentCurrency = 'usd' | 'eur' | 'gbp' | 'jpy' | 'cad' | 'aud'
-export type BookingPaymentSettings = { enabled: boolean; currency: BookingPaymentCurrency; cancel_notice_hours: number }
+export type DepositMode = 'fixed' | 'percent'
+export type ServiceDepositMode = 'default' | DepositMode
+export type BookingPaymentSettings = { enabled: boolean; currency: BookingPaymentCurrency; cancel_notice_hours: number; default_mode?: DepositMode; default_value?: number }
 export type BookingPaymentService = { dish_id: string; amount_minor: number }
 export type BookingPaymentStatus = {
   configured: boolean; connected: boolean; chargesEnabled?: boolean; payoutsEnabled?: boolean
@@ -36,7 +38,6 @@ export function formatDepositAmount(amount: number, currency: string) {
   return (amount / currencyScale(currency)).toFixed(currencyScale(currency) === 1 ? 0 : 2)
 }
 
-export type DepositItem = { id: string; name: string; amount_minor: number | null; required: boolean }
 export type DepositSettingsController = {
   status: BookingPaymentStatus | null
   ready: boolean
@@ -49,17 +50,14 @@ export type DepositSettingsController = {
   setEnabled: (value: boolean) => void
   setCurrency: (value: BookingPaymentCurrency) => void
   setHours: (value: string) => void
+  mode: DepositMode
+  value: string
+  setMode: (value: DepositMode) => void
+  setValue: (value: string) => void
   validateGlobals: () => boolean
   saveGlobals: (options?: { quiet?: boolean }) => Promise<boolean>
   reload: () => void
-  items: DepositItem[]
-  search: string
-  setSearch: (value: string) => void
-  hasMore: boolean
-  loadMore: () => void
-  amounts: Record<string, string>
-  setAmount: (id: string, value: string) => void
-  saveAmount: (id: string, clear?: boolean) => void
+
 }
 
 export type BookingDepositQuote = { required: false } | {
@@ -68,4 +66,18 @@ export type BookingDepositQuote = { required: false } | {
   currency: BookingPaymentCurrency
   cancel_notice_hours: number
   available: boolean
+}
+
+export function parseDepositRuleValue(value: string, mode: DepositMode, currency: string): number | null {
+  if (mode === 'fixed') return parseDepositAmount(value, currency)
+  if (!/^\d+$/.test(value.trim())) return null
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 1 && n <= 100 ? n : null
+}
+
+export function previewDepositMinor(price: number, mode: DepositMode, value: number, currency: string): number | null {
+  const priceMinor = Math.round(price * currencyScale(currency))
+  const amount = mode === 'fixed' ? value : Math.round(priceMinor * value / 100)
+  return Number.isSafeInteger(priceMinor) && Number.isSafeInteger(amount) && amount > 0 &&
+    amount <= priceMinor && amount <= 99999999 ? amount : null
 }

@@ -148,6 +148,20 @@ async function merchantAction(req: Request, input: any, store: string) {
       throw new Failure(400, 'invalid_page')
     return { items: await db('rpc/ndjc_deposit_items', { p_store_id: store, p_search: input.search, p_offset: offset, p_limit: 51 }) }
   }
+  if (input.action === 'save_deposit_rules') {
+    if (input.enabled) {
+      pwaOrigin()
+      if (!env('STRIPE_CONNECT_WEBHOOK_SECRET') || !account || account.stripe_mode !== mode()) throw new Failure(409, 'account_not_ready')
+      account = await syncAccount(store, account)
+      if (account.needs_reconnect || !account.charges_enabled || !account.payouts_enabled || !account.details_submitted)
+        throw new Failure(409, 'account_not_ready')
+    }
+    if (!Object.prototype.hasOwnProperty.call(input, 'expectedVersion') ||
+      !['fixed','percent'].includes(input.mode) || !Number.isSafeInteger(input.value)) throw new Failure(400, 'invalid_rule')
+    await db('rpc/ndjc_save_deposit_rules', { p_store_id: store, p_enabled: input.enabled, p_currency: input.currency,
+      p_notice: input.cancelNoticeHours, p_mode: input.mode, p_value: input.value, p_expected_version: input.expectedVersion })
+    return { ok: true }
+  }
   if (input.action === 'save_deposit_globals') {
     if (input.enabled) {
       pwaOrigin()

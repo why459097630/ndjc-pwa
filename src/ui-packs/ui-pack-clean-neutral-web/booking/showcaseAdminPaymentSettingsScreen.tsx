@@ -52,27 +52,6 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
             {message && <p role="alert">{message}</p>}
           </section>
         </EditItemSectionCard>
-        <EditItemSectionCard>
-          <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
-            <EditItemSectionTitle title="Service deposit amounts" subtitle="Set an amount for each service that requires a booking deposit." />
-            {status && !status.settings?.enabled && <EditItemBodySmallText>Enable deposits in Booking settings first.</EditItemBodySmallText>}
-            {status && <>
-              <NdjcTextField label="Search services" placeholder="Search by name" value={settings.search} onChange={settings.setSearch} />
-              {!settings.items.length && <EditItemBodySmallText>No matching deposit services.</EditItemBodySmallText>}
-              {settings.items.map(item => <section key={item.id} style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
-                <NdjcTextField label={item.name + ' · ' + (status.settings?.currency ?? 'usd').toUpperCase()}
-                  inputMode="decimal" placeholder="Deposit amount" value={settings.amounts[item.id] ?? ''}
-                  disabled={settings.busy || actions.readOnly} onChange={value => settings.setAmount(item.id, value)} />
-                {!item.required && <EditItemBodySmallText>Deposit off · Saved amount</EditItemBodySmallText>}
-                {item.required && item.amount_minor == null && <EditItemBodySmallText>Deposit amount needed</EditItemBodySmallText>}
-                <NdjcPillButton disabled={settings.busy || actions.readOnly || !item.required} onClick={() => settings.saveAmount(item.id)}>Save amount</NdjcPillButton>
-                {item.amount_minor != null && <NdjcPillButton disabled={settings.busy || actions.readOnly}
-                  onClick={() => settings.saveAmount(item.id, true)}>Clear amount</NdjcPillButton>}
-              </section>)}
-              {settings.hasMore && <NdjcPillButton disabled={settings.busy} onClick={settings.loadMore}>Load more</NdjcPillButton>}
-            </>}
-          </section>
-        </EditItemSectionCard>
         {settings.message && <p role="status">{settings.message}</p>}
         {settings.message && <NdjcPillButton disabled={settings.busy} onClick={settings.reload}>Reload settings</NdjcPillButton>}
       </section>
