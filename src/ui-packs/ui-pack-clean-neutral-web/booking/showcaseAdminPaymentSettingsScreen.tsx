@@ -24,6 +24,8 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
   const locked = Boolean(busy || !verified || actions.readOnly)
   const sectionStyle = { display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }
   const buttonStyle = { display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.sm }
+  const actionListStyle = { display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.lg }
+  const actionStyle = { display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }
 
   function closeDialog() { if (!busy) setDialog(null) }
   function chooseCountry(target: 'configured' | 'draft' | 'initial') { setCountry(''); setChoosingCountry(target) }
@@ -69,9 +71,15 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
                 <p role="status" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontWeight: 600 }}>Ready to receive payments</p>
                 <EditItemBodySmallText>Country · {countryName(current.country)}</EditItemBodySmallText>
               </div>
-              <div style={buttonStyle}>
-                <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={accounts.manage}>Manage Stripe account</NdjcControlPillButton>
-                <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => chooseCountry('configured')}>Replace Stripe account</NdjcControlPillButton>
+              <div style={actionListStyle}>
+                <div style={actionStyle}>
+                  <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={accounts.manage}>Manage Stripe account</NdjcControlPillButton>
+                  <EditItemBodySmallText>View payments, payouts and account details.</EditItemBodySmallText>
+                </div>
+                <div style={actionStyle}>
+                  <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => chooseCountry('configured')}>Replace Stripe account</NdjcControlPillButton>
+                  <EditItemBodySmallText>Set up a new account to receive future deposits.</EditItemBodySmallText>
+                </div>
               </div>
               {choosingCountry === 'configured' && countryForm}
             </section>
@@ -79,23 +87,34 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
           {showDraft && <EditItemSectionCard>
             <section style={sectionStyle}>
               <EditItemSectionTitle title="Account in progress" />
-              <EditItemBodySmallText>Country · {countryName(pending?.country ?? current?.country)}</EditItemBodySmallText>
-              <p role="status" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontWeight: 600 }}>
-                {pending?.ready ? 'Ready to confirm' : 'Setup incomplete'}
-              </p>
+              <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
+                <p role="status" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontWeight: 600 }}>
+                  {pending?.ready ? 'Ready to confirm' : 'Setup incomplete'}
+                </p>
+                <EditItemBodySmallText>Country · {countryName(pending?.country ?? current?.country)}</EditItemBodySmallText>
+              </div>
               {ready && pending && <EditItemBodySmallText>Your configured account remains in use until you confirm the switch.</EditItemBodySmallText>}
-              <div style={buttonStyle}>
+              <div style={actionListStyle}>
                 {pending?.ready
-                  ? <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
-                      onClick={() => setDialog('activate')}>{ready ? 'Switch receiving account' : 'Confirm account'}</NdjcControlPillButton>
-                  : pending
-                    ? <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
-                        onClick={() => accounts.resume(pending.id)}>Continue setup</NdjcControlPillButton>
-                    : !current?.needsReconnect && <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
-                        onClick={accounts.continueCurrent}>Continue setup</NdjcControlPillButton>}
-                <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => chooseCountry('draft')}>Change country</NdjcControlPillButton>
-                {ready && pending && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked}
-                  onClick={() => setDialog('cancel')}>Cancel account request</NdjcControlPillButton>}
+                  ? <div style={actionStyle}>
+                      <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
+                        onClick={() => setDialog('activate')}>{ready ? 'Switch receiving account' : 'Confirm account'}</NdjcControlPillButton>
+                      <EditItemBodySmallText>Confirm this account for future booking deposits.</EditItemBodySmallText>
+                    </div>
+                  : (pending || !current?.needsReconnect) && <div style={actionStyle}>
+                      <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
+                        onClick={() => pending ? accounts.resume(pending.id) : accounts.continueCurrent()}>Continue setup</NdjcControlPillButton>
+                      <EditItemBodySmallText>Complete your Stripe account verification.</EditItemBodySmallText>
+                    </div>}
+                <div style={actionStyle}>
+                  <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => chooseCountry('draft')}>Change country</NdjcControlPillButton>
+                  <EditItemBodySmallText>Create a new account with a different country.</EditItemBodySmallText>
+                </div>
+                {ready && pending && <div style={actionStyle}>
+                  <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked}
+                    onClick={() => setDialog('cancel')}>Cancel account request</NdjcControlPillButton>
+                  <EditItemBodySmallText>Keep your configured account and cancel this request.</EditItemBodySmallText>
+                </div>}
               </div>
               {choosingCountry === 'draft' && countryForm}
             </section>
