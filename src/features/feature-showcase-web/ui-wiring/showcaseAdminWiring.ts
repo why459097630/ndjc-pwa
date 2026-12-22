@@ -1,4 +1,5 @@
 import { buildCatalogCardDisplay } from '../catalog/showcaseCatalogDomain'
+import { createDefaultShowcaseCloudStatusUi } from './showcaseUiState'
 import type {
   ShowcaseAdminUiState
 } from '@/contracts/showcase-ui/admin'
@@ -110,7 +111,10 @@ export function buildAdminWiringState(uiState: ShowcaseUiState): ShowcaseAdminUi
   return {
     isLoading: uiState.isLoading,
     statusMessage: uiState.statusMessage,
-    cloudStatus: uiState.cloudStatus,
+    cloudStatus: uiState.cloudStatus ?? createDefaultShowcaseCloudStatusUi({
+      statusLabel: 'Loading…', statusTone: 'muted', daysRemainingLabel: '—',
+      serviceEndAtLabel: '—', deleteAtLabel: '—', canWrite: false
+    }),
 
     itemsSortMode: uiState.adminItemsSortMode,
     itemsSortAscending: uiState.adminItemsSortAscending,

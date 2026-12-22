@@ -13,8 +13,8 @@ function CloudStatusValue({ label, value }: { label: string; value: string }) {
   </div>
 }
 
-export function CloudServiceStatusCard({ state, onOpen, showPlan = false }: {
-  state: ShowcaseCloudStatusUi; onOpen?: () => void; showPlan?: boolean
+export function CloudServiceStatusCard({ state, onOpen }: {
+  state: ShowcaseCloudStatusUi; onOpen?: () => void
 }) {
   const badgeColor = state.statusTone === 'active' ? colors.success :
     state.statusTone === 'warning' ? colors.brandStrong : colors.textMuted
@@ -52,7 +52,6 @@ export function CloudServiceStatusCard({ state, onOpen, showPlan = false }: {
     </div>}
     <div style={{ borderTop: `1px solid ${colors.divider}`, paddingTop: spacing.lg, display: 'grid', gap: spacing.xs }}>
       <CloudStatusValue label="Customer hub" value={state.storeId} />
-      {showPlan && state.planLabel && <EditItemBodySmallText>{state.planLabel} plan</EditItemBodySmallText>}
     </div>
   </section>
 }

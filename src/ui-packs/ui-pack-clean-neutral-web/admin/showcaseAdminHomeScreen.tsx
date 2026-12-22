@@ -91,15 +91,10 @@ export function ShowcaseAdmin({
                 )}
               </section>
 
-{state.cloudStatus ? (
-  <>
-    <AdminSpacer height={10} />
+              <AdminSpacer height={10} />
+              <CloudServiceStatusCard state={state.cloudStatus} onOpen={actions.onOpenCloudRenewal} />
+              <AdminSpacer height={APK_ADMIN_UI.spacer6} />
 
-    <CloudServiceStatusCard state={state.cloudStatus} onOpen={actions.onOpenCloudRenewal} showPlan />
-
-    <AdminSpacer height={APK_ADMIN_UI.spacer6} />
-  </>
-) : null}
 
               <AdminSpacer height={18} />
 

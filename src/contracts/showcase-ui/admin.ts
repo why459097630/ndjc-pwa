@@ -48,7 +48,7 @@ export type ShowcaseAdminUiState = {
   snackbarMessage?: string | null
   isLoading: boolean
   statusMessage: string | null
-  cloudStatus: ShowcaseCloudStatusUi | null
+  cloudStatus: ShowcaseCloudStatusUi
 
   itemsSortMode: ShowcaseHomeSortMode
   itemsSortAscending: boolean

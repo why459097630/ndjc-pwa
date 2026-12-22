@@ -2,7 +2,7 @@
 
 import { SHOWCASE_CACHE_WRITE_FAILED } from './storage/showcaseCacheDiagnostics'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { buildCatalogFirstPagePaginationState } from './catalog/showcaseCatalogDomain'
 import { installShowcaseVisiblePolling } from './view-model/showcaseStartupTasks'
 import { employeeScheduleFieldErrors } from './employees/showcaseEmployeeScheduleDomain'
@@ -555,7 +555,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   } = useShowcaseCatalogState(storeId, input.previewMode, defaultUiState)
   const [detailImageIndex, setDetailImageIndex] = useState(0)
 
-  const [cloudStatus, setCloudStatus] = useState<CloudStoreServiceStatus | null>(null)
+  const [cloudStatus, setCloudStatusValue] = useState<CloudStoreServiceStatus | null>(null)
+  const [cloudStatusResolvedStoreId, setCloudStatusResolvedStoreId] = useState<string | null>(null)
+  const setCloudStatus = useCallback((next: SetStateAction<CloudStoreServiceStatus | null>) => {
+    setCloudStatusValue(next)
+    setCloudStatusResolvedStoreId(storeId)
+  }, [storeId])
   const [isLoading, setIsLoading] = useState(defaultUiState.isLoading)
   const [isCloudLoading, setIsCloudLoading] = useState(false)
   const [isWriteAllowed, setIsWriteAllowed] = useState(defaultUiState.cloudStatus?.canWrite ?? true)
@@ -3867,7 +3872,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setScreen
   })
 
-  const cloudStatusUi = cloudStatusToUi(cloudStatus, storeId)
+  const cloudStatusUi = cloudStatusToUi(cloudStatus?.storeId === storeId ? cloudStatus : null, storeId)
+  const adminCloudStatusUi = cloudStatusUi ?? {
+    storeId, planLabel: '', canWrite: false, statusTone: 'muted' as const,
+    statusLabel: cloudStatusResolvedStoreId === storeId ? 'Unavailable' : 'Loading…',
+    daysRemainingLabel: '—', serviceEndAtLabel: '—', deleteAtLabel: '—'
+  }
 
   const syncNoticeLabel = formatSyncNoticeLabel(
     syncOverviewState,
@@ -4235,7 +4245,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     snackbarMessage,
     isLoading,
     statusMessage,
-    cloudStatus: cloudStatusUi,
+    cloudStatus: adminCloudStatusUi,
 
     itemsSortMode: adminItemsSortMode,
     itemsSortAscending: adminItemsSortAscending,
