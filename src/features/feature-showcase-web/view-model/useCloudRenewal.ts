@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CloudRenewalPeriod, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import type { CloudStoreServiceStatus } from '../showcaseCloudRepository'
 import { requestCloudRenewal, cloudRenewalPolicyUrls, type CloudRenewalQuote } from '../cloudRenewalApi'
-import { isPayPalApprovalUrl, estimateRenewalEnd, renewalTimeState, bestValueRenewalPeriod } from '../cloudRenewalDomain'
+import { isPayPalApprovalUrl, estimateRenewalEnd, renewalTimeState, bestValueRenewalPeriod, renewalAvailability } from '../cloudRenewalDomain'
 import { cloudRenewalPriceScope, readCloudRenewalPrices, writeCloudRenewalPrices, type CloudRenewalPrices } from '../storage/cloudRenewalPriceCache'
 
 type PendingCheckout = { orderId: string; url: string }
@@ -48,6 +48,7 @@ export function useCloudRenewal(input: {
   const [busy, setBusy] = useState(false)
   const [refreshingPrices, setRefreshingPrices] = useState(false)
   const [verifiedScope, setVerifiedScope] = useState<string | null>(null)
+  const [quotedStatus, setQuotedStatus] = useState<{ scope: string; store: CloudRenewalQuote['store'] } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -57,6 +58,7 @@ export function useCloudRenewal(input: {
   currentScope.current = scope
   const enabledRef = useRef(enabled)
   enabledRef.current = enabled
+  const latestQuoteStore = useRef<CloudRenewalQuote['store'] | null>(null)
   const quoteSequence = useRef(0)
   const operation = useRef<object | null>(null)
 
@@ -71,6 +73,8 @@ export function useCloudRenewal(input: {
       if (quote.store?.store_id !== storeId) throw new Error('Invalid renewal quote.')
       const next = writeCloudRenewalPrices(scope, quote)
       if (!next) throw new Error('Invalid renewal prices.')
+      latestQuoteStore.current = quote.store
+      setQuotedStatus({ scope, store: quote.store })
       setSnapshot({ scope, prices: next }); setVerifiedScope(scope)
       return next
     } catch (e) {
@@ -148,6 +152,10 @@ export function useCloudRenewal(input: {
       const next = await refreshPrices()
       if (!current()) { popup?.close(); return }
       if (!next) { popup?.close(); return }
+      const freshStore = latestQuoteStore.current
+      if (!freshStore || freshStore.store_id !== storeId || !['scheduled', 'payment'].includes(renewalAvailability(freshStore.service_status, freshStore.service_end_at, freshStore.delete_at, Date.now()))) {
+        popup?.close(); setError('This cloud store can no longer be renewed.'); return
+      }
       if (selectedPrice(next, selected) !== selectedPrice(prices, selected)) {
         popup?.close()
         setMessage('Prices changed. Review the updated price before continuing.')
@@ -168,25 +176,31 @@ export function useCloudRenewal(input: {
     }
   }, [scope, storeId, pending, prices, verifiedScope, selected, refreshPrices])
 
-  const status = cloudStatus?.storeId === storeId ? cloudStatus : null
+  const adminStatus = cloudStatus?.storeId === storeId ? cloudStatus : null
+  const quoted = quotedStatus?.scope === scope && quotedStatus.store.store_id === storeId ? quotedStatus.store : null
+  const status = quoted ? { storeId, serviceStatus: quoted.service_status, serviceEndAt: quoted.service_end_at, deleteAt: quoted.delete_at } : adminStatus
   const period = prices?.periods.find(p => p.id === selected)
   const now = Date.now()
   const timeState = renewalTimeState(status?.serviceEndAt || null, now)
+  const availability = renewalAvailability(status?.serviceStatus, status?.serviceEndAt, status?.deleteAt, now)
+  const renewable = availability === 'scheduled' || availability === 'payment'
   const bestValue = bestValueRenewalPeriod(prices?.periods || [])
   const statusLabels: Record<string, string> = { active: 'Cloud Active', read_only: 'Read only', deleted: 'Deleted' }
   const state: CloudRenewalUiState = {
     storeId, policyUrls: cloudRenewalPolicyUrls(), selected, busy: busy || refreshingPrices,
     refreshingPrices, hasPrices: Boolean(prices), message, error, hasPending: Boolean(pending),
-    canCheckout: Boolean(period && verifiedScope === scope && scope && !busy && !refreshingPrices && !pending),
+    availability, renewalStartLabel: availability === 'scheduled' ? dateLabel(status?.serviceEndAt || null) : 'Upon payment confirmation',
+    canCheckout: Boolean(renewable && period && verifiedScope === scope && scope && !busy && !refreshingPrices && !pending),
     remainingLabel: timeState.daysLeft === null ? null : timeState.daysLeft === 0 ? 'Expired' :
       timeState.daysLeft + (timeState.daysLeft === 1 ? ' day left' : ' days left'),
-    renewalBasisText: !status ? 'Cloud status is unavailable.' : timeState.startsFromNow ? 'Renewal starts from the current time.' :
-      'Your cloud service will be extended from the current expiry date.',
+    renewalBasisText: availability === 'payment' ? 'The final expiry is confirmed after payment.' : '',
     selectedPriceLabel: period ? priceLabel(period.amountCents, prices!.currency) : null,
-    statusLabel: status ? statusLabels[status.serviceStatus] || status.serviceStatus : '—',
+    statusLabel: availability === 'unavailable' && status?.serviceStatus !== 'deleted' ? 'Unavailable' :
+      availability === 'payment' && status?.serviceEndAt && Date.parse(status.serviceEndAt) <= now ? 'Read only' :
+      status ? statusLabels[status.serviceStatus] || status.serviceStatus : '—',
     currentEndLabel: dateLabel(status?.serviceEndAt || null),
     deleteAtLabel: dateLabel(status?.deleteAt || null),
-    estimatedEndLabel: period && status ? dateLabel(estimateRenewalEnd(status.serviceEndAt, period.days, now)) : '—',
+    estimatedEndLabel: period && status && renewable ? dateLabel(estimateRenewalEnd(status.serviceEndAt, period.days, now)) : '—',
     options: (prices?.periods || []).map(p => ({
       id: p.id, label: p.days + ' days', priceLabel: priceLabel(p.amountCents, prices!.currency),
       dailyPriceLabel: priceLabel(Math.round(p.amountCents / p.days), prices!.currency) + ' / day',

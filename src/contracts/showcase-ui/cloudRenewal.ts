@@ -4,6 +4,8 @@ export type CloudRenewalUiState = {
   policyUrls: { terms: string; refund: string } | null
   storeId: string
   remainingLabel: string | null
+  availability: 'scheduled' | 'payment' | 'unavailable' | 'unknown'
+  renewalStartLabel: string
   renewalBasisText: string
   selectedPriceLabel: string | null
   statusLabel: string

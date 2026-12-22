@@ -65,7 +65,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
             </div>
           </section>
 
-          <EditItemSectionCard>
+          {(state.availability === 'scheduled' || state.availability === 'payment') && <EditItemSectionCard>
             <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />
             {state.refreshingPrices && <EditItemBodySmallText>
               {state.hasPrices ? 'Updating prices…' : 'Loading renewal prices…'}
@@ -98,18 +98,21 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                 </label>
               })}
             </div>}
-          </EditItemSectionCard>
+          </EditItemSectionCard>}
 
-          {state.options.length > 0 && <section style={surfaceStyle} aria-label="After this renewal">
+          {(state.availability === 'scheduled' || state.availability === 'payment') && state.options.length > 0 && <section style={surfaceStyle} aria-label="After this renewal">
             <EditItemSectionTitle title="After this renewal" />
+            <StatusValue label="Renewal start" value={state.renewalStartLabel} />
             <StatusValue label="Estimated new expiry" value={state.estimatedEndLabel} />
-            <EditItemBodySmallText>{state.renewalBasisText}</EditItemBodySmallText>
+            {state.renewalBasisText && <EditItemBodySmallText>{state.renewalBasisText}</EditItemBodySmallText>}
           </section>}
 
           <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
             {state.error && <p role="alert" style={{ margin: 0, color: APK_EDIT_ITEM_UI.error80 }}>{state.error}</p>}
             {state.message && <p role="status" style={{ margin: 0 }}>{state.message}</p>}
             {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
+            {state.availability === 'unavailable' && <p role="status">This cloud store can no longer be renewed.</p>}
+            {state.availability === 'unknown' && <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>}
             {state.hasPending ? <>
               <NdjcPillButton disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcPillButton>
               <NdjcPillButton disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcPillButton>
@@ -117,7 +120,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                 style={{ border: 0, background: 'transparent', padding: 8, cursor: 'pointer' }}>
                 <EditItemBodySmallText>Clear saved checkout</EditItemBodySmallText>
               </button>
-            </> : <>
+            </> : (state.availability === 'scheduled' || state.availability === 'payment') && <>
               <NdjcPrimaryActionButton disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
                 {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
               </NdjcPrimaryActionButton>
