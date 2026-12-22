@@ -21,6 +21,8 @@ test('Stripe account requests preserve the current destination until confirmed',
     await db.exec(readFileSync('supabase/migrations/'+file,'utf8'))
     const cancellation = readdirSync('supabase/migrations').find(x=>x.endsWith('_stripe_account_request_cancellation.sql'))
     await db.exec(readFileSync('supabase/migrations/'+cancellation,'utf8'))
+    const supersession = readdirSync('supabase/migrations').find(x=>x.endsWith('_stripe_pending_request_replacement.sql'))
+    await db.exec(readFileSync('supabase/migrations/'+supersession,'utf8'))
     const begin = async (store,country,replace,expected) => (await q(
       'select ndjc_begin_stripe_account($1,\'test\',$2,$3,$4) r',[store,country,replace,expected]))[0].r
     const attach = async (store,id,account,ready=false) => (await q(
@@ -49,6 +51,27 @@ test('Stripe account requests preserve the current destination until confirmed',
     await q("select ndjc_cancel_stripe_account('a',$1,'acct_new','test')",[d.id])
     assert.equal((await attach('a',d.id,'acct_late')).state,'cancelled')
     assert.equal(await current('a'),'acct_new')
+    const old = await begin('a','BE',true,'acct_new')
+    await attach('a',old.id,'acct_be')
+    const replace = (store,id,country,expected='acct_new') => q(
+      'select ndjc_replace_pending_stripe_request($1,\'test\',$2,$3,$4) r',[store,country,expected,id])
+    await assert.rejects(replace('b',old.id,'JP',null))
+    await assert.rejects(replace('a',old.id,'JP','acct_wrong'))
+    await assert.rejects(replace('a',old.id,'INVALID'))
+    const newer=(await replace('a',old.id,'JP'))[0].r
+    assert.equal(newer.state,'creating')
+    assert.equal(await current('a'),'acct_new')
+    await assert.rejects(replace('a',old.id,'US'))
+    await assert.rejects(finish('a',old.id,'acct_new',true))
+    assert.equal((await attach('a',newer.id,'acct_jp')).state,'pending')
+    await finish('a',newer.id,'acct_new',true)
+    assert.equal(await current('a'),'acct_jp')
+    assert.equal((await q('select state from store_stripe_account_requests where id=$1',[old.id]))[0].state,'cancelled')
+    const creating=await begin('a','US',true,'acct_jp')
+    const next=(await replace('a',creating.id,'BE','acct_jp'))[0].r
+    assert.equal((await attach('a',creating.id,'acct_late2')).state,'cancelled')
+    assert.equal((await attach('a',next.id,'acct_be2')).state,'pending')
+    assert.equal(await current('a'),'acct_jp')
     await db.exec("update stores set service_status='deleted' where store_id='a'")
     assert.equal((await q("select count(*)::int n from store_stripe_account_requests where store_id='a'"))[0].n,0)
     await db.exec('set role authenticated')
