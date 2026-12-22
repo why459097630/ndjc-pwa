@@ -321,8 +321,8 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (body.action === 'quote') return reply(route, { ok: true,
         store: { store_id: actor.store, service_end_at: store?.service_end_at || '2027-06-01T00:00:00Z',
           delete_at: store?.delete_at || '2027-07-01T00:00:00Z', service_status: store?.service_status || 'active' },
-        periods: [{ id: '30d', days: 30, amountCents: 3900 }, { id: '90d', days: 90, amountCents: 9900 },
-          { id: '180d', days: 180, amountCents: 17900 }], currency: 'USD' })
+        periods: data.fixture_renewal_prices?.[0]?.periods || [{ id: '30d', days: 30, amountCents: 3900 }, { id: '90d', days: 90, amountCents: 9900 },
+          { id: '180d', days: 180, amountCents: 17900 }], currency: data.fixture_renewal_prices?.[0]?.currency || 'USD' })
       if (body.action === 'checkout') {
         checkoutCount++
         return reply(route, { ok: true, orderId: 'test-order-' + checkoutCount, url: 'https://www.sandbox.paypal.com/checkout/test-' + checkoutCount })

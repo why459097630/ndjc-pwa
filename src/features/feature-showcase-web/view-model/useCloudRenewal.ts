@@ -109,8 +109,12 @@ export function useCloudRenewal(input: {
   }, [scope, storeId, refreshPrices])
 
   useEffect(() => {
+    if (enabled) setSelected('180d')
+  }, [enabled, scope])
+
+  useEffect(() => {
     if (!enabled || !scope) return
-    setError(null); setMessage(null); setSelected('180d'); setBusy(false)
+    setError(null); setMessage(null); setBusy(false)
     const savedPrices = readCloudRenewalPrices(scope)
     if (savedPrices) setSnapshot({ scope, prices: savedPrices })
     const saved = readPending(storeId)

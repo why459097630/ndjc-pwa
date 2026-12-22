@@ -87,6 +87,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
           <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
             {state.error && <p role="alert" style={{ margin: 0, color: APK_EDIT_ITEM_UI.error80 }}>{state.error}</p>}
             {state.message && <p role="status" style={{ margin: 0 }}>{state.message}</p>}
+            {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
             {state.hasPending ? <>
               <NdjcPillButton disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcPillButton>
               <NdjcPillButton disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcPillButton>
@@ -95,10 +96,9 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                 <EditItemBodySmallText>Clear saved checkout</EditItemBodySmallText>
               </button>
             </> : <>
-              <NdjcPrimaryActionButton disabled={!state.canCheckout} isLoading={state.busy} onClick={actions.onCheckout}>
+              <NdjcPrimaryActionButton disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
                 {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
               </NdjcPrimaryActionButton>
-              {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
               {state.policyUrls && <p style={{ margin: 0, textAlign: 'center',
                 fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
                 color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}>
