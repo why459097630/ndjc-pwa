@@ -707,6 +707,35 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return reply(route, { bookingStatus: booking.status, payment: deposit })
       }
       if (!actor || actor.store !== body?.storeId) return reply(route, { message: 'Forbidden' }, 403)
+      if (body.action === 'payment_accounts_status') {
+        const s = { configured: true, connected: true, chargesEnabled: true, payoutsEnabled: true,
+          detailsSubmitted: true, mode: 'test', country: 'US', ...(data.fixture_payment_status?.[0] || {}) } as Record<string, unknown>
+        return reply(route, { configured: s.configured, countries: ['US','JP','GB','CA'],
+          current: s.connected ? { id: 'acct_current', country: s.country, mode: s.mode,
+            detailsSubmitted: s.detailsSubmitted, needsReconnect: s.needsReconnect,
+            ready: Boolean(s.chargesEnabled && s.payoutsEnabled && s.detailsSubmitted && !s.needsReconnect) } : null,
+          pending: data.fixture_stripe_pending?.[0] || null })
+      }
+      if (body.action === 'create_stripe_account') {
+        if (!['US','JP','GB','CA'].includes(body.country) || data.fixture_stripe_pending?.length) return reply(route, {}, 409)
+        if (body.replace) data.fixture_stripe_pending = [{ id: 'request-new', country: body.country, state: 'pending', ready: false, mode: 'test' }]
+        else data.fixture_payment_status = [{ connected: true, country: body.country, mode: 'test',
+          chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
+        return reply(route, { url: 'https://connect.stripe.com/test/create' })
+      }
+      if (body.action === 'resume_stripe_account') return reply(route, { url: 'https://connect.stripe.com/test/resume' })
+      if (body.action === 'activate_stripe_account') {
+        const pending = data.fixture_stripe_pending?.[0]
+        if (!pending?.ready || pending.id !== body.requestId) return reply(route, {}, 409)
+        data.fixture_payment_status = [{ connected: true, country: pending.country, mode: 'test',
+          chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }]
+        data.fixture_stripe_pending = []
+        return reply(route, { ok: true })
+      }
+      if (body.action === 'cancel_stripe_account') {
+        data.fixture_stripe_pending = []
+        return reply(route, { ok: true })
+      }
       if (body.action === 'retry_refund') {
         const deposit = data.fixture_deposits?.find(r => r.booking_id === body.bookingId && r.state === 'refund_failed')
         if (!deposit || !data.appointment_requests.some(r => r.id === body.bookingId && r.store_id === actor.store))

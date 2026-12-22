@@ -189,6 +189,7 @@ import { createShowcaseCatalogActions } from './view-model/useShowcaseCatalogAct
 import { createShowcaseBookingActions } from './view-model/useShowcaseBookingActions'
 import { useShowcaseBookingDeposit } from './view-model/useShowcaseBookingDeposit'
 import { useShowcaseDepositConfiguration } from './view-model/useShowcaseDepositConfiguration'
+import { useShowcaseStripeAccountSettings } from './view-model/useShowcaseStripeAccountSettings'
 import { defaultServiceDepositDraft, serviceDepositInput, serviceDepositPreview, type ServiceDepositDraft } from './catalog/showcaseServiceDepositDomain'
 import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
 import {
@@ -2483,11 +2484,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) => {
-    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund'].includes(action)) {
+    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status'].includes(action)) {
       return Promise.reject(new Error('This store is read-only.'))
     }
     return repository.bookingPaymentAction(storeId, action, payload)
   }, [repository, storeId, isWriteAllowed])
+  const stripeAccounts = useShowcaseStripeAccountSettings(paymentAction,
+    screen === 'AdminPaymentSettings' && isAdminLoggedIn && merchantSession?.authUserId ? storeId + ':' + merchantSession.authUserId : null)
   const depositSettings = useShowcaseDepositConfiguration(paymentAction, screen, storeId,
     isAdminLoggedIn ? merchantSession?.authUserId || null : null)
 
@@ -4658,7 +4661,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     window.history.replaceState(window.history.state, '', url.toString())
     setScreen('AdminPaymentSettings')
   }, [isAdminLoggedIn])
-  const paymentSettingsActions = { depositSettings, paymentAction, readOnly: !isWriteAllowed, onBack: handleShowcaseBack, onBackToHome: closeToHome }
+  const paymentSettingsActions = { accounts: stripeAccounts, readOnly: !isWriteAllowed, onBack: handleShowcaseBack, onBackToHome: closeToHome }
   const employeeManagerActions = {
     management: employeeManagement,
     readOnly: !isWriteAllowed,

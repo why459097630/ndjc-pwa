@@ -21,8 +21,7 @@ export type BookingDepositSummary = {
   currency: string
 }
 export type PaymentSettingsActions = {
-  depositSettings: DepositSettingsController
-  paymentAction: BookingPaymentAction
+  accounts: import('./stripeAccountSettings').StripeAccountSettingsController
   readOnly?: boolean
   onBack: () => void
   onBackToHome: () => void

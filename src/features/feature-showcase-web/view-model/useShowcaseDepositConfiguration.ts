@@ -10,7 +10,7 @@ type Draft = { scope: string | null; screen: string; enabled: boolean; currency:
 export function useShowcaseDepositConfiguration(action: BookingPaymentAction, screen: string,
   storeId: string, merchantId: string | null): DepositSettingsController {
   const scope = depositStatusScope(storeId, merchantId)
-  const active = Boolean(scope) && ['Edit', 'AdminBookingSettings', 'AdminPaymentSettings'].includes(screen)
+  const active = Boolean(scope) && ['Edit', 'AdminBookingSettings'].includes(screen)
   const cached = useMemo(() => readDepositStatus(scope), [scope])
   const [snapshot, setSnapshot] = useState<{ scope: string; value: BookingPaymentStatus } | null>(null)
   const status = snapshot?.scope === scope ? snapshot.value : cached
