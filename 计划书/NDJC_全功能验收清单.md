@@ -205,11 +205,11 @@
 | --- | --- | --- | --- | --- | --- |
 | APPT-01 正常预约 | 顾客 / Appointments | 选服务日期时间并提交 | 生成一条预约并显示结果 | P1 | e2e `tests/e2e/booking-workflows.spec.ts` |
 | APPT-02 必填缺失 | 顾客 / Appointments | 不选时间直接提交 | 提示补全且不创建预约 | P1 | e2e `tests/e2e/booking-workflows.spec.ts` |
-| APPT-03 员工筛选 | 顾客 / Appointments | 选择限定员工的服务 | 只显示能提供该服务的员工 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| APPT-03 员工筛选 | 顾客 / Appointments | 选择限定员工的服务 | 只显示能提供该服务的员工 | P1 | e2e `tests/e2e/booking-supplement.spec.ts`，unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
 | APPT-04 不可用时段 | 顾客 / Appointments | 选择已占用或休息时段 | 无法成功预约该时段 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，e2e `tests/e2e/booking-workflows.spec.ts` |
 | APPT-05 重复提交 | 顾客 / Appointments | 连续点击预约提交 | 只创建一条预约 | P0 | e2e `tests/e2e/booking-workflows.spec.ts` |
-| APPT-06 订金支付 | 顾客 / Appointments | 在要求订金的服务完成测试支付 | 支付状态与预约状态一致 | P0 | db `tests/integration/bookingDepositCheckout.test.cjs` |
-| APPT-07 支付取消 | 顾客 / Appointments | 中断测试支付返回预约页 | 不把未支付订单标为已支付 | P0 | db `tests/integration/bookingDepositCheckout.test.cjs` |
+| APPT-06 订金支付 | 顾客 / Appointments | 在要求订金的服务完成测试支付 | 支付状态与预约状态一致 | P0 | e2e `tests/e2e/payment-return-supplement.spec.ts`，db `tests/integration/bookingDepositCheckout.test.cjs` |
+| APPT-07 支付取消 | 顾客 / Appointments | 中断测试支付返回预约页 | 不把未支付订单标为已支付 | P0 | e2e `tests/e2e/payment-return-supplement.spec.ts`，db `tests/integration/bookingDepositCheckout.test.cjs` |
 
 ## 顾客预约管理
 
@@ -221,7 +221,7 @@
 | MYBOOK-02 取消预约 | 顾客 / CustomerBookings | 在允许时间内取消预约 | 状态更新且商家可见 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | MYBOOK-03 超时取消 | 顾客 / CustomerBookings | 超过取消期限后尝试取消 | 按规则阻止并提示原因 | P1 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
 | MYBOOK-04 改期 | 顾客 / CustomerBookings | 选择可用时段完成改期 | 旧时段释放且新时段正确 | P1 | unit 部分验证 `tests/unit/repositories/showcaseBookingRepository.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
-| MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | integration 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，e2e 部分验证 `tests/e2e/refund-acceptance.spec.ts` |
+| MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | e2e `tests/e2e/refund-acceptance.spec.ts`，integration 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
 
 ## 活动公告
 

@@ -162,7 +162,7 @@ test('G-X50 复制预约联系方式不写入预约', async ({ context, page }) 
   expect(f.data.appointment_requests).toEqual(before)
 })
 
-test('G-APPT-03 G-EMP-02 G-EMP-03 员工解绑或停用后顾客选择列表更新', async ({ browser, context, page }) => {
+test('G-APPT-03 G-EMP-02 G-EMP-03 @APPT-03 员工解绑或停用后顾客选择列表更新', async ({ browser, context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
   const shifts = Array.from({ length: 7 }, (_, weekday) => ({ weekday, start: '09:00', end: '17:00' }))

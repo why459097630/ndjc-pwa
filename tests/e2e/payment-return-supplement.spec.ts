@@ -3,7 +3,7 @@ import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
 for (const outcome of ['success', 'cancel'] as const) {
-  test((outcome === 'success' ? 'G-APPT-06 G-PAY-02 G-X60' : 'G-APPT-07') +
+  test((outcome === 'success' ? 'G-APPT-06 G-PAY-02 G-X60 @APPT-06' : 'G-APPT-07 @APPT-07') +
     ' 订金支付返回 ' + outcome, async ({ browser, context, page }) => {
     const fixedTime = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')
     await page.clock.setFixedTime(fixedTime)

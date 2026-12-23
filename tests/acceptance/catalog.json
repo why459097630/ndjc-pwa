@@ -1847,8 +1847,13 @@
     "action": "选择限定员工的服务",
     "expected": "只显示能提供该服务的员工",
     "priority": "P1",
-    "method": "unit",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "unit",
         "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
@@ -1923,8 +1928,13 @@
     "action": "在要求订金的服务完成测试支付",
     "expected": "支付状态与预约状态一致",
     "priority": "P0",
-    "method": "db",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/payment-return-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "db",
         "file": "tests/integration/bookingDepositCheckout.test.cjs",
@@ -1944,8 +1954,13 @@
     "action": "中断测试支付返回预约页",
     "expected": "不把未支付订单标为已支付",
     "priority": "P0",
-    "method": "db",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/payment-return-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "db",
         "file": "tests/integration/bookingDepositCheckout.test.cjs",
@@ -2069,8 +2084,13 @@
     "action": "取消已付订金的测试预约",
     "expected": "退款状态和实际结果一致",
     "priority": "P0",
-    "method": "integration",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/refund-acceptance.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "integration",
         "file": "tests/integration/bookingDepositRefunds.test.cjs",
@@ -2079,11 +2099,6 @@
       {
         "kind": "db",
         "file": "tests/integration/bookingDepositRefunds.test.cjs",
-        "scope": "partial"
-      },
-      {
-        "kind": "e2e",
-        "file": "tests/e2e/refund-acceptance.spec.ts",
         "scope": "partial"
       }
     ],
