@@ -29,14 +29,13 @@ for (const outcome of ['success', 'cancel'] as const) {
     }
     await page.goto('/pwa/' + fixtureStore + '?ndjc_checkout=' + outcome + '&booking_id=' + id)
     await expect.poll(() => f.requests.some(r => r.path === '/functions/v1/booking_payments' &&
-      (r.body as { action?: string })?.action === (outcome === 'success' ? 'payment_status' : 'cancel_checkout'))).toBeTruthy()
-    await expect.poll(() => f.data.fixture_deposits[0].state).toBe(outcome === 'success' ? 'paid' : 'expired')
-    expect(f.data.appointment_requests[0].status).toBe(outcome === 'success' ? 'pending' : 'cancelled')
+      (r.body as { action?: string })?.action === 'payment_status')).toBe(outcome === 'success')
+    await expect.poll(() => f.data.fixture_deposits[0].state).toBe(outcome === 'success' ? 'paid' : 'awaiting')
+    expect(f.data.appointment_requests[0].status).toBe('pending')
     await expect.poll(() => new URL(page.url()).searchParams.has('ndjc_checkout')).toBe(false)
-    await page.goto('/pwa/' + fixtureStore)
-    await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
     if (outcome === 'cancel') {
-      await expect(page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true })).toHaveCount(0)
+      await page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Continue payment' })).toBeVisible()
       return
     }
     await page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first().click()

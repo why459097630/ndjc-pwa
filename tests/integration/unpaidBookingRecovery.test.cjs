@@ -51,6 +51,8 @@ test('unpaid holds are visible only to their guest and payment transitions remai
       v2sql.indexOf('-- Published content is immutable.')))
     const recovery = fs.readdirSync(dir).find(n => n.endsWith('_recover_unpaid_booking_holds.sql'))
     await db.exec(fs.readFileSync(dir + '/' + recovery, 'utf8'))
+    const checkout = fs.readFileSync(dir + '/20261218072931_booking_deposit_checkout.sql', 'utf8')
+    await db.exec(checkout.slice(checkout.indexOf('create function public.ndjc_deposit_cancel_unpaid')))
     await db.exec(`create trigger push after insert or update of status on appointment_requests
       for each row execute function ndjc_private.on_booking_activity_push();`)
     const payload = JSON.stringify({ store_id: 's', client_id: 'guest', source_dish_id: id(1),
@@ -92,6 +94,9 @@ test('unpaid holds are visible only to their guest and payment transitions remai
     const paidAt = new Date().toISOString()
     assert.equal((await payV2(2, paidAt))[0].state, 'paid')
     assert.equal((await payV2(2, paidAt))[0].state, 'paid')
+    assert.equal((await query('select ndjc_deposit_cancel_unpaid($1) as state', [id(2)]))[0].state, 'paid')
+    await assert.rejects(query('select ndjc_deposit_apply_payment_v2($1,$2,$3,$4,$5,$6,$7)',
+      [id(2),'other-account','cs2','pi2',1000,'usd',paidAt]), /Payment details mismatch/)
     assert.deepEqual(await visibleAs(id(91)), [id(2)])
     await reserveGuest(3)
     await db.exec("update booking_deposit_payments set expires_at=now()-interval '1 minute',stripe_session_id='cs3' where booking_id='" + id(3) + "'")
@@ -100,5 +105,12 @@ test('unpaid holds are visible only to their guest and payment transitions remai
     assert.equal((await query('select ndjc_expire_booking_deposits() as n'))[0].n, 0)
     assert.equal((await payV2(3, new Date().toISOString()))[0].state, 'refund_pending')
     assert.deepEqual(await visibleAs(id(90)), [id(2)])
+    await reserveGuest(4)
+    assert.equal((await query('select ndjc_deposit_cancel_unpaid($1) as state', [id(4)]))[0].state, 'expired')
+    assert.equal((await payV2(4, new Date().toISOString()))[0].state, 'refund_pending')
+    await reserveGuest(5)
+    await db.exec("update booking_deposit_payments set expires_at=now()-interval '1 minute' where booking_id='" + id(5) + "'")
+    const beforeDeadline = new Date(Date.now() - 120000).toISOString()
+    assert.equal((await payV2(5, beforeDeadline))[0].state, 'paid')
   } finally { await db.close() }
 })
