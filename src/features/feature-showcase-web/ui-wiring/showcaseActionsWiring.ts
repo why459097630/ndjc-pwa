@@ -465,6 +465,7 @@ export function createNoopCustomerBookingsActions(
     onConsumeFocusedAppointment: noop,
     onContactMerchant: noopString,
     onCancelBooking: noopString,
+    onContinuePayment: noopString,
     onStartReschedule: noopString,
     onRescheduleDateChange: noopString,
     onRescheduleTimeChange: noopString,

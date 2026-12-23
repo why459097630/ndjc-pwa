@@ -4698,18 +4698,14 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     void (async () => {
       try {
         if (outcome === 'cancel') {
-          const result = await repository.bookingPaymentAction(storeId, 'cancel_checkout', { bookingId }, clientId) as
-            { state?: string }
-          if (result.state === 'expired') {
-            if (active) {
-              setStatusMessage('Payment cancelled. You can book again.')
-              setScreen(ShowcaseScreens.Home)
-            }
-            return
+          await refreshCustomerAppointmentsFromCloud()
+          if (active) {
+            setStatusMessage('Payment not completed. Check your bookings to continue or cancel.')
+            setScreen(ShowcaseScreens.CustomerBookings)
           }
-          // A payment may have completed while the customer was returning.
+          return
         }
-        if (outcome === 'success' || outcome === 'cancel') {
+        if (outcome === 'success') {
           let paid = false
           for (let attempt = 0; attempt < 15 && active; attempt++) {
             const result = await repository.bookingPaymentAction(storeId, 'payment_status', { bookingId }, clientId) as

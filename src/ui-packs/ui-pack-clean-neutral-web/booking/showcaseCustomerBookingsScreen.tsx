@@ -44,11 +44,20 @@ import {
 } from '../showcaseCommonComponents'
 import { appointmentStatusDisplayLabel, AppointmentFilterRow } from '../common/showcaseBooking'
 
+function paymentTimeRemaining(expiresAt: string | undefined, now: number) {
+  const deadline = Date.parse(expiresAt || '')
+  if (!Number.isFinite(deadline)) return null
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000))
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
+
 export function CustomerBookingDetailsBottomSheet({
   item,
   onClose,
   onOpenProduct,
   onCancelBooking,
+  onContinuePayment,
+  paymentClock = Date.now(),
   onStartReschedule,
   onCopy,
   cancellationSubmittingId
@@ -57,6 +66,8 @@ export function CustomerBookingDetailsBottomSheet({
   onClose: () => void
   onOpenProduct?: (dishId: string) => void
   onCancelBooking?: (id: string) => void | Promise<void | boolean>
+  onContinuePayment?: (id: string) => void | Promise<void>
+  paymentClock?: number
   onStartReschedule?: (id: string) => void
   onCopy?: (label: string, value: string) => void
   cancellationSubmittingId?: string | null
@@ -86,6 +97,8 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
   const canCancelBooking = Boolean(item.canCancelByCustomer && onCancelBooking &&
     item.customerCancelStartMs != null && Date.now() < item.customerCancelStartMs)
   const isCancelling = cancellationSubmittingId === item.id
+  const awaitingPayment = item.deposit?.state === 'awaiting'
+  const paymentRemaining = awaitingPayment ? paymentTimeRemaining(item.deposit?.expiresAt, paymentClock) : null
   const submitChangeDisabled = !cancelSelected || isCancelling
   const customerBookingDetailInnerPaddingX = Math.max(
     0,
@@ -180,7 +193,7 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
   label="Status"
   valueNode={(
     <NdjcPillBadge selected>
-      {appointmentStatusDisplayLabel(item)}
+      {awaitingPayment ? 'Awaiting payment' : appointmentStatusDisplayLabel(item)}
     </NdjcPillBadge>
   )}
 />
@@ -228,14 +241,34 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
             </section>
           </EditItemSectionCard>
 
-          {item.canReschedule && onStartReschedule ? (
+          {awaitingPayment ? (
+            <EditItemSectionCard className="ndjc-customer-booking-detail-action-card">
+              <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap,
+                paddingLeft: customerBookingDetailInnerPaddingX, paddingRight: customerBookingDetailInnerPaddingX }}>
+                <EditItemSectionTitle title="Payment" subtitle={paymentRemaining && paymentRemaining !== '0:00'
+                  ? 'Complete payment within ' + paymentRemaining + ' to reserve this time.'
+                  : 'Payment time has ended. Refresh to check the latest status.'} />
+                <NdjcControlPillButton active tone="adminAction" fullWidth
+                  disabled={isCancelling || !paymentRemaining || paymentRemaining === '0:00'}
+                  onClick={() => { void onContinuePayment?.(item.id) }}>
+                  {isCancelling ? 'Please wait...' : 'Continue payment'}
+                </NdjcControlPillButton>
+                <NdjcControlPillButton tone="adminAction" fullWidth disabled={isCancelling}
+                  onClick={() => setCancelConfirmOpen(true)}>
+                  Cancel payment reservation
+                </NdjcControlPillButton>
+              </section>
+            </EditItemSectionCard>
+          ) : null}
+
+          {!awaitingPayment && item.canReschedule && onStartReschedule ? (
             <NdjcControlPillButton active tone="adminAction" fullWidth disabled={isCancelling}
               onClick={() => { onStartReschedule(item.id); onClose() }}>
               Reschedule booking
             </NdjcControlPillButton>
           ) : null}
 
-          {canCancelBooking ? (
+          {!awaitingPayment && canCancelBooking ? (
             <EditItemSectionCard className="ndjc-customer-booking-detail-action-card">
               <section
                 className="ndjc-customer-booking-detail-action-inner"
@@ -367,7 +400,8 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
       {cancelConfirmOpen ? (
         <NdjcBaseDialog
           title="Confirm cancellation"
-          message={item.customerCancelMessage || "Refund eligibility will be confirmed by the server."}
+          message={awaitingPayment ? 'Cancel this unpaid reservation and release the time slot?' :
+            item.customerCancelMessage || "Refund eligibility will be confirmed by the server."}
           confirmText="Confirm"
           cancelText="Keep booking"
           destructiveConfirm
@@ -397,10 +431,12 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
 
 function AppointmentCard({
   item,
+  paymentClock,
   onOpenDetails,
   onContactMerchant
 }: {
   item: ShowcaseAppointmentCard
+  paymentClock: number
   onOpenProduct?: (dishId: string) => void
   onOpenDetails?: (item: ShowcaseAppointmentCard) => void
   onContactMerchant?: (id: string) => void
@@ -433,12 +469,19 @@ function AppointmentCard({
         </span>
       }
       bottom={
-        <NdjcPillBadge selected>
-          {appointmentStatusDisplayLabel(item)}
-        </NdjcPillBadge>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <NdjcPillBadge selected>
+            {item.deposit?.state === 'awaiting' ? 'Awaiting payment' : appointmentStatusDisplayLabel(item)}
+          </NdjcPillBadge>
+          {item.deposit?.state === 'awaiting' && paymentTimeRemaining(item.deposit.expiresAt, paymentClock) && (
+            <span style={{ color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
+              {paymentTimeRemaining(item.deposit.expiresAt, paymentClock)} left
+            </span>
+          )}
+        </span>
       }
       trailing={
-        onContactMerchant && linkedItemAvailable ? (
+        onContactMerchant && linkedItemAvailable && item.deposit?.state !== 'awaiting' ? (
           <button
             type="button"
             aria-label="Chat merchant"
@@ -477,6 +520,23 @@ export function ShowcaseCustomerBookingsScreen({
   actions: ShowcaseCustomerBookingsActions
 }) {
   const [detailsItem, setDetailsItem] = React.useState<ShowcaseAppointmentCard | null>(null)
+  const [paymentClock, setPaymentClock] = React.useState(Date.now)
+  const refreshedExpiredPayments = React.useRef(new Set<string>())
+  const hasPendingPayment = state.items.some(item => item.deposit?.state === 'awaiting')
+  React.useEffect(() => {
+    if (!hasPendingPayment) return
+    setPaymentClock(Date.now())
+    const timer = window.setInterval(() => setPaymentClock(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [hasPendingPayment])
+  React.useEffect(() => {
+    const expired = state.items.filter(item => item.deposit?.state === 'awaiting' &&
+      paymentTimeRemaining(item.deposit.expiresAt, paymentClock) === '0:00' &&
+      !refreshedExpiredPayments.current.has(item.id))
+    if (!expired.length) return
+    expired.forEach(item => refreshedExpiredPayments.current.add(item.id))
+    actions.onRefresh()
+  }, [state.items, paymentClock, actions])
   const bookingsListPaddingX = '25px'
   const bookingsExpandedHeaderContentHeight = 185
   const bookingsCollapsedHeaderContentHeight = 130
@@ -594,6 +654,7 @@ return (
                   <AppointmentCard
                     key={item.id}
                     item={item}
+                    paymentClock={paymentClock}
                     onOpenProduct={actions.onOpenAppointmentProductDetail}
                     onOpenDetails={setDetailsItem}
                     onContactMerchant={actions.onContactMerchant}
@@ -778,6 +839,8 @@ return (
           onClose={() => setDetailsItem(null)}
           onOpenProduct={actions.onOpenAppointmentProductDetail}
           onCancelBooking={actions.onCancelBooking}
+          onContinuePayment={actions.onContinuePayment}
+          paymentClock={paymentClock}
           onStartReschedule={actions.onStartReschedule}
           onCopy={actions.onCopy}
           cancellationSubmittingId={state.cancellationSubmittingId}

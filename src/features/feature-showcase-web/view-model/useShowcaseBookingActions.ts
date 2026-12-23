@@ -906,11 +906,55 @@ const {
       }
     }
 
+    async function handleUnpaidBooking(appointmentId: string, action: 'resume_checkout' | 'cancel_checkout'): Promise<boolean> {
+      if (bookingMutationRef.current || guardOfflineWriteOperation()) return false
+      const target = appointmentRequests.find(item => item.id === appointmentId && item.clientId.trim() === clientId.trim())
+      if (!target || target.deposit?.state !== 'awaiting') {
+        await refreshCustomerAppointmentsFromCloud()
+        return false
+      }
+      const token = Symbol('unpaid-booking')
+      bookingMutationRef.current = token
+      const isCurrent = () => bookingMutationRef.current === token &&
+        bookingMutationStoreRef.current === storeId && isMountedRef.current
+      setAppointmentStatusSubmittingId(appointmentId)
+      try {
+        const result = await repository.bookingPaymentAction(storeId, action, { bookingId: appointmentId }, clientId) as
+          { state?: string; url?: string }
+        if (!isCurrent()) return false
+        if (action === 'resume_checkout' && result.state === 'awaiting' && result.url) {
+          redirectToBookingCheckout(result)
+          return true
+        }
+        await refreshCustomerAppointmentsFromCloud()
+        if (isCurrent()) {
+          const message = result.state === 'expired' ? 'Payment reservation expired or cancelled.' :
+            result.state === 'paid' ? 'Deposit paid. Booking request sent.' : 'Payment is being checked. Please refresh your bookings.'
+          setStatusMessage(message)
+          showSnackbar(message)
+        }
+        return result.state === 'expired'
+      } catch (error) {
+        console.warn('Unable to update unpaid booking.', error)
+        if (isCurrent()) {
+          await refreshCustomerAppointmentsFromCloud()
+          showSnackbar('Unable to update payment. Please try again.')
+        }
+        return false
+      } finally {
+        if (bookingMutationRef.current === token) {
+          bookingMutationRef.current = null
+          if (bookingMutationStoreRef.current === storeId && isMountedRef.current) setAppointmentStatusSubmittingId(null)
+        }
+      }
+    }
+
     async function cancelCustomerBooking(appointmentIdInput: string): Promise<boolean> {
       if (bookingMutationRef.current) return false
       const appointmentId = appointmentIdInput.trim()
       const currentClientId = clientId.trim()
       const target = appointmentRequests.find(item => item.id === appointmentId && item.clientId.trim() === currentClientId)
+      if (target?.deposit?.state === 'awaiting') return handleUnpaidBooking(appointmentId, 'cancel_checkout')
       if (!target || !canCancelCustomerBooking(target) || !target.updatedAt) {
         await refreshCustomerAppointmentsFromCloud()
         showSnackbar('This booking changed. Please review the latest status.')
@@ -1950,6 +1994,7 @@ const {
       onCancelBooking: appointmentId => {
         return cancelCustomerBooking(appointmentId)
       },
+      onContinuePayment: async appointmentId => { await handleUnpaidBooking(appointmentId, 'resume_checkout') },
 
       onOpenAppointmentProductDetail: openDetail
     }

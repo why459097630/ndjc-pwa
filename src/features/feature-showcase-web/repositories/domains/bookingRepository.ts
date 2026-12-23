@@ -58,7 +58,7 @@ export class BookingRepository {
     for (let offset = 0; offset < rows.length; offset += 200) {
       const page = rows.slice(offset, offset + 200)
       try {
-        const url = this.context.restUrl('rpc/ndjc_booking_deposit_summary_v2')
+        const url = this.context.restUrl('rpc/ndjc_booking_deposit_summary_v3')
         const payload = { p_store_id: storeId, p_ids: page.map(row => row.id) }
         const [code, body] = merchant
           ? await this.context.httpAuthPost(url, payload, null, storeId)
@@ -73,7 +73,8 @@ export class BookingRepository {
           if (!s) continue
           row.deposit = { state: String(s.state) as NonNullable<CloudAppointmentRequest['deposit']>['state'],
             amountMinor: Number(s.amount_minor), refundedMinor: Number(s.refunded_minor), currency: String(s.currency),
-            ...(s.cancel_notice_hours == null ? {} : { cancelNoticeHours: Number(s.cancel_notice_hours) }) }
+            ...(s.cancel_notice_hours == null ? {} : { cancelNoticeHours: Number(s.cancel_notice_hours) }),
+            ...(typeof s.expires_at === 'string' ? { expiresAt: s.expires_at } : {}) }
         }
       } catch {
         page.forEach(row => { row.depositStatusUnavailable = true })

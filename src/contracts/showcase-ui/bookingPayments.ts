@@ -17,6 +17,7 @@ export type BookingDepositSummary = {
   state: 'awaiting' | 'paid' | 'expired' | 'refund_pending' | 'refunded' | 'retained' | 'refund_failed' | 'partially_refunded'
   amountMinor: number
   cancelNoticeHours?: number
+  expiresAt?: string
   refundedMinor: number
   currency: string
 }

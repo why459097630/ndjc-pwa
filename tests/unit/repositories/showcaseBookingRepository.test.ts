@@ -63,7 +63,10 @@ test('booking settings and customer lists preserve scoped queries and mapping @M
     if (url.pathname.endsWith('/appointment_settings')) {
       return Response.json([{ store_id: 'store-1', booking_window_days: 14, closed_days: ['Sunday'], reminder_mode: '24h' }])
     }
-    if (url.pathname.endsWith('/rpc/ndjc_booking_deposit_summary_v2')) return Response.json([])
+    if (url.pathname.endsWith('/rpc/ndjc_booking_deposit_summary_v3')) return Response.json([{
+      booking_id: 'booking-1', state: 'awaiting', amount_minor: 1000, currency: 'usd',
+      refunded_minor: 0, cancel_notice_hours: 24, expires_at: '2026-12-23T12:10:00Z'
+    }])
     if (url.pathname.endsWith('/appointment_requests')) {
       return Response.json([{ id: 'booking-1', store_id: 'store-1', client_id: 'client-1', status: 'confirmed', source_dish_id: 'dish-1' }])
     }
@@ -78,9 +81,10 @@ test('booking settings and customer lists preserve scoped queries and mapping @M
   const rows = await repository.fetchAppointmentRequestsForClient('store-1', ' client-1 ')
   assert.equal(rows[0].id, 'booking-1')
   assert.equal(rows[0].sourceDishId, 'dish-1')
+  assert.equal(rows[0].deposit?.expiresAt, '2026-12-23T12:10:00Z')
   assert.deepEqual(await repository.fetchAppointmentRequestsForClient('store-1', ' '), [])
   assert.equal(requests.length, 3)
-  assert.equal(requests[2].url.pathname, '/rest/v1/rpc/ndjc_booking_deposit_summary_v2')
+  assert.equal(requests[2].url.pathname, '/rest/v1/rpc/ndjc_booking_deposit_summary_v3')
   assert.equal(requests[2].headers.get('authorization'), 'Bearer test-guest-client-1')
   assert.equal(requests[1].url.searchParams.get('client_id'), 'eq.client-1')
   assert.equal(requests[1].url.searchParams.get('limit'), '10')

@@ -253,6 +253,7 @@ export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & 
   onConsumeFocusedAppointment: () => void
   onContactMerchant: (id: string) => void
   onCancelBooking: (id: string) => void | Promise<void | boolean>
+  onContinuePayment: (id: string) => void | Promise<void>
   onOpenAppointmentProductDetail: (dishId: string) => void
   onLoadMore: () => Promise<void> | void
 }
