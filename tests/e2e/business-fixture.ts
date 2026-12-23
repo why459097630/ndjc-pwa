@@ -703,6 +703,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     }
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
+    if (path === '/functions/v1/send_push' && method === 'POST' && body?.type === 'appointment_cancelled') {
+      if (!guest || body.store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
+      return reply(route, { ok: true })
+    }
     if (path === '/functions/v1/booking_payments' && method === 'POST') {
       if (['quote', 'checkout', 'payment_status', 'cancel_checkout'].includes(body?.action)) {
         if (!guest || body.storeId !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
@@ -721,8 +725,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           const service = data.fixture_deposit_services?.find(r => r.dish_id === body.dishId)
           const dish = data.dishes.find(d => d.id === body.dishId)
           const amount = fixtureDepositAmount(dish, settings, service)
-          if (!settings?.enabled || !amount || !(dish?.booking_deposit_required ?? Boolean(service)) || amount !== body.expectedAmountMinor)
-            return reply(route, { message: 'Invalid quote' }, 409)
+          if (!settings?.enabled || !amount || !(dish?.booking_deposit_required ?? Boolean(service)) ||
+              amount !== body.expectedAmountMinor || settings.currency !== body.expectedCurrency ||
+              settings.cancel_notice_hours !== body.expectedNoticeHours)
+            return reply(route, { error: 'deposit_quote_changed' }, 409)
           const id = String(body.requestId)
           if (!data.appointment_requests.some(r => r.id === id)) {
             data.appointment_requests.push({ id, store_id: fixtureStore, client_id: guest,

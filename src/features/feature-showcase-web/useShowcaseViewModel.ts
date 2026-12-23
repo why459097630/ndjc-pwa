@@ -4112,12 +4112,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ...baseAppointmentsState,
     depositQuote: bookingDeposit.quote,
     depositQuoteFailed: bookingDeposit.failed,
-    canSubmit: baseAppointmentsState.canSubmit && Boolean(bookingDeposit.quote) &&
+    canSubmit: baseAppointmentsState.canSubmit && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
       (!bookingDeposit.quote?.required || bookingDeposit.quote.available),
     ...(appointmentSettings.employeeBookingEnabled ? {
       employeeOptions: employeeBooking.options, employeeId: employeeBooking.employeeId,
       employeeOptionsFailed: employeeBooking.failed,
-      canSubmit: baseAppointmentsState.canSubmit && Boolean(bookingDeposit.quote) &&
+      canSubmit: baseAppointmentsState.canSubmit && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
         (!bookingDeposit.quote?.required || bookingDeposit.quote.available) && Boolean(employeeBooking.options?.length) && !employeeBooking.failed
     } : {})
   }

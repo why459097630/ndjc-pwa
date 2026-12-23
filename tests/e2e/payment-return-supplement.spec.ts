@@ -38,6 +38,8 @@ for (const outcome of ['success', 'cancel'] as const) {
     await page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first().click()
     await expect(page.getByText(outcome === 'success' ? /15.00 USD · Paid/ : /Cancelled/).first()).toBeVisible()
     if (outcome === 'success') {
+      await expect(page.getByText('Full refund with at least 24h notice.')).toBeVisible()
+      await expect(page.getByText(/Full-refund deadline:/)).toBeVisible()
       const mc = await browser.newContext({ serviceWorkers: 'block' })
       await installBusinessFixture(mc, { sharedData: f.data })
       const merchant = await mc.newPage()
@@ -49,6 +51,7 @@ for (const outcome of ['success', 'cancel'] as const) {
         await merchant.getByRole('button', { name: 'List', exact: true }).click()
         await merchant.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true }).first().click()
         await expect(merchant.getByText(/15.00 USD · Paid/)).toBeVisible()
+        await expect(merchant.getByText('Full refund with at least 24h notice.')).toBeVisible()
         await expect(merchant.getByRole('dialog', { name: 'Appointment details' })
           .getByRole('button', { name: 'Pending', exact: true })).toHaveAttribute('aria-pressed', 'true')
       } finally { await mc.close() }

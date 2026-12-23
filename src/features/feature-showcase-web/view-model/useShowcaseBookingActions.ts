@@ -413,8 +413,10 @@ const {
           setStatusMessage('This item is no longer available.')
           return
         }
-        latestDish = currentDish
-        mergeDishEntities([currentDish])
+        latestDish = currentDish.bookingDepositQuote || !dish.bookingDepositQuote
+          ? currentDish
+          : { ...currentDish, bookingDepositQuote: dish.bookingDepositQuote }
+        mergeDishEntities([latestDish])
       } catch {
         if (bookingMutationStoreRef.current === storeId && currentScreenRef.current === screen && isMountedRef.current) {
           setStatusMessage('Could not verify item availability. Please try again.')

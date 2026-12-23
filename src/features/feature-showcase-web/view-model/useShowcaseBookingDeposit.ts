@@ -16,14 +16,15 @@ export function useShowcaseBookingDeposit(repository: ShowcaseCloudRepository, s
   const cached = result?.key === key && result.revision === currentRevision ? result : null
   const seed = currentRevision === 0 ? initialQuote : undefined
   useEffect(() => {
-    if (!open || !dishId || !clientId || seed || cached) return
+    if (!open || !dishId || !clientId || cached) return
     let active = true
     void repository.fetchDepositQuote(storeId, clientId, dishId).then(value => {
       if (active) setResult({ key, revision: currentRevision, quote: parseBookingDepositQuote(value) })
     }).catch(() => { if (active) setResult({ key, revision: currentRevision, quote: null }) })
     return () => { active = false }
-  }, [repository, storeId, clientId, dishId, open, key, currentRevision, seed, cached])
-  return { quote: open ? seed ?? cached?.quote ?? null : null, failed: Boolean(open && cached && !cached.quote), retry }
+  }, [repository, storeId, clientId, dishId, open, key, currentRevision, cached])
+  return { quote: open ? cached?.quote ?? seed ?? null : null,
+    failed: Boolean(open && cached && !cached.quote), retry }
 }
 
 export function redirectToBookingCheckout(value: unknown) {
