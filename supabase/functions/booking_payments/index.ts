@@ -388,7 +388,7 @@ async function guestAction(req: Request, input: any, store: string) {
     const current = await stripe('accounts/' + encodeURIComponent(row.stripe_account_id))
     return { ...quote, available: quote.available === true && accountReady(current) }
   }
-  if (input.action === 'cancel_checkout') {
+  if (input.action === 'cancel_checkout' || input.action === 'resume_checkout') {
     if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
     const bookings = await db('appointment_requests?id=eq.' + input.bookingId + '&store_id=eq.' +
       encodeURIComponent(store) + '&client_id=eq.' + encodeURIComponent(client) + '&select=id')
@@ -396,7 +396,16 @@ async function guestAction(req: Request, input: any, store: string) {
     const payments = await db('booking_deposit_payments?booking_id=eq.' + input.bookingId + '&select=*')
     const p = payments[0]
     if (!p) throw new Failure(404, 'payment_not_found')
-    return { state: await expireUnpaidCheckout(input.bookingId, p) }
+    if (input.action === 'cancel_checkout') return { state: await expireUnpaidCheckout(input.bookingId, p) }
+    if (p.state !== 'awaiting') return { state: p.state }
+    if (Date.parse(p.expires_at) <= Date.now()) return { state: await expireUnpaidCheckout(input.bookingId, p) }
+    if (!p.stripe_session_id || p.stripe_mode !== mode()) throw new Failure(409, 'session_not_ready')
+    const session = await stripe('checkout/sessions/' + encodeURIComponent(p.stripe_session_id), undefined, p.stripe_account_id)
+    if (session.status === 'open' && session.payment_status !== 'paid' && session.url) {
+      return { state: 'awaiting', url: session.url }
+    }
+    if (session.status === 'expired') return { state: await expireUnpaidCheckout(input.bookingId, p) }
+    return { state: 'awaiting' }
   }
   if (input.action === 'payment_status') {
     if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
@@ -445,7 +454,7 @@ async function guestAction(req: Request, input: any, store: string) {
     'line_items[0][quantity]': '1',
     'metadata[ndjc_booking_id]': input.requestId,
     'payment_intent_data[metadata][ndjc_booking_id]': input.requestId,
-    expires_at: String(Math.floor(Date.parse(p.expires_at) / 1000) - 60),
+    expires_at: String(Math.floor(Date.parse(p.stripe_expires_at || p.expires_at) / 1000) - (p.stripe_expires_at ? 0 : 60)),
     success_url: base + '?ndjc_checkout=success&booking_id=' + input.requestId,
     cancel_url: base + '?ndjc_checkout=cancel&booking_id=' + input.requestId
   })
@@ -482,8 +491,10 @@ async function webhook(req: Request) {
     if (!event.account || typeof session.payment_intent !== 'string' || !Number.isInteger(session.amount_total)) {
       throw new Failure(400, 'invalid_payment_event')
     }
-    await db('rpc/ndjc_deposit_apply_payment', { p_booking_id: id, p_account: event.account,
-      p_session: session.id, p_intent: session.payment_intent, p_amount: session.amount_total, p_currency: session.currency })
+    if (!Number.isInteger(event.created)) throw new Failure(400, 'invalid_payment_event')
+    await db('rpc/ndjc_deposit_apply_payment_v2', { p_booking_id: id, p_account: event.account,
+      p_session: session.id, p_intent: session.payment_intent, p_amount: session.amount_total,
+      p_currency: session.currency, p_paid_at: new Date(event.created * 1000).toISOString() })
   }
   if (event.type === 'checkout.session.expired' || event.type === 'payment_intent.payment_failed') {
     const object = event.data?.object
@@ -568,6 +579,10 @@ async function worker(req: Request) {
     throw new Failure(403, 'worker_access_denied')
   }
   if (!/^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY'))) return reply({ idle: true })
+  const expired = await db('rpc/ndjc_claim_expired_deposit_holds', {})
+  for (let i = 0; i < expired.length; i += 5) {
+    await Promise.allSettled(expired.slice(i, i + 5).map((p: any) => expireUnpaidCheckout(p.booking_id, p)))
+  }
   const refunds = await db('rpc/ndjc_claim_deposit_refunds', {})
   const notifications = await db('rpc/ndjc_claim_deposit_notifications', {})
   // Bound concurrency to keep the scheduled invocation within the Edge runtime limits.
@@ -587,7 +602,7 @@ Deno.serve(async req => {
     const input = await req.json()
     const store = typeof input.storeId === 'string' ? input.storeId.trim() : ''
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(store)) throw new Failure(400, 'invalid_store')
-    if (['quote','checkout','payment_status','cancel_checkout'].includes(input.action)) return reply(await guestAction(req, input, store))
+    if (['quote','checkout','payment_status','cancel_checkout','resume_checkout'].includes(input.action)) return reply(await guestAction(req, input, store))
     return reply(await merchantAction(req, input, store))
   } catch (e) {
     return reply({ error: e instanceof Failure ? e.code : 'request_failed' }, e instanceof Failure ? e.status : 500)
