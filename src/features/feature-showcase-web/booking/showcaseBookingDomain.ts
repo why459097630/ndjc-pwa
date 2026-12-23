@@ -496,6 +496,7 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
     ...(item.deposit ? { deposit: item.deposit } : {}),
     ...(item.depositStatusUnavailable ? { depositStatusUnavailable: true } : {}),
     ...(item.employeeId ? { employeeId: item.employeeId } : {}),
+    ...(item.employeeName === undefined ? {} : { employeeName: item.employeeName }),
     ...(item.updatedAt ? { updatedAt: item.updatedAt } : {}),
     customerName: item.customerName,
     customerContact: item.customerContact,

@@ -449,11 +449,12 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, { count: keys.filter(key => !(body.p_seen_keys || []).includes(key)).length,
         keys: body.p_include_keys ? keys : [] })
     }
-    if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
-      if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
+    if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_merchant_appointment_list_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
+      const merchant = body.p_merchant || path.endsWith('/ndjc_merchant_appointment_list_page')
+      if (merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
         return reply(route, { message: 'Forbidden' }, 403)
-      let rows = data.appointment_requests.filter(r => (bookingSubmitted(r) || (!body.p_merchant && ownActiveHold(r, guest))) && r.store_id === body.p_store_id &&
-        (body.p_merchant || r.client_id === body.p_client_id))
+      let rows = data.appointment_requests.filter(r => (bookingSubmitted(r) || (!merchant && ownActiveHold(r, guest))) && r.store_id === body.p_store_id &&
+        (merchant || r.client_id === body.p_client_id))
       if (path.endsWith('filter_options')) {
         const distinct = new Map<string, Row>()
         for (const r of rows) {
@@ -480,6 +481,9 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       const offset = Number(body.p_offset || 0)
       const page = rows.slice(offset, offset + Number(body.p_limit || 20))
+      if (path.endsWith('/ndjc_merchant_appointment_list_page')) return reply(route, page.map(row => ({
+        ...row, employee_name: data.store_employees.find(e => e.id === row.employee_id && e.store_id === row.store_id)?.name || null
+      })))
       return reply(route, path.endsWith('with_deposits') ? page.map(dish => {
         const settings = data.fixture_deposit_settings?.[0]
         const service = data.fixture_deposit_services?.find(r => r.dish_id === dish.id)

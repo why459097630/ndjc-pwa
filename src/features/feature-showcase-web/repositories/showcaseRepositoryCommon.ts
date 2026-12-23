@@ -217,6 +217,7 @@ export type CloudAppointmentRequest = {
   bookingEndLocal?: string | null
   bookingDurationMinutes?: number
   employeeId?: string | null
+  employeeName?: string | null
   bookingTimeZone?: string | null
   updatedAt?: string | null
   note: string

@@ -29,6 +29,7 @@ export type ShowcaseAppointmentCard = {
   preferredDate: string
   preferredTime: string
   employeeId?: string | null
+  employeeName?: string | null
   updatedAt?: string | null
   timeRangeText?: string
   note: string

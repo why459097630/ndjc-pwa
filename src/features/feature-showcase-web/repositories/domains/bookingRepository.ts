@@ -139,6 +139,7 @@ export class BookingRepository {
       ...(raw.booking_end_local === undefined ? {} : { bookingEndLocal: jsonNullableString(raw, 'booking_end_local') }),
       ...(raw.booking_duration_minutes === undefined ? {} : { bookingDurationMinutes: jsonNumber(raw, 'booking_duration_minutes', 30) }),
       ...(raw.employee_id === undefined ? {} : { employeeId: jsonNullableString(raw, 'employee_id') }),
+      ...(raw.employee_name === undefined ? {} : { employeeName: jsonNullableString(raw, 'employee_name') }),
       ...(raw.booking_time_zone === undefined ? {} : { bookingTimeZone: jsonNullableString(raw, 'booking_time_zone') }),
       updatedAt: jsonNullableString(raw, 'updated_at'),
       note: jsonString(raw, 'note'),
@@ -437,12 +438,12 @@ export class BookingRepository {
         ? ['cancelled', 'completed', 'no_show'].includes(status)
         : Boolean(preferredDateLt)
       const payload = {
-        p_store_id: storeId, p_client_id: merchant ? null : clientId || null, p_merchant: merchant,
+        p_store_id: storeId, ...(merchant ? {} : { p_client_id: clientId || null, p_merchant: false }),
         p_status: status || null, p_cancelled_by: cancelledBy || null, p_cancelled_by_not: cancelledByNot || null,
         p_date: preferredDate || null, p_date_gte: preferredDateGte || null, p_date_lt: preferredDateLt || null,
         p_service: serviceTitle || null, p_history_order: historyOrder, p_limit: limit, p_offset: offset
       }
-      const url = this.context.restUrl('rpc/ndjc_appointment_list_page')
+      const url = this.context.restUrl(merchant ? 'rpc/ndjc_merchant_appointment_list_page' : 'rpc/ndjc_appointment_list_page')
       const [code, body] = merchant
         ? await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
         : await this.context.httpPost(url, payload, 'return=representation', storeId, clientId)

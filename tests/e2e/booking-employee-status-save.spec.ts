@@ -4,7 +4,7 @@ import { installBusinessFixture, signIn } from './business-fixture'
 import { chooseSelectValue, openSelectOptions } from './select-field-helper'
 import { selectDate } from './date-picker-helper'
 
-async function setup(context: BrowserContext, page: Page, conflict = false) {
+async function setup(context: BrowserContext, page: Page, conflict = false, holdEmployees = false) {
   const f = await installBusinessFixture(context)
   const date = new Date(Date.now() + 48 * 3600000).toISOString().slice(0, 10)
   f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
@@ -18,13 +18,15 @@ async function setup(context: BrowserContext, page: Page, conflict = false) {
     preferred_date: date, preferred_time: '10:00', booking_start_local: date + 'T10:00:00',
     booking_end_local: date + 'T10:30:00', booking_time_zone: 'UTC', status: 'pending',
     created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+  if (holdEmployees) Object.assign(booking, { employee_id: 'hair-a' })
+  const release = holdEmployees ? f.holdNext('GET', '/rest/v1/store_employees') : () => {}
   f.data.appointment_requests.push(booking)
   if (conflict) f.data.appointment_requests.push({ ...booking, id: 'busy-booking',
     customer_name: 'Other guest', employee_id: 'hair-a', status: 'confirmed' })
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Appointments/ }).click()
-  return { f, date }
+  return { f, date, release }
 }
 
 test('列表详情一次保存员工和状态并防止重复提交 @BOOKADMIN-03', async ({ context, page }) => {
@@ -91,4 +93,14 @@ test('日表仅改状态保留员工，终态不允许改分配 @BOOKADMIN-03', 
   expect(f.data.appointment_requests[0].employee_id).toBe('hair-a')
   const request = f.requests.find(r => r.path.endsWith('/ndjc_save_booking_changes'))
   expect(request?.body).toMatchObject({ p_employee_id: null, p_status: 'completed' })
+})
+
+test('列表首屏显示员工姓名，不等待员工选择列表', async ({ context, page }) => {
+  const { f, release } = await setup(context, page, false, true)
+  const list = page.locator('.ndjc-admin-appointments-list-items')
+  try {
+    await expect.poll(() => f.requests.filter(r => r.method === 'GET' && r.path === '/rest/v1/store_employees').length).toBeGreaterThan(0)
+    await expect(list.locator('.ndjc-pill-badge--positive')).toHaveText('Alex')
+    await expect(list.getByText('Assigned employee', { exact: true })).toHaveCount(0)
+  } finally { release() }
 })

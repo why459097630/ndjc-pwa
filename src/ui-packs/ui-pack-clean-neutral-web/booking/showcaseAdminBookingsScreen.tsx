@@ -586,8 +586,8 @@ export function ShowcaseAdminAppointmentManager({
                       bottom={
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                           <NdjcPillBadge selected>{appointmentStatusDisplayLabel(item)}</NdjcPillBadge>
-                          {state.employeeBookingEnabled && <NdjcPillBadge tone={item.employeeId ? 'positive' : 'outline'}>
-                            {item.employeeId ? employees.find(e => e.id === item.employeeId)?.name || 'Assigned employee' : 'Unassigned'}
+                          {state.employeeBookingEnabled && (!item.employeeId || item.employeeName !== undefined) && <NdjcPillBadge tone={item.employeeId ? 'positive' : 'outline'}>
+                            {item.employeeId ? item.employeeName || 'Assigned employee' : 'Unassigned'}
                           </NdjcPillBadge>}
                         </div>
                       }
