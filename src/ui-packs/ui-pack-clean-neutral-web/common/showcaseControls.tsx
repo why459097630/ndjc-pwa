@@ -1097,34 +1097,44 @@ export function NdjcPillBadge({
   selected,
   disabled,
   className,
-  allowOverflow = false
+  allowOverflow = false,
+  tone
 }: {
   children: React.ReactNode
   selected?: boolean
   disabled?: boolean
   className?: string
   allowOverflow?: boolean
+  tone?: 'positive' | 'outline'
 }) {
   return (
     <span
-      className={cx('ndjc-pill-badge', selected && 'is-selected', className)}
+      className={cx('ndjc-pill-badge', selected && 'is-selected', tone && `ndjc-pill-badge--${tone}`, className)}
       style={{
         ...apkPillButtonStyle(selected, disabled),
-        maxWidth: allowOverflow ? '100%' : 'none',
+        ...(tone ? {
+          color: tone === 'positive' ? NDJC_GLOBAL_UI_TOKENS.colors.success : NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+          background: tone === 'positive' ? NDJC_GLOBAL_UI_TOKENS.colors.successSoft : 'transparent',
+          border: `1px solid ${tone === 'positive' ? 'transparent' : NDJC_GLOBAL_UI_TOKENS.colors.textMuted}`,
+          minWidth: 0, flex: '0 1 auto'
+        } : {}),
+        maxWidth: tone || allowOverflow ? '100%' : 'none',
         overflow: allowOverflow ? 'visible' : 'hidden',
         textOverflow: allowOverflow ? 'clip' : 'ellipsis',
         cursor: 'default',
         pointerEvents: 'none'
       }}
-      aria-hidden="true"
+      aria-hidden={tone ? undefined : true}
+      title={tone && typeof children === 'string' ? children : undefined}
     >
       <span
         style={{
           minWidth: 0,
-          display: 'inline-flex',
+          display: tone ? 'block' : 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          height: '100%',
+          height: tone ? 'auto' : '100%',
+          maxWidth: '100%',
           lineHeight: 1,
           transform: 'translateY(1px)',
           overflow: allowOverflow ? 'visible' : 'hidden',

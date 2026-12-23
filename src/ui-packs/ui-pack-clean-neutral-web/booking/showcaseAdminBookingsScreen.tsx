@@ -584,9 +584,12 @@ export function ShowcaseAdminAppointmentManager({
                         </span>
                       }
                       bottom={
-                        <NdjcPillBadge selected>
-                          {appointmentStatusDisplayLabel(item)}
-                        </NdjcPillBadge>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                          <NdjcPillBadge selected>{appointmentStatusDisplayLabel(item)}</NdjcPillBadge>
+                          {state.employeeBookingEnabled && <NdjcPillBadge tone={item.employeeId ? 'positive' : 'outline'}>
+                            {item.employeeId ? employees.find(e => e.id === item.employeeId)?.name || 'Assigned employee' : 'Unassigned'}
+                          </NdjcPillBadge>}
+                        </div>
                       }
                       trailing={
                         linkedItemAvailable ? (
@@ -617,10 +620,6 @@ export function ShowcaseAdminAppointmentManager({
                         ) : null
                       }
                     />
-                    {state.employeeBookingEnabled && <div style={{ padding: '4px 12px', fontSize: 12,
-                      color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}>
-                      {item.employeeId ? employees.find(e => e.id === item.employeeId)?.name || 'Assigned employee' : 'Unassigned'}
-                    </div>}
                     </div>
                   )
                 })}

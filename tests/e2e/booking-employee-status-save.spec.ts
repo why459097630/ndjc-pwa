@@ -30,7 +30,7 @@ async function setup(context: BrowserContext, page: Page, conflict = false) {
 test('列表详情一次保存员工和状态并防止重复提交 @BOOKADMIN-03', async ({ context, page }) => {
   const { f } = await setup(context, page)
   const list = page.locator('.ndjc-admin-appointments-list-items')
-  await expect(list.getByText('Unassigned', { exact: true })).toBeVisible()
+  await expect(list.locator('.ndjc-pill-badge--outline')).toHaveText('Unassigned')
   await expect(list.getByLabel('Assign employee')).toHaveCount(0)
   await expect(list.getByRole('button', { name: 'Assign', exact: true })).toHaveCount(0)
   await list.getByText('Test Haircut', { exact: true }).click()
@@ -53,6 +53,7 @@ test('列表详情一次保存员工和状态并防止重复提交 @BOOKADMIN-03
   await expect.poll(() => f.requests.filter(r => r.path.endsWith('/send_push') &&
     (r.body as { type?: string })?.type === 'appointment_status').length).toBe(1)
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0)
+  await expect(list.locator('.ndjc-pill-badge--positive')).toHaveText('Alex')
   await list.getByText('Test Haircut', { exact: true }).click()
   await expect(page.getByLabel('Assign employee')).toHaveAttribute('data-value', 'hair-a')
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled()
