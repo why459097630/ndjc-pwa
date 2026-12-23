@@ -15,6 +15,17 @@ export type BookingCalendarMode = 'list' | 'day' | 'week'
 
 const colors = NDJC_GLOBAL_UI_TOKENS.colors
 const minuteHeight = 1.25
+const timeGutterWidth = 48
+
+const calendarGridStyles = `
+  .ndjc-booking-calendar-week-grid {
+    width: max(636px, calc(233.333% - 64px));
+    min-width: 100%;
+  }
+  @media (min-width: 768px) {
+    .ndjc-booking-calendar-week-grid { width: 100%; min-width: 678px; }
+  }
+`
 
 function displayDate(date: string, weekday = false): string {
   const value = calendarDateValue(date)
@@ -22,6 +33,30 @@ function displayDate(date: string, weekday = false): string {
     timeZone: 'UTC', ...(weekday ? { weekday: 'short' as const } : {}),
     month: 'short', day: 'numeric'
   }).format(new Date(value))
+}
+
+function displayFullDate(date: string): string {
+  const value = calendarDateValue(date)
+  return value === null ? date : new Intl.DateTimeFormat('en', {
+    timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+  }).format(new Date(value))
+}
+
+function displayWeekRange(start: string, end: string): string {
+  const firstYear = new Date(calendarDateValue(start)!).getUTCFullYear()
+  const lastYear = new Date(calendarDateValue(end)!).getUTCFullYear()
+  return firstYear === lastYear
+    ? `${displayDate(start)} – ${displayDate(end)}, ${lastYear}`
+    : `${displayDate(start)}, ${firstYear} – ${displayDate(end)}, ${lastYear}`
+}
+
+function bookingColors(status: string): { accent: string; background: string } {
+  switch (status.toLowerCase()) {
+    case 'pending': return { accent: colors.warning, background: colors.warningSoft }
+    case 'confirmed': return { accent: '#2563eb', background: 'rgba(37, 99, 235, 0.12)' }
+    case 'completed': return { accent: colors.success, background: colors.successSoft }
+    default: return { accent: colors.textMuted, background: colors.controlDisabledSurface }
+  }
 }
 
 function safeZone(zone?: string): string {
@@ -131,6 +166,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
   revision: number
 }) {
   const mouseScroll = useCalendarMouseScroll()
+  const scrollRef = React.useRef<HTMLDivElement>(null)
   const zone = safeZone(timeZone)
   const [date, setDate] = React.useState(() => calendarToday(zone))
   const [employee, setEmployee] = React.useState('all')
@@ -195,9 +231,9 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
       entries: entries.filter(e => !e.card.employeeId || !employees.some(person => person.id === e.card.employeeId)),
       work: storeWork(date)
     })
-    if (!columns.length) columns.push({ key: 'store', date, title: 'Store', entries, work: storeWork(date) })
+    if (!columns.length) columns.push({ key: 'store', date, title: displayDate(date, true), entries, work: storeWork(date) })
   } else {
-    columns = [{ key: 'store', date, title: 'Store', entries, work: storeWork(date) }]
+    columns = [{ key: 'store', date, title: displayDate(date, true), entries, work: storeWork(date) }]
   }
 
   const intervals = columns.flatMap(c => c.work || [])
@@ -206,25 +242,41 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
   const min = Math.max(0, Math.floor(Math.min(540, ...starts) / 30) * 30)
   const max = Math.min(1440, Math.ceil(Math.max(1080, ...ends) / 30) * 30)
   const height = (max - min) * minuteHeight
-  const columnWidth = mode === 'week' ? 132 : 160
-  const gridColumns = `56px repeat(${columns.length}, ${columns.length === 1 ? `minmax(${columnWidth}px, 1fr)` : `${columnWidth}px`})`
+  const gridColumns = `${timeGutterWidth}px repeat(${columns.length}, minmax(0, 1fr))`
   const today = calendarToday(zone, now)
   const currentMinute = calendarMinuteNow(zone, now)
   const ticks = Array.from({ length: (max - min) / 30 + 1 }, (_, i) => min + i * 30)
   const untimed = (data?.untimed || []).filter(card => !employeeBookingEnabled ||
     selectedEmployee === 'all' || card.employeeId === selectedEmployee)
 
+  const hasData = Boolean(data)
+  React.useEffect(() => {
+    const scroller = scrollRef.current
+    if (mode !== 'week' || !hasData || !scroller || scroller.scrollWidth <= scroller.clientWidth) return
+    const target = scroller.querySelector<HTMLElement>(`[data-calendar-date="${date}"]`)
+    if (!target) return
+    const viewport = scroller.getBoundingClientRect()
+    const column = target.getBoundingClientRect()
+    const available = scroller.clientWidth - timeGutterWidth
+    scroller.scrollLeft += column.left - viewport.left - timeGutterWidth - (available - column.width) / 2
+  }, [mode, date, start, hasData])
+
   function move(direction: number) {
     setDate(current => addCalendarDays(current, direction * (mode === 'week' ? 7 : 1)))
   }
 
-  return <section style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
+  return <section style={{ width: '100%', maxWidth: 1120,
     margin: '0 auto', display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap, minWidth: 0 }}>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-      <NdjcPillButton onClick={() => move(-1)}>Prev</NdjcPillButton>
-      <NdjcPillButton onClick={() => setDate(calendarToday(zone))}>Today</NdjcPillButton>
-      <NdjcPillButton onClick={() => move(1)}>Next</NdjcPillButton>
-      <strong>{mode === 'week' ? `${displayDate(start)} – ${displayDate(addCalendarDays(end, -1))}` : displayDate(date, true)}</strong>
+    <style>{calendarGridStyles}</style>
+    <div style={{ display: 'grid', gap: 8 }}>
+      <strong style={{ color: colors.textStrong, fontSize: 20 }}>
+        {mode === 'week' ? displayWeekRange(start, addCalendarDays(end, -1)) : displayFullDate(date)}
+      </strong>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+        <NdjcPillButton onClick={() => move(-1)}>Prev</NdjcPillButton>
+        <NdjcPillButton onClick={() => setDate(calendarToday(zone))}>Today</NdjcPillButton>
+        <NdjcPillButton onClick={() => move(1)}>Next</NdjcPillButton>
+      </div>
     </div>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
       <NdjcDatePicker label="Go to date" hideLabel value={date} onChange={next => {
@@ -245,20 +297,27 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
       <p style={{ margin: 0, color: colors.textMuted, fontSize: 12 }}>
         Gray areas indicate time off or breaks. Empty space may still be unavailable.
       </p>
-      <div role="region" aria-label="Scrollable booking calendar" tabIndex={0}
+      <div ref={scrollRef} role="region" aria-label="Scrollable booking calendar" tabIndex={0}
         onPointerDown={mouseScroll.onPointerDown} onClickCapture={mouseScroll.onClickCapture}
         onDragStart={event => event.preventDefault()}
         style={{ overflowX: 'auto', overflowY: 'hidden', border: `1px solid ${colors.border}`, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
           background: colors.surface, cursor: mouseScroll.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}>
-        <div style={{ width: 56 + columns.length * columnWidth, minWidth: '100%' }}>
+        <div className={mode === 'week' ? 'ndjc-booking-calendar-week-grid' : undefined}
+          style={mode === 'day' ? { width: timeGutterWidth + columns.length * 160, minWidth: '100%' } : undefined}>
           <div style={{ display: 'grid', gridTemplateColumns: gridColumns, position: 'relative',
             zIndex: 3, background: colors.surface, borderBottom: `1px solid ${colors.border}` }}>
             <span style={{ position: 'sticky', left: 0, zIndex: 4, background: colors.surface }} />
-            {columns.map(c => <div key={c.key} style={{ padding: 10, borderLeft: `1px solid ${colors.border}`,
-              color: colors.textStrong, fontWeight: 600 }}>
-              {mode === 'week' ? <NdjcPillButton selected={c.date === today} onClick={() => {
-                setDate(c.date); onModeChange('day')
-              }}>{c.title}</NdjcPillButton> : c.title}
+            {columns.map(c => <div key={c.key} data-calendar-date={c.date} style={{ padding: 4, minWidth: 0,
+              borderLeft: `1px solid ${colors.border}`, color: colors.textStrong, fontWeight: 600 }}>
+              {mode === 'week' ? <button type="button" aria-label={c.title}
+                aria-current={c.date === today ? 'date' : undefined} onClick={() => {
+                  setDate(c.date); onModeChange('day')
+                }} style={{ display: 'grid', gap: 2, width: '100%', border: 0, borderRadius: 8,
+                  padding: '5px 2px', background: c.date === today ? colors.controlDisabledSurface : 'transparent',
+                  color: colors.textStrong, cursor: 'pointer', textAlign: 'center', fontSize: 12 }}>
+                <span>{c.title.split(',')[0]}</span><span>{displayDate(c.date)}</span>
+              </button> : <div style={{ padding: '8px 6px', overflow: 'hidden', textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap' }}>{c.title}</div>}
             </div>)}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: gridColumns, height }}>
@@ -266,6 +325,12 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
               borderRight: `1px solid ${colors.border}` }}>
               {ticks.filter(t => t < max).map(t => <span key={t} style={{ position: 'absolute', top: (t - min) * minuteHeight,
                 right: 5, fontSize: 11, color: colors.textMuted }}>{calendarMinuteText(t)}</span>)}
+              {columns.some(c => c.date === today) && currentMinute >= min && currentMinute < max &&
+                <span aria-label={`Current time ${calendarMinuteText(currentMinute)}`} style={{
+                  position: 'absolute', top: (currentMinute - min) * minuteHeight, right: 1,
+                  transform: 'translateY(-50%)', zIndex: 3, background: colors.brand, color: '#fff',
+                  borderRadius: 4, fontSize: 10, padding: '2px 3px', pointerEvents: 'none'
+                }}>{calendarMinuteText(currentMinute)}</span>}
             </div>
             {columns.map(c => {
               const off: { start: number; end: number }[] = []
@@ -283,23 +348,29 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
                   position: 'absolute', top: (i.start - min) * minuteHeight, height: (i.end - i.start) * minuteHeight,
                   left: 0, right: 0, background: colors.controlDisabledSurface, opacity: 0.65
                 }} />)}
-                {layoutCalendarEntries(c.entries).map(({ item, lane, laneCount }) => <button type="button"
-                  key={item.card.id} onClick={() => onOpen(item.card)}
-                  title={`${item.card.customerName} · ${item.card.serviceTitle} · ${calendarMinuteText(item.startMinute)} · ${item.card.statusLabel}`}
-                  aria-label={`${item.card.customerName}, ${item.card.serviceTitle}, ${calendarMinuteText(item.startMinute)}, ${item.card.statusLabel}`}
-                  style={{ position: 'absolute', top: (item.startMinute - min) * minuteHeight + 1,
-                    height: Math.max(2, (item.endMinute - item.startMinute) * minuteHeight - 2),
-                    left: `calc(${lane * 100 / laneCount}% + 2px)`, width: `calc(${100 / laneCount}% - 4px)`,
-                    boxSizing: 'border-box', overflow: 'hidden', textAlign: 'left', borderRadius: 8,
-                    border: `1px solid ${item.card.statusLabel === 'Pending' ? colors.warning :
-                      item.card.statusLabel === 'Completed' ? colors.success : '#2563eb'}`,
-                    background: item.card.statusLabel === 'Pending' ? colors.warningSoft :
-                      item.card.statusLabel === 'Completed' ? colors.successSoft : 'rgba(37, 99, 235, 0.12)',
-                    color: colors.textStrong, padding: '2px 5px', cursor: 'pointer',
-                    fontSize: 12, lineHeight: 1.2 }}>
-                  <strong>{item.card.customerName || 'Customer'}</strong><br />
-                  {item.card.serviceTitle}<br />{calendarMinuteText(item.startMinute)} · {item.card.statusLabel}
-                </button>)}
+                {layoutCalendarEntries(c.entries).map(({ item, lane, laneCount }) => {
+                  const palette = bookingColors(item.card.statusLabel)
+                  const cardHeight = (item.endMinute - item.startMinute) * minuteHeight - 2
+                  const customer = item.card.customerName || 'Customer'
+                  const time = calendarMinuteText(item.startMinute)
+                  return <button type="button" key={item.card.id} onClick={() => onOpen(item.card)}
+                    title={`${customer} · ${item.card.serviceTitle} · ${time} · ${item.card.statusLabel}`}
+                    aria-label={`${customer}, ${item.card.serviceTitle}, ${time}, ${item.card.statusLabel}`}
+                    style={{ position: 'absolute', top: (item.startMinute - min) * minuteHeight + 1,
+                      height: Math.max(2, cardHeight), left: `calc(${lane * 100 / laneCount}% + 2px)`,
+                      width: `calc(${100 / laneCount}% - 4px)`, boxSizing: 'border-box', overflow: 'hidden',
+                      textAlign: 'left', borderRadius: 6, border: `1px solid ${palette.accent}`,
+                      borderLeftWidth: 3, background: palette.background, color: colors.textStrong,
+                      padding: cardHeight < 26 ? '0 3px' : '2px 5px', cursor: 'pointer',
+                      display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
+                      fontSize: 12, lineHeight: 1.1 }}>
+                    <strong style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer}</strong>
+                    {cardHeight >= 28 && <span style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap' }}>{item.card.serviceTitle}</span>}
+                    {cardHeight >= 45 && <span style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap' }}>{time} · {item.card.statusLabel}</span>}
+                  </button>
+                })}
                 {c.date === today && currentMinute >= min && currentMinute < max && <div aria-hidden style={{
                   position: 'absolute', top: (currentMinute - min) * minuteHeight, left: 0, right: 0,
                   borderTop: `2px solid ${colors.brand}`, pointerEvents: 'none'

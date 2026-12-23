@@ -49,3 +49,32 @@ test('预约日历横向滚动并在关闭详情后保留日期与周视图 @BOO
   await expect(page.getByRole('button', { name: 'Week', exact: true })).toBeVisible()
   await expect(page.getByLabel('Go to date')).toContainText(date)
 })
+
+test('日周日历显示日期、预约摘要并可切换到当天 @BOOKADMIN-02', async ({ context, page }, testInfo) => {
+  const f = await installBusinessFixture(context)
+  const date = new Date().toISOString().slice(0, 10)
+  f.data.appointment_requests.push({
+    id: 'booking-calendar-summary', store_id: fixtureStore, client_id: 'client-summary',
+    source_dish_id: 'dish-hair', customer_name: 'Summary Customer', customer_contact: 'test@example.test', service_title: 'Test Haircut',
+    preferred_date: date, preferred_time: '10:00', booking_start_local: date + 'T10:00:00',
+    booking_end_local: date + 'T10:30:00', booking_duration_minutes: 30, booking_time_zone: 'UTC',
+    status: 'confirmed', updated_at: new Date().toISOString(), created_at: new Date().toISOString()
+  })
+  await page.setViewportSize(testInfo.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 900 })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
+  const calendar = page.getByRole('region', { name: 'Scrollable booking calendar' })
+  await expect(calendar).toBeVisible()
+  const booking = calendar.getByRole('button', { name: /Summary Customer, Test Haircut/ })
+  await expect(booking).toContainText('Summary Customer')
+  await expect(booking).toContainText('Test Haircut')
+  const today = calendar.locator('button[aria-current="date"]')
+  await expect(today).toHaveCount(1)
+  await today.click()
+  await expect(page.getByRole('button', { name: 'Day', exact: true })).toBeVisible()
+  await expect(calendar.getByRole('button', { name: /Summary Customer, Test Haircut/ })).toBeVisible()
+  await calendar.getByRole('button', { name: /Summary Customer, Test Haircut/ }).click()
+  await expect(page.getByText('Appointment details', { exact: true })).toBeVisible()
+})
