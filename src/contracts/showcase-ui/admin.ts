@@ -189,6 +189,8 @@ export type ShowcaseChangePasswordActions = {
 }
 
 export type ShowcaseStoreProfileUiState = {
+  startupDiagnosticsEnabled?: boolean
+  startupDiagnosticsError?: string | null
   bottomBar: ShowcaseBottomBarUiState
 
   canEdit: boolean
@@ -253,6 +255,7 @@ export type ShowcaseStoreProfileUiState = {
 }
 
 export type ShowcaseStoreProfileActions = ShowcaseBottomNavigationActions & {
+  onStartupDiagnosticsChange?: (enabled: boolean) => void
   onBackToHome: () => void
   onBack: () => void
   onConfirmExit: () => void

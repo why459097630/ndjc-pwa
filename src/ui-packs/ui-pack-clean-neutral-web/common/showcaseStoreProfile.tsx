@@ -6,7 +6,7 @@ import {
   APK_SHOWCASE_COLOR_TOKENS,
   NDJC_GLOBAL_UI_TOKENS
 } from './showcaseTokens'
-import { APK_EDIT_ITEM_UI } from './showcaseControls'
+import { APK_EDIT_ITEM_UI, NdjcToggleRow } from './showcaseControls'
 import {
   APK_MEDIA_UI,
   NdjcShimmerImage
@@ -920,8 +920,14 @@ export function UniversalStoreAppAboutSection({
   privacyUrl,
   poweredByUrl,
   onOpenPrivacy,
-  onOpenPoweredBy
+  onOpenPoweredBy,
+  startupDiagnosticsEnabled,
+  startupDiagnosticsError,
+  onStartupDiagnosticsChange
 }: {
+  startupDiagnosticsEnabled?: boolean
+  startupDiagnosticsError?: string | null
+  onStartupDiagnosticsChange?: (enabled: boolean) => void
   appName?: string | null
   merchantEmail?: string | null
   privacyUrl?: string | null
@@ -958,6 +964,18 @@ export function UniversalStoreAppAboutSection({
       >
         <ProfileReadOnlyRow label="App Name" value={cleanAppName} />
         <ProfileReadOnlyRow label="Contact" value={cleanEmail} />
+
+        {onStartupDiagnosticsChange && (
+          <div style={{ padding: '8px 0', display: 'grid', gap: 6 }}>
+            <NdjcToggleRow
+              label="Startup diagnostics"
+              description="Measure startup on this device."
+              checked={Boolean(startupDiagnosticsEnabled)}
+              onChange={onStartupDiagnosticsChange}
+            />
+            {startupDiagnosticsError && <span role="alert">{startupDiagnosticsError}</span>}
+          </div>
+        )}
 
         <section
           className="ndjc-profile-read-only-row"

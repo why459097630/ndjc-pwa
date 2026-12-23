@@ -18,7 +18,7 @@ export default async function StorePwaPage({ params }: { params: Promise<{ store
     <>
       <script dangerouslySetInnerHTML={{ __html: bootHtmlMark }} />
       <PwaHeadLinks storeId={storeId} />
-      <ShowcaseBootDiagnostics />
+      <ShowcaseBootDiagnostics storeId={storeId} />
       <ShowcasePwaComposition assembly={runtimeAssembly} />
     </>
   )

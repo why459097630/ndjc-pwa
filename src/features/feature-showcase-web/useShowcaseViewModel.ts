@@ -1,6 +1,7 @@
 'use client'
 
 import { SHOWCASE_CACHE_WRITE_FAILED } from './storage/showcaseCacheDiagnostics'
+import { useBootDiagnosticsPreference } from '@/pwa/showcaseBootDiagnosticsPreference'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildCatalogFirstPagePaginationState } from './catalog/showcaseCatalogDomain'
@@ -255,6 +256,7 @@ function saveAdminUnreadMessageCountLocally(storeId: string, count: number): voi
 
 export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): ShowcaseUiModel {
   const storeId = normalizeStoreId(input.storeId)
+  const bootDiagnostics = useBootDiagnosticsPreference(storeId)
   const assemblyAppName = normalizeNullableText(input.appName)
   const assemblyMerchantEmail = normalizeNullableText(input.merchantEmail)
   const assemblyPrivacyUrl = normalizeNullableText(input.privacyUrl)
@@ -4958,8 +4960,15 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     detailState,
     detailActions,
 
-    storeProfileState,
-    storeProfileActions,
+    storeProfileState: {
+      ...storeProfileState,
+      startupDiagnosticsEnabled: bootDiagnostics.enabled,
+      startupDiagnosticsError: bootDiagnostics.error
+    },
+    storeProfileActions: {
+      ...storeProfileActions,
+      onStartupDiagnosticsChange: bootDiagnostics.setEnabled
+    },
 
     changePasswordState,
     changePasswordActions,

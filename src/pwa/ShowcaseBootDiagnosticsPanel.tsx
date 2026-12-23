@@ -2,17 +2,23 @@
 
 import { useEffect, useState } from 'react'
 import { formatShowcaseBootReport } from './showcaseBootDiagnostics'
+import { useBootDiagnosticsPreference } from './showcaseBootDiagnosticsPreference'
 
-// Opt in with ?ndjc_boot_debug=1. Reports stay on this device until the user copies them.
-export function ShowcaseBootDiagnostics() {
-  const [enabled, setEnabled] = useState(false)
+// Reports stay on this device until the user copies them.
+export function ShowcaseBootDiagnostics({ storeId }: { storeId: string }) {
+  const preference = useBootDiagnosticsPreference(storeId)
+  const [queryEnabled, setQueryEnabled] = useState(false)
+  const enabled = preference.enabled || queryEnabled
   const [expanded, setExpanded] = useState(false)
   const [report, setReport] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('ndjc_boot_debug') !== '1') return
-    setEnabled(true)
+    setQueryEnabled(new URLSearchParams(window.location.search).get('ndjc_boot_debug') === '1')
+  }, [])
+
+  useEffect(() => {
+    if (!enabled) return
     const tasks: number[] = []
     const update = () => setReport(formatShowcaseBootReport(tasks))
     let observer: PerformanceObserver | undefined
@@ -33,7 +39,7 @@ export function ShowcaseBootDiagnostics() {
       window.clearInterval(timer)
       window.removeEventListener('ndjc:boot-mark', update)
     }
-  }, [])
+  }, [enabled])
 
   if (!enabled) return null
 

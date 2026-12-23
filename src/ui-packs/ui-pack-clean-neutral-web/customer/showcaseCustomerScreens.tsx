@@ -1368,6 +1368,9 @@ export function ShowcaseStoreProfileView({
                   merchantEmail={state.merchantEmail}
                   privacyUrl={state.privacyUrl}
                   poweredByUrl={state.poweredByUrl}
+                  startupDiagnosticsEnabled={state.startupDiagnosticsEnabled}
+                  startupDiagnosticsError={state.startupDiagnosticsError}
+                  onStartupDiagnosticsChange={actions.onStartupDiagnosticsChange}
                   onOpenPrivacy={actions.onOpenWebsite}
                   onOpenPoweredBy={actions.onOpenWebsite}
                 />
