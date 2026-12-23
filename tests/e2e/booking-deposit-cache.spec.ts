@@ -4,7 +4,7 @@ import { installBusinessFixture, signIn, otherStore, otherEmail } from './busine
 
 const paymentPath = '/functions/v1/booking_payments'
 
-test('商户初始化预加载定金快照，进入设置立即显示缓存并在后台验证', async ({ context, page }) => {
+test('商户初始化预加载定金快照，进入设置立即显示缓存且不请求 Stripe', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 36 }]
   await page.goto('/pwa/' + fixtureStore)
@@ -18,8 +18,9 @@ test('商户初始化预加载定金快照，进入设置立即显示缓存并�
     await page.getByRole('button', { name: /^Booking settings/ }).click()
     await expect(page.getByLabel('Full refund notice (hours)')).toHaveValue('36')
     await expect(page.getByText('Loading deposit settings…')).toBeHidden()
-    await expect.poll(() => f.requests.some(r => r.path === paymentPath &&
-      (r.body as { action?: string })?.action === 'deposit_status')).toBe(true)
+    await expect(page.getByRole('button', { name: /Require deposits/ })).toBeEnabled()
+    expect(f.requests.filter(r => r.path === paymentPath &&
+      (r.body as { action?: string })?.action === 'deposit_status')).toHaveLength(0)
     await page.getByLabel('Full refund notice (hours)').fill('48')
   } finally { release() }
   await expect(page.getByLabel('Full refund notice (hours)')).toHaveValue('48')
@@ -76,32 +77,32 @@ test('重复进入立即显示缓存，慢网刷新不覆盖草稿，保存后�
   await expect(page.getByLabel('Full refund notice (hours)')).toBeHidden()
 })
 
-test('Stripe 实时验证期间展示设置但禁止开启押金', async ({ context, page }) => {
-  await installBusinessFixture(context)
-  let release!: () => void
-  const gate = new Promise<void>(resolve => { release = resolve })
-  let refreshing = false
-  await context.route('**/functions/v1/booking_payments', async route => {
-    const body = route.request().postDataJSON() as { action?: string }
-    if (body?.action === 'deposit_status') {
-      refreshing = true
-      await gate
-    }
-    await route.fallback()
-  })
+test('缓存账户已就绪时后台刷新不阻塞开关，进入页面不请求 Stripe', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage)
+    .filter(key => key.startsWith('ndjc:deposit-status:v1:')).length)).toBe(1)
+  const release = f.holdNext('POST', paymentPath)
   try {
-    await page.goto('/pwa/' + fixtureStore)
-    await signIn(page)
     await page.getByRole('button', { name: /^Booking settings/ }).click()
-    await expect.poll(() => refreshing).toBe(true)
-    await expect(page.getByLabel('Full refund notice (hours)')).toBeHidden()
-    await expect(page.getByRole('button', { name: /Require deposits/ })).toBeDisabled()
+    const deposits = page.getByRole('button', { name: /Require deposits/ })
+    await expect(deposits).toBeEnabled()
+    await deposits.click()
+    await expect(page.getByLabel('Full refund notice (hours)')).toBeVisible()
+    expect(f.requests.filter(r => r.path === paymentPath &&
+      (r.body as { action?: string })?.action === 'deposit_status')).toHaveLength(0)
   } finally { release() }
-  await expect(page.getByRole('button', { name: /Require deposits/ })).toBeEnabled()
-  await page.getByRole('button', { name: /Require deposits/ }).click()
-  await expect(page.getByLabel('Full refund notice (hours)')).toBeVisible()
-  await page.getByRole('button', { name: /Require deposits/ }).click()
-  await expect(page.getByLabel('Full refund notice (hours)')).toBeHidden()
+})
+
+test('账户未就绪时禁止开启定金', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_payment_status = [{ connected: true, chargesEnabled: false, payoutsEnabled: false }]
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Booking settings/ }).click()
+  await expect(page.getByText('Connect a verified Stripe account in Payment settings to enable deposits.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Require deposits/ })).toBeDisabled()
 })
 
 test('退出商户清除押金缓存，切换商户不显示旧设置', async ({ context, page }) => {

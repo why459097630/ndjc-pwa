@@ -27,16 +27,15 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [revision, setRevision] = useState(0)
-  const [verified, setVerified] = useState<{ scope: string; screen: string; revision: number } | null>(null)
+  const [failedScope, setFailedScope] = useState<string | null>(null)
   const scopeRef = useRef(scope)
   const previousScope = useRef(scope)
   const requestSequence = useRef(0)
-  const lastVerification = useRef<{ scope: string; at: number } | null>(null)
   const snapshotRequest = useRef<{ scope: string; promise: Promise<BookingPaymentStatus> } | null>(null)
   scopeRef.current = scope
   const ready = Boolean(status?.configured && status.connected && !status.needsReconnect &&
     status.chargesEnabled && status.payoutsEnabled && status.detailsSubmitted)
-  const canEnable = ready && verified?.scope === scope && verified.screen === screen && verified.revision === revision
+  const canEnable = ready && failedScope !== scope
 
   useEffect(() => {
     setDraft(null)
@@ -47,8 +46,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
       removeDepositStatus(previousScope.current)
       previousScope.current = scope
       setSnapshot(null); setDraft(null)
-      setBusy(false); setMessage(''); setVerified(null)
-      lastVerification.current = null
+      setBusy(false); setMessage(''); setFailedScope(null)
       requestSequence.current++
     }
   }, [scope])
@@ -56,6 +54,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   const applyStatus = useCallback((value: BookingPaymentStatus) => {
     if (!scope || scopeRef.current !== scope) return
     writeDepositStatus(scope, value)
+    setFailedScope(null)
     setSnapshot({ scope, value })
   }, [scope])
 
@@ -72,7 +71,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   }, [action, scope])
 
   // Load the merchant's deposit settings alongside the existing booking data.
-  // Do not block the app or verify Stripe until the settings are actually opened.
+  // Do not block the app or call Stripe when loading settings.
   useEffect(() => {
     if (!scope || readDepositStatus(scope)) return
     let current = true
@@ -85,36 +84,22 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   }, [scope, loadSnapshot, applyStatus])
 
   const reload = useCallback(() => {
-    lastVerification.current = null
     setMessage(''); setDraft(null); setRevision(n => n + 1)
   }, [])
 
   useEffect(() => {
-    setVerified(null)
     if (!active || !scope) return
     let current = true
     const request = ++requestSequence.current
     setMessage('')
-    const recentlyVerified = lastVerification.current?.scope === scope &&
-      Date.now() - lastVerification.current.at < 60000
-    const cachedStatus = readDepositStatus(scope)
-    const refreshLive = Boolean(cachedStatus?.configured && cachedStatus.connected && !recentlyVerified)
-    const loading = refreshLive ? action('deposit_status') : loadSnapshot()
-    void loading.then(async value => {
+    void loadSnapshot().then(value => {
       if (!current || request !== requestSequence.current || scopeRef.current !== scope) return
-      const stored = value as BookingPaymentStatus
-      applyStatus(stored)
-      if (refreshLive) {
-        lastVerification.current = { scope, at: Date.now() }
-      } else if (stored.configured && stored.connected && !recentlyVerified) {
-        const live = await action('deposit_status') as BookingPaymentStatus
-        if (!current || request !== requestSequence.current || scopeRef.current !== scope) return
-        applyStatus(live)
-        lastVerification.current = { scope, at: Date.now() }
-      }
-      setVerified({ scope, screen, revision })
+      applyStatus(value)
     }).catch(() => {
-      if (current && request === requestSequence.current) setMessage('Unable to sync deposit settings. Please retry.')
+      if (current && request === requestSequence.current && scopeRef.current === scope) {
+        setFailedScope(scope)
+        setMessage('Unable to sync deposit settings. Please retry.')
+      }
     })
     return () => { current = false }
   }, [action, active, scope, screen, revision, applyStatus, loadSnapshot])
