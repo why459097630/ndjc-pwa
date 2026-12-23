@@ -28,16 +28,16 @@ test('更换期间保留当前账户，验证后确认切换', async ({ context,
   await page.getByRole('button', { name: 'Payment settings' }).click()
   await expect(page.getByText('Country · United States')).toBeVisible()
   await expect(page.getByText('Country · Japan')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Switch receiving account' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Confirm switch' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Check status' })).toHaveCount(0)
   f.data.fixture_stripe_pending[0].ready = true
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
-  await page.getByRole('button', { name: 'Switch receiving account' }).click()
+  await page.getByRole('button', { name: 'Confirm switch' }).click()
   await expect(page.getByRole('dialog')).toContainText('Existing payments, refunds and disputes')
   await page.getByRole('button', { name: 'Go back' }).click()
   expect(f.data.fixture_payment_status[0].country).toBe('US')
-  await page.getByRole('button', { name: 'Switch receiving account' }).click()
   await page.getByRole('button', { name: 'Confirm switch' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm switch' }).click()
   await expect(page.getByText('Country · Japan')).toBeVisible()
   await expect(page.getByText('Country · United States')).toHaveCount(0)
   expect(f.data.fixture_deposits[0]).toMatchObject({ stripe_account_id: 'acct_old', state: 'paid' })
@@ -196,7 +196,7 @@ test('旧账户未完成时新账户确认后才成为配置账户', async ({ co
   await expect(page.getByRole('heading', { name: 'Configured account', exact: true })).toHaveCount(0)
   await expect(page.getByText('Country · United States')).toHaveCount(0)
   await page.getByRole('button', { name: 'Confirm account' }).click()
-  await page.getByRole('button', { name: 'Confirm switch' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm account' }).click()
   await expect(page.getByRole('heading', { name: 'Configured account', exact: true })).toBeVisible()
   await expect(page.getByText('Country · Japan')).toBeVisible()
   expect(f.data.fixture_payment_status[0].country).toBe('JP')
@@ -210,7 +210,7 @@ test('后台刷新不锁按钮，旧响应不能覆盖已确认的切换', async
     chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }]
   f.data.fixture_stripe_pending = [{ id: 'request-new', country: 'JP', state: 'pending', ready: true, mode: 'test' }]
   await openSettings(page)
-  await expect(page.getByRole('button', { name: 'Switch receiving account' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Confirm switch' })).toBeEnabled()
 
   let release!: () => void
   let started!: () => void
@@ -235,9 +235,9 @@ test('后台刷新不锁按钮，旧响应不能覆盖已确认的切换', async
     await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
     await requestStarted
     await expect(page.getByRole('button', { name: 'Manage Stripe account' })).toBeEnabled()
-    await expect(page.getByRole('button', { name: 'Switch receiving account' })).toBeEnabled()
-    await page.getByRole('button', { name: 'Switch receiving account' }).click()
+    await expect(page.getByRole('button', { name: 'Confirm switch' })).toBeEnabled()
     await page.getByRole('button', { name: 'Confirm switch' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm switch' }).click()
     await expect(page.getByText('Country · Japan')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Account in progress' })).toHaveCount(0)
   } finally { release() }
@@ -263,3 +263,51 @@ test('后台核实失败保留内容，重试成功后恢复操作', async ({ co
   await page.getByRole('button', { name: 'Reload settings' }).click()
   await expect(page.getByRole('button', { name: 'Replace Stripe account' })).toBeEnabled()
 })
+
+for (const replacing of [false, true]) {
+  test(`Stripe 审核状态自动更新并确认，已有账户=${replacing}`, async ({ context, page }) => {
+    const f = await installBusinessFixture(context)
+    f.data.fixture_payment_status = [{ connected: replacing, country: 'US', mode: 'test',
+      chargesEnabled: replacing, payoutsEnabled: replacing, detailsSubmitted: replacing }]
+    await page.clock.install()
+    await page.route('https://connect.stripe.com/**', route => route.fulfill({ contentType: 'text/html', body: '<p>Stripe test page</p>' }))
+    await openSettings(page)
+    await page.getByRole('button', { name: replacing ? 'Replace Stripe account' : 'Configure account' }).click()
+    await page.getByRole('combobox', { name: 'Business country or region' }).click()
+    await page.getByRole('option', { name: 'Japan' }).click()
+    await page.getByRole('button', { name: 'Create Stripe account' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Stripe test page')).toBeVisible()
+    await page.goBack()
+    await signIn(page)
+    await page.getByRole('button', { name: 'Payment settings' }).click()
+    await expect(page.getByText('Setup incomplete', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continue setup' })).toBeEnabled()
+    await expect(page.getByRole('heading', { name: 'Configured account' })).toHaveCount(replacing ? 1 : 0)
+
+    f.data.fixture_stripe_pending[0].progress = 'verifying'
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+    await expect(page.getByText('Verification in progress', { exact: true })).toBeVisible()
+    await expect(page.getByText('Stripe is reviewing your information.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continue setup' })).toBeDisabled()
+
+    f.data.fixture_stripe_pending[0].progress = 'needs_information'
+    await page.clock.fastForward(15000)
+    await expect(page.getByText('Setup incomplete', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Continue setup' })).toBeEnabled()
+
+    f.data.fixture_stripe_pending[0].progress = 'verifying'
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+    await expect(page.getByRole('button', { name: 'Continue setup' })).toBeDisabled()
+    f.data.fixture_stripe_pending[0].progress = 'ready'
+    f.data.fixture_stripe_pending[0].ready = true
+    await page.clock.fastForward(15000)
+    await expect(page.getByText('Ready to confirm', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: replacing ? 'Confirm switch' : 'Confirm account' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: replacing ? 'Confirm switch' : 'Confirm account' }).click()
+    await expect(page.getByText('Ready to receive payments', { exact: true })).toBeVisible()
+    await expect(page.getByText('Country · Japan')).toBeVisible()
+    expect(f.data.fixture_payment_status[0].country).toBe('JP')
+    expect(f.data.fixture_stripe_pending).toHaveLength(0)
+  })
+}

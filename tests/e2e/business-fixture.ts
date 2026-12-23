@@ -720,10 +720,8 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         const previous = data.fixture_stripe_pending?.[0]
         if (!['US','JP','GB','CA','BE'].includes(body.country) ||
           (previous ? previous.id !== body.expectedRequestId : Boolean(body.expectedRequestId))) return reply(route, {}, 409)
-        if (body.replace || previous) data.fixture_stripe_pending = [{ id: 'request-' + crypto.randomUUID(),
-          country: body.country, state: 'pending', ready: false, mode: 'test' }]
-        else data.fixture_payment_status = [{ connected: true, country: body.country, mode: 'test',
-          chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
+        data.fixture_stripe_pending = [{ id: 'request-' + crypto.randomUUID(),
+          country: body.country, state: 'pending', ready: false, progress: 'needs_information', mode: 'test' }]
         return reply(route, { url: 'https://connect.stripe.com/test/create' })
       }
       if (body.action === 'resume_stripe_account') return reply(route, { url: 'https://connect.stripe.com/test/resume' })

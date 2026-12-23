@@ -6,8 +6,8 @@ const ts = require('typescript')
 const requestId = '00000000-0000-4000-8000-000000000001'
 const full = (id, ready=false) => ({ id,country:'US',charges_enabled:ready,payouts_enabled:ready,details_submitted:ready,
   controller:{stripe_dashboard:{type:'full'},fees:{payer:'account'},losses:{payments:'stripe'}} })
-function setup() {
-  let handler, current = {store_id:'store',stripe_account_id:'acct_old',stripe_mode:'test',
+function setup({noCurrent=false}={}) {
+  let handler, current = noCurrent ? null : {store_id:'store',stripe_account_id:'acct_old',stripe_mode:'test',
     charges_enabled:true,payouts_enabled:true,details_submitted:true}, pending=null
   const accounts={acct_old:full('acct_old',true),acct_new:full('acct_new')}, calls=[]
   const env={STRIPE_SECRET_KEY:'sk_test_example',STRIPE_CONNECT_WEBHOOK_SECRET:'whsec_example',
@@ -46,7 +46,7 @@ function setup() {
     }
     if(url.endsWith('/account_links')) return json({url:'https://connect.stripe.com/setup'})
     if(url.endsWith('/rpc/ndjc_finish_stripe_account')) {
-      current={...current,stripe_account_id:pending.stripe_account_id};pending=null;return json(null)
+      current={...current,store_id:'store',stripe_mode:'test',stripe_account_id:pending.stripe_account_id,charges_enabled:true,payouts_enabled:true,details_submitted:true};pending=null;return json(null)
     }
     if(url.endsWith('/rpc/ndjc_cancel_stripe_account')) {pending=null;return json(null)}
     throw Error('Unexpected '+url)
@@ -114,4 +114,18 @@ test('account status distinguishes action needed, review and readiness without e
   result=await status()
   assert.equal(result.pending.progress,'ready')
   assert.equal(result.pending.ready,true)
+})
+
+test('first account remains pending until explicitly confirmed',async()=>{
+  const s=setup({noCurrent:true})
+  assert.equal((await s.call({action:'create_stripe_account',country:'US',replace:false,expectedAccountId:null})).status,200)
+  assert.equal(s.current(),null)
+  assert.equal(s.pending().stripe_account_id,'acct_new')
+  const activate={action:'activate_stripe_account',requestId,expectedAccountId:null}
+  assert.equal((await s.call(activate)).status,409)
+  s.accounts.acct_new=full('acct_new',true)
+  assert.equal(s.current(),null)
+  assert.equal((await s.call(activate)).status,200)
+  assert.equal(s.current().stripe_account_id,'acct_new')
+  assert.equal(s.pending(),null)
 })

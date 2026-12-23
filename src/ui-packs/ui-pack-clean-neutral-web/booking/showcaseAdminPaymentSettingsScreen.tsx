@@ -145,13 +145,13 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
       </section>
     </section>
     {dialog && <NdjcBaseDialog
-      title={dialog === 'create' ? 'Confirm business country' : dialog === 'activate' ? 'Switch receiving account?' : 'Cancel account request?'}
+      title={dialog === 'create' ? 'Confirm business country' : dialog === 'activate' ? (ready ? 'Switch receiving account?' : 'Confirm receiving account?') : 'Cancel account request?'}
       message={dialog === 'create'
         ? `Create a Stripe account for ${countryName(country)}? The country usually cannot be changed after creation.${pending ? ' The previous unfinished request will be replaced.' : ''}`
         : dialog === 'activate'
-          ? 'New booking deposits will go to the new account. Existing payments, refunds and disputes remain with the original account.'
+          ? (ready ? 'New booking deposits will go to the new account. Existing payments, refunds and disputes remain with the original account.' : 'New booking deposits will go to this account after confirmation.')
           : 'The configured account will remain unchanged. The Stripe account, if created, will not be deleted.'}
-      confirmText={dialog === 'create' ? 'Create account' : dialog === 'activate' ? 'Confirm switch' : 'Cancel request'}
+      confirmText={dialog === 'create' ? 'Create account' : dialog === 'activate' ? (ready ? 'Confirm switch' : 'Confirm account') : 'Cancel request'}
       cancelText="Go back" confirmEnabled={!locked} onConfirmClick={confirm}
       onDismissRequest={closeDialog} onDismissClick={closeDialog} />}
   </NdjcUnifiedBackground>

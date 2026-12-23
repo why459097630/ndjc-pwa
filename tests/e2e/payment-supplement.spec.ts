@@ -65,10 +65,14 @@ test('G-X57 G-X58 Stripe 连接与管理跳转返回后重新读取状态', asyn
   await page.getByRole('button', { name: 'Create Stripe account' }).click()
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(page.getByText('Stripe test page')).toBeVisible()
-  f.data.fixture_payment_status = [{ connected: true, chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }]
+  f.data.fixture_stripe_pending[0].ready = true
+  f.data.fixture_stripe_pending[0].progress = 'ready'
   await page.goBack()
   await signIn(page)
   await page.getByRole('button', { name: 'Payment settings' }).click()
+  await expect(page.getByText('Ready to confirm')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm account' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm account' }).click()
   await expect(page.getByText('Ready to receive payments')).toBeVisible()
   await page.getByRole('button', { name: 'Manage Stripe account' }).click()
   await expect(page.getByText('Stripe test page')).toBeVisible()

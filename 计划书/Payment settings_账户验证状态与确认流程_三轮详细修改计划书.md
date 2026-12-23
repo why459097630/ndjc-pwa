@@ -22,3 +22,19 @@
 - 补充状态单元、Edge Function 集成、数据库函数测试及 Playwright 桌面和手机操作测试。
 - 覆盖首次绑定、已有账户替换、审核转补资料、审核通过、确认与取消、刷新失败和重复请求。
 - 运行类型检查、相关测试、构建和 Playwright。核对 GitHub main 与 Supabase 部署版本，记录验收步骤。测试使用模拟 Stripe，不提交真实身份资料。
+
+## 执行与验收
+
+- 第一轮已部署账户状态接口和确认迁移。原有收款账户及历史订单保持原归属。
+- 第二轮已完成状态标签、按钮和页面可见时的有限同步。
+- 第三轮类型检查、生产构建、全量回归通过。付款及预约相关 Playwright 桌面和手机共 64 项通过。
+- 浏览器测试使用模拟 Stripe 和隔离的业务数据。真实身份审核的耗时与结果需要在 Stripe 中验证。
+
+### 手动验收
+
+1. 在商家后台打开 Payment settings。没有账户时选择国家，确认创建后跳转 Stripe。
+2. 返回时仍需补资料应显示 Setup incomplete 和可点击的 Continue setup。Stripe 正在审核时应显示 Verification in progress，Continue setup 保留并禁用。
+3. 审核期间保持页面可见，前两分钟约每 15 秒检查一次，之后约每 60 秒检查一次，最长自动检查十分钟。重新进入页面会读取最新状态。
+4. Stripe 就绪后出现 Ready to confirm。首次点击 Confirm account 并确认，随后显示 Configured account。
+5. 已有账户时点击 Replace Stripe account。新申请显示在下方，审核和确认前原账户保持使用。确认切换后，新预约定金进入新账户，旧款退款和争议仍归原账户。
+6. 测试更换国家、取消确认、刷新失败后重试。不要在测试环境输入真实身份证件信息。
