@@ -64,7 +64,8 @@ test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)
   const more = page.getByRole('button', { name: 'Load more' })
   await expect(more).toBeVisible()
-  await more.press('Enter')
+  // Scrolling to the footer can itself trigger pagination and detach the button.
+  await more.dispatchEvent('click')
   await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_merchant_appointment_list_page' &&
     (r.body as any)?.p_offset === 20)).toBe(true)
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)
