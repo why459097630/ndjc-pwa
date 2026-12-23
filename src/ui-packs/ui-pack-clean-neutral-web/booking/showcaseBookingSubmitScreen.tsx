@@ -682,6 +682,13 @@ export function ShowcaseAppointmentsScreen({
                 onSelected={actions.onTimeChange}
               />
 
+              {state.bookingItemStatus === 'unavailable' && <MutedText>This service is no longer available for booking.</MutedText>}
+              {state.bookingItemStatus === 'error' && (
+                <>
+                  <MutedText>Could not verify this service. Please retry.</MutedText>
+                  {actions.onRetryBookingItem && <NdjcPillButton selected={false} onClick={actions.onRetryBookingItem}>Retry service check</NdjcPillButton>}
+                </>
+              )}
               {state.availabilityMessage ? (
                 <MutedText>{state.availabilityMessage}</MutedText>
               ) : null}
