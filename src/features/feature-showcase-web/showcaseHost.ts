@@ -2,6 +2,7 @@
 
 import { createElement, Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ensureShowcaseGuestSession } from './auth/showcaseGuestIdentity'
+import { markShowcaseBoot } from '@/pwa/showcaseBootDiagnostics'
 import type { ShowcaseUiRenderer } from '@/contracts/showcase-ui'
 import { useShowcaseViewModel } from './useShowcaseViewModel'
 import type {
@@ -410,6 +411,7 @@ function ShowcaseGuestSessionHost({ input }: { input: ShowcaseHostInput }): Reac
   })
 
   useEffect(() => {
+    markShowcaseBoot('shell-hydrated')
     setMounted(true)
     let active = true
     let inFlight = false
@@ -466,6 +468,20 @@ function ShowcaseHostRuntime({ input, guestClientId, guestUnavailable }: { input
     merchantEmail: input.merchantEmail,
     initialScreen: input.initialScreen || routeToShowcaseScreen(debugScreen || input.routeId)
   })
+
+  useEffect(() => {
+    markShowcaseBoot('react-ready')
+    // The runtime has committed its event handlers. A frame gives the browser a paint opportunity.
+    const frame = window.requestAnimationFrame(() => markShowcaseBoot('controls-ready'))
+    const firstInput = () => markShowcaseBoot('first-input')
+    window.addEventListener('pointerdown', firstInput, { once: true, passive: true, capture: true })
+    window.addEventListener('keydown', firstInput, { once: true, capture: true })
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('pointerdown', firstInput, true)
+      window.removeEventListener('keydown', firstInput, true)
+    }
+  }, [])
 
   useShowcaseSwipeBackHandler(
     viewModel.screen === 'Home' ? null : viewModel.handleShowcaseBack,

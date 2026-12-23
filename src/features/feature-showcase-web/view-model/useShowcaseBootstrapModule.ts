@@ -54,6 +54,7 @@ import {
 } from './showcaseViewModelUtils'
 import { runShowcaseLocalCacheMaintenance } from '../storage/showcaseLocalCacheMaintenance'
 import { scheduleShowcaseStartupMaintenance } from './showcaseStartupTasks'
+import { markShowcaseBoot } from '@/pwa/showcaseBootDiagnostics'
 import {
   shouldAttemptPendingSyncOperation,
   type PendingSyncOperation,
@@ -469,6 +470,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
       storeId
     })
 
+    markShowcaseBoot('local-cache-start')
     const localDishes = loadDishesFromStorage(storeId)
     const localManualCategories = loadManualCategoriesFromStorage(storeId)
     const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
@@ -506,6 +508,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
       setAnnouncements(localAnnouncements)
     }
 
+    markShowcaseBoot(localDishes.length ? 'local-cache-ready' : 'local-cache-empty')
     await loadAdminCredentials()
     const homeCatalogLoaded = await lifecycle.refreshHomeMainData()
     if (!homeCatalogLoaded && lifecycle.currentScreenRef.current === ShowcaseScreens.Home) {
@@ -1326,6 +1329,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
       localAppointments
     })
 
+    markShowcaseBoot('home-cloud-start')
     const cloudLoadStartedAt = Date.now()
 
     const [
@@ -1482,6 +1486,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
 
     const nextSyncOverviewState = dishSyncOverviewState(effectiveDishes, pendingSyncOperations.length)
 
+    markShowcaseBoot(cloudUnavailable ? 'home-cloud-failed' : 'home-cloud-applied')
     setLastSyncAt(nowMillis())
     setSyncOverviewState(nextSyncOverviewState)
     setSyncErrorMessage(null)
@@ -1493,6 +1498,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
           : 'No data.'
     )
   } catch (error) {
+    markShowcaseBoot('home-cloud-failed')
     setStoreUnavailable(false)
 
     ndjcTraceError('ERROR refreshHomeMainData', error, {
@@ -1551,6 +1557,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     setStatusMessage(effectiveLocalDishes.length ? 'Cloud unavailable, loaded from local cache.' : message)
     setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
   } finally {
+    markShowcaseBoot('home-cloud-finished')
     ndjcTrace('EXIT refreshHomeMainData', {
       screen,
       isAdminLoggedIn,
@@ -3432,6 +3439,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
     let cancelled = false
 
     async function hydrateBusinessCacheFromIndexedDb(): Promise<void> {
+      markShowcaseBoot('indexed-cache-start')
       const [
         cachedDishes,
         cachedProfile,
@@ -3442,6 +3450,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
         loadPublishedAnnouncementsFromIndexedDb(storeId)
       ])
 
+      markShowcaseBoot('indexed-cache-ready')
       if (cancelled || context.businessCloudAppliedRef.current === storeId) return
 
       if (cachedDishes.length) {
@@ -3504,7 +3513,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
 
     }
 
-    void hydrateBusinessCacheFromIndexedDb()
+    void hydrateBusinessCacheFromIndexedDb().catch(() => markShowcaseBoot('indexed-cache-failed'))
     const cancelCleanup = scheduleShowcaseStartupMaintenance(() => {
       void cleanupShowcaseBusinessCache(storeId).catch(() => {})
     })
