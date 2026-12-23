@@ -109,6 +109,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
           </EditItemSectionCard>}
           {showDraft && <EditItemSectionCard>
             <section style={sectionStyle}>
+              {ready && current && <SectionDivider />}
               <EditItemSectionTitle title="Account in progress" />
               <AccountStatusDetails country={pending?.country ?? current?.country} tone={pending?.ready || reviewing ? 'neutral' : 'warning'}>
                 {pending?.ready ? 'Ready to confirm' : reviewing ? 'Verification in progress' : 'Setup incomplete'}
