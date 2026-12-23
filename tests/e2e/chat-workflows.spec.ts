@@ -149,3 +149,27 @@ test('重试旧消息保留新草稿 @CHAT-04', async ({ context, page }) => {
   await expect.poll(() => f.data.chat_messages.filter(r => r.text === 'First failed message').length).toBe(1)
   await expect(input).toHaveValue('New draft')
 })
+
+test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHAT-06', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  seedChat(f.data)
+  f.data.chat_messages[0].is_read = false
+  const other = { store_id: fixtureStore, conversation_id: 'other-conversation', client_id: 'other-client' }
+  f.data.chat_conversations.push({ ...other, customer_seq: 2 })
+  f.data.chat_thread_summaries.push({ ...other, display_name: 'Other customer', last_preview: 'Private message' })
+  f.data.chat_messages.push({ ...other, id: 'other-message', role: 'client', direction: 'inbound',
+    text: 'Private message', plain_text: 'Private message', is_read: false,
+    created_at: '2026-12-01T10:00:00Z', time_ms: 1796119200000 })
+  await openMerchantChat(page)
+  await expect(page.getByText('Hello customer', { exact: true })).toBeVisible()
+  await expect(page.getByText('Private message', { exact: true })).toHaveCount(0)
+  const reads = () => f.requests.filter(r => r.path.endsWith('/ndjc_mark_visible_chat_messages_read'))
+  await expect.poll(() => reads().length).toBeGreaterThan(0)
+  for (const request of reads()) {
+    const body = request.body as { p_conversation_id: string; p_as_merchant: boolean; p_message_ids: string[] }
+    expect(body.p_conversation_id).toBe('test-conversation')
+    expect(body.p_as_merchant).toBe(true)
+    expect(body.p_message_ids).toContain('message-one')
+    expect(body.p_message_ids).not.toContain('other-message')
+  }
+})

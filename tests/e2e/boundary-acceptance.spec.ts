@@ -12,7 +12,7 @@ test('清除未完成续费后可重新创建订单且期限不变 @CLOUD-03', a
   await signIn(page)
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   const expiry = page.getByText('Current expiry', { exact: true }).first().locator('..')
-  await expect(expiry).toContainText('6/1/2027')
+  await expect(expiry).toContainText('Jun 1, 2027')
   const before = await expiry.textContent() ?? ''
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
   await page.getByRole('button', { name: 'Check payment' }).click()

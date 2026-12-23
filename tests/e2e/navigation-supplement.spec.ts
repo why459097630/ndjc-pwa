@@ -74,7 +74,7 @@ test('G-X75 切换商户后旧请求不覆盖新商户数据', async ({ context,
   await expect(page.getByText('Test Haircut', { exact: true })).toHaveCount(0)
 })
 
-test('G-PRIV-02 两个访客浏览器的预约和聊天互不显示', async ({ browser, context }) => {
+test('G-PRIV-02 @PRIV-02 两个访客浏览器的预约和聊天互不显示', async ({ browser, context }) => {
   const f = await installBusinessFixture(context)
   const date = new Date(Date.now() + 48 * 3600000).toISOString().slice(0, 10)
   const base = { store_id: fixtureStore, source_dish_id: 'dish-hair', service_title: 'Test Haircut',

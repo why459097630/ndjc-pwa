@@ -44,7 +44,7 @@ test('短暂切回前台不会重新加载商品列表', async ({ context, page 
   expect(count()).toBe(before)
 })
 
-test('商家聊天入口统计全部未读会话且同一会话只计一次', async ({ context, page }) => {
+test('@THREADS-05 商家聊天入口统计全部未读会话且同一会话只计一次', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   for (let i = 0; i < 26; i++) f.data.chat_messages.push({
     id: 'message-' + i, store_id: fixtureStore, conversation_id: 'conversation-' + (i < 25 ? i : 0),

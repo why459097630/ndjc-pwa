@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { fixtureStore, defaultGuestId } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
-test('Stripe 未完成验证时显示主操作和测试模式说明', async ({ context, page }) => {
+test('@PAY-01 Stripe 未完成验证时显示主操作和测试模式说明', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_payment_status = [{ connected: true, chargesEnabled: false, payoutsEnabled: false,
     detailsSubmitted: false, mode: 'test' }]
@@ -17,7 +17,7 @@ test('Stripe 未完成验证时显示主操作和测试模式说明', async ({ c
   await expect(page.getByPlaceholder('US')).toHaveCount(0)
 })
 
-test('G-PAY-03 未就绪账户不能启用订金并提示连接', async ({ context, page }) => {
+test('G-PAY-03 @PAY-03 未就绪账户不能启用订金并提示连接', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_payment_status = [{ connected: false, chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
   await page.goto('/pwa/' + fixtureStore)
@@ -28,7 +28,7 @@ test('G-PAY-03 未就绪账户不能启用订金并提示连接', async ({ conte
   expect(f.requests.filter(r => (r.body as { action?: string })?.action === 'save_deposit_globals')).toHaveLength(0)
 })
 
-test('G-PAY-01 G-PAY-02 G-X59 保存订金设置保留旧订单快照', async ({ context, page }) => {
+test('G-PAY-01 G-PAY-02 G-X59 @PAY-02 保存订金设置保留旧订单快照', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_deposits = [{ booking_id: 'old-booking', state: 'paid', amount_minor: 1000, currency: 'usd', cancel_notice_hours: 24 }]
   await page.goto('/pwa/' + fixtureStore)
@@ -83,7 +83,7 @@ test('G-X57 G-X58 Stripe 连接与管理跳转返回后重新读取状态', asyn
   expect(f.requests.filter(r => r.path === '/functions/v1/booking_payments' && ['create_stripe_account', 'manage'].includes((r.body as { action: string }).action))).toHaveLength(2)
 })
 
-test('G-CLOUD-04 G-X62 恢复未完成续费后读取确认到期时间', async ({ context, page }) => {
+test('G-CLOUD-04 G-X62 @CLOUD-04 恢复未完成续费后读取确认到期时间', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.addInitScript(() => {
     window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window

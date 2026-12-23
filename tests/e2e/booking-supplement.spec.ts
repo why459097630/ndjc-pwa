@@ -104,7 +104,7 @@ test('G-BOOKSET-01 G-X56 预约窗口、间隔和提醒模式保存', async ({ c
   expect(f.data.fixture_deposits[0].cancel_notice_hours).toBe(24)
 })
 
-test('G-EMP-02 G-EMP-03 修改员工服务与停用后保存', async ({ context, page }) => {
+test('G-EMP-02 G-EMP-03 @EMP-02 修改员工服务与停用后保存', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
@@ -198,7 +198,7 @@ test('G-APPT-03 G-EMP-02 G-EMP-03 @APPT-03 员工解绑或停用后顾客选择�
   } finally { await gc.close() }
 })
 
-test('G-EMP-04 员工休息日期保存后重新打开保持', async ({ context, page }) => {
+test('G-EMP-04 @EMP-04 员工休息日期保存后重新打开保持', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)

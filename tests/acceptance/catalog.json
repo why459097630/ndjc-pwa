@@ -1350,6 +1350,11 @@
     "method": "db",
     "tests": [
       {
+        "kind": "e2e",
+        "file": "tests/e2e/loading-refresh-badges.spec.ts",
+        "scope": "partial"
+      },
+      {
         "kind": "db",
         "file": "tests/integration/visibleChatReads.test.cjs",
         "scope": "scenario"
@@ -1497,8 +1502,13 @@
     "action": "切换商户或顾客后打开旧会话",
     "expected": "无法读取他人私有消息",
     "priority": "P0",
-    "method": "db",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "db",
         "file": "tests/integration/visibleChatReads.test.cjs",
@@ -2291,8 +2301,13 @@
     "action": "调整员工服务后保存",
     "expected": "预约可选员工随之更新",
     "priority": "P1",
-    "method": "db",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "db",
         "file": "tests/integration/employeeBooking.test.cjs",
@@ -2338,8 +2353,13 @@
     "action": "配置工作时间与休息日",
     "expected": "可预约时间符合排班",
     "priority": "P1",
-    "method": "unit",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "unit",
         "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",
@@ -2703,8 +2723,13 @@
     "action": "打开收款设置",
     "expected": "显示当前商户连接状态",
     "priority": "P0",
-    "method": "integration",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/payment-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "integration",
         "file": "tests/integration/bookingDepositDirectCharges.test.cjs",
@@ -2724,8 +2749,13 @@
     "action": "在已连接测试收款账户启用订金",
     "expected": "有效服务按设置要求支付",
     "priority": "P1",
-    "method": "db",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/payment-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "db",
         "file": "tests/integration/bookingDepositCheckout.test.cjs",
@@ -2745,8 +2775,13 @@
     "action": "未完成连接时启用订金",
     "expected": "提示先完成收款设置",
     "priority": "P1",
-    "method": "integration",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/payment-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "integration",
         "file": "tests/integration/bookingDepositDirectCharges.test.cjs",
@@ -2851,12 +2886,12 @@
     "tests": [
       {
         "kind": "e2e",
-        "file": "tests/e2e/cloud-renewal.spec.ts",
-        "scope": "partial"
+        "file": "tests/e2e/boundary-acceptance.spec.ts",
+        "scope": "scenario"
       },
       {
         "kind": "e2e",
-        "file": "tests/e2e/boundary-acceptance.spec.ts",
+        "file": "tests/e2e/cloud-renewal.spec.ts",
         "scope": "partial"
       }
     ],
@@ -2873,8 +2908,13 @@
     "action": "完成测试付款并刷新",
     "expected": "服务期按规则更新一次",
     "priority": "P1",
-    "method": "db",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/payment-supplement.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "db",
         "file": "tests/integration/cloudRenewal.test.cjs",
@@ -3386,6 +3426,11 @@
     "priority": "P0",
     "method": "db",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/navigation-supplement.spec.ts",
+        "scope": "partial"
+      },
       {
         "kind": "db",
         "file": "tests/integration/guestIdentity.test.cjs",

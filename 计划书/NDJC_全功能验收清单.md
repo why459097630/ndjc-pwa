@@ -149,7 +149,7 @@
 | THREADS-02 搜索会话 | 商家 / MerchantChatList | 输入尚未加载会话的对象名称 | 找到匹配会话 | P1 | db 部分验证 `tests/integration/chatThreadQueries.test.cjs`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
 | THREADS-03 重命名会话 | 商家 / MerchantChatList | 修改会话显示名称后收到新消息 | 后续显示沿用修改后的名称 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-workflows.spec.ts` |
 | THREADS-04 分页与返回 | 商家 / MerchantChatList | 加载下一页打开会话后返回 | 列表无重复且保留合理位置 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
-| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | db `tests/integration/visibleChatReads.test.cjs` |
+| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | e2e 部分验证 `tests/e2e/loading-refresh-badges.spec.ts`，db `tests/integration/visibleChatReads.test.cjs` |
 
 ## 聊天会话
 
@@ -162,7 +162,7 @@
 | CHAT-03 发送图片 | 顾客与商家 / Chat | 选择有效图片并发送 | 双方可查看对应图片 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，db 部分验证 `tests/integration/chatImagePolicies.test.cjs`，e2e `tests/e2e/dual-media-acceptance.spec.ts` |
 | CHAT-04 发送失败 | 顾客与商家 / Chat | 断网时发送再恢复网络 | 明确提示状态且重试无重复 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-workflows.spec.ts` |
 | CHAT-05 打开搜索 | 顾客与商家 / Chat | 进入会话搜索并选择结果 | 定位到对应会话消息 | P1 | e2e `tests/e2e/chat-workflows.spec.ts` |
-| CHAT-06 角色隔离 | 顾客与商家 / Chat | 切换商户或顾客后打开旧会话 | 无法读取他人私有消息 | P0 | db 部分验证 `tests/integration/visibleChatReads.test.cjs`，integration 部分验证 `tests/integration/chatPushPolicy.test.cjs`，db `tests/integration/guestIdentity.test.cjs` |
+| CHAT-06 角色隔离 | 顾客与商家 / Chat | 切换商户或顾客后打开旧会话 | 无法读取他人私有消息 | P0 | e2e `tests/e2e/chat-supplement.spec.ts`，db 部分验证 `tests/integration/visibleChatReads.test.cjs`，integration 部分验证 `tests/integration/chatPushPolicy.test.cjs`，db `tests/integration/guestIdentity.test.cjs` |
 
 ## 聊天记录搜索
 
@@ -242,9 +242,9 @@
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | EMP-01 添加员工 | 商家 / AdminEmployeeManager | 填写姓名和可提供服务后保存 | 列表显示员工与正确服务 | P1 | db 部分验证 `tests/integration/employeeSchedules.test.cjs`，e2e `tests/e2e/employee-workflows.spec.ts` |
-| EMP-02 编辑服务 | 商家 / AdminEmployeeManager | 调整员工服务后保存 | 预约可选员工随之更新 | P1 | db `tests/integration/employeeBooking.test.cjs` |
+| EMP-02 编辑服务 | 商家 / AdminEmployeeManager | 调整员工服务后保存 | 预约可选员工随之更新 | P1 | e2e `tests/e2e/booking-supplement.spec.ts`，db `tests/integration/employeeBooking.test.cjs` |
 | EMP-03 停用员工 | 商家 / AdminEmployeeManager | 停用有排班的员工 | 新预约不可选择该员工 | P1 | db `tests/integration/employeeBooking.test.cjs`，e2e `tests/e2e/employee-workflows.spec.ts` |
-| EMP-04 设置排班 | 商家 / AdminEmployeeManager | 配置工作时间与休息日 | 可预约时间符合排班 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeSchedules.test.cjs`，db `tests/integration/employeeBooking.test.cjs`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
+| EMP-04 设置排班 | 商家 / AdminEmployeeManager | 配置工作时间与休息日 | 可预约时间符合排班 | P1 | e2e `tests/e2e/booking-supplement.spec.ts`，unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration 部分验证 `tests/integration/employeeSchedules.test.cjs`，db `tests/integration/employeeBooking.test.cjs`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts` |
 | EMP-05 冲突校验 | 商家 / AdminEmployeeManager | 输入重叠或无效工作时间 | 提示错误且不保存无效排班 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，db 部分验证 `tests/integration/employeeSchedules.test.cjs`，e2e `tests/e2e/employee-workflows.spec.ts` |
 | EMP-06 保存失败重试 | 商家 / AdminEmployeeManager | 模拟保存失败后重试 | 保留输入并避免重复员工 | P1 | e2e `tests/e2e/employee-workflows.spec.ts` |
 
@@ -278,9 +278,9 @@
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
-| PAY-01 查看收款状态 | 商家 / AdminPaymentSettings | 打开收款设置 | 显示当前商户连接状态 | P0 | integration `tests/integration/bookingDepositDirectCharges.test.cjs` |
-| PAY-02 启用订金 | 商家 / AdminPaymentSettings | 在已连接测试收款账户启用订金 | 有效服务按设置要求支付 | P1 | db `tests/integration/bookingDepositCheckout.test.cjs` |
-| PAY-03 未连接账户 | 商家 / AdminPaymentSettings | 未完成连接时启用订金 | 提示先完成收款设置 | P1 | integration `tests/integration/bookingDepositDirectCharges.test.cjs` |
+| PAY-01 查看收款状态 | 商家 / AdminPaymentSettings | 打开收款设置 | 显示当前商户连接状态 | P0 | e2e `tests/e2e/payment-supplement.spec.ts`，integration `tests/integration/bookingDepositDirectCharges.test.cjs` |
+| PAY-02 启用订金 | 商家 / AdminPaymentSettings | 在已连接测试收款账户启用订金 | 有效服务按设置要求支付 | P1 | e2e `tests/e2e/payment-supplement.spec.ts`，db `tests/integration/bookingDepositCheckout.test.cjs` |
+| PAY-03 未连接账户 | 商家 / AdminPaymentSettings | 未完成连接时启用订金 | 提示先完成收款设置 | P1 | e2e `tests/e2e/payment-supplement.spec.ts`，integration `tests/integration/bookingDepositDirectCharges.test.cjs` |
 | PAY-04 支付回调重复 | 商家 / AdminPaymentSettings | 重放相同测试事件 | 不重复记录付款或退款 | P0 | integration 部分验证 `tests/integration/bookingDepositWebhook.test.cjs`，db `tests/integration/bookingDepositCheckout.test.cjs`，db `tests/integration/bookingDepositRefunds.test.cjs` |
 
 ## 云端续费
@@ -291,8 +291,8 @@
 | --- | --- | --- | --- | --- | --- |
 | CLOUD-01 打开续费 | 商家 / AdminCloudRenewal | 从后台云端状态进入续费 | 显示所属商户和可选续费内容 | P1 | e2e 部分验证 `tests/e2e/auth-profile.spec.ts`，e2e `tests/e2e/cloud-renewal.spec.ts` |
 | CLOUD-02 选择期限 | 商家 / AdminCloudRenewal | 切换续费期限 | 显示对应金额与到期时间 | P1 | unit 部分验证 `tests/integration/cloudRenewalDomain.test.cjs`，e2e `tests/e2e/cloud-renewal.spec.ts` |
-| CLOUD-03 付款取消 | 商家 / AdminCloudRenewal | 在测试支付页取消返回 | 不延长服务期且允许重试 | P1 | e2e 部分验证 `tests/e2e/cloud-renewal.spec.ts`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
-| CLOUD-04 付款完成 | 商家 / AdminCloudRenewal | 完成测试付款并刷新 | 服务期按规则更新一次 | P1 | db `tests/integration/cloudRenewal.test.cjs` |
+| CLOUD-03 付款取消 | 商家 / AdminCloudRenewal | 在测试支付页取消返回 | 不延长服务期且允许重试 | P1 | e2e `tests/e2e/boundary-acceptance.spec.ts`，e2e 部分验证 `tests/e2e/cloud-renewal.spec.ts` |
+| CLOUD-04 付款完成 | 商家 / AdminCloudRenewal | 完成测试付款并刷新 | 服务期按规则更新一次 | P1 | e2e `tests/e2e/payment-supplement.spec.ts`，db `tests/integration/cloudRenewal.test.cjs` |
 | CLOUD-05 服务到期 | 商家 / AdminCloudRenewal | 使用到期测试商户进入后台 | 写入权限与状态提示符合规则 | P1 | db 部分验证 `tests/integration/freeCloudLifecycle.test.cjs`，e2e `tests/e2e/boundary-acceptance.spec.ts` |
 
 ## 活动发布
@@ -355,5 +355,5 @@
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | PRIV-01 隐私入口 | 顾客 / StoreProfileView | 打开隐私政策并返回 | 政策内容可读且返回正确页面 | P0 | e2e `tests/e2e/pwa-navigation.spec.ts` |
-| PRIV-02 访客身份隔离 | 顾客 / Home | 使用两个独立浏览器访问同一商户 | 各自私有预约与聊天不互相泄露 | P0 | db `tests/integration/guestIdentity.test.cjs` |
+| PRIV-02 访客身份隔离 | 顾客 / Home | 使用两个独立浏览器访问同一商户 | 各自私有预约与聊天不互相泄露 | P0 | e2e 部分验证 `tests/e2e/navigation-supplement.spec.ts`，db `tests/integration/guestIdentity.test.cjs` |
 

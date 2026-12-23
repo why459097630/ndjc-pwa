@@ -54,7 +54,7 @@ test('G-X29 G-X30 商家置顶与删除会话不影响顾客消息', async ({ br
   } finally { await guests.a.close(); await guests.b.close() }
 })
 
-test('G-X31 G-THREADS-05 G-CHAT-06 引用发送后顾客定位且隔离其他会话', async ({ browser, context, page }) => {
+test('G-X31 G-THREADS-05 G-CHAT-06 @CHAT-06 引用发送后顾客定位且隔离其他会话', async ({ browser, context, page }) => {
   const f = await installBusinessFixture(context)
   const guests = await seedGuests(browser, f.data)
   try {
