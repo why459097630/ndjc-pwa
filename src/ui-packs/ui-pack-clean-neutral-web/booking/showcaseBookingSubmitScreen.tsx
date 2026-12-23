@@ -428,10 +428,27 @@ export function ShowcaseAppointmentsScreen({
                   gap: APK_EDIT_ITEM_UI.fieldGap
                 }}
               >
-                {state.depositQuote?.required && state.depositQuote.amount_minor != null && <AppointmentSubmitConfirmInfo label="Deposit due now"
-                  value={formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency) + ' ' +
-                    state.depositQuote.currency.toUpperCase() + ' · Full refund with ' +
-                    state.depositQuote.cancel_notice_hours + 'h notice'} />}
+                {state.depositQuote?.required && state.depositQuote.amount_minor != null && (
+                  <section style={{ width: '100%', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
+                    <AppointmentSubmitConfirmInfo
+                      label="Deposit due now"
+                      value={formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency) + ' ' +
+                        state.depositQuote.currency.toUpperCase()}
+                    />
+                    <p style={{
+                      margin: 0,
+                      color: APK_EDIT_ITEM_UI.body55,
+                      fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
+                      lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
+                      fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
+                    }}>
+                      {state.depositQuote.cancel_notice_hours === 0
+                        ? 'Full refund if canceled before the appointment.'
+                        : 'Full refund if canceled at least ' + state.depositQuote.cancel_notice_hours +
+                          (state.depositQuote.cancel_notice_hours === 1 ? ' hour' : ' hours') + ' before the appointment.'}
+                    </p>
+                  </section>
+                )}
                 <AppointmentSubmitConfirmInfo
                   label="Booking for"
                   value={confirmProductTitle}
