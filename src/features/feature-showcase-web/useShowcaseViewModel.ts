@@ -1674,6 +1674,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   useShowcaseBusinessCacheHydration({
+    currentScreenRef,
     appointmentCacheScope,
     businessCloudAppliedRef,
     clientId,
@@ -2192,6 +2193,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const getShowcaseCloudLifecycleContext = (): ShowcaseCloudLifecycleContext => ({
+    currentScreenRef,
     appointmentCacheScope,
     businessCloudAppliedRef,
     isAdminLoggedIn,

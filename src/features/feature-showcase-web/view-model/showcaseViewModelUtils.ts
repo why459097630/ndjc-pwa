@@ -351,9 +351,13 @@ export function appointmentsStorageKey(storeId: string, scope: string): string {
 export function loadAppointmentsFromStorage(storeId: string, scope: string | null): CloudAppointmentRequest[] {
   if (!scope) return []
   const items = readJson<CloudAppointmentRequest[]>(appointmentsStorageKey(storeId, scope), [])
-  return Array.isArray(items) ? items.filter(item => item && typeof item.id === 'string' &&
+  if (!Array.isArray(items)) return []
+  const scoped = items.filter(item => item && typeof item.id === 'string' &&
     item.storeId === normalizeStoreId(storeId) &&
-    (scope.startsWith('merchant:') || scope === 'client:' + item.clientId)) : []
+    (scope.startsWith('merchant:') || scope === 'client:' + item.clientId))
+  // Older merchant caches contain employee IDs without names. Refresh those once.
+  if (scope.startsWith('merchant:') && scoped.some(item => item.employeeId && item.employeeName === undefined)) return []
+  return scoped
 }
 
 export function saveAppointmentsToStorage(storeId: string, items: CloudAppointmentRequest[], scope: string | null): void {

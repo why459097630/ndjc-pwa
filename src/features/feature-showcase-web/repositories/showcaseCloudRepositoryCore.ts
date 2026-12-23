@@ -984,6 +984,7 @@ async renameCategoryById(input: {
     limit?: number
     offset?: number
     orderedForList?: boolean
+    onPageReady?: (rows: CloudAppointmentRequest[]) => void
   } = {}): Promise<CloudAppointmentRequest[]> {
     return this.bookingRepository.fetchAppointmentRequests(input)
   }

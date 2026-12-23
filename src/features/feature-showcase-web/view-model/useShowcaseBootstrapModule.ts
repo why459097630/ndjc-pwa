@@ -385,7 +385,9 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
       setIsWriteAllowed(writeAllowed)
       if (bookingBadge) applyAdminPendingAppointmentCount(bookingBadge.count)
       if (chatBadge !== null) applyAdminUnreadConversationCount(chatBadge)
-      setAppointmentRequests(sortedAppointments)
+      if (lifecycle.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager) {
+        setAppointmentRequests(sortedAppointments)
+      }
       setMerchantChatThreads((current) => mergeMerchantThreadSummariesByConversationId(
         current,
         merchantThreads
@@ -568,6 +570,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 }
 
 export type ShowcaseCloudLifecycleContext = {
+  currentScreenRef: RefObject<ShowcaseScreenName>
   appointmentCacheScope: string | null
   fetchInitialHomeCatalogPage?: () => Promise<ShowcaseCatalogItem[]>
   completeInitialHomeCatalogPage?: (itemCount: number) => boolean
@@ -775,7 +778,7 @@ function applyCachedFirstScreenData(context: ShowcaseCloudLifecycleContext, inpu
     )
   }
 
-  if (input.localAppointments.length) {
+  if (input.localAppointments.length && context.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager) {
     setAppointmentRequests(input.localAppointments)
   }
 
@@ -1066,7 +1069,9 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     }
 
     if (cloudAppointmentSettings) applyCloudAppointmentSettings(cloudAppointmentSettings)
-    setAppointmentRequests(appointmentRequests)
+    if (context.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager) {
+      setAppointmentRequests(appointmentRequests)
+    }
     if (publishedAnnouncements !== null) context.announcementCloudLoadedStoreRef.current = storeId
     setAnnouncements(effectiveAnnouncements)
 
@@ -3341,6 +3346,7 @@ export async function runShowcaseCloudImageUploadWithVariants(
 }
 
 type ShowcaseBusinessCacheHydrationContext = Pick<ShowcaseCloudLifecycleContext,
+  | 'currentScreenRef'
   | 'isAdminLoggedIn'
   | 'storeId'
   | 'sortedDishesForStorage'
@@ -3436,7 +3442,7 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
   useEffect(() => {
     if (previewMode === false) return
     const cached = loadAppointmentsFromStorage(storeId, context.appointmentCacheScope)
-    setAppointmentRequests(cached)
+    if (context.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager) setAppointmentRequests(cached)
     if (cached.length) void hydrateAppointmentLinkedDishesFromRequests(cached)
   }, [previewMode, storeId, context.appointmentCacheScope, setAppointmentRequests])
 

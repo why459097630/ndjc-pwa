@@ -4,7 +4,8 @@ import { installBusinessFixture, signIn } from './business-fixture'
 import { chooseSelectValue, openSelectOptions } from './select-field-helper'
 import { selectDate } from './date-picker-helper'
 
-async function setup(context: BrowserContext, page: Page, conflict = false, holdEmployees = false) {
+async function setup(context: BrowserContext, page: Page, conflict = false, holdEmployees = false,
+  beforeOpen?: (fixture: Awaited<ReturnType<typeof installBusinessFixture>>) => void) {
   const f = await installBusinessFixture(context)
   const date = new Date(Date.now() + 48 * 3600000).toISOString().slice(0, 10)
   f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
@@ -25,6 +26,7 @@ async function setup(context: BrowserContext, page: Page, conflict = false, hold
     customer_name: 'Other guest', employee_id: 'hair-a', status: 'confirmed' })
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
+  beforeOpen?.(f)
   await page.getByRole('button', { name: /^Appointments/ }).click()
   return { f, date, release }
 }
@@ -103,4 +105,29 @@ test('列表首屏显示员工姓名，不等待员工选择列表', async ({ co
     await expect(list.locator('.ndjc-pill-badge--positive')).toHaveText('Alex')
     await expect(list.getByText('Assigned employee', { exact: true })).toHaveCount(0)
   } finally { release() }
+})
+
+test('预约姓名与预约条同时显示，不等待设置、筛选或定金摘要', async ({ context, page }) => {
+  const releases: (() => void)[] = []
+  let initialRequests = 0
+  const { f, release } = await setup(context, page, false, true, fixture => {
+    initialRequests = fixture.requests.length
+    releases.push(
+      fixture.holdNext('GET', '/rest/v1/appointment_settings'),
+      fixture.holdNext('POST', '/rest/v1/rpc/ndjc_appointment_filter_options'),
+      fixture.holdNext('POST', '/rest/v1/rpc/ndjc_booking_deposit_summary_v3')
+    )
+  })
+  try {
+    const list = page.locator('.ndjc-admin-appointments-list-items')
+    await expect(list.getByText('Test Haircut', { exact: true })).toBeVisible()
+    await expect(list.locator('.ndjc-pill-badge--positive')).toHaveText('Alex')
+    await expect.poll(() => f.requests.slice(initialRequests).filter(r =>
+      ['/rest/v1/appointment_settings', '/rest/v1/rpc/ndjc_appointment_filter_options',
+        '/rest/v1/rpc/ndjc_booking_deposit_summary_v3'].includes(r.path)).length).toBeGreaterThanOrEqual(3)
+    await expect(list.getByText('Assigned employee', { exact: true })).toHaveCount(0)
+  } finally {
+    releases.forEach(unblock => unblock())
+    release()
+  }
 })

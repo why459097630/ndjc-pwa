@@ -1551,7 +1551,6 @@ const {
 
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
       if (!isCurrent()) return
       if (!validSession) {
         setStatusMessage(merchantSessionEnsureFailureMessage())
@@ -1562,20 +1561,13 @@ const {
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
 
-      const cloudSettings = await repository.fetchAppointmentSettings(storeId)
-
-      if (!isCurrent()) return
-      if (cloudSettings) {
-        applyCloudAppointmentSettings(cloudSettings)
-      }
-
-      const filterRows = await repository.fetchAppointmentFilterRows({
-        storeId,
-        merchant: true
-      })
-
-      if (!isCurrent()) return
-      setAdminAppointmentFilterRows(filterRows)
+      // Settings and filter choices must not delay rendering the appointment rows.
+      void repository.fetchAppointmentSettings(storeId).then(settings => {
+        if (isCurrent() && settings) applyCloudAppointmentSettings(settings)
+      }).catch(error => { if (isCurrent()) console.warn('Appointment settings refresh failed.', error) })
+      void repository.fetchAppointmentFilterRows({ storeId, merchant: true }).then(rows => {
+        if (isCurrent()) setAdminAppointmentFilterRows(rows)
+      }).catch(error => { if (isCurrent()) console.warn('Appointment filters refresh failed.', error) })
 
       const items = await repository.fetchAppointmentRequests({
         orderedForList: true,
@@ -1589,16 +1581,26 @@ const {
         cancelledByNot: filtersInput.cancelledByNot,
         serviceTitle: filtersInput.serviceTitle,
         limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
-        offset: 0
+        offset: 0,
+        onPageReady: rows => {
+          if (!isCurrent()) return
+          const firstPage = sortedAppointmentsForStorage(rows)
+          setAppointmentRequests(firstPage)
+          resetAdminAppointmentsPaginationForFirstPage(firstPage.length)
+          void hydrateAppointmentLinkedDishesFromRequests(firstPage)
+        }
       })
       if (!isCurrent()) return
       const sortedItems = sortedAppointmentsForStorage(items)
-
-      setAppointmentRequests(sortedItems)
+      const byId = new Map(sortedItems.map(item => [item.id, item]))
+      // Deposit summaries can arrive after another page or a newer booking change.
+      setAppointmentRequests((current: CloudAppointmentRequest[]) => current.map(item => {
+        const refreshed = byId.get(item.id)
+        return refreshed && refreshed.updatedAt === item.updatedAt && refreshed.employeeId === item.employeeId
+          ? refreshed : item
+      }))
       persistAppointmentsLocally(storeId, sortedItems)
       void refreshAdminBookingBadge()
-      void hydrateAppointmentLinkedDishesFromRequests(sortedItems)
-      resetAdminAppointmentsPaginationForFirstPage(sortedItems.length)
       setStatusMessage(statusMessageOverride || 'Appointments refreshed.')
     } catch (error) {
       if (!isCurrent()) return

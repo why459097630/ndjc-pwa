@@ -416,6 +416,7 @@ export class BookingRepository {
     limit?: number
     offset?: number
     orderedForList?: boolean
+    onPageReady?: (rows: CloudAppointmentRequest[]) => void
   } = {}): Promise<CloudAppointmentRequest[]> {
     const storeId = this.context.requireStoreId(input.storeId)
     const clientId = String(input.clientId || '').trim()
@@ -449,6 +450,7 @@ export class BookingRepository {
         : await this.context.httpPost(url, payload, 'return=representation', storeId, clientId)
       if (code < 200 || code > 299 || body == null) throw new Error('Unable to refresh appointments. Please retry.')
       const rows = this.context.parseObjectArray(body).map(row => this.parseAppointmentRequest(row, storeId))
+      if (merchant) input.onPageReady?.(rows.map(row => ({ ...row, depositStatusUnavailable: true })))
       return this.attachDepositSummaries(rows, storeId, merchant, clientId)
     }
 
@@ -560,6 +562,7 @@ export class BookingRepository {
     return this.fetchAppointmentRequests({
       storeId: storeIdInput,
       merchant: true,
+      orderedForList: true,
       limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
       offset: 0
     })
