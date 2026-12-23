@@ -299,6 +299,7 @@ for (const replacing of [false, true]) {
     f.data.fixture_stripe_pending[0].progress = 'verifying'
     await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
     await expect(page.getByText('Verification in progress', { exact: true })).toBeVisible()
+    await expect(page.getByText('Verification in progress', { exact: true })).toHaveCSS('background-color', 'rgb(223, 229, 227)')
     await expect(page.getByText('Stripe is reviewing your information.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Continue setup' })).toBeDisabled()
 
@@ -314,6 +315,7 @@ for (const replacing of [false, true]) {
     f.data.fixture_stripe_pending[0].ready = true
     await page.clock.fastForward(15000)
     await expect(page.getByText('Ready to confirm', { exact: true })).toBeVisible()
+    await expect(page.getByText('Ready to confirm', { exact: true })).toHaveCSS('background-color', 'rgb(223, 229, 227)')
     await page.getByRole('button', { name: replacing ? 'Confirm switch' : 'Confirm account' }).click()
     await page.getByRole('dialog').getByRole('button', { name: replacing ? 'Confirm switch' : 'Confirm account' }).click()
     await expect(page.getByText('Ready to receive payments', { exact: true })).toBeVisible()

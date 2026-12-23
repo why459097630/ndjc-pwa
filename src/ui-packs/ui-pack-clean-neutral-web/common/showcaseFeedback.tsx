@@ -22,13 +22,14 @@ import {
   apkSheetContentStyle
 } from './showcaseControls'
 
-export function NdjcStatusBadge({ children, tone = 'neutral' }: {
+export function NdjcStatusBadge({ children, tone = 'neutral', filled = false }: {
   children: React.ReactNode
   tone?: 'positive' | 'warning' | 'neutral'
+  filled?: boolean
 }) {
   const { colors, components, spacing } = NDJC_GLOBAL_UI_TOKENS
   const color = tone === 'positive' ? colors.success : tone === 'warning' ? colors.brandStrong : colors.textMuted
-  const background = tone === 'positive' ? colors.successSoft : tone === 'warning' ? colors.brandSoft : 'transparent'
+  const background = tone === 'positive' ? colors.successSoft : tone === 'warning' ? colors.brandSoft : filled ? colors.controlDisabledSurface : 'transparent'
 
   return <span style={{ display: 'inline-flex', alignItems: 'center', padding: `${spacing.xxs}px ${components.badge.paddingX}px`,
     borderRadius: components.badge.radius, background, color, fontSize: components.badge.fontSize,

@@ -19,7 +19,7 @@ function AccountStatusDetails({ country, tone, children }: {
   const { colors, spacing, typography } = NDJC_GLOBAL_UI_TOKENS
   return <div style={{ display: 'grid', justifyItems: 'start', gap: spacing.xxs }}>
     <div role="status" style={{ display: 'flex' }}>
-      <NdjcStatusBadge tone={tone}>{children}</NdjcStatusBadge>
+      <NdjcStatusBadge tone={tone} filled={tone === 'neutral'}>{children}</NdjcStatusBadge>
     </div>
     <span style={{ minWidth: 0, overflowWrap: 'anywhere', color: colors.textMuted,
       fontSize: typography.bodyMedium.fontSize, lineHeight: typography.bodyMedium.lineHeight, fontWeight: 400 }}>
