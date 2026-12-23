@@ -32,6 +32,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   const previousScope = useRef(scope)
   const requestSequence = useRef(0)
   const lastVerification = useRef<{ scope: string; at: number } | null>(null)
+  const snapshotRequest = useRef<{ scope: string; promise: Promise<BookingPaymentStatus> } | null>(null)
   scopeRef.current = scope
   const ready = Boolean(status?.configured && status.connected && !status.needsReconnect &&
     status.chargesEnabled && status.payoutsEnabled && status.detailsSubmitted)
@@ -58,6 +59,31 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
     setSnapshot({ scope, value })
   }, [scope])
 
+  const loadSnapshot = useCallback((): Promise<BookingPaymentStatus> => {
+    if (!scope) return Promise.reject(new Error('Merchant session required.'))
+    if (snapshotRequest.current?.scope === scope) return snapshotRequest.current.promise
+    const promise = action('deposit_snapshot') as Promise<BookingPaymentStatus>
+    snapshotRequest.current = { scope, promise }
+    const clear = () => {
+      if (snapshotRequest.current?.promise === promise) snapshotRequest.current = null
+    }
+    void promise.then(clear, clear)
+    return promise
+  }, [action, scope])
+
+  // Load the merchant's deposit settings alongside the existing booking data.
+  // Do not block the app or verify Stripe until the settings are actually opened.
+  useEffect(() => {
+    if (!scope || readDepositStatus(scope)) return
+    let current = true
+    void loadSnapshot().then(value => {
+      if (current && scopeRef.current === scope && !readDepositStatus(scope)) applyStatus(value)
+    }).catch(() => {
+      // Opening settings retries the request and shows the sync error if it fails.
+    })
+    return () => { current = false }
+  }, [scope, loadSnapshot, applyStatus])
+
   const reload = useCallback(() => {
     lastVerification.current = null
     setMessage(''); setDraft(null); setRevision(n => n + 1)
@@ -73,7 +99,8 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
       Date.now() - lastVerification.current.at < 60000
     const cachedStatus = readDepositStatus(scope)
     const refreshLive = Boolean(cachedStatus?.configured && cachedStatus.connected && !recentlyVerified)
-    void action(refreshLive ? 'deposit_status' : 'deposit_snapshot').then(async value => {
+    const loading = refreshLive ? action('deposit_status') : loadSnapshot()
+    void loading.then(async value => {
       if (!current || request !== requestSequence.current || scopeRef.current !== scope) return
       const stored = value as BookingPaymentStatus
       applyStatus(stored)
@@ -90,7 +117,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
       if (current && request === requestSequence.current) setMessage('Unable to sync deposit settings. Please retry.')
     })
     return () => { current = false }
-  }, [action, active, scope, screen, revision, applyStatus])
+  }, [action, active, scope, screen, revision, applyStatus, loadSnapshot])
 
   function updateDraft(patch: Partial<Pick<Draft, 'enabled' | 'currency' | 'hours' | 'mode' | 'value'>>) {
     setDraft(previous => ({

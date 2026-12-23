@@ -4,6 +4,27 @@ import { installBusinessFixture, signIn, otherStore, otherEmail } from './busine
 
 const paymentPath = '/functions/v1/booking_payments'
 
+test('商户初始化预加载定金快照，进入设置立即显示缓存并在后台验证', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 36 }]
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage)
+    .filter(key => key.startsWith('ndjc:deposit-status:v1:')).length)).toBe(1)
+  expect(f.requests.some(r => r.path === paymentPath &&
+    (r.body as { action?: string })?.action === 'deposit_snapshot')).toBe(true)
+  const release = f.holdNext('POST', paymentPath)
+  try {
+    await page.getByRole('button', { name: /^Booking settings/ }).click()
+    await expect(page.getByLabel('Full refund notice (hours)')).toHaveValue('36')
+    await expect(page.getByText('Loading deposit settings…')).toBeHidden()
+    await expect.poll(() => f.requests.some(r => r.path === paymentPath &&
+      (r.body as { action?: string })?.action === 'deposit_status')).toBe(true)
+    await page.getByLabel('Full refund notice (hours)').fill('48')
+  } finally { release() }
+  await expect(page.getByLabel('Full refund notice (hours)')).toHaveValue('48')
+})
+
 test('首次进入时定金区域立即显示，预约设置不等待定金请求', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   const release = f.holdNext('POST', paymentPath)
