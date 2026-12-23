@@ -51,6 +51,7 @@ test('取消更换申请不改变当前账户', async ({ context, page }) => {
   await page.getByRole('button', { name: 'Cancel request', exact: true }).click()
   await expect(page.getByText('Country · United States')).toBeVisible()
   await expect(page.getByText('Account in progress')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Replace Stripe account' })).toBeEnabled()
   expect(f.data.fixture_stripe_pending).toHaveLength(0)
 })
 
@@ -176,9 +177,11 @@ test('已配置账户继续显示，重复替换只保留最新待配置申请',
   await expect(page.getByText('New booking deposits are sent to this account.')).toBeVisible()
   await expect(page.getByText('Your current account stays active until you confirm the switch.')).toBeVisible()
   await expect(page.getByText('View payments, payouts and account details.')).toBeVisible()
-  await expect(page.getByText('Set up a new account to receive future deposits.')).toBeVisible()
+  await expect(page.getByText('An account replacement is already in progress.')).toBeVisible()
   await expect(page.getByText('Country · Belgium')).toBeVisible()
-  await page.getByRole('button', { name: 'Replace Stripe account' }).click()
+  await expect(page.getByRole('button', { name: 'Replace Stripe account' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Manage Stripe account' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Change country' }).click()
   await page.getByRole('combobox', { name: 'Business country or region' }).click()
   await page.getByRole('option', { name: 'Japan' }).click()
   await page.getByRole('button', { name: 'Create Stripe account' }).click()
@@ -317,3 +320,78 @@ for (const replacing of [false, true]) {
     expect(f.data.fixture_stripe_pending).toHaveLength(0)
   })
 }
+
+test('没有缓存时立即显示账户区域和禁用加载按钮', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  let release!: () => void
+  const hold = new Promise<void>(resolve => { release = resolve })
+  await page.route(fixtureOrigin + '/functions/v1/booking_payments', async route => {
+    if (route.request().postDataJSON()?.action === 'payment_accounts_status') await hold
+    await route.fallback()
+  })
+  try {
+    await openSettings(page)
+    await expect(page.getByRole('heading', { name: 'Payment settings' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Account status' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Loading account settings…' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Replace Stripe account' })).toHaveCount(0)
+  } finally { release() }
+  await expect(page.getByText('Country · United States')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Replace Stripe account' })).toBeEnabled()
+})
+
+test('新浏览器会话使用本地缓存，刷新后更新且禁止未核实操作', async ({ browser, context, page }) => {
+  await installBusinessFixture(context)
+  await openSettings(page)
+  await expect(page.getByText('Country · United States')).toBeVisible()
+  const state = await context.storageState()
+  expect(state.origins.some(origin => origin.localStorage.some(item => item.name.startsWith('ndjc:stripe-account-status:')))).toBeTruthy()
+  const next = await browser.newContext({ storageState: state, serviceWorkers: 'block' })
+  try {
+    const fixture = await installBusinessFixture(next)
+    fixture.data.fixture_payment_status = [{ connected: true, country: 'JP', mode: 'test',
+      chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }]
+    const fresh = await next.newPage()
+    let release!: () => void
+    const hold = new Promise<void>(resolve => { release = resolve })
+    await fresh.route(fixtureOrigin + '/functions/v1/booking_payments', async route => {
+      if (route.request().postDataJSON()?.action === 'payment_accounts_status') await hold
+      await route.fallback()
+    })
+    try {
+      await fresh.goto('/pwa/' + fixtureStore)
+      await signIn(fresh)
+      await fresh.getByRole('button', { name: 'Payment settings' }).click()
+      await expect(fresh.getByText('Country · United States')).toBeVisible()
+      await expect(fresh.getByRole('button', { name: 'Replace Stripe account' })).toBeDisabled()
+    } finally { release() }
+    await expect(fresh.getByText('Country · Japan')).toBeVisible()
+    await expect(fresh.getByRole('button', { name: 'Replace Stripe account' })).toBeEnabled()
+  } finally { await next.close() }
+})
+
+test('过期账户缓存不显示旧收款资料并重新加载', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await openSettings(page)
+  await expect(page.getByText('Country · United States')).toBeVisible()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(name => name.startsWith('ndjc:stripe-account-status:'))
+    if (!key) throw new Error('Missing account cache')
+    const cached = JSON.parse(localStorage.getItem(key) || '{}')
+    cached.at = Date.now() - 24 * 60 * 60 * 1000 - 1
+    localStorage.setItem(key, JSON.stringify(cached))
+  })
+  let release!: () => void
+  const hold = new Promise<void>(resolve => { release = resolve })
+  await page.route(fixtureOrigin + '/functions/v1/booking_payments', async route => {
+    if (route.request().postDataJSON()?.action === 'payment_accounts_status') await hold
+    await route.fallback()
+  })
+  try {
+    await page.getByRole('button', { name: 'Payment settings' }).click()
+    await expect(page.getByRole('button', { name: 'Loading account settings…' })).toBeDisabled()
+    await expect(page.getByText('Country · United States')).toHaveCount(0)
+  } finally { release() }
+  await expect(page.getByText('Country · United States')).toBeVisible()
+})

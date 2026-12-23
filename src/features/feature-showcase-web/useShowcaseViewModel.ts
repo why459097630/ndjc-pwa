@@ -190,6 +190,7 @@ import { createShowcaseBookingActions } from './view-model/useShowcaseBookingAct
 import { useShowcaseBookingDeposit } from './view-model/useShowcaseBookingDeposit'
 import { useShowcaseDepositConfiguration } from './view-model/useShowcaseDepositConfiguration'
 import { useShowcaseStripeAccountSettings } from './view-model/useShowcaseStripeAccountSettings'
+import { stripeAccountStatusScope } from './storage/showcaseStripeAccountStatusCache'
 import { useShowcaseInitialListLoading } from './view-model/useShowcaseInitialListLoading'
 import { defaultServiceDepositDraft, serviceDepositInput, serviceDepositPreview, type ServiceDepositDraft } from './catalog/showcaseServiceDepositDomain'
 import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
@@ -2519,7 +2520,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return repository.bookingPaymentAction(storeId, action, payload)
   }, [repository, storeId, isWriteAllowed])
   const stripeAccounts = useShowcaseStripeAccountSettings(paymentAction,
-    screen === 'AdminPaymentSettings' && isAdminLoggedIn && merchantSession?.authUserId ? storeId + ':' + merchantSession.authUserId : null)
+    screen === 'AdminPaymentSettings' && isAdminLoggedIn ? stripeAccountStatusScope(storeId, merchantSession?.authUserId || null) : null)
   const depositSettings = useShowcaseDepositConfiguration(paymentAction, screen, storeId,
     isAdminLoggedIn ? merchantSession?.authUserId || null : null)
 

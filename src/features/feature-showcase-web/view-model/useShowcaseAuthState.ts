@@ -5,6 +5,7 @@ import { type ShowcaseLoginUiState, type ShowcaseChangePasswordUiState } from '.
 import { useEffect, useRef, useState } from 'react'
 import { validateShowcasePasswordChange } from '@/contracts/showcasePasswordRules'
 import { disableMerchantPushAccess, setMerchantPushAccess } from '../push/merchantPushAccess'
+import { removeStripeAccountStatus, stripeAccountStatusScope } from '../storage/showcaseStripeAccountStatusCache'
 import {
   NDJC_SHOWCASE_APP_LIFECYCLE_EVENT,
   type ShowcaseAppLifecycleDetail
@@ -232,6 +233,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   function subscribeToMerchantAuthState() {
     const subscription = onShowcaseAuthStateChange((event, authSession) => {
       if (event === 'SIGNED_OUT') {
+        removeStripeAccountStatus(stripeAccountStatusScope(storeId, merchantSessionRef.current?.authUserId || null))
         void clearMerchantChatCache()
         const preservedLoginName = getPreferredLoginNameForLoginScreen()
 
@@ -253,6 +255,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
 
       if (event === 'SIGNED_IN' && authSession?.authUserId && merchantSessionRef.current?.authUserId &&
         merchantSessionRef.current.authUserId.toLowerCase() !== authSession.authUserId.toLowerCase()) {
+        removeStripeAccountStatus(stripeAccountStatusScope(storeId, merchantSessionRef.current.authUserId))
         void clearMerchantChatCache()
         setStoreMerchantSessionFromAuthSession(null)
         bindMerchantSessionToRepository(repository)
@@ -527,6 +530,7 @@ export function useShowcaseAuthState<Route extends { openAs?: string | null }>(i
   }
 
   async function signOutMerchant(): Promise<void> {
+    removeStripeAccountStatus(stripeAccountStatusScope(storeId, merchantSessionRef.current?.authUserId || null))
     await disableMerchantPushAccess(storeId)
     try { await clearMerchantChatCache() } catch { /* Continue clearing the local session. */ }
     const preservedLoginName = getPreferredLoginNameForLoginScreen()

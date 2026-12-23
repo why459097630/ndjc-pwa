@@ -4,7 +4,7 @@ import React from 'react'
 import type { PaymentSettingsActions } from '@/contracts/showcase-ui/bookingPayments'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcControlPillButton,
   EditItemHeaderText, EditItemSectionCard, EditItemSectionTitle, NdjcSelectField, EditItemBodySmallText,
-  EditItemErrorText, NdjcLoadingStatus, SectionDivider, NdjcBaseDialog, NdjcStatusBadge } from '../showcaseCommonComponents'
+  EditItemErrorText, SectionDivider, NdjcBaseDialog, NdjcStatusBadge } from '../showcaseCommonComponents'
 
 function countryName(code?: string) {
   if (!code) return 'Unknown'
@@ -49,7 +49,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
   function chooseCountry(target: 'configured' | 'draft' | 'initial') { setCountry(''); setChoosingCountry(target) }
   function cancelChoice() { setCountry(''); setChoosingCountry(null) }
   function confirm() {
-    if (locked) return
+    if (locked || (dialog === 'create' && choosingCountry === 'configured' && pending)) return
     if (dialog === 'create' && country) {
       setDialog(null); cancelChoice(); accounts.create(country)
     } else if (dialog === 'activate' && pending) {
@@ -79,7 +79,14 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
       <section aria-busy={busy || (!verified && refreshing)} style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth, margin: '0 auto',
         display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection }}>
         <EditItemHeaderText title="Payment settings" subtitle="Connect Stripe to receive booking deposits directly." />
-        {!status && !message && <NdjcLoadingStatus />}
+        {!status && !message && <EditItemSectionCard>
+          <section style={sectionStyle} aria-busy="true">
+            <EditItemSectionTitle title="Account status" />
+            <div role="status">
+              <NdjcControlPillButton tone="adminAction" fullWidth disabled>Loading account settings…</NdjcControlPillButton>
+            </div>
+          </section>
+        </EditItemSectionCard>}
         {status && !status.configured && <EditItemBodySmallText>Stripe is currently unavailable on this platform.</EditItemBodySmallText>}
         {status?.configured && <>
           {ready && current && <EditItemSectionCard>
@@ -93,11 +100,11 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
                   <EditItemBodySmallText>View payments, payouts and account details.</EditItemBodySmallText>
                 </div>
                 <div style={actionStyle}>
-                  <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => chooseCountry('configured')}>Replace Stripe account</NdjcControlPillButton>
-                  <EditItemBodySmallText>Set up a new account to receive future deposits.</EditItemBodySmallText>
+                  <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked || Boolean(pending)} onClick={() => chooseCountry('configured')}>Replace Stripe account</NdjcControlPillButton>
+                  <EditItemBodySmallText>{pending ? 'An account replacement is already in progress.' : 'Set up a new account to receive future deposits.'}</EditItemBodySmallText>
                 </div>
               </div>
-              {choosingCountry === 'configured' && countryForm}
+              {choosingCountry === 'configured' && !pending && countryForm}
             </section>
           </EditItemSectionCard>}
           {showDraft && <EditItemSectionCard>
@@ -153,7 +160,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
           ? (ready ? 'New booking deposits will go to the new account. Existing payments, refunds and disputes remain with the original account.' : 'New booking deposits will go to this account after confirmation.')
           : 'The configured account will remain unchanged. The Stripe account, if created, will not be deleted.'}
       confirmText={dialog === 'create' ? 'Create account' : dialog === 'activate' ? (ready ? 'Confirm switch' : 'Confirm account') : 'Cancel request'}
-      cancelText="Go back" confirmEnabled={!locked} onConfirmClick={confirm}
+      cancelText="Go back" confirmEnabled={!locked && !(dialog === 'create' && choosingCountry === 'configured' && pending)} onConfirmClick={confirm}
       onDismissRequest={closeDialog} onDismissClick={closeDialog} />}
   </NdjcUnifiedBackground>
 }
