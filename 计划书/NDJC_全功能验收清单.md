@@ -256,7 +256,7 @@
 | --- | --- | --- | --- | --- | --- |
 | BOOKADMIN-01 日周切换 | 商家 / AdminAppointmentManager | 切换日历日视图和周视图 | 显示对应日期预约 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | BOOKADMIN-02 横向滑动 | 商家 / AdminAppointmentManager | 在日历中横向拖动并纵向滚动页面 | 切换日期且页面滚动不冲突 | P1 | e2e `tests/e2e/booking-calendar.spec.ts` |
-| BOOKADMIN-03 分配员工 | 商家 / AdminAppointmentManager | 打开预约并选择可提供服务的员工 | 仅允许合适员工且保存后显示一致 | P1 | unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| BOOKADMIN-03 分配员工 | 商家 / AdminAppointmentManager | 打开预约并选择可提供服务的员工 | 仅允许合适员工且保存后显示一致 | P1 | e2e `tests/e2e/booking-employee-status-save.spec.ts`，unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
 | BOOKADMIN-04 取消预约 | 商家 / AdminAppointmentManager | 取消测试预约 | 状态同步到顾客端并按规则处理订金 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，e2e `tests/e2e/admin-booking-acceptance.spec.ts` |
 | BOOKADMIN-05 查看详情 | 商家 / AdminAppointmentManager | 打开预约后关闭详情 | 返回原日期与视图 | P1 | e2e `tests/e2e/booking-calendar.spec.ts` |
 | BOOKADMIN-06 分页筛选 | 商家 / AdminAppointmentManager | 筛选未加载日期的预约 | 显示该时间范围全部匹配记录 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，e2e `tests/e2e/admin-booking-acceptance.spec.ts` |

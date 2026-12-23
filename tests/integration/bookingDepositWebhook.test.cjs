@@ -13,7 +13,7 @@ test('Stripe webhook rejects forged and stale signatures and applies signed paym
   vm.runInNewContext(js, { Deno:{ env:{get:k=>env[k]}, serve:fn=>{handler=fn} },
     fetch:async (url, opts)=>{calls.push([url,opts]);return new Response('null',{status:200})},
     URL, URLSearchParams, Request, Response, TextEncoder, Uint8Array, crypto:webcrypto, Date, JSON, Number, Error })
-  const body=JSON.stringify({livemode:false,type:'checkout.session.completed',account:'acct_a',
+  const body=JSON.stringify({livemode:false,type:'checkout.session.completed',account:'acct_a',created:Math.floor(Date.now()/1000),
     data:{object:{id:'cs_a',payment_status:'paid',payment_intent:'pi_a',amount_total:1000,currency:'usd',
       metadata:{ndjc_booking_id:'00000000-0000-4000-8000-000000000010'}}}})
   const sign=t=>createHmac('sha256',env.STRIPE_CONNECT_WEBHOOK_SECRET).update(t+'.'+body).digest('hex')
@@ -25,7 +25,7 @@ test('Stripe webhook rejects forged and stale signatures and applies signed paym
   assert.equal(calls.length,0)
   assert.equal((await handler(req(now,sign(now)))).status,200)
   assert.equal(calls.length,1)
-  assert.match(calls[0][0],/rpc\/ndjc_deposit_apply_payment$/)
+  assert.match(calls[0][0],/rpc\/ndjc_deposit_apply_payment_v2$/)
   assert.equal(JSON.parse(calls[0][1].body).p_amount,1000)
 })
 
@@ -41,6 +41,7 @@ test('refund worker authenticates and uses a stable Stripe idempotency key', asy
       calls.push([url,opts])
       let value = null
       if (url.endsWith('/ndjc_verify_deposit_worker')) value = true
+      if (url.endsWith('/ndjc_claim_expired_deposit_holds')) value = []
       if (url.endsWith('/ndjc_claim_deposit_refunds')) value = [{booking_id:'booking',stripe_mode:'test',
         stripe_account_id:'acct_original',stripe_payment_intent_id:'pi',amount_minor:1000,refunded_minor:250,refund_generation:2}]
       if (url.endsWith('/ndjc_claim_deposit_notifications')) value = [{booking_id:'booking',store_id:'store',client_id:'client'}]

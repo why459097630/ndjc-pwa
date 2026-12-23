@@ -2461,8 +2461,13 @@
     "action": "打开预约并选择可提供服务的员工",
     "expected": "仅允许合适员工且保存后显示一致",
     "priority": "P1",
-    "method": "unit",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-employee-status-save.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "unit",
         "file": "tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts",

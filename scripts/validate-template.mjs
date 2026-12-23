@@ -206,7 +206,7 @@ function validateServiceWorker() {
   requireText('public/sw.js', /self\.addEventListener\(['"]activate['"]/, 'service worker must handle activate')
   requireText('public/sw.js', /self\.addEventListener\(['"]fetch['"]/, 'service worker must handle fetch')
   requireText('public/sw.js', /request\.mode\s*===\s*['"]navigate['"]/, 'service worker must detect navigation requests')
-  requireText('public/sw.js', /navigationCache\.match\(request\)/, 'service worker must serve cached navigation pages while offline')
+  requireText('public/sw.js', /cache\?\.match\(cacheKey\)/, 'service worker must read cached navigation pages by their normalized key')
   requireText('public/sw.js', /staticCache\.match\(NDJC_OFFLINE_URL\)/, 'service worker must serve offline fallback page')
   requireText('public/sw.js', /self\.addEventListener\(['"]push['"]/, 'service worker must handle push notifications')
   requireText('public/sw.js', /self\.addEventListener\(['"]notificationclick['"]/, 'service worker must handle notification clicks')
