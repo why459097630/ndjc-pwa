@@ -69,11 +69,13 @@ test('不同商户的缓存不会显示在当前卡片', async ({ context, page 
 test('云端状态不等待预约列表刷新', async ({ context, page }) => {
   const fixture = await installBusinessFixture(context)
   Object.assign(fixture.data.stores[0], { service_end_at: '2031-01-02T13:06:00Z', service_status: 'active' })
-  const release = fixture.holdNext('GET', '/rest/v1/appointment_requests')
+  const release = fixture.holdNext('POST', '/rest/v1/rpc/ndjc_merchant_appointment_list_page')
   try {
     await page.goto('/pwa/' + fixtureStore)
     await signIn(page)
-    await expect.poll(() => fixture.requests.some(r => r.method === 'GET' && r.path === '/rest/v1/appointment_requests')).toBeTruthy()
+    await page.getByRole('button', { name: /^Appointments/ }).click()
+    await expect.poll(() => fixture.requests.some(r => r.method === 'POST' && r.path === '/rest/v1/rpc/ndjc_merchant_appointment_list_page')).toBeTruthy()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Cloud status and renewal' })).toContainText('Jan 2, 2031, 1:06 PM')
   } finally { release() }
 })

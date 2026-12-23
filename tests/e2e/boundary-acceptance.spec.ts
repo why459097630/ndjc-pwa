@@ -63,7 +63,7 @@ test('订金取消期限校验并保存供退款规则使用 @BOOKSET-04', async
   await expect(page.getByText('Settings saved.')).toBeVisible()
   expect(f.data.fixture_deposit_settings[0].cancel_notice_hours).toBe(48)
   expect(f.requests.filter(r => r.path === '/functions/v1/booking_payments' &&
-    (r.body as { action?: string })?.action === 'save_deposit_globals')).toHaveLength(1)
+    (r.body as { action?: string })?.action === 'save_deposit_rules')).toHaveLength(1)
 })
 
 test('商家通知链接未登录时要求登录且不打开私密会话 @PWA-06', async ({ context, page }) => {

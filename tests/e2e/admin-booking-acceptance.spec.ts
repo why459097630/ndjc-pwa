@@ -55,7 +55,7 @@ test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN
   const filteredResponse = page.waitForResponse(response => {
     const url = new URL(response.url())
     const body = response.request().postDataJSON()
-    return url.pathname === '/rest/v1/rpc/ndjc_appointment_list_page' &&
+    return url.pathname === '/rest/v1/rpc/ndjc_merchant_appointment_list_page' &&
       body?.p_date === date && body?.p_offset === 0
   })
   await sheet.getByRole('button', { name: String(day.getDate()), exact: true }).click()
@@ -65,7 +65,7 @@ test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN
   const more = page.getByRole('button', { name: 'Load more' })
   await expect(more).toBeVisible()
   await more.press('Enter')
-  await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_appointment_list_page' &&
+  await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_merchant_appointment_list_page' &&
     (r.body as any)?.p_offset === 20)).toBe(true)
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)
 })

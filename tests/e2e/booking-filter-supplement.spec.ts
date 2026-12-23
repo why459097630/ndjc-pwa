@@ -44,17 +44,19 @@ test('G-X48 G-X49 顾客和商家按状态及服务查询未加载预约', async
     await page.getByRole('button', { name: /Test Facial.*Time/ }).click()
     await page.getByRole('dialog', { name: 'Appointment details' }).press('Escape')
     await expect(page.getByText('Test Facial', { exact: true }).first()).toBeVisible()
-    expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_appointment_list_page' &&
+    expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_merchant_appointment_list_page' &&
       (r.body as any)?.p_status === 'confirmed' && (r.body as any)?.p_service === 'Test Facial')).toBeTruthy()
   } finally { await gc.close() }
 })
 
 test('G-X51 时段请求失败后重试重新读取可用时间', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
-  f.failNext('POST', '/rest/v1/rpc/ndjc_booking_slots')
+  f.failAlways('POST', '/rest/v1/rpc/ndjc_booking_slots')
   await page.goto('/pwa/' + fixtureStore)
   await page.getByText('Test Haircut', { exact: true }).click()
   await page.getByRole('button', { name: 'Book appointment' }).click()
+  await expect(page.getByRole('button', { name: 'Retry availability' })).toBeVisible()
+  f.clearFailure('POST', '/rest/v1/rpc/ndjc_booking_slots')
   await page.getByRole('button', { name: 'Retry availability' }).click()
   await page.getByRole('button', { name: /Today/ }).first().click()
   await expect(page.getByRole('button', { name: '10:00', exact: true })).toBeEnabled()
@@ -80,7 +82,7 @@ test('预约按预约时间跨页排序，查询失败显示错误并保留上�
   await page.getByRole('button', { name: /^Appointments/ }).click()
   await page.getByRole('button', { name: 'List', exact: true }).click()
   await expect(page.getByRole('button', { name: /Earliest service.*Time/ })).toBeVisible()
-  f.failNext('POST', '/rest/v1/rpc/ndjc_appointment_list_page')
+  f.failNext('POST', '/rest/v1/rpc/ndjc_merchant_appointment_list_page')
   await pick(page, 'Status', 'Confirmed')
   await expect(page.getByText('Unable to refresh appointments. Please retry.').first()).toBeVisible()
   await pick(page, 'Status', 'All')

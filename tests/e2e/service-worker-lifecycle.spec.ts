@@ -12,14 +12,17 @@ let version: number
 let navigationGate: Promise<void> | undefined
 let releaseNavigation: (() => void) | undefined
 let assetHits: number
+let networkDown: boolean
 
 test.beforeEach(async () => {
   version = 1
   navigationGate = undefined
   releaseNavigation = undefined
   assetHits = 0
+  networkDown = false
   const worker = readFileSync('public/sw.js', 'utf8')
   server = createServer((req, res) => {
+    if (networkDown) { req.socket.destroy(); return }
     const path = new URL(req.url || '/', 'http://localhost').pathname
     res.setHeader('Cache-Control', 'no-store')
     if (path === '/_next/static/chunks/test.js') {
@@ -69,6 +72,7 @@ test('真实工作线程离线打开已访问页面和离线提示 @PWA-02', asy
   await install(page)
   await page.goto(origin + '/pwa/test')
   await expect(page.getByRole('heading', { name: 'Store page' })).toBeVisible()
+  networkDown = true
   await context.setOffline(true)
   await page.goto(origin + '/pwa/test')
   await expect(page.getByRole('heading', { name: 'Store page' })).toBeVisible()

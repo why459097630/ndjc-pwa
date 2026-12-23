@@ -135,9 +135,8 @@ test('详情打开后商品删除不能继续预约 @DETAIL-05', async ({ contex
   await page.getByText('Test Haircut', { exact: true }).click()
   f.data.dishes = f.data.dishes.filter(row => row.id !== 'dish-hair')
   await page.getByRole('button', { name: 'Book appointment' }).click()
-  await expect(page.getByText('This item is no longer available.', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Book appointment' })).toHaveCount(0)
-  await expect(page.getByText('Unavailable', { exact: true })).toBeVisible()
+  await expect(page.getByText('This service is no longer available for booking.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Submit request' })).toBeDisabled()
   expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_submit_booking')).toHaveLength(0)
 })
 
@@ -147,10 +146,12 @@ test('无法核实商品时允许重试且不进入预约 @DETAIL-05', async ({ 
   await page.getByText('Test Haircut', { exact: true }).click()
   f.failAlways('GET', '/rest/v1/dishes')
   await page.getByRole('button', { name: 'Book appointment' }).click()
-  await expect(page.getByText('Could not verify item availability. Please try again.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Could not verify this service. Please retry.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Submit request' })).toBeDisabled()
   f.clearFailure('GET', '/rest/v1/dishes')
-  await page.getByRole('button', { name: 'Book appointment' }).click()
-  await expect(page.getByRole('button', { name: /Test Haircut/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Retry service check' }).click()
+  await expect(page.getByText('Could not verify this service. Please retry.', { exact: true })).toHaveCount(0)
+  await expect(page.getByPlaceholder('Enter your name')).toBeVisible()
 })
 
 test('首页名称排序跨页并保留筛选 @HOME-05', async ({ context, page }) => {

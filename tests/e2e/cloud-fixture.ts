@@ -110,6 +110,17 @@ export async function installCloudFixture(context: BrowserContext, options: {
       }
       return respond(route, Array.from(grouped, ([category_id, tags]) => ({ category_id, tags: [...tags] })))
     }
+    if (url.pathname === '/rest/v1/rpc/ndjc_booking_slots' && request.method() === 'POST') {
+      if (body?.p_store_id !== fixtureStore) return respond(route, { message: 'Forbidden' }, 403)
+      return respond(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
+        date: new Date().toISOString().slice(0, 10), available: true, reason: '',
+        times: [{ time: '10:00', available: true }, { time: '10:30', available: false }]
+      }] })
+    }
+    if (url.pathname === '/functions/v1/booking_payments' && request.method() === 'POST' && body?.action === 'quote') {
+      if (body.storeId !== fixtureStore) return respond(route, { message: 'Forbidden' }, 403)
+      return respond(route, { required: false })
+    }
     if (url.pathname === '/rest/v1/rpc/ndjc_notification_receipts' && request.method() === 'POST') {
       if (body.p_client_id !== userId || body.p_store_id !== fixtureStore)
         return respond(route, { message: 'Forbidden' }, 403)

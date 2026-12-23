@@ -64,9 +64,9 @@ test('G-X71 通知预约定位只显示本人记录', async ({ browser, context,
 
 test('G-X75 切换商户后旧请求不覆盖新商户数据', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
-  f.delayNext('GET', '/rest/v1/dishes', 1800)
+  f.delayNext('POST', '/rest/v1/rpc/ndjc_public_catalog_with_deposits', 1800)
   await page.goto('/pwa/' + fixtureStore, { waitUntil: 'domcontentloaded' })
-  await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/dishes')).toBeTruthy()
+  await expect.poll(() => f.requests.some(r => r.method === 'POST' && r.path === '/rest/v1/rpc/ndjc_public_catalog_with_deposits')).toBeTruthy()
   await page.goto('/pwa/store_test_000002', { waitUntil: 'domcontentloaded' })
   await expect(page.getByText('Other Service', { exact: true })).toBeVisible()
   await page.waitForTimeout(2000)

@@ -77,7 +77,7 @@ test('支付摘要失败显示未知并在刷新后恢复', async ({ context, pa
     created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
   f.data.fixture_deposits = [{ booking_id: 'paid-booking', state: 'paid', amount_minor: 1000,
     currency: 'usd', refunded_minor: 0, cancel_notice_hours: 24 }]
-  f.failAlways('POST', '/rest/v1/rpc/ndjc_booking_deposit_summary_v2')
+  f.failAlways('POST', '/rest/v1/rpc/ndjc_booking_deposit_summary_v3')
   const open = async () => {
     await page.goto('/pwa/' + fixtureStore)
     await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
@@ -86,7 +86,7 @@ test('支付摘要失败显示未知并在刷新后恢复', async ({ context, pa
   await open()
   await expect(page.getByText(/Payment status unavailable/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reschedule booking' })).toHaveCount(0)
-  f.clearFailure('POST', '/rest/v1/rpc/ndjc_booking_deposit_summary_v2')
+  f.clearFailure('POST', '/rest/v1/rpc/ndjc_booking_deposit_summary_v3')
   await open()
   await expect(page.getByText(/10.00 USD · Paid/)).toBeVisible()
 })
@@ -124,6 +124,6 @@ test('到期商户可查看预约与付款设置但不能修改', async ({ conte
   await expect(page.getByRole('button', { name: 'Manage Stripe account' })).toBeDisabled()
   expect(f.requests.filter(r => r.method !== 'GET' && (
     r.path === '/rest/v1/appointment_settings' || r.path === '/rest/v1/store_employees' ||
-    (r.path === '/functions/v1/booking_payments' && (r.body as { action?: string })?.action === 'save_deposit_globals')
+    (r.path === '/functions/v1/booking_payments' && (r.body as { action?: string })?.action === 'save_deposit_rules')
   ))).toHaveLength(0)
 })

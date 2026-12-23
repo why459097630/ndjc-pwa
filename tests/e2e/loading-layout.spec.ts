@@ -35,10 +35,15 @@ test('商品列表首次加载居中，已完成的空列表刷新不重复显�
 
 test('预约列表首次加载在列表区域居中', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
-  await page.goto('/pwa/' + fixtureStore)
-  await signIn(page)
-  const release = f.holdNext('POST', '/rest/v1/rpc/ndjc_appointment_list_page')
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/rest/v1/rpc/ndjc_merchant_appointment_list_page', async route => {
+    await gate
+    await route.fallback()
+  })
   try {
+    await page.goto('/pwa/' + fixtureStore)
+    await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
     const status = page.getByRole('status').filter({ hasText: 'Loading appointments…' })
     await expectCentered(status, page.locator('.ndjc-admin-appointments-list-layer'))

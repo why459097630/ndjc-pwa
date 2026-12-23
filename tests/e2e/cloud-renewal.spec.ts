@@ -22,7 +22,8 @@ test('续费期限切换更新预计到期时间 @CLOUD-01 @CLOUD-02', async ({ 
   await radios.nth(1).check()
   await expect(radios.nth(1)).toBeChecked()
   await expect(expiry).not.toHaveText(before)
-  expect(f.requests.some((r) => r.path.includes('/functions/v1/') && r.method === 'POST')).toBeFalsy()
+  expect(f.requests.filter(r => r.path === '/api/merchant-cloud-renewal' &&
+    (r.body as { action?: string })?.action === 'checkout')).toHaveLength(0)
 })
 
 test('清除未完成续费不延长服务期 @CLOUD-03', async ({ context, page }) => {
