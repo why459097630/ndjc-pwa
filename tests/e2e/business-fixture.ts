@@ -921,6 +921,36 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         date: row.preferred_date, available: times.some(t => t.available), reason: '', times
       }] })
     }
+    if (path === '/rest/v1/rpc/ndjc_save_booking_changes' && method === 'POST') {
+      const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
+      if (!actor || actor.store !== body?.p_store_id || !row) return reply(route, { code: '42501' }, 403)
+      if (row.updated_at !== body?.p_expected_updated_at) return reply(route, { code: '40001' }, 409)
+      const status = String(body?.p_status)
+      const employeeId = body?.p_employee_id
+      if (!['pending', 'confirmed', 'cancelled', 'completed', 'no_show'].includes(status) ||
+          (row.status === 'cancelled' && row.cancelled_by === 'customer')) return reply(route, { code: '22023' }, 400)
+      if (employeeId && employeeId !== row.employee_id) {
+        const employee = data.store_employees.find(r => r.id === employeeId && r.store_id === row.store_id)
+        const services = employee?.service_ids as string[] | null | undefined
+        if (!employee?.active || (services && !services.includes(String(row.source_dish_id))) ||
+            !['pending', 'confirmed'].includes(String(row.status)) || !['pending', 'confirmed'].includes(status))
+          return reply(route, { code: '22023' }, 400)
+        const conflict = data.appointment_requests.some(r => r !== row && r.employee_id === employeeId &&
+          ['pending', 'confirmed'].includes(String(r.status)) &&
+          String(r.booking_start_local) < String(row.booking_end_local) &&
+          String(r.booking_end_local) > String(row.booking_start_local))
+        if (conflict) return reply(route, { code: '23P01' }, 409)
+      }
+      const patch: Row = {}
+      if (employeeId) patch.employee_id = employeeId
+      if (row.status !== status) {
+        patch.status = status
+        patch.cancelled_by = status === 'cancelled' ? 'merchant' : null
+        patch.cancelled_at = status === 'cancelled' ? new Date().toISOString() : null
+      }
+      applyBookingPatch(row, patch)
+      return reply(route, [row])
+    }
     if (path === '/rest/v1/rpc/ndjc_assign_booking_employee' && method === 'POST') {
       const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
       const employee = data.store_employees.find(r => r.id === body?.p_employee_id && r.store_id === body?.p_store_id)

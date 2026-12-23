@@ -928,6 +928,12 @@ async renameCategoryById(input: {
     return this.bookingRepository.fetchBookingEmployees(storeId, dishId)
   }
 
+  async saveBookingChanges(input: {
+    storeId: string; bookingId: string; employeeId: string | null; status: string; updatedAt: string
+  }) {
+    return this.bookingRepository.saveBookingChanges(input)
+  }
+
   async assignBookingEmployee(storeId: string, bookingId: string, employeeId: string, updatedAt: string) {
     return this.bookingRepository.assignBookingEmployee(storeId, bookingId, employeeId, updatedAt)
   }

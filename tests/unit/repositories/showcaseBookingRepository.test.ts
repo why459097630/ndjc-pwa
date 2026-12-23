@@ -326,3 +326,28 @@ test('employee booking sends scoped slot, submission and assignment requests', a
   assert.equal(requests[2].body.p_payload.employee_id, 'employee-1')
   assert.equal(requests[3].body.p_store_id, 'store-1')
 })
+
+test('unified booking changes send the version and validate the returned row', async t => {
+  mockMerchantSession(t)
+  const requests: { path: string; body: Record<string, unknown> }[] = []
+  let response = [{ id: 'booking-1', employee_id: 'employee-1', status: 'confirmed' }]
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({ path: new URL(String(input)).pathname, body: JSON.parse(String(init?.body)) })
+    return Response.json(response)
+  })
+  const repository = createRepository()
+  const change = { storeId: 'store-1', bookingId: 'booking-1', employeeId: 'employee-1',
+    status: 'confirmed', updatedAt: '2026-12-17T10:00:00.123456+00:00' }
+  assert.equal(await repository.saveBookingChanges(change), true)
+  assert.deepEqual(requests[0], { path: '/rest/v1/rpc/ndjc_save_booking_changes', body: {
+    p_store_id: 'store-1', p_booking_id: 'booking-1', p_employee_id: 'employee-1',
+    p_status: 'confirmed', p_expected_updated_at: change.updatedAt
+  } })
+  response = [{ id: 'booking-1', employee_id: 'employee-2', status: 'confirmed' }]
+  assert.equal(await repository.saveBookingChanges(change), false)
+  assert.equal(await repository.saveBookingChanges({ ...change, employeeId: null }), true)
+  const count = requests.length
+  assert.equal(await repository.saveBookingChanges({ ...change, status: 'invalid' }), false)
+  assert.equal(await repository.saveBookingChanges({ ...change, updatedAt: '' }), false)
+  assert.equal(requests.length, count)
+})

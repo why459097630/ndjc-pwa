@@ -814,7 +814,8 @@ const {
       showSnackbar('Bookings refreshed.')
     }
 
-    async function updateAppointmentStatus(appointmentIdInput: string, statusInput: string): Promise<boolean> {
+    async function updateAppointmentStatus(appointmentIdInput: string, statusInput: string,
+      changes?: { employeeId: string | null; updatedAt: string }): Promise<boolean> {
       if (!isWriteAllowed) return false
       if (bookingMutationRef.current || guardOfflineWriteOperation()) return false
 
@@ -823,7 +824,12 @@ const {
       const status = appointmentsStatusToCloud(statusLabel)
       const target = merchantBookingById(appointmentId)
       if (!appointmentId || !status || !target) return false
-      if (target.status === status) return true
+      if (changes && (!changes.updatedAt || target.updatedAt !== changes.updatedAt)) {
+        await refreshAdminAppointmentsFromCloud()
+        showSnackbar('Booking changed. Review the latest details.')
+        return false
+      }
+      if (target.status === status && !changes?.employeeId) return true
       if (!target.updatedAt || (target.status === 'cancelled' && target.cancelledBy === 'customer')) {
         await refreshAdminAppointmentsFromCloud()
         if (bookingMutationStoreRef.current === storeId && isMountedRef.current) {
@@ -855,12 +861,16 @@ const {
           storeId, appointmentId, status,
           expectedStatus: target.status, expectedUpdatedAt: target.updatedAt
         }
-        let ok = await repository.updateAppointmentStatus(change)
-        if (!ok && repository.lastUpsertCode !== 409) {
+        const save = () => changes
+          ? repository.saveBookingChanges({ storeId, bookingId: appointmentId, employeeId: changes.employeeId,
+              status, updatedAt: changes.updatedAt })
+          : repository.updateAppointmentStatus(change)
+        let ok = await save()
+        if (!ok && (changes ? [401, 403].includes(repository.lastUpsertCode || 0) : repository.lastUpsertCode !== 409)) {
           const detail = `code=${repository.lastUpsertCode ?? 'unknown'}`
           const retry = await retryMerchantCloudOperationAfterAuthRefresh({
             errorInput: new Error(detail),
-            operation: () => repository.updateAppointmentStatus(change),
+            operation: save,
             isSuccess: (value: boolean) => value
           })
           ok = retry.status === 'retried_success'
@@ -878,7 +888,7 @@ const {
         const changed = withAppointmentStatus([target], appointmentId, status, 'merchant',
           status === 'cancelled' ? Date.now() : null)[0]
         let pushFailed = false
-        if (changed && isCustomerBookingAlertStatus(statusLabel)) {
+        if (target.status !== status && changed && isCustomerBookingAlertStatus(statusLabel)) {
           try {
             await dispatchAppointmentStatusPushToCustomer(changed, statusLabel)
           } catch (error) {
@@ -888,7 +898,7 @@ const {
         }
         if (isCurrent()) {
           await refreshAdminAppointmentsFromCloud()
-          const message = pushFailed ? 'Booking updated, but notification failed.' : 'Appointment status updated.'
+          const message = pushFailed ? 'Booking updated, but notification failed.' : changes ? 'Appointment changes saved.' : 'Appointment status updated.'
           setStatusMessage(message)
           showSnackbar(message)
         }
@@ -2052,6 +2062,9 @@ const {
       },
 
       onOpenAppointmentProductDetail: openDetail,
+
+      onSaveBookingChanges: (id, status, employeeId, updatedAt) =>
+        updateAppointmentStatus(id, status, { employeeId, updatedAt }),
 
       onPending: id => {
         return updateAppointmentStatus(id, 'Pending')

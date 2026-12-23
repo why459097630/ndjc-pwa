@@ -64,18 +64,29 @@ function AppointmentDetailsBottomSheet({
   item: ShowcaseAppointmentCard | null
   onClose: () => void
   onOpenProduct?: (dishId: string) => void
-  adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onStartReschedule' | 'paymentAction'>
+  adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onStartReschedule' | 'onSaveBookingChanges' | 'paymentAction'>
   statusSubmittingId?: string | null
   readOnly?: boolean
-  assignment?: { employees: ShowcaseEmployee[]; onAssign: (id: string, employeeId: string, updatedAt: string) => Promise<boolean> }
+  assignment?: { employees: ShowcaseEmployee[]; loadError: boolean }
 }) {
   const [draftStatus, setDraftStatus] = React.useState(item?.statusLabel || 'Pending')
+  const [draftEmployee, setDraftEmployee] = React.useState(item?.employeeId || '')
+  const [saveMessage, setSaveMessage] = React.useState('')
+  const [saving, setSaving] = React.useState(false)
+  const savingRef = React.useRef(false)
+  const activeId = React.useRef(item?.id)
+  activeId.current = item?.id
+  const baseline = React.useRef({ status: item?.statusLabel || 'Pending',
+    employeeId: item?.employeeId || '', updatedAt: item?.updatedAt || '' })
   const [refundMessage, setRefundMessage] = React.useState('')
-  React.useEffect(() => { setRefundMessage('') }, [item?.id])
-
   React.useEffect(() => {
-    setDraftStatus(item?.statusLabel || 'Pending')
-  }, [item?.id, item?.statusLabel])
+    if (!item) return
+    baseline.current = { status: item.statusLabel || 'Pending', employeeId: item.employeeId || '', updatedAt: item.updatedAt || '' }
+    setDraftStatus(baseline.current.status)
+    setDraftEmployee(baseline.current.employeeId)
+    setSaveMessage('')
+    setRefundMessage('')
+  }, [item?.id])
 
   if (!item) return null
 
@@ -251,14 +262,17 @@ function AppointmentDetailsBottomSheet({
                 gap: APK_EDIT_ITEM_UI.sectionCardGap
               }}
             >
-              {assignment && <BookingEmployeeAssignment item={item} employees={assignment.employees}
-                onAssign={assignment.onAssign} />}
+
               {item.canReschedule && !readOnly ? (
                 <NdjcControlPillButton active tone="adminAction" fullWidth disabled={statusSubmitting}
                   onClick={() => { adminActions.onStartReschedule(item.id); onClose() }}>
                   Reschedule booking
                 </NdjcControlPillButton>
               ) : null}
+              {assignment && <BookingEmployeeField item={item} employees={assignment.employees}
+                loadError={assignment.loadError} selected={draftEmployee}
+                disabled={statusActionDisabled || saving || !['Pending', 'Confirmed'].includes(draftStatus)}
+                onChange={value => { setDraftEmployee(value); setSaveMessage('') }} />}
               <EditItemSectionTitle
                 title="Appointment status"
                 subtitle="The number on Admin Appointments shows Pending bookings. Change a Pending booking to another status to clear it."
@@ -281,6 +295,8 @@ function AppointmentDetailsBottomSheet({
                     onClick={() => {
                       if (statusActionDisabled) return
                       setDraftStatus(status)
+                      setSaveMessage('')
+                      if (!['Pending', 'Confirmed'].includes(status)) setDraftEmployee(baseline.current.employeeId)
                     }}
                   >
                     {status}
@@ -306,29 +322,33 @@ function AppointmentDetailsBottomSheet({
                 </section>
               ) : null}
 
+              {saveMessage && <p role="alert" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: 12 }}>{saveMessage}</p>}
               <NdjcControlPillButton
-                disabled={statusActionDisabled}
-                isLoading={statusSubmitting}
-                active={!statusActionDisabled}
+                disabled={statusActionDisabled || saving || !baseline.current.updatedAt ||
+                  (draftStatus === baseline.current.status && draftEmployee === baseline.current.employeeId)}
+                isLoading={statusSubmitting || saving}
+                active
                 tone="adminAction"
                 fullWidth
                 onClick={() => {
-                  if (statusActionDisabled) return
-
-                  let actionResult: void | Promise<void | boolean> | null = null
-
-                  if (draftStatus === 'Pending') actionResult = adminActions.onPending(item.id)
-                  if (draftStatus === 'Confirmed') actionResult = adminActions.onConfirm(item.id)
-                  if (draftStatus === 'Cancelled') actionResult = adminActions.onCancel(item.id)
-                  if (draftStatus === 'Completed') actionResult = adminActions.onComplete(item.id)
-                  if (draftStatus === 'No-show') actionResult = adminActions.onNoShow(item.id)
-
-                  void Promise.resolve(actionResult).then(result => {
-                    if (result !== false) onClose()
-                  })
+                  if (statusActionDisabled || savingRef.current || !baseline.current.updatedAt) return
+                  const employeeId = draftEmployee !== baseline.current.employeeId ? draftEmployee : null
+                  if (draftStatus === baseline.current.status && !employeeId) return
+                  const id = item.id
+                  savingRef.current = true
+                  setSaving(true)
+                  setSaveMessage('')
+                  void adminActions.onSaveBookingChanges(id, draftStatus, employeeId, baseline.current.updatedAt).then(
+                    result => {
+                      if (activeId.current !== id) return
+                      if (result) onClose()
+                      else setSaveMessage('Unable to save. The booking or employee availability may have changed. Review the latest details and try again.')
+                    },
+                    () => { if (activeId.current === id) setSaveMessage('Unable to save changes. Please try again.') }
+                  ).finally(() => { savingRef.current = false; setSaving(false) })
                 }}
               >
-                {statusSubmitting ? 'Saving...' : 'Save status'}
+                {statusSubmitting || saving ? 'Saving...' : 'Save changes'}
               </NdjcControlPillButton>
             </section>
           </EditItemSectionCard>
@@ -338,42 +358,28 @@ function AppointmentDetailsBottomSheet({
   )
 }
 
-function BookingEmployeeAssignment({ item, employees, onAssign }: {
+function BookingEmployeeField({ item, employees, loadError, selected, disabled, onChange }: {
   item: ShowcaseAppointmentCard
   employees: ShowcaseEmployee[]
-  onAssign?: (id: string, employeeId: string, updatedAt: string) => Promise<boolean>
+  loadError: boolean
+  selected: string
+  disabled: boolean
+  onChange: (value: string) => void
 }) {
-  const [selected, setSelected] = React.useState(item.employeeId || '')
-  const [message, setMessage] = React.useState('')
-  const [busy, setBusy] = React.useState(false)
-  React.useEffect(() => {
-    setSelected(item.employeeId || '')
-    setMessage('')
-  }, [item.id, item.employeeId, item.sourceDishId])
-  const current = employees.find(e => e.id === item.employeeId)
   const eligible = employees.filter(e => canAssignEmployeeToService(e, item.sourceDishId))
-  const selectedEligible = eligible.some(e => e.id === selected) ? selected : ''
-  async function assign() {
-    if (!onAssign || !item.updatedAt || !selectedEligible || busy) return
-    setBusy(true)
-    try {
-      setMessage(await onAssign(item.id, selectedEligible, item.updatedAt)
-        ? 'Employee assigned.' : 'Unable to assign. Refresh and check availability.')
-    } catch { setMessage('Unable to assign employee.') }
-    finally { setBusy(false) }
-  }
-  return <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '4px 12px' }}>
-    <span>{current?.name || (item.employeeId ? 'Employee unavailable' : 'Unassigned')}</span>
-    {item.canReschedule && onAssign && <><NdjcSelectField label="Assign employee" hideLabel value={selectedEligible}
-      disabled={busy || !eligible.length} onChange={value => { setSelected(value); setMessage('') }}>
-      <option value="">Select employee</option>
-      {eligible.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
-    </NdjcSelectField>
-    <button type="button" disabled={busy || !selectedEligible || selectedEligible === item.employeeId || !item.updatedAt}
-      onClick={() => void assign()}>Assign</button></>}
-    {item.canReschedule && onAssign && !eligible.length && <span>No eligible employees for this service.</span>}
-    {message && <span role="status">{message}</span>}
-  </div>
+  const value = eligible.some(e => e.id === selected) ? selected : ''
+  return <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
+    <EditItemSectionTitle title="Assigned employee" subtitle="Choose an employee who can provide this service." />
+    {selected && !eligible.some(e => e.id === selected) && <span>{employees.find(e => e.id === selected)?.name || 'Employee unavailable'}</span>}
+    {loadError ? <span role="status">Unable to load employees.</span> : item.canReschedule ? <>
+      <NdjcSelectField label="Assign employee" hideLabel value={value} disabled={disabled || !eligible.length}
+        onChange={value => { if (value) onChange(value) }}>
+        <option value="" disabled={Boolean(item.employeeId)}>Select employee</option>
+        {eligible.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+      </NdjcSelectField>
+      {!eligible.length && <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: 12 }}>No eligible employees for this service.</span>}
+    </> : <span>{employees.find(e => e.id === item.employeeId)?.name || (item.employeeId ? 'Assigned employee' : 'Unassigned')}</span>}
+  </section>
 }
 
 export function ShowcaseAdminAppointmentManager({
@@ -460,6 +466,11 @@ export function ShowcaseAdminAppointmentManager({
 
   const calendarActions: ShowcaseAdminAppointmentsActions = {
     ...actions,
+    onSaveBookingChanges: async (id, status, employeeId, updatedAt) => {
+      const result = await actions.onSaveBookingChanges(id, status, employeeId, updatedAt)
+      if (result) refreshCalendar()
+      return result
+    },
     onPending: async id => { const result = await actions.onPending(id); if (result !== false) refreshCalendar(); return result },
     onConfirm: async id => { const result = await actions.onConfirm(id); if (result !== false) refreshCalendar(); return result },
     onCancel: async id => { const result = await actions.onCancel(id); if (result !== false) refreshCalendar(); return result },
@@ -606,11 +617,10 @@ export function ShowcaseAdminAppointmentManager({
                         ) : null
                       }
                     />
-                    {state.employeeBookingEnabled && <>
-                      {employeeLoadError ? <p>Unable to load employees.</p> :
-                        <BookingEmployeeAssignment item={item} employees={employees}
-                          onAssign={state.settingsReadOnly ? undefined : actions.onAssignEmployee} />}
-                    </>}
+                    {state.employeeBookingEnabled && <div style={{ padding: '4px 12px', fontSize: 12,
+                      color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}>
+                      {item.employeeId ? employees.find(e => e.id === item.employeeId)?.name || 'Assigned employee' : 'Unassigned'}
+                    </div>}
                     </div>
                   )
                 })}
@@ -946,12 +956,8 @@ export function ShowcaseAdminAppointmentManager({
           adminActions={calendarMode === 'list' ? actions : calendarActions}
           statusSubmittingId={state.statusSubmittingId}
           readOnly={state.settingsReadOnly}
-          assignment={calendarMode !== 'list' && !state.settingsReadOnly && state.employeeBookingEnabled && actions.onAssignEmployee
-            ? { employees, onAssign: async (id, employeeId, updatedAt) => {
-                const saved = await actions.onAssignEmployee!(id, employeeId, updatedAt)
-                if (saved) { refreshCalendar(); setDetailsItem(null) }
-                return saved
-              } } : undefined}
+          assignment={state.employeeBookingEnabled
+            ? { employees, loadError: employeeLoadError } : undefined}
         />
         <ShowcaseRescheduleDialog state={state.reschedule} actions={actions} />
 

@@ -211,6 +211,26 @@ export class BookingRepository {
       .map(row => ({ id: String(row.id), name: String(row.name) }))
   }
 
+  async saveBookingChanges(input: {
+    storeId: string; bookingId: string; employeeId: string | null; status: string; updatedAt: string
+  }): Promise<boolean> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    if (!input.bookingId || !input.updatedAt ||
+        !['pending', 'confirmed', 'cancelled', 'completed', 'no_show'].includes(input.status)) return false
+    const [code, body] = await this.context.httpAuthPost(this.context.restUrl('rpc/ndjc_save_booking_changes'),
+      JSON.stringify({ p_store_id: storeId, p_booking_id: input.bookingId, p_employee_id: input.employeeId,
+        p_status: input.status, p_expected_updated_at: input.updatedAt }), 'return=representation', storeId)
+    this.context.recordUpsertResult(code, body)
+    if (code < 200 || code >= 300) return false
+    const row = this.context.parseFirstObject(body)
+    if (String(row?.id || '') !== input.bookingId || String(row?.status || '') !== input.status ||
+        (input.employeeId && row?.employee_id !== input.employeeId)) {
+      this.context.recordUpsertResult(409, 'Booking changed or is no longer available.')
+      return false
+    }
+    return true
+  }
+
   async assignBookingEmployee(storeIdInput: string, bookingId: string, employeeId: string, updatedAt: string): Promise<boolean> {
     const storeId = this.context.requireStoreId(storeIdInput)
     if (!bookingId || !employeeId || !updatedAt) return false

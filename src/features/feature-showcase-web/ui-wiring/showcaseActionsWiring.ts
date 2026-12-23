@@ -433,6 +433,7 @@ export function createNoopAdminAppointmentsActions(
     onContactCustomer: noopString,
     onOpenAppointmentProductDetail: noopString,
     onLoadMore: noopAsync,
+    onSaveBookingChanges: async () => false,
     onPending: noopString,
     onConfirm: noopString,
     onCancel: noopString,

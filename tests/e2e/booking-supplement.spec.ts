@@ -65,7 +65,7 @@ for (const [label, status, group] of [['Confirmed', 'confirmed', 'G-X44'], ['Com
       await calendar(page)
       await page.getByRole('button', { name: /Booking Guest/ }).click()
       await page.getByRole('button', { name: label, exact: true }).click()
-      await page.getByRole('button', { name: 'Save status' }).click()
+      await page.getByRole('button', { name: 'Save changes' }).click()
       await expect.poll(() => f.data.appointment_requests[0].status).toBe(status)
       await guest.reload()
       await guest.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
