@@ -69,12 +69,17 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
     let current = true
     const request = ++requestSequence.current
     setMessage('')
-    void action('deposit_snapshot').then(async value => {
+    const recentlyVerified = lastVerification.current?.scope === scope &&
+      Date.now() - lastVerification.current.at < 60000
+    const cachedStatus = readDepositStatus(scope)
+    const refreshLive = Boolean(cachedStatus?.configured && cachedStatus.connected && !recentlyVerified)
+    void action(refreshLive ? 'deposit_status' : 'deposit_snapshot').then(async value => {
       if (!current || request !== requestSequence.current || scopeRef.current !== scope) return
       const stored = value as BookingPaymentStatus
       applyStatus(stored)
-      if (stored.configured && stored.connected &&
-        !(lastVerification.current?.scope === scope && Date.now() - lastVerification.current.at < 60000)) {
+      if (refreshLive) {
+        lastVerification.current = { scope, at: Date.now() }
+      } else if (stored.configured && stored.connected && !recentlyVerified) {
         const live = await action('deposit_status') as BookingPaymentStatus
         if (!current || request !== requestSequence.current || scopeRef.current !== scope) return
         applyStatus(live)

@@ -4,6 +4,25 @@ import { installBusinessFixture, signIn, otherStore, otherEmail } from './busine
 
 const paymentPath = '/functions/v1/booking_payments'
 
+test('首次进入时定金区域立即显示，预约设置不等待定金请求', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  const release = f.holdNext('POST', paymentPath)
+  try {
+    await page.goto('/pwa/' + fixtureStore)
+    await signIn(page)
+    await page.getByRole('button', { name: /^Booking settings/ }).click()
+    await expect(page.getByRole('heading', { name: 'Booking settings' })).toBeVisible()
+    await expect(page.getByText('Loading deposit settings…')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Require deposits/ })).toBeDisabled()
+    const booking = page.getByRole('button', { name: 'Appointment booking', exact: true })
+    await expect(booking).toBeEnabled()
+    await booking.click()
+    await booking.click()
+  } finally { release() }
+  await expect(page.getByText('Loading deposit settings…')).toBeHidden()
+  await expect(page.getByRole('button', { name: /Require deposits/ })).toBeEnabled()
+})
+
 test('重复进入立即显示缓存，慢网刷新不覆盖草稿，保存后更新', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
