@@ -17,11 +17,12 @@ test('payment holds stay private until paid, including duplicate and late events
       grant select on appointment_requests to anon,authenticated;
       create table booking_deposit_payments(booking_id uuid primary key,store_id text,stripe_account_id text,
         stripe_mode text,amount_minor integer,currency text,cancel_notice_hours integer,state text,
-        expires_at timestamptz,stripe_session_id text,stripe_payment_intent_id text,updated_at timestamptz default now());
+        expires_at timestamptz,stripe_session_id text,stripe_payment_intent_id text,refunded_minor integer default 0,updated_at timestamptz default now());
       create table store_payment_accounts(store_id text primary key,stripe_account_id text,stripe_mode text);
       create table dishes(id uuid primary key,store_id text);
       create table events(k text);
       create function can_chat_public_store(text,text) returns boolean language sql as $$ select $2='guest' $$;
+      create function can_manage_store(text) returns boolean language sql as $$ select true $$;
       create function can_write_store(text) returns boolean language sql as $$ select true $$;
       create function ndjc_private.current_deposit(text,uuid) returns jsonb language sql as $$
         select '{"required":true,"available":true,"amount_minor":1000,"currency":"usd","cancel_notice_hours":24}'::jsonb $$;
@@ -37,6 +38,10 @@ test('payment holds stay private until paid, including duplicate and late events
     const dir = 'supabase/migrations'
     const file = fs.readdirSync(dir).find(n => n.endsWith('_paid_booking_submission.sql'))
     await db.exec(fs.readFileSync(dir + '/' + file, 'utf8'))
+    const reads = fs.readdirSync(dir).find(n => n.endsWith('_submitted_booking_read_paths.sql'))
+    await db.exec(fs.readFileSync(dir + '/' + reads, 'utf8'))
+    const privatePredicate = fs.readdirSync(dir).find(n => n.endsWith('_private_booking_submission_predicate.sql'))
+    await db.exec(fs.readFileSync(dir + '/' + privatePredicate, 'utf8'))
     await db.exec(`create trigger push after insert or update of status on appointment_requests
       for each row execute function ndjc_private.on_booking_activity_push();`)
     const payload = JSON.stringify({ store_id: 's', client_id: 'guest', source_dish_id: id(1),
@@ -50,6 +55,7 @@ test('payment holds stay private until paid, including duplicate and late events
       finally { await db.exec('reset role') }
     }
     await reserve(2)
+    assert.equal((await query('select * from ndjc_booking_deposit_summary($1,$2)', ['s', [id(2)]] )).length, 0)
     await reserve(2)
     assert.deepEqual(await visible(), [])
     assert.equal((await query('select count(*)::int n from events'))[0].n, 0)

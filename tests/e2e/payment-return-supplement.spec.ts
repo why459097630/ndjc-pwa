@@ -35,6 +35,10 @@ for (const outcome of ['success', 'cancel'] as const) {
     await expect.poll(() => new URL(page.url()).searchParams.has('ndjc_checkout')).toBe(false)
     await page.goto('/pwa/' + fixtureStore)
     await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
+    if (outcome === 'cancel') {
+      await expect(page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true })).toHaveCount(0)
+      return
+    }
     await page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first().click()
     await expect(page.getByText(outcome === 'success' ? /15.00 USD · Paid/ : /Cancelled/).first()).toBeVisible()
     if (outcome === 'success') {

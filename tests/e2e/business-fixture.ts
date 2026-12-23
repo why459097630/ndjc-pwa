@@ -141,6 +141,11 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
     'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' }
   const reply = (route: Route, body: unknown, status = 200) => route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) })
+  const bookingSubmitted = (row: Row) => {
+    const payment = data.fixture_deposits?.find(d => d.booking_id === row.id)
+    return !payment || (payment.state !== 'awaiting' && payment.state !== 'expired' &&
+      (payment.state === 'paid' || payment.submitted_at !== null))
+  }
   function applyBookingPatch(row: Row, patch: Row) {
     Object.assign(row, patch, { updated_at: new Date().toISOString() })
     const deposit = data.fixture_deposits?.find(d => d.booking_id === row.id && d.state === 'paid')
@@ -414,7 +419,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return reply(route, { message: 'Forbidden' }, 403)
       const receipts = data.fixture_notification_receipts ||= []
       const keys = body.p_kind === 'booking'
-        ? data.appointment_requests.filter(r => r.store_id === body.p_store_id && r.client_id === guest &&
+        ? data.appointment_requests.filter(r => bookingSubmitted(r) && r.store_id === body.p_store_id && r.client_id === guest &&
             ['confirmed', 'cancelled', 'canceled'].includes(String(r.status)))
           .map(r => String(r.id) + ':' + (r.status === 'confirmed' ? 'Confirmed' : 'Cancelled'))
         : data.announcements.filter(r => r.store_id === body.p_store_id && r.status === 'published').map(r => String(r.id))
@@ -429,7 +434,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (method === 'POST' && path === '/rest/v1/rpc/ndjc_booking_badge') {
       if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
         return reply(route, { message: 'Forbidden' }, 403)
-      const rows = data.appointment_requests.filter(r => r.store_id === body.p_store_id &&
+      const rows = data.appointment_requests.filter(r => bookingSubmitted(r) && r.store_id === body.p_store_id &&
         (body.p_merchant || r.client_id === body.p_client_id))
       if (body.p_merchant) return reply(route, {
         count: rows.filter(r => r.status === 'pending' && String(r.preferred_date) >= body.p_today).length, keys: []
@@ -442,7 +447,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
       if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
         return reply(route, { message: 'Forbidden' }, 403)
-      let rows = data.appointment_requests.filter(r => r.store_id === body.p_store_id &&
+      let rows = data.appointment_requests.filter(r => bookingSubmitted(r) && r.store_id === body.p_store_id &&
         (body.p_merchant || r.client_id === body.p_client_id))
       if (path.endsWith('filter_options')) {
         const distinct = new Map<string, Row>()
@@ -737,7 +742,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
               booking_start_local: body.date + 'T' + body.time + ':00', booking_time_zone: 'UTC',
               status: 'pending', created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
             data.fixture_deposits ||= []
-            data.fixture_deposits.push({ booking_id: id, state: 'awaiting', amount_minor: amount,
+            data.fixture_deposits.push({ booking_id: id, state: 'awaiting', submitted_at: null, amount_minor: amount,
               currency: settings.currency, cancel_notice_hours: settings.cancel_notice_hours })
           }
           return reply(route, { bookingId: id, state: 'awaiting', url: 'https://checkout.stripe.com/test/' + id })
@@ -954,7 +959,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (table === 'store_memberships') rows = actor ? rows.filter((r) => r.auth_user_id === actor.id) : []
       if (table.startsWith('chat_')) rows = actor ? rows.filter((r) => r.store_id === actor.store)
         : guest ? rows.filter((r) => r.client_id === guest) : []
-      if (table === 'appointment_requests' && !actor) rows = guest ? rows.filter(r => r.client_id === guest) : []
+      if (table === 'appointment_requests') {
+        rows = rows.filter(bookingSubmitted)
+        if (!actor) rows = guest ? rows.filter(r => r.client_id === guest) : []
+      }
       return reply(route, filterRows(rows, url.searchParams))
     }
     if (['POST', 'PATCH', 'DELETE'].includes(method)) {
