@@ -8,7 +8,9 @@ import {
   useMemo,
   useState
 } from 'react'
-import { getDishTitle, type DemoDish } from '../showcaseModels'
+import {
+  type DemoDish
+} from '../showcaseModels'
 import {
   type CloudBookingAvailability,
   type CloudAppointmentFilterRow,
@@ -44,7 +46,6 @@ import {
 } from '../booking/showcaseBookingDomain'
 import { bookingAvailabilityDateOptions } from '../showcaseDateTime'
 import { useShowcaseEmployeeBooking } from './useShowcaseEmployeeBooking'
-import { useShowcaseBookingAvailability } from './useShowcaseBookingAvailability'
 import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 import type { ShowcaseRescheduleUiState } from '../showcaseUiContract'
 
@@ -102,8 +103,7 @@ export function useShowcaseBookingState(
   dishEntitiesById: Record<string, DemoDish>,
   repository: ShowcaseCloudRepository,
   mergeDishEntities: (items: DemoDish[]) => void,
-  bookingScreenOpen: boolean,
-  detailDishId: string | null
+  bookingScreenOpen: boolean
 ) {
   const [appointmentSettings, setAppointmentSettings] = useState<CloudAppointmentSettings>(() => defaultAppointmentSettings(storeId))
 
@@ -239,66 +239,41 @@ export function useShowcaseBookingState(
   const employeeBooking = useShowcaseEmployeeBooking(storeId, appointmentSourceDishId, bookingScreenOpen,
     appointmentSettings.employeeBookingEnabled === true, repository, () => setAppointmentTimeDraft(''))
 
-  const [itemVerificationRevision, setItemVerificationRevision] = useState(0)
-  const [itemVerification, setItemVerification] = useState<{
-    key: string; status: 'available' | 'unavailable' | 'error'
+  const [availabilityRevision, setAvailabilityRevision] = useState(0)
+  const [availabilityResult, setAvailabilityResult] = useState<{
+    key: string
+    revision: number
+    data: CloudBookingAvailability | null
   } | null>(null)
-  const itemVerificationKey = JSON.stringify([storeId, appointmentSourceDishId])
-  const retryBookingItem = useCallback(() => setItemVerificationRevision(value => value + 1), [])
-  useEffect(() => {
-    if (!bookingScreenOpen || !appointmentSourceDishId) return
-    let active = true
-    setItemVerification(null)
-    const dishId = appointmentSourceDishId
-    void repository.fetchDishesByIds(storeId, [dishId], true).then(items => {
-      if (!active) return
-      const current = items.find(item => item.id === dishId)
-      if (!current || current.isHidden || current.isSoldOut) {
-        setItemVerification({ key: itemVerificationKey, status: 'unavailable' })
-        return
-      }
-      const previous = dishEntitiesById[dishId]
-      const merged = current.bookingDepositQuote || !previous?.bookingDepositQuote
-        ? current : { ...current, bookingDepositQuote: previous.bookingDepositQuote }
-      mergeDishEntities([merged])
-      setAppointmentServiceDraft(getDishTitle(merged).trim() || 'Selected item')
-      setItemVerification({ key: itemVerificationKey, status: 'available' })
-    }).catch(() => {
-      if (active) setItemVerification({ key: itemVerificationKey, status: 'error' })
-    })
-    return () => { active = false }
-    // The request uses the item snapshot for this navigation. Catalog updates do not
-    // restart verification; a new navigation or explicit retry does.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingScreenOpen, appointmentSourceDishId, storeId, repository, itemVerificationKey, itemVerificationRevision])
-  const bookingItemStatus = !bookingScreenOpen ? 'checking' as const :
-    itemVerification?.key === itemVerificationKey ? itemVerification.status : 'checking' as const
-
-  const availability = useShowcaseBookingAvailability({
-    repository, storeId, clientId, detailDishId: appointmentsEnabled ? detailDishId : null, bookingDishId: appointmentSourceDishId,
-    bookingOpen: bookingScreenOpen, employeeMode: appointmentSettings.employeeBookingEnabled === true,
-    employeeId: employeeBooking.employeeId
-  })
-  const refreshBookingAvailability = availability.retry
-  const bookingAvailability = bookingScreenOpen ? availability.data : null
-  const availabilityFailed = bookingScreenOpen && availability.failed
-  const availabilityMessage = availabilityFailed ? 'Unable to refresh available times. Please retry.' :
-    !bookingAvailability && bookingScreenOpen ? 'Loading available times…' :
-      bookingAvailability ? bookingAvailability.durationMinutes + ' min · ' + bookingAvailability.timeZone : null
+  const availabilityKey = JSON.stringify([storeId, appointmentSourceDishId, appointmentSettings.employeeBookingEnabled === true, employeeBooking.employeeId])
+  const refreshBookingAvailability = useCallback(() => {
+    setAvailabilityRevision(value => value + 1)
+  }, [])
 
   useEffect(() => {
-    if (!bookingScreenOpen || !bookingAvailability || availabilityFailed || !appointmentDateDraft) return
-    const day = bookingAvailability.days.find(item => item.date === appointmentDateDraft && item.available)
-    if (!day) {
-      setAppointmentDateDraft('')
-      setAppointmentTimeDraft('')
-      setAppointmentError('Selected date is no longer available. Please choose another date.')
-    } else if (appointmentTimeDraft && !day.times.some(slot => slot.time === appointmentTimeDraft && slot.available)) {
-      setAppointmentTimeDraft('')
-      setAppointmentError('Selected time is no longer available. Please choose another time.')
+    if (!bookingScreenOpen || !appointmentSourceDishId) {
+      setAvailabilityResult(null)
+      return
     }
-  }, [bookingScreenOpen, bookingAvailability, availabilityFailed, appointmentDateDraft, appointmentTimeDraft])
+    setAvailabilityResult(null)
+    let active = true
+    void repository.fetchBookingAvailability(storeId, appointmentSourceDishId, employeeBooking.employeeId, appointmentSettings.employeeBookingEnabled === true)
+      .then(data => {
+        if (active) setAvailabilityResult({ key: availabilityKey, revision: availabilityRevision, data })
+      })
+      .catch(() => {
+        if (active) setAvailabilityResult({ key: availabilityKey, revision: availabilityRevision, data: null })
+      })
+    return () => { active = false }
+  }, [bookingScreenOpen, appointmentSourceDishId, storeId, repository, availabilityKey, availabilityRevision, employeeBooking.employeeId, appointmentSettings.employeeBookingEnabled])
 
+  const currentAvailability = bookingScreenOpen && availabilityResult?.key === availabilityKey &&
+    availabilityResult.revision === availabilityRevision ? availabilityResult : null
+  const bookingAvailability = currentAvailability?.data || null
+  const availabilityFailed = Boolean(currentAvailability && !currentAvailability.data)
+  const availabilityMessage = availabilityFailed ? 'Unable to load available times. Please retry.' :
+    !currentAvailability && bookingScreenOpen ? 'Loading available times…' :
+      bookingAvailability ? bookingAvailability.durationMinutes + ' min · ' + bookingAvailability.timeZone : null
   const bookingDateChoices = () => bookingAvailabilityDateOptions(bookingAvailability)
   const bookingTimeChoices = (date?: string | null) =>
     bookingAvailability?.days.find(day => day.date === (date || appointmentDateDraft))?.times
@@ -435,8 +410,6 @@ export function useShowcaseBookingState(
     bookingDateChoices,
     bookingTimeChoices,
     refreshBookingAvailability,
-    bookingItemStatus,
-    retryBookingItem,
     rescheduleDraft,
     setRescheduleDraft,
     setRescheduleError,
