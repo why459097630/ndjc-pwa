@@ -320,8 +320,8 @@ for (const replacing of [false, true]) {
     await page.getByRole('dialog').getByRole('button', { name: replacing ? 'Confirm switch' : 'Confirm account' }).click()
     await expect(page.getByText('Ready to receive payments', { exact: true })).toBeVisible()
     await expect(page.getByText('Country · Japan')).toBeVisible()
-    expect(f.data.fixture_payment_status[0].country).toBe('JP')
-    expect(f.data.fixture_stripe_pending).toHaveLength(0)
+    await expect.poll(() => f.data.fixture_payment_status[0].country).toBe('JP')
+    await expect.poll(() => f.data.fixture_stripe_pending.length).toBe(0)
   })
 }
 
