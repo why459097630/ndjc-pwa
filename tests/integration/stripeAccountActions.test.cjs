@@ -94,3 +94,24 @@ test('reselecting a country replaces only the pending request and rejects invali
   const call=s.calls.find(([u])=>u.endsWith('/rpc/ndjc_replace_pending_stripe_request'))
   assert.equal(JSON.parse(call[1].body).p_request,requestId)
 })
+
+test('account status distinguishes action needed, review and readiness without exposing identity data',async()=>{
+  const s=setup()
+  const create={action:'create_stripe_account',country:'US',replace:true,expectedAccountId:'acct_old'}
+  assert.equal((await s.call(create)).status,200)
+  const status=async()=>await (await s.call({action:'payment_accounts_status'})).json()
+  s.accounts.acct_new={...full('acct_new'),requirements:{currently_due:['individual.id_number'],pending_verification:[]}}
+  assert.equal((await status()).pending.progress,'needs_information')
+  s.accounts.acct_new={...full('acct_new'),details_submitted:true,requirements:{
+    currently_due:[],pending_verification:['individual.id_number'],disabled_reason:'requirements.pending_verification'}}
+  let result=await status()
+  assert.equal(result.pending.progress,'verifying')
+  assert.equal(result.pending.ready,false)
+  assert.equal(JSON.stringify(result).includes('individual.id_number'),false)
+  s.accounts.acct_new.requirements.currently_due=['individual.verification.document']
+  assert.equal((await status()).pending.progress,'needs_information')
+  s.accounts.acct_new=full('acct_new',true)
+  result=await status()
+  assert.equal(result.pending.progress,'ready')
+  assert.equal(result.pending.ready,true)
+})

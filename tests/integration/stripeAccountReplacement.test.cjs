@@ -23,6 +23,8 @@ test('Stripe account requests preserve the current destination until confirmed',
     await db.exec(readFileSync('supabase/migrations/'+cancellation,'utf8'))
     const supersession = readdirSync('supabase/migrations').find(x=>x.endsWith('_stripe_pending_request_replacement.sql'))
     await db.exec(readFileSync('supabase/migrations/'+supersession,'utf8'))
+    const review = readdirSync('supabase/migrations').find(x=>x.endsWith('_stripe_account_review_confirmation.sql'))
+    await db.exec(readFileSync('supabase/migrations/'+review,'utf8'))
     const begin = async (store,country,replace,expected) => (await q(
       'select ndjc_begin_stripe_account($1,\'test\',$2,$3,$4) r',[store,country,replace,expected]))[0].r
     const attach = async (store,id,account,ready=false) => (await q(
@@ -41,7 +43,10 @@ test('Stripe account requests preserve the current destination until confirmed',
     assert.equal(await current('a'),'acct_new')
     assert.deepEqual((await q("select state from store_stripe_account_requests where store_id='a' order by state")).map(x=>x.state),['active','retired'])
     const b=await begin('b','US',false,null)
-    assert.equal((await attach('b',b.id,'acct_b')).state,'active')
+    assert.equal((await attach('b',b.id,'acct_b')).state,'pending')
+    assert.equal(await current('b'),undefined)
+    await assert.rejects(finish('b',b.id,'acct_wrong',true))
+    await finish('b',b.id,null,true)
     assert.equal(await current('b'),'acct_b')
     const c=await begin('a','JP',true,'acct_new')
     await attach('a',c.id,'acct_cancel')

@@ -90,6 +90,19 @@ function accountReady(account: any): boolean {
   return supportsDirectCharges(account) && account.charges_enabled === true &&
     account.payouts_enabled === true && account.details_submitted === true
 }
+// Stripe can return to the platform while individual requirements are still under review.
+// Only expose the resulting state, never identity fields or document contents.
+function accountProgress(account: any): 'needs_information' | 'verifying' | 'ready' {
+  if (accountReady(account)) return 'ready'
+  const requirements = account?.requirements
+  const pending: string[] = Array.isArray(requirements?.pending_verification) ? requirements.pending_verification : []
+  const due: string[] = Array.isArray(requirements?.currently_due) ? requirements.currently_due : []
+  const pastDue: string[] = Array.isArray(requirements?.past_due) ? requirements.past_due : []
+  const errors = Array.isArray(requirements?.errors) ? requirements.errors : []
+  if (errors.length || [...due, ...pastDue].some(field => !pending.includes(field))) return 'needs_information'
+  if (pending.length || requirements?.disabled_reason === 'requirements.pending_verification') return 'verifying'
+  return 'needs_information'
+}
 async function updateAccount(store: string, accountId: string, patch: Record<string,unknown>) {
   const res = await fetch(url() + '/rest/v1/store_payment_accounts?store_id=eq.' + encodeURIComponent(store) +
     '&stripe_account_id=eq.' + encodeURIComponent(accountId), {
@@ -107,7 +120,7 @@ async function syncAccount(store: string, row: any) {
   const patch = { charges_enabled: supportsDirectCharges(a) && a.charges_enabled === true, payouts_enabled: a.payouts_enabled === true,
     details_submitted: a.details_submitted === true, updated_at: new Date().toISOString() }
   const updated = await updateAccount(store, row.stripe_account_id, patch)
-  return { ...updated, needs_reconnect: !supportsDirectCharges(a), country: a.country }
+  return { ...updated, needs_reconnect: !supportsDirectCharges(a), country: a.country, progress: accountProgress(a) }
 }
 function publicAccount(row: any) {
   return row ? { connected: true, chargesEnabled: !row.needs_reconnect && row.charges_enabled, payoutsEnabled: !row.needs_reconnect && row.payouts_enabled,
@@ -178,12 +191,13 @@ async function paymentAccountAction(input: any, store: string, current: any) {
     let pending = rows[0] || null
     if (pending && configured && pending.stripe_mode === mode() && pending.stripe_account_id) {
       const a = await stripe('accounts/' + encodeURIComponent(pending.stripe_account_id))
-      pending = { ...pending, country: a.country, ready: accountReady(a) }
+      pending = { ...pending, country: a.country, progress: accountProgress(a), ready: accountReady(a) }
     }
     return { configured, current: current ? { ...publicAccount(current), id: current.stripe_account_id,
+      progress: current.progress ?? (current.charges_enabled && current.payouts_enabled && current.details_submitted ? 'ready' : 'needs_information'),
       ready: !current.needs_reconnect && current.charges_enabled && current.payouts_enabled && current.details_submitted } : null,
       pending: pending ? { id: pending.id, country: pending.country, state: pending.state,
-        ready: pending.ready === true, mode: pending.stripe_mode } : null, countries: stripeCountries }
+        ready: pending.ready === true, progress: pending.progress ?? 'needs_information', mode: pending.stripe_mode } : null, countries: stripeCountries }
   }
   if (input.action === 'create_stripe_account') {
     if (typeof input.replace !== 'boolean' || !Object.hasOwn(input, 'expectedAccountId')) throw new Failure(400, 'invalid_account_request')
@@ -203,7 +217,7 @@ async function paymentAccountAction(input: any, store: string, current: any) {
   if (input.action === 'activate_stripe_account' || input.action === 'cancel_stripe_account') {
     const r = await accountRequest(store, input.requestId)
     if (!Object.hasOwn(input, 'expectedAccountId') ||
-      !(typeof input.expectedAccountId === 'string' || (input.action === 'cancel_stripe_account' && input.expectedAccountId === null)))
+      !(typeof input.expectedAccountId === 'string' || input.expectedAccountId === null))
       throw new Failure(400, 'invalid_account_request')
     if (input.action === 'cancel_stripe_account') {
       await db('rpc/ndjc_cancel_stripe_account', { p_store: store, p_request: r.id,
