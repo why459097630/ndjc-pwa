@@ -355,6 +355,26 @@ async function patchPayment(id: string, patch: Record<string,unknown>) {
   })
   if (!res.ok) throw new Failure(409, 'payment_update_failed')
 }
+// Release a hold only after Stripe confirms the session can no longer be paid.
+async function expireUnpaidCheckout(id: string, p: any): Promise<string> {
+  if (p.state !== 'awaiting') return p.state
+  if (!p.stripe_session_id || p.stripe_mode !== mode()) throw new Failure(409, 'session_not_ready')
+  const path = 'checkout/sessions/' + encodeURIComponent(p.stripe_session_id)
+  let session = await stripe(path, undefined, p.stripe_account_id)
+  if (session.payment_status === 'paid' || session.status === 'complete') return 'awaiting'
+  if (session.status === 'open') {
+    try {
+      session = await stripe(path + '/expire', new URLSearchParams(), p.stripe_account_id, 'ndjc-booking-' + id + '-expire')
+    } catch (error) {
+      // A payment can complete between the read and the expiration request.
+      session = await stripe(path, undefined, p.stripe_account_id)
+      if (session.payment_status === 'paid' || session.status === 'complete') return 'awaiting'
+      if (session.status !== 'expired') throw error
+    }
+  }
+  if (session.status !== 'expired' || session.payment_status === 'paid') return 'awaiting'
+  return await db('rpc/ndjc_deposit_cancel_unpaid', { p_booking_id: id })
+}
 async function guestAction(req: Request, input: any, store: string) {
   const client = await requireGuest(req, store)
   if (input.action === 'quote') {
@@ -376,13 +396,7 @@ async function guestAction(req: Request, input: any, store: string) {
     const payments = await db('booking_deposit_payments?booking_id=eq.' + input.bookingId + '&select=*')
     const p = payments[0]
     if (!p) throw new Failure(404, 'payment_not_found')
-    if (p.state !== 'awaiting') return { state: p.state }
-    if (!p.stripe_session_id || p.stripe_mode !== mode()) throw new Failure(409, 'session_not_ready')
-    const session = await stripe('checkout/sessions/' + encodeURIComponent(p.stripe_session_id), undefined, p.stripe_account_id)
-    if (session.payment_status === 'paid' || session.status === 'complete') return { state: 'awaiting' }
-    if (session.status === 'open') await stripe('checkout/sessions/' + encodeURIComponent(p.stripe_session_id) + '/expire',
-      new URLSearchParams(), p.stripe_account_id, 'ndjc-booking-' + input.bookingId + '-expire')
-    return { state: await db('rpc/ndjc_deposit_cancel_unpaid', { p_booking_id: input.bookingId }) }
+    return { state: await expireUnpaidCheckout(input.bookingId, p) }
   }
   if (input.action === 'payment_status') {
     if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
@@ -470,6 +484,29 @@ async function webhook(req: Request) {
     }
     await db('rpc/ndjc_deposit_apply_payment', { p_booking_id: id, p_account: event.account,
       p_session: session.id, p_intent: session.payment_intent, p_amount: session.amount_total, p_currency: session.currency })
+  }
+  if (event.type === 'checkout.session.expired' || event.type === 'payment_intent.payment_failed') {
+    const object = event.data?.object
+    const id = object?.metadata?.ndjc_booking_id
+    if (validId(id) && typeof event.account === 'string') {
+      const rows = await db('booking_deposit_payments?booking_id=eq.' + id + '&select=*')
+      const p = rows[0]
+      if (p && p.state === 'awaiting' && p.stripe_mode === mode() &&
+          p.stripe_account_id === event.account && p.stripe_session_id) {
+        if (event.type === 'checkout.session.expired' && object.id === p.stripe_session_id &&
+            object.status === 'expired' && object.payment_status !== 'paid') {
+          await expireUnpaidCheckout(id, p)
+        } else if (event.type === 'payment_intent.payment_failed' && typeof object.id === 'string') {
+          // Ignore a delayed failure if the customer has already retried successfully.
+          const intent = await stripe('payment_intents/' + encodeURIComponent(object.id), undefined, event.account)
+          const session = await stripe('checkout/sessions/' + encodeURIComponent(p.stripe_session_id), undefined, event.account)
+          if (intent.status === 'requires_payment_method' && session.status === 'open' &&
+              session.payment_status !== 'paid' && session.payment_intent === intent.id) {
+            await expireUnpaidCheckout(id, p)
+          }
+        }
+      }
+    }
   }
   if (event.type === 'charge.refunded') {
     const charge = event.data?.object

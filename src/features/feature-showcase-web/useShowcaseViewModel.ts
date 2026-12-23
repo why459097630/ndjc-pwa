@@ -690,6 +690,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bookingDateChoices,
     bookingTimeChoices,
     refreshBookingAvailability,
+    bookingItemStatus,
+    retryBookingItem,
     availabilityMessage,
     availabilityFailed,
     appointmentsEnabled,
@@ -778,7 +780,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     dishEntitiesById,
     repository,
     mergeDishEntities,
-    screen === ShowcaseScreens.Appointments
+    screen === ShowcaseScreens.Appointments,
+    screen === ShowcaseScreens.Detail ? selectedDishId : null
   )
 
   const {
@@ -3032,6 +3035,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     mergeDishEntities,
     setUnavailableBookingDish,
     depositQuote: bookingDeposit.quote,
+    bookingItemVerified: bookingItemStatus === 'available',
     retryDepositQuote: bookingDeposit.retry,
     employeeBookingId: employeeBooking.employeeId,
     calendarRequestsRef,
@@ -4112,12 +4116,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ...baseAppointmentsState,
     depositQuote: bookingDeposit.quote,
     depositQuoteFailed: bookingDeposit.failed,
-    canSubmit: baseAppointmentsState.canSubmit && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
+    bookingItemStatus,
+    canSubmit: baseAppointmentsState.canSubmit && bookingItemStatus === 'available' && !availabilityFailed && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
       (!bookingDeposit.quote?.required || bookingDeposit.quote.available),
     ...(appointmentSettings.employeeBookingEnabled ? {
       employeeOptions: employeeBooking.options, employeeId: employeeBooking.employeeId,
       employeeOptionsFailed: employeeBooking.failed,
-      canSubmit: baseAppointmentsState.canSubmit && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
+      canSubmit: baseAppointmentsState.canSubmit && bookingItemStatus === 'available' && !availabilityFailed && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
         (!bookingDeposit.quote?.required || bookingDeposit.quote.available) && Boolean(employeeBooking.options?.length) && !employeeBooking.failed
     } : {})
   }
@@ -4693,9 +4698,18 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     void (async () => {
       try {
         if (outcome === 'cancel') {
-          await repository.bookingPaymentAction(storeId, 'cancel_checkout', { bookingId }, clientId)
-          if (active) setStatusMessage('Checkout cancelled. Check your bookings for the latest status.')
-        } else if (outcome === 'success') {
+          const result = await repository.bookingPaymentAction(storeId, 'cancel_checkout', { bookingId }, clientId) as
+            { state?: string }
+          if (result.state === 'expired') {
+            if (active) {
+              setStatusMessage('Payment cancelled. You can book again.')
+              setScreen(ShowcaseScreens.Home)
+            }
+            return
+          }
+          // A payment may have completed while the customer was returning.
+        }
+        if (outcome === 'success' || outcome === 'cancel') {
           let paid = false
           for (let attempt = 0; attempt < 15 && active; attempt++) {
             const result = await repository.bookingPaymentAction(storeId, 'payment_status', { bookingId }, clientId) as
@@ -4704,7 +4718,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
             if (result.payment?.state !== 'awaiting') break
             await new Promise(resolve => window.setTimeout(resolve, 2000))
           }
-          if (active) setStatusMessage(paid ? 'Deposit paid. Booking request sent.' : 'Payment is being checked. Refresh your bookings shortly.')
+          if (active) setStatusMessage(paid ? 'Deposit paid. Booking request sent.' : 'Payment is being checked. Check your bookings before paying again.')
         }
         if (active) {
           await refreshCustomerAppointmentsFromCloud()
@@ -4772,7 +4786,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
       return saved
     }
   }
-  const customerAppointmentActions = { ...appointmentsActions, onEmployeeChange: employeeBooking.change, onRetryDepositQuote: bookingDeposit.retry }
+  const customerAppointmentActions = { ...appointmentsActions, onEmployeeChange: employeeBooking.change, onRetryDepositQuote: bookingDeposit.retry, onRetryBookingItem: retryBookingItem }
 
   const { announcementsActions, announcementEditActions } = buildShowcaseAnnouncementUiActions({
     bottomNavigationActions,
