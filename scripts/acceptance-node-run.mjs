@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 
-const compile = spawnSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.test.json'], { stdio: 'inherit' })
+const compile = spawnSync(process.execPath, ['scripts/compile-test-typescript.mjs'], { stdio: 'inherit' })
 if (compile.status !== 0) process.exit(compile.status || 1)
 const files = (dir, suffix) => readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter(entry => entry.isFile() && entry.name.endsWith(suffix))
