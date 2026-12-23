@@ -1,3 +1,5 @@
+export type StripeAccountProgress = 'needs_information' | 'verifying' | 'ready'
+
 export type StripeAccountSettingsStatus = {
   configured: boolean
   countries: string[]
@@ -6,6 +8,7 @@ export type StripeAccountSettingsStatus = {
     country?: string
     mode?: 'test' | 'live'
     ready: boolean
+    progress?: StripeAccountProgress
     detailsSubmitted?: boolean
     needsReconnect?: boolean
   } | null
@@ -14,6 +17,7 @@ export type StripeAccountSettingsStatus = {
     country: string
     state: 'creating' | 'pending'
     ready: boolean
+    progress?: StripeAccountProgress
     mode: 'test' | 'live'
   } | null
 }

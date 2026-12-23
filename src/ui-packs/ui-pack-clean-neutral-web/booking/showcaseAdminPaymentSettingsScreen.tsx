@@ -35,6 +35,7 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
   const pending = status?.pending
   const ready = Boolean(current?.ready && !current.needsReconnect)
   const showDraft = Boolean(pending || (current && !ready))
+  const reviewing = (pending ? pending.progress : current?.progress) === 'verifying' && !pending?.ready
   const [choosingCountry, setChoosingCountry] = React.useState<'configured' | 'draft' | 'initial' | null>(null)
   const [country, setCountry] = React.useState('')
   const [dialog, setDialog] = React.useState<'create' | 'activate' | 'cancel' | null>(null)
@@ -101,21 +102,21 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
           {showDraft && <EditItemSectionCard>
             <section style={sectionStyle}>
               <EditItemSectionTitle title="Account in progress" />
-              <AccountStatusRow country={pending?.country ?? current?.country} tone={pending?.ready ? 'neutral' : 'warning'}>
-                {pending?.ready ? 'Ready to confirm' : 'Setup incomplete'}
+              <AccountStatusRow country={pending?.country ?? current?.country} tone={pending?.ready || reviewing ? 'neutral' : 'warning'}>
+                {pending?.ready ? 'Ready to confirm' : reviewing ? 'Verification in progress' : 'Setup incomplete'}
               </AccountStatusRow>
               {ready && pending && <EditItemBodySmallText>Your configured account remains in use until you confirm the switch.</EditItemBodySmallText>}
               <div style={actionListStyle}>
                 {pending?.ready
                   ? <div style={actionStyle}>
                       <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
-                        onClick={() => setDialog('activate')}>{ready ? 'Switch receiving account' : 'Confirm account'}</NdjcControlPillButton>
+                        onClick={() => setDialog('activate')}>{ready ? 'Confirm switch' : 'Confirm account'}</NdjcControlPillButton>
                       <EditItemBodySmallText>Confirm this account for future booking deposits.</EditItemBodySmallText>
                     </div>
                   : (pending || !current?.needsReconnect) && <div style={actionStyle}>
-                      <NdjcControlPillButton tone="adminAction" fullWidth active={!locked} disabled={locked}
+                      <NdjcControlPillButton tone="adminAction" fullWidth active={!locked && !reviewing} disabled={locked || reviewing}
                         onClick={() => pending ? accounts.resume(pending.id) : accounts.continueCurrent()}>Continue setup</NdjcControlPillButton>
-                      <EditItemBodySmallText>Complete your Stripe account verification.</EditItemBodySmallText>
+                      <EditItemBodySmallText>{reviewing ? 'Stripe is reviewing your information.' : 'Complete your Stripe account verification.'}</EditItemBodySmallText>
                     </div>}
                 <div style={actionStyle}>
                   <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={() => chooseCountry('draft')}>Change country</NdjcControlPillButton>

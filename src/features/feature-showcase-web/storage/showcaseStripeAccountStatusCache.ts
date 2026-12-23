@@ -1,6 +1,6 @@
 import type { StripeAccountSettingsStatus } from '@/contracts/showcase-ui/stripeAccountSettings'
 
-const prefix = 'ndjc:stripe-account-status:v1:'
+const prefix = 'ndjc:stripe-account-status:v2:'
 const maxAge = 5 * 60 * 1000
 
 function key(scope: string) { return prefix + encodeURIComponent(scope) }
@@ -26,9 +26,9 @@ export function writeStripeAccountStatus(scope: string | null, status: StripeAcc
     const { configured, countries, current, pending } = status
     window.sessionStorage.setItem(key(scope), JSON.stringify({ at: Date.now(), status: {
       configured, countries,
-      current: current && { id: current.id, country: current.country, mode: current.mode, ready: current.ready,
+      current: current && { id: current.id, country: current.country, mode: current.mode, ready: current.ready, progress: current.progress,
         detailsSubmitted: current.detailsSubmitted, needsReconnect: current.needsReconnect },
-      pending: pending && { id: pending.id, country: pending.country, state: pending.state, ready: pending.ready, mode: pending.mode }
+      pending: pending && { id: pending.id, country: pending.country, state: pending.state, ready: pending.ready, progress: pending.progress, mode: pending.mode }
     } }))
   } catch {}
 }

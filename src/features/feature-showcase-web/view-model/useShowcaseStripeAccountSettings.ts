@@ -90,6 +90,37 @@ export function useShowcaseStripeAccountSettings(action: BookingPaymentAction, s
     }
   }, [scope, load])
 
+  // Poll only while Stripe is reviewing an account and this screen is visible.
+  // Stop after ten minutes; a later return to the screen still fetches fresh status.
+  const reviewing = Boolean(status?.pending
+    ? status.pending.progress === 'verifying'
+    : status?.current && !status.current.ready && status.current.progress === 'verifying')
+  useEffect(() => {
+    if (!scope || !reviewing) return
+    const started = Date.now()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let stopped = false
+    const schedule = () => {
+      if (stopped) return
+      const elapsed = Date.now() - started
+      if (elapsed >= 10 * 60 * 1000) return
+      timer = setTimeout(async () => {
+        if (document.visibilityState === 'visible' && !operation.current) await load()
+        schedule()
+      }, elapsed < 2 * 60 * 1000 ? 15000 : 60000)
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && !operation.current) void load()
+    }
+    schedule()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      stopped = true
+      if (timer) clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [scope, reviewing, load])
+
   function run(name: string, payload: Record<string, unknown> = {}, redirect = false) {
     if (!scope || verifiedScope !== scope || operation.current) return
     const owner = scope
