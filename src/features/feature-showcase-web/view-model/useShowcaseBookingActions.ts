@@ -188,7 +188,7 @@ const {
   SHOWCASE_PAGE_SIZE, ShowcaseScreens, adminAppointmentsPagination, appointmentAdminDateFilter, appointmentAdminHistoryDateFilter, appointmentAdminServiceFilter,
   appointmentAdminStatusFilter, appointmentAvailableHoursText, appointmentBookingWindowDays, appointmentCards, appointmentClosedDays, appointmentCloudCancelledByFilterFromUi,
   appointmentCloudCancelledByNotFilterFromUi, appointmentCloudDateFiltersFromUi, appointmentCloudServiceFilterFromUi, appointmentCloudStatusFilterFromUi, appointmentContactDraft, appointmentCustomerDateFilter,
-  appointmentCustomerServiceFilter, appointmentCustomerStatusFilter, appointmentDateDraft, appointmentDetailBackTargetRef, appointmentLocalDateKey, appointmentMinimumNotice,
+  appointmentCustomerServiceFilter, appointmentCustomerStatusFilter, appointmentDateDraft, appointmentDetailBackTargetRef, appointmentBackTargetRef, appointmentLocalDateKey, appointmentMinimumNotice,
   appointmentNameDraft, appointmentNoteDraft, appointmentRequests, appointmentServiceDraft, appointmentSettings, appointmentSlotIntervalMinutes,
   appointmentSourceDishId, appointmentStatusAlertKey, appointmentStatusSubmittingId, appointmentTimeDraft, appointmentsEnabled, appointmentsRefreshing,
   appointmentsStatusFromCloud, appointmentsStatusToCloud, bindMerchantSessionToRepository, clientId, currentScreenRef,
@@ -415,9 +415,12 @@ const {
 
       const serviceTitle = getDishTitle(dish).trim() || 'Selected item'
       const originalDetailBackTarget = screen === ShowcaseScreens.Detail
-        ? detailBackTargetRef.current || ShowcaseScreens.Home
+        ? detailBackTargetRef.current === ShowcaseScreens.Appointments
+          ? appointmentDetailBackTargetRef.current
+          : detailBackTargetRef.current || ShowcaseScreens.Home
         : ShowcaseScreens.Home
 
+      appointmentBackTargetRef.current = screen === ShowcaseScreens.Appointments ? ShowcaseScreens.Home : screen
       appointmentDetailBackTargetRef.current = originalDetailBackTarget
 
       setAppointmentSourceDishId(dish.id)

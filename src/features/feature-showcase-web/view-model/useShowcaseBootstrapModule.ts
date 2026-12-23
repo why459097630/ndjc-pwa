@@ -1745,6 +1745,7 @@ export type PendingShowcasePushRoute = {
 type ShowcaseBackContext = {
   screen: ShowcaseScreenName
   backFromDetail: () => void
+  backFromAppointments: () => void
   backFromAdmin: () => void
   requestAdminAnnouncementExit: (target: "back" | "home") => void
   requestStoreProfileExit: (target: "back" | "home") => void
@@ -1766,6 +1767,7 @@ export function handleShowcaseBackInBootstrap(context: ShowcaseBackContext): boo
   const {
     screen,
     backFromDetail,
+    backFromAppointments,
     backFromAdmin,
     requestAdminAnnouncementExit,
     requestStoreProfileExit,
@@ -1785,6 +1787,11 @@ export function handleShowcaseBackInBootstrap(context: ShowcaseBackContext): boo
 
   if (screen === ShowcaseScreens.Detail) {
     backFromDetail()
+    return true
+  }
+
+  if (screen === ShowcaseScreens.Appointments) {
+    backFromAppointments()
     return true
   }
 

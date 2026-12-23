@@ -973,6 +973,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const adminHomeRefreshInFlightRef = useRef(false)
   const detailBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const appointmentDetailBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
+  const appointmentBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const merchantChatListBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const changePasswordBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Admin)
   const storeProfileBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
@@ -1978,6 +1979,25 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setScreen(target)
   }
 
+  function backFromAppointments(): void {
+    const target = appointmentBackTargetRef.current
+    const safeTarget = target === ShowcaseScreens.Appointments ? ShowcaseScreens.Home : target
+
+    if (safeTarget === ShowcaseScreens.Detail) {
+      if (!appointmentSourceDishId) {
+        setScreen(ShowcaseScreens.Home)
+        setPreviousScreen(ShowcaseScreens.Home)
+        return
+      }
+      setSelectedDishId(appointmentSourceDishId)
+      detailBackTargetRef.current = appointmentDetailBackTargetRef.current
+      setPreviousScreen(appointmentDetailBackTargetRef.current)
+    } else {
+      setPreviousScreen(ShowcaseScreens.Home)
+    }
+    setScreen(safeTarget)
+  }
+
   function handleShowcaseBack(): boolean {
     if (screen === 'AdminCloudRenewal') {
       setScreen('Admin')
@@ -1987,6 +2007,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     return handleShowcaseBackInBootstrap({
       screen,
       backFromDetail,
+      backFromAppointments,
       backFromAdmin,
       requestAdminAnnouncementExit,
       requestStoreProfileExit,
@@ -3078,6 +3099,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentCustomerStatusFilter,
     appointmentDateDraft,
     appointmentDetailBackTargetRef,
+    appointmentBackTargetRef,
     appointmentLocalDateKey,
     appointmentMinimumNotice,
     appointmentNameDraft,
