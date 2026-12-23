@@ -24,6 +24,7 @@ export type NdjcAdminEntryIconName =
   | 'announcements'
   | 'appointments'
   | 'settings'
+  | 'payments'
   | 'employees'
   | 'password'
   | 'signOut'
@@ -51,6 +52,16 @@ export function NdjcAdminEntryIcon({
       <circle cx="9" cy="7" r="2.5" fill="currentColor" />
       <circle cx="15" cy="17" r="2.5" fill="currentColor" />
     </svg>
+  }
+
+  if (name === 'payments') {
+    return (
+      <svg {...iconProps}>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M3 10h18" />
+        <path d="M7 15h4" />
+      </svg>
+    )
   }
 
   if (name === 'add') {

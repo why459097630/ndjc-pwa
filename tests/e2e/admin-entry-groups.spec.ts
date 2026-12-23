@@ -27,6 +27,13 @@ test('Admin groups related entries without removing existing actions', async ({ 
   }
 
   const bookings = page.locator('.ndjc-apk-admin-bookings-group')
+  const store = page.locator('.ndjc-apk-admin-store-group')
+  const bookingIcon = bookings.getByRole('button', { name: /Booking settings/ }).locator('svg')
+  const paymentIcon = store.getByRole('button', { name: /Payment settings/ }).locator('svg')
+  await expect(bookingIcon).toBeVisible()
+  await expect(paymentIcon).toBeVisible()
+  expect(await bookingIcon.innerHTML()).not.toBe(await paymentIcon.innerHTML())
+
   await bookings.getByRole('button', { name: /Appointments/ }).click()
   await expect(page.getByRole('heading', { name: 'Appointments', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
