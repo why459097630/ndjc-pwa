@@ -713,6 +713,11 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     }
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
+    if (path === '/functions/v1/send_push' && method === 'POST' && body?.type === 'appointment_status') {
+      const booking = data.appointment_requests.find(r => r.id === body.appointment_id && r.store_id === body.store_id)
+      if (!actor || actor.store !== body.store_id || !booking) return reply(route, { message: 'Forbidden' }, 403)
+      return reply(route, { ok: true })
+    }
     if (path === '/functions/v1/send_push' && method === 'POST' && body?.type === 'appointment_cancelled') {
       if (!guest || body.store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
       return reply(route, { ok: true })
