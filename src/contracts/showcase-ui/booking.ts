@@ -77,6 +77,7 @@ export type ShowcaseAppointmentsUiState = {
   canSubmit: boolean
   depositQuote?: import('./bookingPayments').BookingDepositQuote | null
   depositQuoteFailed?: boolean
+  bookingItemStatus?: 'checking' | 'available' | 'unavailable' | 'error'
   isSubmitting: boolean
 
   employeeOptions?: EmployeeOption[] | null
@@ -91,6 +92,7 @@ export type ShowcaseAppointmentsUiState = {
 
 export type ShowcaseAppointmentsActions = {
   onRetryDepositQuote?: () => void
+  onRetryBookingItem?: () => void
   onEmployeeChange?: (id: string | null) => void
   onBackToHome: () => void
   onBack: () => void

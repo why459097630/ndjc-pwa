@@ -53,6 +53,7 @@ type ShowcaseBookingActionsContext = {
   isWriteAllowed: boolean
   setUnavailableBookingDish: Dispatch<SetStateAction<{ storeId: string; id: string } | null>>
   depositQuote: BookingDepositQuote | null
+  bookingItemVerified: boolean
   retryDepositQuote: () => void
   employeeBookingId?: string | null
   calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
@@ -161,6 +162,7 @@ type ShowcaseBookingUiActionsInput = {
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
     depositQuote,
+    bookingItemVerified,
     retryDepositQuote,
     employeeBookingId,
     rescheduleDraft,
@@ -391,7 +393,10 @@ const {
 
   async function openAppointmentForDish(dishIdInput: string): Promise<void> {
       const dishId = dishIdInput.trim()
-      const dish = getDishEntityById(dishId) || await ensureDishEntityLoaded(dishId)
+      const cachedDish = getDishEntityById(dishId)
+      const dish = cachedDish || await ensureDishEntityLoaded(dishId)
+      if (!cachedDish && (bookingMutationStoreRef.current !== storeId ||
+          currentScreenRef.current !== screen || !isMountedRef.current)) return
 
       if (!dish || dish.isSoldOut) {
         setStatusMessage('Please select an item first.')
@@ -403,28 +408,12 @@ const {
         return
       }
 
-      let latestDish = dish
-      try {
-        const items = await repository.fetchDishesByIds(storeId, [dishId], true)
-        if (bookingMutationStoreRef.current !== storeId || currentScreenRef.current !== screen || !isMountedRef.current) return
-        const currentDish = items.find(item => item.id === dishId)
-        if (!currentDish || currentDish.isHidden || currentDish.isSoldOut) {
-          setUnavailableBookingDish({ storeId, id: dishId })
-          setStatusMessage('This item is no longer available.')
-          return
-        }
-        latestDish = currentDish.bookingDepositQuote || !dish.bookingDepositQuote
-          ? currentDish
-          : { ...currentDish, bookingDepositQuote: dish.bookingDepositQuote }
-        mergeDishEntities([latestDish])
-      } catch {
-        if (bookingMutationStoreRef.current === storeId && currentScreenRef.current === screen && isMountedRef.current) {
-          setStatusMessage('Could not verify item availability. Please try again.')
-        }
+      if (dish.isHidden) {
+        setStatusMessage('This item is no longer available.')
         return
       }
 
-      const serviceTitle = getDishTitle(latestDish).trim() || 'Selected item'
+      const serviceTitle = getDishTitle(dish).trim() || 'Selected item'
       const originalDetailBackTarget = screen === ShowcaseScreens.Detail
         ? detailBackTargetRef.current || ShowcaseScreens.Home
         : ShowcaseScreens.Home
@@ -542,6 +531,11 @@ const {
       if (!appointmentsEnabled) {
         setAppointmentError('Appointment booking is not enabled.')
         setAppointmentSuccess(null)
+        return
+      }
+
+      if (!bookingItemVerified) {
+        setAppointmentError('Please verify the service before submitting.')
         return
       }
 
