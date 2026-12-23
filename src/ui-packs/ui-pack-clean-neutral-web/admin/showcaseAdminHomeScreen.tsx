@@ -158,6 +158,88 @@ export function ShowcaseAdmin({
               <AdminSpacer height={22} />
 
               <section
+                className="ndjc-apk-admin-bookings-group"
+                style={{
+                  width: '100%',
+                  marginLeft: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8
+                }}
+              >
+                <AdminSectionLabel>
+                  Bookings
+                </AdminSectionLabel>
+
+                <NdjcAdminEntryButton
+                  iconName="appointments"
+                  description={
+                    state.pendingAppointmentCount > 0
+                      ? `${state.pendingAppointmentCount} pending bookings`
+                      : 'Manage customer bookings'
+                  }
+                  onClick={actions.onOpenAppointmentManager}
+                >
+                  Appointments
+                </NdjcAdminEntryButton>
+
+                <NdjcAdminEntryButton
+                  iconName="settings"
+                  description="Configure booking rules and reminders"
+                  onClick={actions.onOpenBookingSettings}
+                >
+                  Booking settings
+                </NdjcAdminEntryButton>
+
+                <NdjcAdminEntryButton
+                  iconName="employees"
+                  description="Manage employees and schedules"
+                  onClick={actions.onOpenEmployeeManager}
+                >
+                  Employees
+                </NdjcAdminEntryButton>
+              </section>
+
+              <AdminSpacer height={22} />
+
+              <section
+                className="ndjc-apk-admin-communication-group"
+                style={{
+                  width: '100%',
+                  marginLeft: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8
+                }}
+              >
+                <AdminSectionLabel>
+                  Communication
+                </AdminSectionLabel>
+
+                <NdjcAdminEntryButton
+                  iconName="messages"
+                  description={
+                    state.unreadMessageCount > 0
+                      ? `${state.unreadMessageCount} unread conversations`
+                      : 'Customer conversations'
+                  }
+                  onClick={actions.onOpenMerchantChatList}
+                >
+                  Messages
+                </NdjcAdminEntryButton>
+
+                <NdjcAdminEntryButton
+                  iconName="announcements"
+                  description="Post updates and promotions"
+                  onClick={actions.onOpenAnnouncementPublisher}
+                >
+                  Announcements
+                </NdjcAdminEntryButton>
+              </section>
+
+              <AdminSpacer height={22} />
+
+              <section
                 className="ndjc-apk-admin-store-group"
                 style={{
                   width: '100%',
@@ -179,59 +261,13 @@ export function ShowcaseAdmin({
                   Store settings
                 </NdjcAdminEntryButton>
 
-                <NdjcAdminEntryButton
-                  iconName="messages"
-                  description={
-                    state.unreadMessageCount > 0
-                      ? `${state.unreadMessageCount} unread conversations`
-                      : 'Customer conversations'
-                  }
-                  onClick={actions.onOpenMerchantChatList}
-                >
-                  Messages
-                </NdjcAdminEntryButton>
-
-                <NdjcAdminEntryButton
-                  iconName="announcements"
-                  description="Post updates and promotions"
-                  onClick={actions.onOpenAnnouncementPublisher}
-                >
-                  Announcements
-                </NdjcAdminEntryButton>
-
-                <NdjcAdminEntryButton
-                  iconName="employees"
-                  description="Manage employees and schedules"
-                  onClick={actions.onOpenEmployeeManager}
-                >
-                  Employees
-                </NdjcAdminEntryButton>
-
-                <NdjcAdminEntryButton
-                  iconName="settings"
-                  description="Configure booking rules and reminders"
-                  onClick={actions.onOpenBookingSettings}
-                >
-                  Booking settings
-                </NdjcAdminEntryButton>
-
                 <NdjcAdminEntryButton iconName="settings" description="Connect Stripe and manage payouts"
                   onClick={actions.onOpenPaymentSettings}>
                   Payment settings
                 </NdjcAdminEntryButton>
-
-                <NdjcAdminEntryButton
-                  iconName="appointments"
-                  description={
-                    state.pendingAppointmentCount > 0
-                      ? `${state.pendingAppointmentCount} pending bookings`
-                      : 'Manage customer bookings'
-                  }
-                  onClick={actions.onOpenAppointmentManager}
-                >
-                  Appointments
-                </NdjcAdminEntryButton>
               </section>
+
+              <AdminSpacer height={22} />
 
               <AdminSpacer height={22} />
 
