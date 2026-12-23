@@ -30,3 +30,27 @@
 - 提供人工验收步骤。真实设备安装、系统通知、支付平台回调和退款须在对应测试环境单独验证。
 
 每轮测试通过后提交 main。数据库只在发现本次范围内需要修正的真实问题时才创建迁移，测试不得写入生产商户数据。
+
+## 实施清单与验收方法
+
+### 第一轮
+- `scripts/validate-template.mjs` 检查现有导航缓存键；真实缓存行为继续由 Service Worker 集成测试负责。
+- `scripts/compile-test-typescript.mjs` 编译测试并转换 CommonJS 中的路径别名，供仓库现有 Node 测试共用。验收运行器使用同一入口。
+- 更新 Stripe 测试事件时间和当前 RPC 版本，补充失败输出。执行 `npm run validate`、`npm run test:repository`、`npm run test:acceptance-node`、`npm run acceptance:audit`。
+
+### 第二轮
+- 复用 `booking-supplement`、`booking-employee-status-save`、`payment-return-supplement`、`unpaid-booking-recovery`、`refund-acceptance` 和 `booking-deposit-display` 浏览器用例。
+- 新增支付事件重放、错误模式、缺失时间及退款回调的处理测试。数据库测试负责付款与取消竞争、规则快照和退款幂等。
+- 桌面与手机视口验证员工冲突保留草稿、重复保存、付款成功和取消、继续付款、退款进度及规则变化重新确认。使用模拟支付，不产生真实扣款。
+
+### 第三轮
+- 复用聊天、员工、收款设置和续费浏览器用例，关联相应验收编号。新增可见消息已读请求的会话范围断言。
+- 访客权限、跨商户写入和媒体权限继续由数据库测试验证。浏览器模拟无法证明实际数据库权限。
+- 执行聊天、员工、收款设置、续费相关 Playwright 用例及数据库测试。保留真实通知投递的人工验收项。
+
+### 第四轮
+- 在 GitHub Actions 使用独立 PostgreSQL 测试服务执行并发测试，数据库名称随机生成并在结束时删除。
+- 浏览器按八组并行执行，合并报告时检查缺失分组和失败结果。正式构建单独运行离线与 Service Worker 推送用例。
+- 执行 `npm run build`，使用测试环境变量设置云端地址和公钥，再以 `NDJC_E2E_PRODUCTION=1` 运行生产模式用例。
+- 查看 Actions 的 PWA acceptance，下载验收报告与失败时的浏览器 trace。手机视口模拟需要与 Android、iOS 真机安装、通知点击分别验收。
+- 本次不更改线上商户数据、表结构或支付配置。线上 Stripe 测试支付和退款仍需使用独立测试账户验证。

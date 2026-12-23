@@ -24,7 +24,7 @@
     "test:regression": "npm run test:images && npm run test:repository && npm run test:catalog && npm run test:calendar && npm run test:employees && node --test --test-concurrency=1 tests/integration/*.test.cjs",
     "acceptance:find": "node scripts/acceptance-find.mjs",
     "acceptance:report": "node scripts/acceptance-report.mjs",
-    "test:acceptance-report": "node --test tests/acceptance/report.test.mjs",
+    "test:acceptance-report": "node --test tests/acceptance/report.test.mjs tests/acceptance/merge-playwright.test.mjs",
     "acceptance:audit": "node scripts/acceptance-audit.mjs",
     "acceptance:supplement:check": "node scripts/acceptance-supplement-audit.mjs",
     "test:fixture": "node --test tests/acceptance/business-fixture.test.ts",
