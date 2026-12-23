@@ -1,4 +1,5 @@
 'use client'
+import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
 
 import { type ShowcaseAppointmentsActions, type ShowcaseBottomNavigationActions, type ShowcaseCustomerBookingsActions, type ShowcaseAdminAppointmentsActions } from '../showcaseUiContract'
@@ -52,6 +53,7 @@ type ShowcaseBookingActionsContext = {
   isWriteAllowed: boolean
   setUnavailableBookingDish: Dispatch<SetStateAction<{ storeId: string; id: string } | null>>
   depositQuote: BookingDepositQuote | null
+  retryDepositQuote: () => void
   employeeBookingId?: string | null
   calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
   rescheduleDraft: ShowcaseRescheduleDraft | null
@@ -159,6 +161,7 @@ type ShowcaseBookingUiActionsInput = {
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
     depositQuote,
+    retryDepositQuote,
     employeeBookingId,
     rescheduleDraft,
     setRescheduleDraft,
@@ -623,7 +626,8 @@ const {
           const checkout = await repository.bookingPaymentAction(storeId, 'checkout', {
             requestId, dishId: sourceDish.id, employeeId: employeeBookingId || null,
             customerName, customerContact, date: preferredDate, time: preferredTime, note,
-            expectedAmountMinor: depositQuote.amount_minor, expectedCurrency: depositQuote.currency
+            expectedAmountMinor: depositQuote.amount_minor, expectedCurrency: depositQuote.currency,
+            expectedNoticeHours: depositQuote.cancel_notice_hours
           }, clientId)
           if (checkout && typeof checkout === 'object' && 'state' in checkout && checkout.state === 'paid') {
             bookingSubmissionRef.current = null
@@ -719,11 +723,20 @@ const {
           body: repository.lastUpsertBody
         })
 
-        if (repository.lastUpsertCode === 409) {
+        const quoteChanged = error instanceof BookingDepositQuoteChangedError ||
+          bookingSubmitStage === 'submitAppointmentRequest' && Boolean(repository.lastUpsertBody?.includes('Deposit quote has changed') || repository.lastUpsertBody?.includes('Deposit payment required'))
+        if (quoteChanged) {
+          bookingSubmissionRef.current = null
+          retryDepositQuote()
+          setAppointmentError('The deposit or refund policy changed. Review the updated details and confirm again.')
+          setAppointmentSuccess(null)
+          return
+        }
+        if (repository.lastUpsertCode === 409 && bookingSubmitStage === 'submitAppointmentRequest') {
           setAppointmentTimeDraft('')
           refreshBookingAvailability()
         }
-        setAppointmentError(repository.lastUpsertCode === 409
+        setAppointmentError(repository.lastUpsertCode === 409 && bookingSubmitStage === 'submitAppointmentRequest'
           ? 'This time is no longer available. Please select another time.'
           : 'Booking request failed. Please check your connection.')
         setAppointmentSuccess(null)

@@ -461,6 +461,23 @@ export function customerCancellationMessage(item: CloudAppointmentRequest, now =
     : 'The full-refund deadline has passed. Your deposit may be retained if you cancel.'
 }
 
+export function bookingDepositRefundSnapshot(item: CloudAppointmentRequest): { policy: string; deadline?: string } | null {
+  const hours = item.deposit?.cancelNoticeHours
+  if (!item.deposit || hours == null) return null
+  const policy = hours === 0 ? 'Full refund before the appointment starts.'
+    : `Full refund with at least ${hours}h notice.`
+  const start = bookingStartMillis(item)
+  if (start == null) return { policy }
+  const zone = item.bookingTimeZone?.trim() || 'UTC'
+  try {
+    const deadline = new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone, year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).format(start - hours * 3600000)
+    return { policy, deadline: `Full-refund deadline: ${deadline} (${zone})` }
+  } catch { return { policy } }
+}
+
 export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDish | null = null): ShowcaseAppointmentCard {
   const sourceDishId = String(item.sourceDishId || '').trim()
   const hasLinkedDish = Boolean(sourceDishId)
@@ -472,6 +489,7 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
   const storedPriceSnapshot = decodeAppointmentPriceSnapshot(item.sourcePriceSnapshot)
   const snapshotImageUrl = String(item.sourceImageUrlSnapshot || '').trim()
   const snapshotCategory = String(item.sourceCategorySnapshot || '').trim()
+  const refundSnapshot = bookingDepositRefundSnapshot(item)
 
   return {
     id: item.id,
@@ -492,6 +510,7 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
     canCancelByCustomer: !item.depositStatusUnavailable && canCancelCustomerBooking(item),
     customerCancelStartMs: bookingStartMillis(item),
     customerCancelMessage: customerCancellationMessage(item),
+    ...(refundSnapshot ? { depositRefundPolicyText: refundSnapshot.policy, depositRefundDeadlineText: refundSnapshot.deadline } : {}),
     ...(!item.depositStatusUnavailable && ['pending', 'confirmed'].includes(item.status.toLowerCase()) && item.updatedAt &&
       (!item.deposit || item.deposit.state === 'paid') ? { canReschedule: true } : {}),
     createdAtText: formatShowcaseDateTime(item.createdAt) || 'Just now',

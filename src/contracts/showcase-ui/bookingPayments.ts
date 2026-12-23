@@ -93,3 +93,7 @@ export function previewDepositMinor(price: number, mode: DepositMode, value: num
   return Number.isSafeInteger(priceMinor) && Number.isSafeInteger(amount) && amount > 0 &&
     amount <= priceMinor && amount <= 99999999 ? amount : null
 }
+
+export class BookingDepositQuoteChangedError extends Error {
+  constructor() { super('Deposit quote has changed') }
+}

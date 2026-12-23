@@ -338,6 +338,14 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
                   </span>
                 </button>
 
+                {item.deposit?.state === 'paid' && (
+                  <div style={{ display: 'grid', gap: 3, color: APK_EDIT_ITEM_UI.body70,
+                    fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize, lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight }}>
+                    <span>{item.depositRefundPolicyText || 'Refund eligibility will be confirmed by the server.'}</span>
+                    {item.depositRefundDeadlineText && <span>{item.depositRefundDeadlineText}</span>}
+                  </div>
+                )}
+
                 <NdjcControlPillButton
                   disabled={submitChangeDisabled}
                   active={!submitChangeDisabled}

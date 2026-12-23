@@ -1,3 +1,4 @@
+import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { ShowcaseChatFacadeRepository } from '../chat/showcaseChatCloudRepository'
 import { PushDeviceRepository } from './domains/pushDeviceRepository'
 import { AccountRepository } from './domains/accountRepository'
@@ -900,6 +901,13 @@ async renameCategoryById(input: {
     const [code, text] = clientId
       ? await this.httpPost(url, body as ShowcaseRepositoryJson, null, storeId, clientId)
       : await this.httpAuthPost(url, body as ShowcaseRepositoryJson, null, storeId)
+    if (code === 409 && text) {
+      try {
+        if (JSON.parse(text)?.error === 'deposit_quote_changed') throw new BookingDepositQuoteChangedError()
+      } catch (error) {
+        if (error instanceof BookingDepositQuoteChangedError) throw error
+      }
+    }
     if (code < 200 || code >= 300 || !text) throw new Error('Payment service unavailable or access denied.')
     return JSON.parse(text) as unknown
   }

@@ -35,7 +35,12 @@ async function db(path: string, body?: unknown, bearer = serviceKey(), headers: 
       Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json', ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   })
-  if (!res.ok) throw new Failure(res.status === 401 || res.status === 403 ? 403 : 409, 'database_request_failed')
+  if (!res.ok) {
+    const error = await res.json().catch(() => null)
+    if (path === 'rpc/ndjc_deposit_reserve' && error?.message === 'Deposit quote has changed')
+      throw new Failure(409, 'deposit_quote_changed')
+    throw new Failure(res.status === 401 || res.status === 403 ? 403 : 409, 'database_request_failed')
+  }
   const raw = await res.text()
   return raw ? JSON.parse(raw) : null
 }
@@ -393,6 +398,8 @@ async function guestAction(req: Request, input: any, store: string) {
   const m = mode()
   if (!env('STRIPE_CONNECT_WEBHOOK_SECRET') || !Number.isSafeInteger(input.expectedAmountMinor) ||
       !['usd','eur','gbp','jpy','cad','aud'].includes(input.expectedCurrency)) throw new Failure(503, 'payments_not_ready')
+  if (!Number.isInteger(input.expectedNoticeHours) || input.expectedNoticeHours < 0 || input.expectedNoticeHours > 168)
+    throw new Failure(409, 'deposit_quote_changed')
   const base = pwaOrigin() + '/pwa/' + encodeURIComponent(store)
   const account = await accountRow(store)
   if (!account || account.stripe_mode !== m) throw new Failure(409, 'account_not_ready')
@@ -409,7 +416,8 @@ async function guestAction(req: Request, input: any, store: string) {
     customer_contact: field('customerContact',300), service_title: dishRows[0].name,
     preferred_date: field('date',10), preferred_time: field('time',5), note: field('note',2000),
     source_dish_id: input.dishId, employee_id: input.employeeId || null,
-    deposit_expected_minor: input.expectedAmountMinor, deposit_expected_currency: input.expectedCurrency }
+    deposit_expected_minor: input.expectedAmountMinor, deposit_expected_currency: input.expectedCurrency,
+    deposit_expected_notice_hours: input.expectedNoticeHours }
   const p = await db('rpc/ndjc_deposit_reserve', { p_request_id: input.requestId, p_payload: payload, p_mode: m },
     serviceKey(), scopedHeaders(store, client))
   if (p.stripe_account_id !== account.stripe_account_id) throw new Failure(409, 'account_changed')

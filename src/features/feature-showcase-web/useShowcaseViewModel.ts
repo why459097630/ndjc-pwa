@@ -3032,6 +3032,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     mergeDishEntities,
     setUnavailableBookingDish,
     depositQuote: bookingDeposit.quote,
+    retryDepositQuote: bookingDeposit.retry,
     employeeBookingId: employeeBooking.employeeId,
     calendarRequestsRef,
     bookingListRequestSeqRef,

@@ -8,12 +8,15 @@ const labels: Record<BookingDepositSummary['state'], string> = {
   refund_failed: 'Refund needs attention', partially_refunded: 'Partially refunded'
 }
 
-export function BookingDepositInfo({ deposit, unavailable }: { deposit?: BookingDepositSummary; unavailable?: boolean }) {
+export function BookingDepositInfo({ deposit, unavailable, refundPolicy }: {
+  deposit?: BookingDepositSummary; unavailable?: boolean; refundPolicy?: string
+}) {
   if (unavailable) return <CustomerBookingDetailInfoLine label="Deposit" value="Payment status unavailable. Refresh bookings to retry." />
   if (!deposit) return null
   const money = (amount: number) => formatDepositAmount(amount, deposit.currency) + ' ' + deposit.currency.toUpperCase()
   return <>
     <CustomerBookingDetailInfoLine label="Deposit" value={money(deposit.amountMinor) + ' · ' + labels[deposit.state]} />
+    {refundPolicy && <CustomerBookingDetailInfoLine label="Refund rule" value={refundPolicy} maxLines={null} />}
     {deposit.refundedMinor > 0 && <CustomerBookingDetailInfoLine label="Refunded" value={money(deposit.refundedMinor)} />}
   </>
 }
