@@ -30,7 +30,7 @@ test('首页跨页加载和未加载分类查询 @HOME-04', async ({ context, pa
   await page.getByRole('button', { name: 'Care', exact: true }).click()
   await expect(page.getByText('Service 34', { exact: true })).toBeVisible()
   await expect(page.locator('article')).toHaveCount(1)
-  expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_page' && (r.body as any)?.p_offset === SHOWCASE_PAGE_SIZE.homeDishes)).toBeTruthy()
+  expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_with_deposits' && (r.body as any)?.p_offset === SHOWCASE_PAGE_SIZE.homeDishes)).toBeTruthy()
 })
 
 test('跨页价格排序及切换重置 @HOME-05', async ({ context, page }) => {
@@ -167,5 +167,5 @@ test('首页名称排序跨页并保留筛选 @HOME-05', async ({ context, page 
   await expect(page.getByText('Service 34', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Care', exact: true }).click()
   await expect(page.locator('article')).toHaveCount(1)
-  expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_page' && (r.body as any)?.p_sort === 'NameDesc' && (r.body as any)?.p_category === 'Care')).toBeTruthy()
+  expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_with_deposits' && (r.body as any)?.p_sort === 'NameDesc' && (r.body as any)?.p_category === 'Care')).toBeTruthy()
 })

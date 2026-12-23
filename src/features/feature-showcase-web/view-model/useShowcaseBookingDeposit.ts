@@ -2,40 +2,28 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import type { ShowcaseCloudRepository } from '../showcaseCloudRepository'
-import type { BookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
+import { parseBookingDepositQuote, type BookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
+export { parseBookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
 export type { BookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
 
-export function parseBookingDepositQuote(value: unknown): BookingDepositQuote {
-  if (!value || typeof value !== 'object') throw new Error('Invalid quote')
-  const q = value as Record<string, unknown>
-  if (q.required === false) return { required: false }
-  if (q.required !== true || typeof q.available !== 'boolean' ||
-      !['usd','eur','gbp','jpy','cad','aud'].includes(String(q.currency)) ||
-      !Number.isInteger(q.cancel_notice_hours) || Number(q.cancel_notice_hours) < 0 || Number(q.cancel_notice_hours) > 168 ||
-      !(q.amount_minor === null && !q.available || Number.isSafeInteger(q.amount_minor) && Number(q.amount_minor) > 0)) {
-    throw new Error('Invalid quote')
-  }
-  return q as BookingDepositQuote
-}
-
 export function useShowcaseBookingDeposit(repository: ShowcaseCloudRepository, storeId: string, clientId: string,
-  dishId: string | null, open: boolean) {
+  dishId: string | null, open: boolean, initialQuote?: BookingDepositQuote) {
   const key = JSON.stringify([storeId, clientId, dishId])
-  const [revision, setRevision] = useState(0)
+  const [revision, setRevision] = useState<{ key: string; number: number } | null>(null)
   const [result, setResult] = useState<{ key: string; revision: number; quote: BookingDepositQuote | null } | null>(null)
-  const retry = useCallback(() => setRevision(n => n + 1), [])
+  const currentRevision = revision?.key === key ? revision.number : 0
+  const retry = useCallback(() => setRevision(old => ({ key, number: old?.key === key ? old.number + 1 : 1 })), [key])
+  const cached = result?.key === key && result.revision === currentRevision ? result : null
+  const seed = currentRevision === 0 ? initialQuote : undefined
   useEffect(() => {
-    if (!open || !dishId || !clientId) return
+    if (!open || !dishId || !clientId || seed || cached) return
     let active = true
     void repository.fetchDepositQuote(storeId, clientId, dishId).then(value => {
-      if (!active) return
-      const q = parseBookingDepositQuote(value)
-      setResult({ key, revision, quote: q })
-    }).catch(() => { if (active) setResult({ key, revision, quote: null }) })
+      if (active) setResult({ key, revision: currentRevision, quote: parseBookingDepositQuote(value) })
+    }).catch(() => { if (active) setResult({ key, revision: currentRevision, quote: null }) })
     return () => { active = false }
-  }, [repository, storeId, clientId, dishId, open, key, revision])
-  const current = open && result?.key === key && result.revision === revision ? result : null
-  return { quote: current?.quote ?? null, failed: Boolean(current && !current.quote), retry }
+  }, [repository, storeId, clientId, dishId, open, key, currentRevision, seed, cached])
+  return { quote: open ? seed ?? cached?.quote ?? null : null, failed: Boolean(open && cached && !cached.quote), retry }
 }
 
 export function redirectToBookingCheckout(value: unknown) {

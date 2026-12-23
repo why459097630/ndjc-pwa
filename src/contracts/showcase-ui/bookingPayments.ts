@@ -67,6 +67,19 @@ export type BookingDepositQuote = { required: false } | {
   available: boolean
 }
 
+export function parseBookingDepositQuote(value: unknown): BookingDepositQuote {
+  if (!value || typeof value !== 'object') throw new Error('Invalid quote')
+  const q = value as Record<string, unknown>
+  if (q.required === false) return { required: false }
+  if (q.required !== true || typeof q.available !== 'boolean' ||
+      !['usd','eur','gbp','jpy','cad','aud'].includes(String(q.currency)) ||
+      !Number.isInteger(q.cancel_notice_hours) || Number(q.cancel_notice_hours) < 0 || Number(q.cancel_notice_hours) > 168 ||
+      !(q.amount_minor === null && !q.available || Number.isSafeInteger(q.amount_minor) && Number(q.amount_minor) > 0)) {
+    throw new Error('Invalid quote')
+  }
+  return q as BookingDepositQuote
+}
+
 export function parseDepositRuleValue(value: string, mode: DepositMode, currency: string): number | null {
   if (mode === 'fixed') return parseDepositAmount(value, currency)
   if (!/^\d+$/.test(value.trim())) return null

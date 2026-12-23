@@ -2998,9 +2998,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     closeFavorites()
   }
 
-  const bookingDeposit = useShowcaseBookingDeposit(repository, storeId, clientId, appointmentSourceDishId, screen === 'Appointments')
-  const detailDeposit = useShowcaseBookingDeposit(repository, storeId, clientId, selectedDish?.id ?? null,
-    screen === 'Detail' && Boolean(selectedDish?.bookingDepositRequired))
+  const depositDish = screen === 'Detail' ? selectedDish : activeAppointmentDish
+  const bookingDeposit = useShowcaseBookingDeposit(repository, storeId, clientId,
+    screen === 'Detail' ? selectedDish?.id ?? null : appointmentSourceDishId,
+    screen === 'Appointments' || screen === 'Detail', depositDish?.bookingDepositQuote)
+  const detailDeposit = bookingDeposit
   const {
     buildShowcaseBookingUiActions,
     saveAppointmentSettings,

@@ -32,6 +32,7 @@ export type ShowcaseCatalogItem = {
   bookingDepositAmountSet?: boolean
   bookingDepositMode?: import('./bookingPayments').ServiceDepositMode
   bookingDepositValue?: number | null
+  bookingDepositQuote?: import('./bookingPayments').BookingDepositQuote
   isRecommended: boolean
   isSoldOut: boolean
   isHidden: boolean

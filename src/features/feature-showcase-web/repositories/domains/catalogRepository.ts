@@ -21,6 +21,11 @@ import { firstNonBlankJsonString, jsonBoolean, jsonNullableNumber, jsonNullableS
 import { parseIsoMillis } from '../../showcaseDateTime'
 import { resolveShowcaseDisplayLanguage } from '../../showcaseI18n'
 import { normalizeDishBookingDurationMinutes } from '../../showcaseModels'
+import { parseBookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
+
+function publicDepositQuote(value: unknown) {
+  try { return parseBookingDepositQuote(value) } catch { return undefined }
+}
 
 type CatalogRepositoryContext = {
   requireStoreId: (storeId: string | null | undefined) => string
@@ -104,6 +109,7 @@ export class CatalogRepository {
       bookingDepositAmountSet: jsonBoolean(raw, 'booking_deposit_amount_set', false),
       bookingDepositMode: raw.booking_deposit_mode === 'fixed' || raw.booking_deposit_mode === 'percent' ? raw.booking_deposit_mode : 'default',
       bookingDepositValue: jsonNullableNumber(raw, 'booking_deposit_value'),
+      bookingDepositQuote: publicDepositQuote(raw.deposit_quote),
       recommended: jsonBoolean(raw, 'recommended', jsonBoolean(raw, 'is_recommended', false)),
       soldOut: jsonBoolean(raw, 'sold_out', jsonBoolean(raw, 'is_sold_out', false)),
       hidden: jsonBoolean(raw, 'hidden', jsonBoolean(raw, 'is_hidden', false)),
@@ -141,6 +147,7 @@ export class CatalogRepository {
       bookingDepositAmountSet: dish.bookingDepositAmountSet,
       bookingDepositMode: dish.bookingDepositMode,
       bookingDepositValue: dish.bookingDepositValue,
+      bookingDepositQuote: dish.bookingDepositQuote,
       isRecommended: dish.recommended,
       isSoldOut: dish.soldOut,
       isHidden: dish.hidden,
@@ -496,7 +503,7 @@ const orQuery = [
       return this.parseDishesArray(storeId, body, categoriesById, true)
     }
     const [code, body] = await this.context.httpPost(
-      this.context.restUrl('rpc/ndjc_public_catalog_page'),
+      this.context.restUrl('rpc/ndjc_public_catalog_with_deposits'),
       {
         p_store_id: storeId,
         p_language: resolveShowcaseDisplayLanguage(),

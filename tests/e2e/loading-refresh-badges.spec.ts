@@ -33,7 +33,7 @@ test('短暂切回前台不会重新加载商品列表', async ({ context, page 
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
-  const count = () => f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_page').length
+  const count = () => f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_with_deposits').length
   await expect.poll(count).toBeGreaterThan(0)
   await page.waitForLoadState('networkidle')
   const before = count()

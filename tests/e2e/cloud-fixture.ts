@@ -29,6 +29,7 @@ export function createCloudFixture() {
 
 export async function installCloudFixture(context: BrowserContext, options: {
   guestId?: string; sharedData?: Record<string, Record<string, unknown>[]>
+  catalogDepositQuote?: (row: Record<string, any>, data: Record<string, Record<string, any>[]>) => unknown
 } = {}) {
   const userId = options.guestId || defaultGuestId
   const token = guestToken(userId)
@@ -65,7 +66,8 @@ export async function installCloudFixture(context: BrowserContext, options: {
     }
     if (['/rest/v1/rpc/ndjc_inc_dish_click_count', '/rest/v1/rpc/ndjc_inc_announcement_view_count'].includes(url.pathname) && request.method() === 'POST') return respond(route, null)
     const body: any = request.method() === 'POST' ? request.postDataJSON() : null
-    if (request.method() === 'POST' && url.pathname === '/rest/v1/rpc/ndjc_public_catalog_page') {
+    if (request.method() === 'POST' && ['/rest/v1/rpc/ndjc_public_catalog_page',
+      '/rest/v1/rpc/ndjc_public_catalog_with_deposits'].includes(url.pathname)) {
       if (body?.p_store_id !== fixtureStore) return respond(route, { message: 'Store unavailable' }, 403)
       let rows = (data.dishes as Record<string, any>[]).filter(r => r.store_id === body.p_store_id && !r.hidden)
       const category = String(body.p_category || '').trim().toLowerCase()
@@ -93,7 +95,10 @@ export async function installCloudFixture(context: BrowserContext, options: {
         return diff || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id))
       })
       const offset = Number(body.p_offset || 0)
-      return respond(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
+      const page = rows.slice(offset, offset + Number(body.p_limit || 20))
+      return respond(route, url.pathname.endsWith('with_deposits')
+        ? page.map(row => ({ ...row, deposit_quote: options.catalogDepositQuote?.(row, data) ?? { required: false } }))
+        : page)
     }
     if (request.method() === 'POST' && url.pathname === '/rest/v1/rpc/ndjc_public_catalog_filters') {
       if (body?.p_store_id !== fixtureStore) return respond(route, { message: 'Store unavailable' }, 403)

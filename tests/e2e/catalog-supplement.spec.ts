@@ -71,7 +71,7 @@ test('G-X03 G-X04 组合价格筛选清除后重新查询', async ({ context, pa
   await dialog.getByRole('button', { name: 'Clear' }).click()
   await dialog.getByRole('button', { name: 'Apply' }).click()
   await expect(page.locator('article')).toHaveCount(SHOWCASE_PAGE_SIZE.homeDishes)
-  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_page' && r.method === 'POST').length).toBeGreaterThan(1)
+  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_public_catalog_with_deposits' && r.method === 'POST').length).toBeGreaterThan(1)
 })
 
 test('G-DETAIL-01 G-DETAIL-02 G-FAV-02 详情与收藏返回保持对应商品', async ({ context, page }) => {

@@ -3,7 +3,7 @@ import { installBusinessFixture } from './business-fixture'
 import { fixtureStore } from './cloud-fixture'
 import { SHOWCASE_PAGE_SIZE } from '../../src/features/feature-showcase-web/showcaseCloudConfig'
 
-const pageRpc = '/rest/v1/rpc/ndjc_public_catalog_page'
+const pageRpc = '/rest/v1/rpc/ndjc_public_catalog_with_deposits'
 const filterRpc = '/rest/v1/rpc/ndjc_public_catalog_filters'
 
 function seedHome(data: Record<string, Record<string, unknown>[]>) {

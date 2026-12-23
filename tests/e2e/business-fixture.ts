@@ -94,7 +94,14 @@ export function filterRows(input: Row[], params: URLSearchParams): Row[] {
 export async function installBusinessFixture(context: BrowserContext, options: {
   guestId?: string; sharedData?: Record<string, Row[]>
 } = {}) {
-  const base = await installCloudFixture(context, options)
+  const base = await installCloudFixture(context, { ...options, catalogDepositQuote: (dish, data) => {
+    const settings = data.fixture_deposit_settings?.[0]
+    const service = data.fixture_deposit_services?.find(r => r.dish_id === dish.id)
+    if (!settings?.enabled || !(dish.booking_deposit_required ?? Boolean(service))) return { required: false }
+    const amount = fixtureDepositAmount(dish, settings, service)
+    return { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
+      cancel_notice_hours: settings.cancel_notice_hours }
+  } })
   const currentGuest = options.guestId || defaultGuestId
   const passwords = new Map(identities.map((a) => [a.id, a.password]))
   const data: Record<string, Row[]> = base.data
@@ -177,7 +184,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     const media = path.startsWith('/storage/v1/object/') && ['PUT', 'POST'].includes(method) &&
       !path.includes('/sign/') ? { contentType: req.headers()['content-type'] || '', size: req.postDataBuffer()?.length || 0 } : undefined
     requests.push({ method, path, body, actor: actor?.id ?? null, query: url.search, ...(media ? { media } : {}) })
-    if (method === 'POST' && path === '/rest/v1/rpc/ndjc_public_catalog_page') {
+    if (method === 'POST' && ['/rest/v1/rpc/ndjc_public_catalog_page', '/rest/v1/rpc/ndjc_public_catalog_with_deposits'].includes(path)) {
       const offset = Number(body?.p_offset)
       const hold = catalogPageHolds.get(offset)
       if (hold) { catalogPageHolds.delete(offset); await hold }
@@ -391,7 +398,16 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         .sort((a, b) => String(b.last_message_at || '').localeCompare(String(a.last_message_at || '')) ||
           String(b.conversation_id).localeCompare(String(a.conversation_id)))
       const offset = Number(body.p_offset || 0)
-      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
+      const page = rows.slice(offset, offset + Number(body.p_limit || 20))
+      return reply(route, path.endsWith('with_deposits') ? page.map(dish => {
+        const settings = data.fixture_deposit_settings?.[0]
+        const service = data.fixture_deposit_services?.find(r => r.dish_id === dish.id)
+        const amount = fixtureDepositAmount(dish, settings, service)
+        const quote = settings?.enabled && (dish.booking_deposit_required ?? Boolean(service))
+          ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
+              cancel_notice_hours: settings.cancel_notice_hours } : { required: false }
+        return { ...dish, deposit_quote: quote }
+      }) : page)
     }
     if (method === 'POST' && path === '/rest/v1/rpc/ndjc_notification_receipts') {
       if (!guest || guest !== body.p_client_id || body.p_store_id !== fixtureStore)
@@ -453,9 +469,18 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         })
       }
       const offset = Number(body.p_offset || 0)
-      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
+      const page = rows.slice(offset, offset + Number(body.p_limit || 20))
+      return reply(route, path.endsWith('with_deposits') ? page.map(dish => {
+        const settings = data.fixture_deposit_settings?.[0]
+        const service = data.fixture_deposit_services?.find(r => r.dish_id === dish.id)
+        const amount = fixtureDepositAmount(dish, settings, service)
+        const quote = settings?.enabled && (dish.booking_deposit_required ?? Boolean(service))
+          ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
+              cancel_notice_hours: settings.cancel_notice_hours } : { required: false }
+        return { ...dish, deposit_quote: quote }
+      }) : page)
     }
-    if (path === '/rest/v1/rpc/ndjc_public_catalog_page' && method === 'POST') {
+    if (['/rest/v1/rpc/ndjc_public_catalog_page', '/rest/v1/rpc/ndjc_public_catalog_with_deposits'].includes(path) && method === 'POST') {
       if (![fixtureStore, otherStore].includes(body?.p_store_id)) return reply(route, { message: 'Store unavailable' }, 403)
       let rows = data.dishes.filter(r => r.store_id === body.p_store_id && !r.hidden)
       const category = String(body.p_category || '').trim().toLowerCase()
@@ -483,7 +508,16 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return diff || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id))
       })
       const offset = Number(body.p_offset || 0)
-      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
+      const page = rows.slice(offset, offset + Number(body.p_limit || 20))
+      return reply(route, path.endsWith('with_deposits') ? page.map(dish => {
+        const settings = data.fixture_deposit_settings?.[0]
+        const service = data.fixture_deposit_services?.find(r => r.dish_id === dish.id)
+        const amount = fixtureDepositAmount(dish, settings, service)
+        const quote = settings?.enabled && (dish.booking_deposit_required ?? Boolean(service))
+          ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
+              cancel_notice_hours: settings.cancel_notice_hours } : { required: false }
+        return { ...dish, deposit_quote: quote }
+      }) : page)
     }
     if (path === '/rest/v1/rpc/ndjc_admin_catalog_page' && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
@@ -513,7 +547,16 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return diff || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id))
       })
       const offset = Number(body.p_offset || 0)
-      return reply(route, rows.slice(offset, offset + Number(body.p_limit || 20)))
+      const page = rows.slice(offset, offset + Number(body.p_limit || 20))
+      return reply(route, path.endsWith('with_deposits') ? page.map(dish => {
+        const settings = data.fixture_deposit_settings?.[0]
+        const service = data.fixture_deposit_services?.find(r => r.dish_id === dish.id)
+        const amount = fixtureDepositAmount(dish, settings, service)
+        const quote = settings?.enabled && (dish.booking_deposit_required ?? Boolean(service))
+          ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
+              cancel_notice_hours: settings.cancel_notice_hours } : { required: false }
+        return { ...dish, deposit_quote: quote }
+      }) : page)
     }
     if (['/rest/v1/rpc/ndjc_save_catalog_item', '/rest/v1/rpc/ndjc_save_catalog_item_with_deposit'].includes(path) && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)

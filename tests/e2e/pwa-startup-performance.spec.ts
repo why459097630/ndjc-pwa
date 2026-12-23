@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { installBusinessFixture } from './business-fixture'
 import { fixtureStore } from './cloud-fixture'
 
-const catalogPage = '/rest/v1/rpc/ndjc_public_catalog_page'
+const catalogPage = '/rest/v1/rpc/ndjc_public_catalog_with_deposits'
 
 test('首页启动复用首批商品请求并支持搜索和重新加载', async ({ context, page }) => {
   const fixture = await installBusinessFixture(context)
