@@ -31,7 +31,7 @@ test('G-X48 G-X49 顾客和商家按状态及服务查询未加载预约', async
     await pick(guest, 'Status', 'Confirmed')
     await pick(guest, 'Item', 'Test Facial')
     await guest.locator('.ndjc-bookings-list-items').getByText('Test Facial', { exact: true }).first().click()
-    await guest.getByRole('dialog', { name: 'Booking details' }).press('Escape')
+    await guest.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
     await expect(guest.locator('.ndjc-bookings-list-items').getByText('Test Facial', { exact: true }).first()).toBeVisible()
     expect(guestFixture.requests.some(r => r.path === '/rest/v1/rpc/ndjc_appointment_list_page' &&
       (r.body as any)?.p_status === 'confirmed' && (r.body as any)?.p_service === 'Test Facial')).toBeTruthy()
@@ -42,7 +42,7 @@ test('G-X48 G-X49 顾客和商家按状态及服务查询未加载预约', async
     await pick(page, 'Status', 'Confirmed')
     await pick(page, 'Item', 'Test Facial')
     await page.getByRole('button', { name: /Test Facial.*Time/ }).click()
-    await page.getByRole('dialog', { name: 'Appointment details' }).press('Escape')
+    await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
     await expect(page.getByText('Test Facial', { exact: true }).first()).toBeVisible()
     expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_merchant_appointment_list_page' &&
       (r.body as any)?.p_status === 'confirmed' && (r.body as any)?.p_service === 'Test Facial')).toBeTruthy()

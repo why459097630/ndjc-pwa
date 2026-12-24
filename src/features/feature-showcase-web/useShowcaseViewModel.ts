@@ -1843,7 +1843,17 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   function closeToHome(): void {
     if (screen === ShowcaseScreens.ChangePassword && isChangingPassword) return
     if (screen === ShowcaseScreens.AdminBookingDetails && merchantBookingEditor.requestExit({ kind: 'home' })) return
+    if (screen === ShowcaseScreens.AdminBookingDetails) {
+      setRescheduleDraft(null)
+      setRescheduleError(null)
+    }
     backToHome()
+  }
+
+  function openBookingProduct(id: string): void {
+    setRescheduleDraft(null)
+    setRescheduleError(null)
+    openDetail(id)
   }
 
   function backFromDetail(): void {
@@ -4844,11 +4854,11 @@ const editDishState = { ...buildShowcaseEditDishUiState({
       if (!target) return
       merchantBookingEditor.allowExit()
       if (target.kind === 'home') closeToHome()
-      else if (target.kind === 'product') openDetail(target.id)
+      else if (target.kind === 'product') openBookingProduct(target.id)
       else handleShowcaseBack()
     },
     onOpenAppointmentProductDetail: (id: string) => {
-      if (!merchantBookingEditor.requestExit({ kind: 'product', id })) openDetail(id)
+      if (!merchantBookingEditor.requestExit({ kind: 'product', id })) openBookingProduct(id)
     },
     onSaveAllBookingSettings: async (value: import('@/contracts/showcase-ui/booking').ShowcaseAppointmentSettingsSaveInput, bookingChanged: boolean) => {
       setStatusMessage(null)

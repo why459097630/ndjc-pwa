@@ -939,14 +939,35 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         ]
       }] })
     }
+    const bookingSlotConflict = (row: Row, date: string, time: string, employeeId: unknown) => {
+      const start = Date.parse(date + 'T' + time + ':00Z')
+      const end = start + Number(row.booking_duration_minutes || 30) * 60000
+      return data.appointment_requests.some(other => other !== row && other.store_id === row.store_id &&
+        ['pending', 'confirmed'].includes(String(other.status)) &&
+        (!employeeId || !other.employee_id || other.employee_id === employeeId) &&
+        Date.parse(String(other.booking_start_local) + 'Z') < end &&
+        Date.parse(String(other.booking_end_local) + 'Z') > start)
+    }
     if (path === '/rest/v1/rpc/ndjc_reschedule_slots' && method === 'POST') {
       const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
-      if (!row || actor?.store !== row.store_id) return reply(route, { message: 'Forbidden' }, 403)
+      if (!row || actor?.store !== row.store_id) return reply(route, { code: '42501' }, 403)
+      const employeeId = body?.p_employee_id || row.employee_id
+      if (!['pending', 'confirmed'].includes(String(row.status))) return reply(route, { code: '22023' }, 400)
+      if (body?.p_employee_id) {
+        const employee = data.store_employees.find(r => r.id === employeeId && r.store_id === row.store_id && r.active)
+        const services = employee?.service_ids as string[] | null | undefined
+        if (!employee || (services && !services.includes(String(row.source_dish_id))))
+          return reply(route, { code: '22023' }, 400)
+      }
       const settings = data.appointment_settings.find(r => r.store_id === body.p_store_id)
-      const times = ['10:00', '11:00'].map(time => ({ time, available: outsideStoreBreak(settings, time) }))
-      return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
-        date: row.preferred_date, available: times.some(t => t.available), reason: '', times
-      }] })
+      const dates = [String(row.preferred_date), new Date(Date.parse(String(row.preferred_date) + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10)]
+      const days = dates.map(date => {
+        const times = ['10:00', '11:00'].map(time => ({
+          time, available: outsideStoreBreak(settings, time) && !bookingSlotConflict(row, date, time, employeeId)
+        }))
+        return { date, available: times.some(t => t.available), reason: '', times }
+      })
+      return reply(route, { time_zone: 'UTC', duration_minutes: 30, days })
     }
     if (path === '/rest/v1/rpc/ndjc_save_booking_changes' && method === 'POST') {
       const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
@@ -954,22 +975,30 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (row.updated_at !== body?.p_expected_updated_at) return reply(route, { code: '40001' }, 409)
       const status = String(body?.p_status)
       const employeeId = body?.p_employee_id
+      const date = String(body?.p_preferred_date || row.preferred_date)
+      const time = String(body?.p_preferred_time || row.preferred_time)
+      const moved = date !== row.preferred_date || time !== row.preferred_time
+      const reassigned = Boolean(employeeId && employeeId !== row.employee_id)
       if (!['pending', 'confirmed', 'cancelled', 'completed', 'no_show'].includes(status) ||
-          (row.status === 'cancelled' && row.cancelled_by === 'customer')) return reply(route, { code: '22023' }, 400)
-      if (employeeId && employeeId !== row.employee_id) {
+          (row.status === 'cancelled' && row.cancelled_by === 'customer') ||
+          ((moved || reassigned) && !['pending', 'confirmed'].includes(String(row.status))) ||
+          (reassigned && !['pending', 'confirmed'].includes(status))) return reply(route, { code: '22023' }, 400)
+      if (reassigned) {
         const employee = data.store_employees.find(r => r.id === employeeId && r.store_id === row.store_id)
         const services = employee?.service_ids as string[] | null | undefined
-        if (!employee?.active || (services && !services.includes(String(row.source_dish_id))) ||
-            !['pending', 'confirmed'].includes(String(row.status)) || !['pending', 'confirmed'].includes(status))
+        if (!employee?.active || (services && !services.includes(String(row.source_dish_id))))
           return reply(route, { code: '22023' }, 400)
-        const conflict = data.appointment_requests.some(r => r !== row && r.employee_id === employeeId &&
-          ['pending', 'confirmed'].includes(String(r.status)) &&
-          String(r.booking_start_local) < String(row.booking_end_local) &&
-          String(r.booking_end_local) > String(row.booking_start_local))
-        if (conflict) return reply(route, { code: '23P01' }, 409)
       }
+      if ((moved || reassigned) && bookingSlotConflict(row, date, time, employeeId || row.employee_id))
+        return reply(route, { code: '23P01' }, 409)
       const patch: Row = {}
       if (employeeId) patch.employee_id = employeeId
+      if (moved) {
+        const start = Date.parse(date + 'T' + time + ':00Z')
+        const end = new Date(start + Number(row.booking_duration_minutes || 30) * 60000).toISOString().slice(0, 19)
+        Object.assign(patch, { preferred_date: date, preferred_time: time,
+          booking_start_local: date + 'T' + time + ':00', booking_end_local: end })
+      }
       if (row.status !== status) {
         patch.status = status
         patch.cancelled_by = status === 'cancelled' ? 'merchant' : null

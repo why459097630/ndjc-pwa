@@ -64,13 +64,16 @@ test('列表详情一次保存员工和状态并防止重复提交 @BOOKADMIN-03
 })
 
 test('周表员工冲突时保留草稿并可改选重试 @BOOKADMIN-03', async ({ context, page }) => {
-  const { f, date } = await setup(context, page, true)
+  const { f, date } = await setup(context, page)
   await page.getByRole('button', { name: 'Week', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
   await page.getByRole('button', { name: /Unified guest, Test Haircut/ }).click()
   const field = page.getByLabel('Assign employee')
   await chooseSelectValue(field, 'hair-a')
   await page.getByRole('button', { name: 'Confirmed', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeEnabled()
+  f.data.appointment_requests.push({ ...f.data.appointment_requests[0], id: 'busy-booking',
+    customer_name: 'Other guest', employee_id: 'hair-a', status: 'confirmed' })
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
   await expect(page.locator('.ndjc-booking-details-page').getByRole('alert')).toContainText('Unable to save')
   await expect(field).toHaveAttribute('data-value', 'hair-a')

@@ -55,7 +55,7 @@ for (const outcome of ['success', 'cancel'] as const) {
         await merchant.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true }).first().click()
         await expect(merchant.getByText(/15.00 USD · Paid/)).toBeVisible()
         await expect(merchant.getByText('Full refund with at least 24h notice.')).toBeVisible()
-        await expect(merchant.getByRole('dialog', { name: 'Appointment details' })
+        await expect(merchant.locator('.ndjc-booking-details-page')
           .getByRole('button', { name: 'Pending', exact: true })).toHaveAttribute('aria-pressed', 'true')
       } finally { await mc.close() }
     }

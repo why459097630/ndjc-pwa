@@ -79,11 +79,11 @@ test('G-X43 商家放弃改期后原预约保持且不写入', async ({ context,
   f.data.appointment_requests.push(booking('draft-booking', 'confirmed'))
   await calendar(page)
   await page.getByRole('button', { name: /Booking Guest/ }).click()
-  await page.getByRole('button', { name: 'Reschedule booking' }).click()
   await page.getByRole('button', { name: '11:00', exact: true }).click()
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('dialog', { name: 'Discard unsaved changes?' }).getByRole('button', { name: 'Discard' }).click()
   expect(f.data.appointment_requests[0].preferred_time).toBe('10:00')
-  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_reschedule_booking')).toHaveLength(0)
+  expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_save_booking_changes')).toHaveLength(0)
 })
 
 test('G-BOOKSET-01 G-X56 预约窗口、间隔和提醒模式保存', async ({ context, page }) => {
@@ -135,9 +135,8 @@ test('G-MYBOOK-02 G-MYBOOK-04 商家改期和顾客取消后商家日历回读',
     await expect(guest.getByRole('button', { name: 'Reschedule booking' })).toHaveCount(0)
     await calendar(page)
     await page.getByRole('button', { name: /Booking Guest/ }).click()
-    await page.getByRole('button', { name: 'Reschedule booking' }).click()
-    await page.getByRole('button', { name: '11:00', exact: true }).click()
-    await page.getByRole('button', { name: 'Save new time' }).click()
+      await page.getByRole('button', { name: '11:00', exact: true }).click()
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click()
     await expect.poll(() => f.data.appointment_requests[0].preferred_time).toBe('11:00')
     await calendar(page)
     await expect(page.getByRole('button', { name: /Booking Guest/ })).toBeVisible()
@@ -167,6 +166,7 @@ test('G-X50 复制预约联系方式不写入预约', async ({ context, page }) 
 })
 
 test('G-APPT-03 G-EMP-02 G-EMP-03 @APPT-03 员工解绑或停用后顾客选择列表更新', async ({ browser, context, page }) => {
+  test.setTimeout(120_000)
   const f = await installBusinessFixture(context)
   f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
   const shifts = Array.from({ length: 7 }, (_, weekday) => ({ weekday, start: '09:00', end: '17:00' }))
@@ -174,7 +174,7 @@ test('G-APPT-03 G-EMP-02 G-EMP-03 @APPT-03 员工解绑或停用后顾客选择�
     { id: 'hair-employee', store_id: fixtureStore, name: 'Hair specialist', active: true, service_ids: ['dish-hair'], weekly_schedule: shifts, date_exceptions: [] },
     { id: 'care-employee', store_id: fixtureStore, name: 'Care specialist', active: true, service_ids: ['dish-care'], weekly_schedule: shifts, date_exceptions: [] }
   )
-  const gc = await browser.newContext()
+  const gc = await browser.newContext({ serviceWorkers: 'block' })
   await installBusinessFixture(gc, { guestId: defaultGuestId, sharedData: f.data })
   const guest = await gc.newPage()
   const open = async () => {
