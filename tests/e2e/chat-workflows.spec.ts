@@ -189,7 +189,7 @@ test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHA
   }
   await expect(page.getByText('1 unread conversations', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /^Messages/ }).click()
-  await page.getByText('Other customer', { exact: true }).click()
+  await page.getByText('Customer #2', { exact: true }).click()
   await expect(page.getByText('Private message', { exact: true })).toBeVisible()
   await expect.poll(() => f.data.chat_messages.find(r => r.id === 'other-message')?.is_read).toBe(true)
   await page.goto('/pwa/' + fixtureStore)

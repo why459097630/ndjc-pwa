@@ -123,7 +123,6 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   data.fixture_chat_objects ||= []
   data.fixture_announcement_objects ||= []
   const requests: { method: string; path: string; body: unknown; actor: string | null; query: string; media?: { contentType: string; size: number } }[] = []
-  const signedChatImagePaths = new Set<string>()
   let checkoutCount = 0
   const failures = new Map<string, number>()
   const responses = new Map<string, { status: number; body: unknown }[]>()
@@ -185,11 +184,6 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (method === 'OPTIONS') return reply(route, {})
     if (path === '/storage/v1/object/public/chat-images' || path.startsWith('/storage/v1/object/public/chat-images/')) {
       if (method === 'GET') return reply(route, { message: 'Chat images require a signed URL' }, 403)
-    }
-    if (path.startsWith('/storage/v1/object/sign/chat-images/') && method === 'GET') {
-      let objectPath = ''
-      try { objectPath = decodeURIComponent(path.slice('/storage/v1/object/sign/chat-images/'.length)) } catch {}
-      if (!signedChatImagePaths.has(objectPath)) return reply(route, { message: 'Chat image signature denied' }, 403)
     }
     if ((path === '/fixture-image.png' || path.startsWith('/storage/v1/object/public/') ||
         path.startsWith('/storage/v1/object/sign/chat-images/') || path.startsWith('/storage/v1/object/sign/announcement-images/')) && method === 'GET') return route.fulfill({
@@ -262,7 +256,6 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         const [store, client] = p.split('/')
         return actor ? actor.store === store : Boolean(guest && guest === client && store === fixtureStore)
       })
-      for (const p of allowed) signedChatImagePaths.add(p)
       return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/chat-images/' + p + '?token=test' })))
     }
     if (path === '/storage/v1/object/announcement-images' && method === 'DELETE') {

@@ -52,6 +52,7 @@ test('聊天只签出当前商户图片且拒绝跨商户图片访问 @MEDIA-03'
   expect(signingRequests.length).toBeGreaterThan(0)
   const requestedPaths = signingRequests.flatMap(r => (r.body as { paths: string[] }).paths)
   expect(new Set(requestedPaths)).toEqual(new Set([ownPath]))
+  await expect(page.getByRole('img', { name: 'Chat image' }).first()).toBeVisible()
   const imageSources = await page.getByRole('img', { name: 'Chat image' }).evaluateAll(nodes =>
     nodes.map(node => (node as HTMLImageElement).src))
   expect(imageSources.length).toBeGreaterThan(0)
