@@ -6,6 +6,7 @@ const ts = require('typescript')
 
 function worker(deliveries, sendResult) {
   const calls = []
+  const sends = []
   let handler
   const db = {
     rpc: async (name, args) => {
@@ -22,12 +23,24 @@ function worker(deliveries, sendResult) {
     exports: {}, Response, Request,
     Deno: { env: { get: () => 'configured' }, serve: fn => { handler = fn } },
     require: name => name.startsWith('npm:') ? { createClient: () => db } :
-      name.includes('webPush') ? { sendToPushDevice: async () => sendResult } :
+      name.includes('webPush') ? { sendToPushDevice: async (...args) => { sends.push(args); return sendResult } } :
       { isAllowedAnnouncementPushToken: token => token === 'allowed' }
   }
   vm.runInNewContext(code, context)
-  return { handler, calls }
+  return { handler, calls, sends }
 }
+
+test('reschedule notification includes the new time and saved refund deadline', async () => {
+  const payload = { type: 'appointment_status', event_type: 'appointment_rescheduled', preferred_date: '2030-01-04',
+    preferred_time: '11:00', booking_time_zone: 'Asia/Shanghai', refund_deadline_local: '2030-01-03 11:00' }
+  const delivery = { token: 'allowed', store_id: 's', device_id: 'd', audience: 'appointment_client', payload }
+  const { handler, sends } = worker([delivery, { ...delivery, payload: { ...payload, refund_deadline_local: undefined } }],
+    { ok: true, status: 201 })
+  await handler(new Request('https://test', { method: 'POST', headers: { 'x-ndjc-announcement-secret': 'a'.repeat(72) } }))
+  assert.equal(sends[0][1], 'Booking rescheduled')
+  assert.match(sends[0][2], /2030-01-04 11:00 \(Asia\/Shanghai\).*2030-01-03 11:00/)
+  assert.doesNotMatch(sends[1][2], /Full refund/)
+})
 test('worker rejects unauthenticated requests and records retry, dead and sent outcomes', async () => {
   const delivery = token => ({ token, store_id: 's', device_id: 'd', audience: 'chat_client', payload: { type: 'chat_message' } })
   const secret = 'a'.repeat(72)

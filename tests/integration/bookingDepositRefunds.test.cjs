@@ -73,6 +73,15 @@ test('deposit cancellation, refund retries and external refunds stay isolated @P
       await q("update appointment_requests set status=$2 where id=$1", [id(n), status])
       assert.equal(await state(n), expected)
     }
+    // A reschedule changes the start used for the deadline, while the saved notice stays 24h.
+    for (const [n, initialHours, movedHours, expected] of [[9, 48, 1, 'retained'], [10, 1, 48, 'refund_pending']]) {
+      await q("insert into appointment_requests(id,store_id,client_id,status,booking_start_local,booking_time_zone) values ($1,'a','c','confirmed',(now() at time zone 'UTC') + make_interval(hours => $2::int),'UTC')", [id(n), initialHours])
+      await q("insert into booking_deposit_payments(booking_id,store_id,stripe_account_id,stripe_mode,amount_minor,currency,cancel_notice_hours,state,expires_at,stripe_payment_intent_id) values ($1,'a','acct','test',1000,'usd',24,'paid',now(),$2)", [id(n), 'pi_' + n])
+      await q("update appointment_requests set booking_start_local=(now() at time zone 'UTC') + make_interval(hours => $2::int) where id=$1", [id(n), movedHours])
+      await q("update appointment_requests set status='cancelled',cancelled_by='customer' where id=$1", [id(n)])
+      assert.equal(await state(n), expected)
+      assert.equal((await q('select cancel_notice_hours from booking_deposit_payments where booking_id=$1', [id(n)]))[0].cancel_notice_hours, 24)
+    }
     await db.exec('grant usage on schema public to anon; set role anon')
     await assert.rejects(q('select * from ndjc_claim_deposit_refunds()'),/permission denied/)
     assert.equal((await q("select * from ndjc_booking_deposit_summary('a',$1::uuid[])",[[id(1)]] )).length,0)

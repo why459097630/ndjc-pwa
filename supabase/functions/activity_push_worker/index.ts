@@ -11,6 +11,16 @@ const isDelivery = (v: unknown): v is Delivery => !!v && typeof v === "object" &
   "device_id" in v && typeof v.device_id === "string" && "audience" in v && typeof v.audience === "string" &&
   "payload" in v && !!v.payload && typeof v.payload === "object";
 
+function activityPushCopy(payload: Record<string, string>): [string, string] {
+  if (payload.type === "chat_message") return ["New message", "Open the app to view details"];
+  if (payload.event_type === "appointment_rescheduled" && payload.preferred_date && payload.preferred_time) {
+    const zone = payload.booking_time_zone || "UTC";
+    const deadline = payload.refund_deadline_local ? ` Full refund until ${payload.refund_deadline_local} (${zone}).` : "";
+    return ["Booking rescheduled", `New time: ${payload.preferred_date} ${payload.preferred_time} (${zone}).${deadline}`];
+  }
+  return ["Booking update", "Open the app to view details"];
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
   const secret = req.headers.get("x-ndjc-announcement-secret") || "";
@@ -33,9 +43,9 @@ Deno.serve(async (req: Request) => {
       if (!isAllowedAnnouncementPushToken(delivery.token)) outcome = "dead";
       else {
         try {
-          const chat = delivery.payload.type === "chat_message";
-          const result = await sendToPushDevice(delivery.token, chat ? "New message" : "Booking update",
-            "Open the app to view details", "web_push", { ...delivery.payload, notification_id: lease.delivery_id }, 86400);
+          const [title, body] = activityPushCopy(delivery.payload);
+          const result = await sendToPushDevice(delivery.token, title, body, "web_push",
+            { ...delivery.payload, notification_id: lease.delivery_id }, 86400);
           status = result.status;
           outcome = result.ok ? "sent" : [404, 410].includes(status) ? "dead" : "retry";
           if (outcome === "dead") await db.from("push_devices").delete().eq("id", delivery.device_id)
