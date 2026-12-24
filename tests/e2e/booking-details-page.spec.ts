@@ -13,7 +13,7 @@ function addBooking(data: Awaited<ReturnType<typeof installBusinessFixture>>['da
   })
 }
 
-test('Guest booking details open as a page and return to the list', async ({ context, page }) => {
+test('Guest booking details open as a page and return to the list @MYBOOK-06', async ({ context, page }) => {
   const fixture = await installBusinessFixture(context)
   addBooking(fixture.data)
   await page.goto('/pwa/' + fixtureStore)
@@ -29,7 +29,7 @@ test('Guest booking details open as a page and return to the list', async ({ con
   await expect(page.locator('.ndjc-bookings-filter-card-wrap')).toBeVisible()
 })
 
-test('Merchant appointment details and reschedule share booking date and time controls', async ({ context, page }) => {
+test('Merchant appointment details and reschedule share booking date and time controls @BOOKADMIN-07', async ({ context, page }) => {
   const fixture = await installBusinessFixture(context)
   addBooking(fixture.data)
   await page.goto('/pwa/' + fixtureStore)
