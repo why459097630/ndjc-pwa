@@ -1,0 +1,49 @@
+{
+  "name": "ndjc-pwa-core-template",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/write-pwa-build-version.mjs && next dev --webpack",
+    "build": "node scripts/write-pwa-build-version.mjs && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "validate": "node scripts/validate-template.mjs",
+    "test:store-profile": "node scripts/compile-test-typescript.mjs && node --test .cache/ndjc-catalog-tests/tests/unit/storeProfileDomain.test.js tests/integration/storeProfileVersion.test.cjs tests/integration/storeProfileImagePolicy.test.cjs tests/integration/storeProfilePermissions.test.cjs",
+    "test:repository": "node scripts/compile-test-typescript.mjs && node --test .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseRepositoryRequests.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseCatalogRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseStoreProfileRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseBookingRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseAnnouncementRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseAccountRepository.test.js .cache/ndjc-catalog-tests/tests/unit/repositories/showcasePushDeviceRepository.test.js",
+    "test:catalog": "node scripts/compile-test-typescript.mjs && node --test .cache/ndjc-catalog-tests/tests/unit/text/utf8.test.js .cache/ndjc-catalog-tests/tests/unit/catalog/showcaseCatalogDomain.test.js .cache/ndjc-catalog-tests/tests/unit/favorites/showcaseFavoritesDomain.test.js .cache/ndjc-catalog-tests/tests/unit/booking/showcaseBookingDomain.test.js .cache/ndjc-catalog-tests/tests/unit/chat/showcaseChatDomains.test.js .cache/ndjc-catalog-tests/tests/unit/sync/showcaseSyncDomain.test.js",
+    "test:guest-identity": "node scripts/compile-test-typescript.mjs && node --test tests/integration/guestIdentity.test.cjs",
+    "test:booking-reminders": "node --test tests/integration/bookingReminders.test.cjs",
+    "test:calendar": "node scripts/compile-test-typescript.mjs && node --test .cache/ndjc-catalog-tests/tests/unit/booking/showcaseBookingCalendarDomain.test.js tests/integration/bookingCalendar.test.cjs",
+    "test:employees": "node scripts/compile-test-typescript.mjs && node --test .cache/ndjc-catalog-tests/tests/unit/employees/showcaseEmployeeScheduleDomain.test.js tests/integration/employeeSchedules.test.cjs tests/integration/employeeArchive.test.cjs .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseEmployeeRepository.test.js",
+    "test:employee-booking": "node --test tests/integration/employeeBooking.test.cjs",
+    "acceptance:generate": "node scripts/acceptance-catalog.mjs --write",
+    "acceptance:check": "node scripts/acceptance-catalog.mjs",
+    "test:e2e": "playwright test",
+    "test:acceptance-types": "tsc -p tsconfig.acceptance.json",
+    "test:images": "node --test tests/unit/showcaseImageProcessing.test.mjs tests/unit/showcaseImageVariantMap.test.mjs",
+    "test:regression": "npm run test:images && npm run test:repository && npm run test:catalog && npm run test:calendar && npm run test:employees && node --test --test-concurrency=1 tests/integration/*.test.cjs",
+    "acceptance:find": "node scripts/acceptance-find.mjs",
+    "acceptance:report": "node scripts/acceptance-report.mjs",
+    "test:acceptance-report": "node --test tests/acceptance/report.test.mjs tests/acceptance/merge-playwright.test.mjs",
+    "acceptance:audit": "node scripts/acceptance-audit.mjs",
+    "acceptance:supplement:check": "node scripts/acceptance-supplement-audit.mjs",
+    "test:fixture": "node --test tests/acceptance/business-fixture.test.ts",
+    "test:acceptance-node": "node scripts/acceptance-node-run.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.105.4",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "next": "^16.2.6",
+    "react": "latest",
+    "react-dom": "latest",
+    "sharp": "0.34.5",
+    "typescript": "latest"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@playwright/test": "1.66.1",
+    "pg": "^8.23.1"
+  }
+}

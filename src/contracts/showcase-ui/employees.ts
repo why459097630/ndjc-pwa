@@ -1,0 +1,39 @@
+export type EmployeeShift = {
+  start: string
+  end: string
+  breakStart?: string
+  breakEnd?: string
+}
+
+export type EmployeeWeekShift = EmployeeShift & { weekday: number }
+export type EmployeeException = { date: string; kind: 'off' } |
+  (EmployeeShift & { date: string; kind: 'work' })
+
+export type ShowcaseEmployee = {
+  id: string
+  version?: string | null
+  name: string
+  active: boolean
+  archived?: boolean
+  serviceIds?: string[] | null
+  weeklySchedule: EmployeeWeekShift[]
+  dateExceptions: EmployeeException[]
+}
+
+export type ShowcaseEmployeeManagement = {
+  load: () => Promise<ShowcaseEmployee[]>
+  loadForBookings: () => Promise<ShowcaseEmployee[]>
+  loadServices: () => Promise<EmployeeOption[]>
+  save: (employee: ShowcaseEmployee) => Promise<boolean>
+  remove: (employee: ShowcaseEmployee) => Promise<void>
+  validate: (employee: ShowcaseEmployee) => Record<string, string>
+}
+
+export type ShowcaseEmployeeManagerActions = {
+  management: ShowcaseEmployeeManagement
+  readOnly?: boolean
+  onBack: () => void
+  onBackToHome: () => void
+}
+
+export type EmployeeOption = { id: string; name: string }

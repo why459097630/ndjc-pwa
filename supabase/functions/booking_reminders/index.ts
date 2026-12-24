@@ -1,0 +1,106 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { sendToPushDevice } from "../_shared/webPush.ts";
+
+type Lease = { delivery_id: string; lease_id: string };
+type Delivery = {
+  token: string;
+  store_id: string;
+  booking_id: string;
+  starts_at: string;
+  lead_minutes: number;
+};
+
+function isLease(value: unknown): value is Lease {
+  return typeof value === "object" && value !== null &&
+    "delivery_id" in value && typeof value.delivery_id === "string" &&
+    "lease_id" in value && typeof value.lease_id === "string";
+}
+
+function isDelivery(value: unknown): value is Delivery {
+  return typeof value === "object" && value !== null &&
+    "token" in value && typeof value.token === "string" &&
+    "store_id" in value && typeof value.store_id === "string" &&
+    "booking_id" in value && typeof value.booking_id === "string" &&
+    "starts_at" in value && typeof value.starts_at === "string" &&
+    "lead_minutes" in value && (value.lead_minutes === 60 || value.lead_minutes === 1440);
+}
+
+function json(body: Record<string, unknown>, status: number): Response {
+  return Response.json(body, { status });
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const secret = request.headers.get("x-ndjc-reminder-secret") || "";
+  if (!/^[0-9a-f-]{72}$/.test(secret)) return json({ error: "Forbidden" }, 403);
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return json({ error: "Worker not configured" }, 503);
+
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: leases, error: claimError } = await db.rpc("ndjc_claim_booking_reminders", {
+    p_secret: secret,
+  });
+  if (claimError) {
+    return json({ error: claimError.code === "42501" ? "Forbidden" : "Claim failed" },
+      claimError.code === "42501" ? 403 : 503);
+  }
+
+  let sent = 0;
+  let failed = 0;
+  const claimed: unknown = leases;
+  if (!Array.isArray(claimed) || !claimed.every(isLease)) {
+    return json({ error: "Invalid claim response" }, 503);
+  }
+  for (const lease of claimed) {
+    const { data: rows, error: readError } = await db.rpc("ndjc_get_booking_reminder", {
+      p_id: lease.delivery_id,
+      p_lease: lease.lease_id,
+    });
+    if (readError) {
+      failed++;
+      continue; // The lease expires and can be reclaimed.
+    }
+    const response: unknown = rows;
+    if (!Array.isArray(response) || (response.length > 0 && !isDelivery(response[0]))) {
+      failed++;
+      continue;
+    }
+    const delivery: Delivery | undefined = response[0];
+    let outcome: "sent" | "retry" | "dead" = "dead";
+    if (delivery) {
+      try {
+        const result = await sendToPushDevice(
+          delivery.token,
+          "Booking reminder",
+          delivery.lead_minutes === 1440
+            ? "Your confirmed booking is coming up in about 24 hours."
+            : "Your confirmed booking is coming up in about 1 hour.",
+          "web_push",
+          {
+            type: "appointment_reminder",
+            push_type: "appointment_reminder",
+            store_id: delivery.store_id,
+            appointment_id: delivery.booking_id,
+            appointment_status: "confirmed",
+            open_as: "client",
+            target_audience: "appointment_client",
+            notification_id: lease.delivery_id,
+            badge: "/icons/push/appointment-badge.svg",
+          },
+        );
+        outcome = result.ok ? "sent" : [400, 404, 410].includes(result.status) ? "dead" : "retry";
+      } catch {
+        outcome = "retry";
+      }
+    }
+    const { error: finishError } = await db.rpc("ndjc_finish_booking_reminder", {
+      p_id: lease.delivery_id,
+      p_lease: lease.lease_id,
+      p_result: outcome,
+    });
+    if (finishError || outcome === "retry") failed++;
+    if (outcome === "sent") sent++;
+  }
+  return json({ sent, failed }, 200);
+});

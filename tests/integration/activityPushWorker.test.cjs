@@ -1,0 +1,42 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const ts = require('typescript')
+
+function worker(deliveries, sendResult) {
+  const calls = []
+  let handler
+  const db = {
+    rpc: async (name, args) => {
+      calls.push([name, args])
+      if (name === 'ndjc_claim_activity_push') return { data: deliveries.map((_, i) => ({ delivery_id: String(i), lease_id: 'lease' })) }
+      if (name === 'ndjc_get_activity_push') return { data: deliveries[Number(args.p_id)] ? [deliveries[Number(args.p_id)]] : [] }
+      return { data: null }
+    },
+    from: () => ({ delete: () => ({ eq() { return this }, then(resolve) { resolve({}) } }) })
+  }
+  const source = fs.readFileSync('supabase/functions/activity_push_worker/index.ts', 'utf8')
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
+  const context = {
+    exports: {}, Response, Request,
+    Deno: { env: { get: () => 'configured' }, serve: fn => { handler = fn } },
+    require: name => name.startsWith('npm:') ? { createClient: () => db } :
+      name.includes('webPush') ? { sendToPushDevice: async () => sendResult } :
+      { isAllowedAnnouncementPushToken: token => token === 'allowed' }
+  }
+  vm.runInNewContext(code, context)
+  return { handler, calls }
+}
+test('worker rejects unauthenticated requests and records retry, dead and sent outcomes', async () => {
+  const delivery = token => ({ token, store_id: 's', device_id: 'd', audience: 'chat_client', payload: { type: 'chat_message' } })
+  const secret = 'a'.repeat(72)
+  for (const [status, outcome] of [[503, 'retry'], [410, 'dead'], [201, 'sent']]) {
+    const { handler, calls } = worker([delivery('allowed'), delivery('unsafe'), null], { ok: status === 201, status })
+    assert.equal((await handler(new Request('https://test', { method: 'POST' }))).status, 403)
+    const response = await handler(new Request('https://test', { method: 'POST', headers: { 'x-ndjc-announcement-secret': secret } }))
+    assert.equal(response.status, 200)
+    const finishes = calls.filter(([name]) => name === 'ndjc_finish_activity_push').map(([, args]) => args.p_result)
+    assert.deepEqual(finishes.sort(), [outcome, 'dead', 'cancelled'].sort())
+  }
+})

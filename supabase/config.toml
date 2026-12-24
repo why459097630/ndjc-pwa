@@ -1,0 +1,12 @@
+project_id = "ndjc-pwa"
+
+[auth]
+enable_anonymous_sign_ins = true
+
+[functions.booking_reminders]
+# The worker authenticates its private scheduler secret through a service-role RPC.
+verify_jwt = false
+
+[functions.announcement_push_worker]
+# The private scheduler secret is verified by the claim RPC.
+verify_jwt = false

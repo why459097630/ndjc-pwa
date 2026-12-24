@@ -1,0 +1,165 @@
+name: PWA acceptance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pwa-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ndjc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    env:
+      NDJC_TEST_POSTGRES_URL: postgres://postgres:ndjc_test@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run validate
+      - run: npm run acceptance:check
+      - run: npm run acceptance:audit
+      - run: npm run test:fixture
+      - run: npm run test:acceptance-types
+      - run: npm run test:acceptance-report
+      - run: npm run test:acceptance-node
+      - run: npm run test:regression
+      - name: Upload Node results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-node-results
+          path: .cache/acceptance/node-results.jsonl
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL: https://ndjc-test.invalid
+      NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY: ndjc-test-anon
+      NEXT_PUBLIC_NDJC_WEB_URL: https://ndjc-test.invalid
+      NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY: BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      NEXT_TELEMETRY_DISABLED: '1'
+      NDJC_E2E_PRODUCTION: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/8
+      - name: Upload browser shard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-browser-${{ matrix.shard }}
+          path: .cache/acceptance/playwright.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-traces-${{ matrix.shard }}
+          path: .cache/acceptance/artifacts/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL: https://ndjc-test.invalid
+      NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY: ndjc-test-anon
+      NEXT_PUBLIC_NDJC_WEB_URL: https://ndjc-test.invalid
+      NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY: BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e -- tests/e2e/pwa-app-lifecycle.spec.ts tests/e2e/pwa-push-worker.spec.ts
+        env:
+          NDJC_E2E_PRODUCTION: '1'
+      - name: Upload production test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-production-results
+          path: .cache/acceptance/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    if: always()
+    needs: [regression, browser, production]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: pwa-node-results
+          path: .cache/acceptance
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pwa-browser-*
+          path: .cache/acceptance/shards
+      - run: node scripts/acceptance-merge-playwright.mjs 8
+      - run: npm run acceptance:report -- --require-results
+      - name: Require all jobs to pass
+        env:
+          REGRESSION: ${{ needs.regression.result }}
+          BROWSER: ${{ needs.browser.result }}
+          PRODUCTION: ${{ needs.production.result }}
+        run: test "$REGRESSION" = success && test "$BROWSER" = success && test "$PRODUCTION" = success
+      - name: Upload combined report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwa-acceptance-report
+          path: .cache/acceptance/summary.md
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
