@@ -3071,7 +3071,7 @@
     "action": "发布测试公告并核对隔离投递与重试",
     "expected": "仅同商户同环境的订阅收到通知；重复发布不重复入队",
     "priority": "P1",
-    "method": "db",
+    "method": "integration",
     "tests": [
       {
         "kind": "db",
@@ -3081,6 +3081,11 @@
       {
         "kind": "integration",
         "file": "tests/integration/announcementWorker.test.cjs",
+        "scope": "scenario"
+      },
+      {
+        "kind": "integration",
+        "file": "tests/integration/announcementDeliveryIntegration.test.cjs",
         "scope": "scenario"
       },
       {
