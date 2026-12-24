@@ -203,3 +203,49 @@ test('通知点击等待页面确认，页面无响应时使用目标地址', as
   })
   expect(result).toEqual({ first: [0, 1], second: [1, 2] })
 })
+
+test('通知通过真实窗口确认，未确认时导航到安全目标 @PWA-06', async ({ page, context }) => {
+  const ts = await import('typescript')
+  const source = readFileSync('src/pwa/pushRouter.ts', 'utf8')
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  await install(page)
+  await page.addScriptTag({ content: `(() => {
+    const exports = {};
+    ${compiled}
+    window.ndjcRemovePushListener = exports.installPushRouteListener();
+    exports.subscribePushRoute(payload => { window.ndjcReceivedPush = payload; });
+  })()` })
+  const worker = context.serviceWorkers()[0]
+  const routePush = () => worker.evaluate(async () => {
+    const sw = globalThis as unknown as {
+      clients: { matchAll: (options: object) => Promise<Array<{
+        url: string; postMessage: (...args: unknown[]) => void; navigate: (url: string) => Promise<unknown>
+      }>> }
+      ndjcRouteForPushPayload: (payload: object) => string
+      appendPushPayloadToRoute: (route: string, payload: object) => string
+      ndjcFocusAnnouncementClient: (client: object, route: string, payload: object) => Promise<unknown>
+    }
+    const payload = { type: 'announcement', store_id: 'test', announcement_id: 'ann-1',
+      open_as: 'client', url: 'https://evil.example/pwa/other' }
+    const client = (await sw.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .find(item => new URL(item.url).pathname === '/pwa/test')
+    if (!client) throw new Error('Missing test window')
+    const route = sw.appendPushPayloadToRoute(sw.ndjcRouteForPushPayload(payload), payload)
+    await sw.ndjcFocusAnnouncementClient({
+      postMessage: (...args: unknown[]) => client.postMessage(...args),
+      navigate: async (url: string) => {
+        await client.navigate(url)
+        return { focus: async () => undefined }
+      },
+      focus: async () => undefined
+    }, route, payload)
+  })
+  await routePush()
+  await expect.poll(() => page.evaluate(() =>
+    (window as unknown as { ndjcReceivedPush?: { announcement_id: string } }).ndjcReceivedPush?.announcement_id)).toBe('ann-1')
+  expect(new URL(page.url()).pathname).toBe('/pwa/test')
+  await page.evaluate(() => (window as unknown as { ndjcRemovePushListener: () => void }).ndjcRemovePushListener())
+  await routePush()
+  await page.waitForURL(url => url.pathname === '/pwa/test' && url.searchParams.get('announcement_id') === 'ann-1')
+  expect(new URL(page.url()).origin).toBe(origin)
+})

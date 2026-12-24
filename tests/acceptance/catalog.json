@@ -3261,20 +3261,25 @@
     "role": "顾客",
     "area": "推送与权限",
     "title": "通知跳转",
-    "action": "在测试设备点击通知",
-    "expected": "打开正确页面且校验访问权限",
+    "action": "点击测试通知并验证窗口确认、回退与访问权限",
+    "expected": "打开正确页面，拒绝跨站目标和未授权的私密内容",
     "priority": "P1",
-    "method": "integration",
+    "method": "e2e",
     "tests": [
       {
         "kind": "integration",
         "file": "tests/integration/serviceWorkerAcceptance.test.cjs",
-        "scope": "partial"
+        "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/service-worker-lifecycle.spec.ts",
+        "scope": "scenario"
       },
       {
         "kind": "e2e",
         "file": "tests/e2e/boundary-acceptance.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": []

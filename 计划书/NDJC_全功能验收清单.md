@@ -326,7 +326,7 @@
 | --- | --- | --- | --- | --- | --- |
 | PWA-04 拒绝推送权限 | 商家 / Home | 拒绝通知权限后进入设置 | 显示权限状态且不反复强制弹窗 | P1 | e2e `tests/e2e/pwa-navigation.spec.ts` |
 | PWA-05 退出后推送 | 商家 / Home | 退出商家账号后发送测试事件 | 不向已退出商家身份展示私密通知 | P1 | unit 部分验证 `tests/unit/repositories/showcasePushDeviceRepository.test.ts`，e2e 部分验证 `tests/e2e/service-worker-lifecycle.spec.ts`，e2e `tests/e2e/auth-profile.spec.ts` |
-| PWA-06 通知跳转 | 顾客 / Home | 在测试设备点击通知 | 打开正确页面且校验访问权限 | P1 | integration 部分验证 `tests/integration/serviceWorkerAcceptance.test.cjs`，e2e 部分验证 `tests/e2e/boundary-acceptance.spec.ts` |
+| PWA-06 通知跳转 | 顾客 / Home | 点击测试通知并验证窗口确认、回退与访问权限 | 打开正确页面，拒绝跨站目标和未授权的私密内容 | P1 | integration `tests/integration/serviceWorkerAcceptance.test.cjs`，e2e `tests/e2e/service-worker-lifecycle.spec.ts`，e2e `tests/e2e/boundary-acceptance.spec.ts` |
 
 ## 导航与设备
 
