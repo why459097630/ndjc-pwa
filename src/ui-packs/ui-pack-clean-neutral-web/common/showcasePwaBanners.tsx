@@ -347,7 +347,7 @@ export function NdjcNotificationOptInPanel({
       ? 'Allow notifications in browser settings to receive chat, booking, and announcement updates.'
       : failed
         ? 'Device registration failed. Retry to receive chat, booking, and announcement updates.'
-        : audience === 'merchant' ? 'Enable chat and booking notifications for this store.'
+        : audience === 'merchant' ? 'Enable store and guest chat and booking notifications on this device.'
           : 'Enable notifications to receive chat, booking, and announcement updates.'
   const statusLabel = registrationState === 'registered'
     ? 'On'

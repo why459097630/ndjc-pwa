@@ -1,6 +1,6 @@
 'use client'
 
-import { hasPushOptIn } from '../push/pushOptInPreference'
+import { hasPushOptIn, savePushOptIn } from '../push/pushOptInPreference'
 
 import { prepareShowcaseImageVariants } from './showcaseImageProcessing'
 
@@ -2058,19 +2058,16 @@ export async function handleShowcasePushRouteInBootstrap(routeInput: PendingShow
 
   if (routeInput.type === 'chat') {
     const pushedConversationId = String(routeInput.conversationId || '').trim()
-    const shouldOpenAsMerchant = openAs === 'merchant' || Boolean(pushedConversationId && isAdminLoggedInRef.current)
+    const shouldOpenAsMerchant = openAs === 'merchant' || (!openAs && Boolean(pushedConversationId && isAdminLoggedInRef.current))
     const isClientChatPush = openAs === 'customer' || openAs === 'client'
-    const currentVisibleScreen = currentScreenRef.current
-    const currentVisibleConversationId = String(activeConversationIdRef.current || activeConversationId || '').trim()
     const localClientConversationId = repository.buildConversationId(storeId, clientId)
-    const isViewingMerchantChat =
-      currentChatRole() === 'merchant' &&
-      Boolean(currentVisibleConversationId) &&
-      (
-        currentVisibleScreen === ShowcaseScreens.Chat ||
-        currentVisibleScreen === ShowcaseScreens.ChatMedia ||
-        currentVisibleScreen === ShowcaseScreens.ChatSearchResults
-      )
+
+    if (
+      isClientChatPush && routeInput.targetClientId && routeInput.targetClientId !== clientId
+    ) {
+      clearPendingPushRouteIfCurrent(pushRouteSeq)
+      return
+    }
 
     if (
       isClientChatPush &&
@@ -2078,11 +2075,6 @@ export async function handleShowcasePushRouteInBootstrap(routeInput: PendingShow
       localClientConversationId &&
       pushedConversationId !== localClientConversationId
     ) {
-      clearPendingPushRouteIfCurrent(pushRouteSeq)
-      return
-    }
-
-    if (isClientChatPush && isViewingMerchantChat) {
       clearPendingPushRouteIfCurrent(pushRouteSeq)
       return
     }
@@ -2563,6 +2555,7 @@ function showcasePushRouteToViewModelRoute(route: ShowcasePushRoute): {
       type: 'chat',
       pushType,
       conversationId: route.conversationId,
+      targetClientId: route.targetClientId,
       openAs: route.openAs,
       source: route.source
     }
@@ -2756,9 +2749,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     force = false
   ): Promise<void> {
     if (!isBrowser()) return
-    if (isAdminLoggedIn) return
-    if (currentChatRole() === 'merchant') return
-    if (!hasPushOptIn(storeId, 'customer')) return
+    if (!clientId || !hasPushOptIn(storeId, 'customer')) return
 
     const conversationId = String(conversationIdInput || '').trim()
     if (!conversationId) return
@@ -2823,9 +2814,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     force = false
   ): Promise<void> {
     if (!isBrowser()) return
-    if (isAdminLoggedIn) return
-    if (currentChatRole() === 'merchant') return
-    if (!hasPushOptIn(storeId, 'customer')) return
+    if (!clientId || !hasPushOptIn(storeId, 'customer')) return
 
     const key = [
       storeId,
@@ -2939,6 +2928,16 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     const chatRegistered = await ensurePushRegistration({ audience: 'chat_merchant' })
     const appointmentRegistered = await ensurePushRegistration({ audience: 'appointment_merchant' })
     const registered = chatRegistered || appointmentRegistered
+
+    // Merchant notification opt-in also enables guest chat and booking on this
+    // device. Both audiences use the same browser subscription.
+    if (registered && clientId && typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted' && !hasPushOptIn(storeId, 'customer')) {
+      try {
+        const guestRegistered = await ensurePushRegistration({ audience: 'appointment_client' })
+        if (guestRegistered) savePushOptIn(storeId, 'customer')
+      } catch { /* Keep the merchant registration if the guest request fails. */ }
+    }
 
     console.log('[NDJC_PUSH] Register merchant push device result.', {
       reason,
@@ -3064,7 +3063,6 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
 
   useEffect(() => {
     if (!isBrowser()) return
-    if (isAdminLoggedIn) return
     if (currentChatRole() === 'merchant') return
 
     const conversationId = String(activeConversationId || activeConversationIdRef.current || '').trim()
@@ -3106,8 +3104,6 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
 
   useEffect(() => {
     if (!isBrowser()) return
-    if (isAdminLoggedIn) return
-    if (currentChatRole() === 'merchant') return
     if (screen !== ShowcaseScreens.CustomerBookings && screen !== ShowcaseScreens.CustomerBookingDetails) return
 
     void registerAppointmentClientPushDevice('customer-bookings-screen')

@@ -109,7 +109,7 @@ test('Windows 安装提示一次使用，取消后显示菜单引导', async ({ 
   expect(await page.evaluate(() => (window as unknown as TestWindow).__installCalls)).toBe(1)
 })
 
-test('商家登录不请求通知，主动开启仅注册商家受众', async ({ context, page }) => {
+test('商家主动开启通知后共用订阅登记商家和游客受众', async ({ context, page }) => {
   await installBusinessFixture(context)
   await mockPlatform(page, 'windows')
   const merchantWrites: Record<string, unknown>[] = []
@@ -127,7 +127,10 @@ test('商家登录不请求通知，主动开启仅注册商家受众', async ({
   expect(merchantWrites).toHaveLength(0)
   await page.getByRole('button', { name: 'Enable', exact: true }).click()
   await expect.poll(() => merchantWrites.map(w => w.audience).sort()).toEqual(['appointment_merchant', 'chat_merchant'])
-  expect(customerWrites).toHaveLength(0)
+  await expect.poll(() => customerWrites.filter(w => w.action === 'register_push_device').map(w => w.audience))
+    .toContain('appointment_client')
+  const guestBooking = customerWrites.find(w => w.audience === 'appointment_client')
+  expect(guestBooking?.client_id).toBeTruthy()
   await expect(page.getByText('Chat and booking notifications are registered for this store.')).toBeVisible()
 })
 

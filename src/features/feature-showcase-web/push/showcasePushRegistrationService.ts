@@ -338,9 +338,21 @@ export async function registerShowcasePushDeviceForCurrentStore({
         merchantId: merchant.authUserId, deviceInstallId
       })
       if (chat && booking) savePushOptIn(runtimeStoreId, 'merchant', merchant.authUserId)
-      return { success: chat && booking, permissionState: 'granted',
-        registrationState: chat && booking ? 'registered' : 'failed', registered: chat && booking,
-        messageCode: chat && booking ? 'notifications-enabled-device' : chat || booking ? 'notifications-partial' : 'device-registration-failed' }
+      let guestBooking = false
+      if (chat && booking) {
+        try {
+          const guest = await ensureShowcaseGuestSession()
+          guestBooking = await upsertShowcasePushDevice(repository, registrationToken, {
+            storeId: runtimeStoreId, audience: 'appointment_client', conversationId: '__appointment_client__',
+            clientId: guest.user.id, deviceInstallId
+          })
+          if (guestBooking) savePushOptIn(runtimeStoreId, 'customer')
+        } catch { /* Merchant registration remains valid if guest registration fails. */ }
+      }
+      const complete = chat && booking && guestBooking
+      return { success: complete, permissionState: 'granted',
+        registrationState: complete ? 'registered' : 'failed', registered: chat || booking,
+        messageCode: complete ? 'notifications-enabled-device' : chat || booking ? 'notifications-partial' : 'device-registration-failed' }
     }
     const showcaseClientId = (await ensureShowcaseGuestSession()).user.id
     const preference = readAnnouncementNotificationPreference(runtimeStoreId)

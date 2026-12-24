@@ -200,3 +200,23 @@ test('商家保持登录时游客公告和预约已读写入并在返回首页�
   await expect(dot(page, 'Updates')).toHaveCount(0)
   await expect(dot(page, 'Bookings')).toHaveCount(0)
 })
+
+test('商家登录后点击游客聊天通知仍打开游客身份', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  seedGuest(f.data)
+  await page.goto(url)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await page.evaluate(({ store, conversationId, guest }) => {
+    navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: {
+      type: 'NDJC_PUSH_ROUTE', payload: { store_id: store, push_type: 'chat_message',
+        open_as: 'client', conversation_id: conversationId, target_client_id: guest, push_route_source: 'notification_click' }
+    } }))
+  }, { store: fixtureStore, conversationId: conversation, guest: defaultGuestId })
+  const input = page.getByRole('textbox', { name: 'Message', exact: true })
+  await expect(input).toBeVisible({ timeout: 45000 })
+  await input.fill('Guest reply after notification')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect.poll(() => f.data.chat_messages.find(m => m.text === 'Guest reply after notification')?.role)
+    .toBe('client')
+})

@@ -1142,7 +1142,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       chatRole: currentChatRole()
     })
 
-    if (!isAdminLoggedIn && currentChatRole() !== 'merchant' && conversationId) {
+    if (currentChatRole() !== 'merchant' && conversationId) {
       void registerChatClientPushDevice(conversationId, 'client-chat-visible', true)
     }
 
