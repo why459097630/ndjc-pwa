@@ -4191,7 +4191,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentCustomerServiceFilter,
     customerAppointmentsPagination,
   }),
-    initialListLoading, reschedule: rescheduleDraft?.role === 'customer' ? rescheduleUi : null
+    initialListLoading
   }
 
   const adminAppointmentsState = { ...buildShowcaseAdminAppointmentsUiState({
@@ -4219,7 +4219,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminAppointmentsPagination,
   }),
     initialListLoading, settingsReadOnly: !isWriteAllowed,
-    reschedule: rescheduleDraft?.role === 'merchant' ? rescheduleUi : null
+    reschedule: rescheduleUi
   }
 
   const resolveAnnouncementImage = useShowcaseAnnouncementImageAccess({

@@ -114,6 +114,8 @@ export type ShowcaseRescheduleUiState = {
   time: string
   dateOptions: ShowcaseAppointmentDateOption[]
   timeOptions: string[]
+  refundDeadlinePreview: string | null
+  refundDeadlinePassed: boolean
   message: string | null
   failed: boolean
   submitting: boolean
@@ -183,7 +185,6 @@ export type ShowcaseAppointmentSettingsSaveInput = {
 
 export type ShowcaseCustomerBookingsUiState = {
   initialListLoading?: boolean
-  reschedule?: ShowcaseRescheduleUiState | null
   bottomBar: ShowcaseBottomBarUiState
 
   enabled: boolean
@@ -244,7 +245,7 @@ export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   onNoShow: (id: string) => void | Promise<void | boolean>
 }
 
-export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & ShowcaseRescheduleActions & {
+export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & {
   onBackToHome: () => void
   onBack: () => void
   onRefresh: () => void

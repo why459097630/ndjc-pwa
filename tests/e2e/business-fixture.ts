@@ -941,7 +941,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     }
     if (path === '/rest/v1/rpc/ndjc_reschedule_slots' && method === 'POST') {
       const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
-      if (!row || (actor?.store !== row.store_id && guest !== row.client_id)) return reply(route, { message: 'Forbidden' }, 403)
+      if (!row || actor?.store !== row.store_id) return reply(route, { message: 'Forbidden' }, 403)
       const settings = data.appointment_settings.find(r => r.store_id === body.p_store_id)
       const times = ['10:00', '11:00'].map(time => ({ time, available: outsideStoreBreak(settings, time) }))
       return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
@@ -990,7 +990,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     }
     if (path === '/rest/v1/rpc/ndjc_reschedule_booking' && method === 'POST') {
       const row = data.appointment_requests.find(r => r.id === body?.p_booking_id && r.store_id === body?.p_store_id)
-      if (!row || (actor?.store !== row.store_id && guest !== row.client_id)) return reply(route, { message: 'Forbidden' }, 403)
+      if (!row || actor?.store !== row.store_id) return reply(route, { message: 'Forbidden' }, 403)
       if (row.updated_at !== body.p_expected_updated_at) return reply(route, { code: '40001' }, 409)
       const conflict = data.appointment_requests.some(r => r !== row && r.store_id === row.store_id &&
         r.preferred_date === body.p_date && r.preferred_time === body.p_time && ['pending', 'confirmed'].includes(String(r.status)))

@@ -262,31 +262,27 @@ export class BookingRepository {
   }
 
   async fetchRescheduleSlots(input: {
-    storeId: string; bookingId: string; merchant: boolean; clientId: string
+    storeId: string; bookingId: string
   }): Promise<CloudBookingAvailability | null> {
     const storeId = this.context.requireStoreId(input.storeId)
-    if (!input.bookingId || (!input.merchant && !input.clientId)) return null
+    if (!input.bookingId) return null
     const url = this.context.restUrl('rpc/ndjc_reschedule_slots')
     const payload = { p_store_id: storeId, p_booking_id: input.bookingId }
-    const [code, body] = input.merchant
-      ? await this.context.httpAuthPost(url, payload, null, storeId)
-      : await this.context.httpPost(url, payload, null, storeId, input.clientId)
+    const [code, body] = await this.context.httpAuthPost(url, payload, null, storeId)
     return code >= 200 && code < 300 ? this.parseBookingAvailability(body) : null
   }
 
   async rescheduleBooking(input: {
-    storeId: string; bookingId: string; merchant: boolean; clientId: string
+    storeId: string; bookingId: string
     date: string; time: string; expectedUpdatedAt: string
   }): Promise<'success' | 'conflict' | 'stale' | 'failed'> {
     const storeId = this.context.requireStoreId(input.storeId)
-    if (!input.bookingId || !input.expectedUpdatedAt || (!input.merchant && !input.clientId) ||
+    if (!input.bookingId || !input.expectedUpdatedAt ||
         !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return 'failed'
     const url = this.context.restUrl('rpc/ndjc_reschedule_booking')
     const payload = { p_store_id: storeId, p_booking_id: input.bookingId, p_date: input.date,
       p_time: input.time, p_expected_updated_at: input.expectedUpdatedAt }
-    const [code, body] = input.merchant
-      ? await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
-      : await this.context.httpPost(url, payload, 'return=representation', storeId, input.clientId)
+    const [code, body] = await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
     this.context.recordUpsertResult(code, body)
     if (code >= 200 && code < 300) {
       const row = this.context.parseFirstObject(body)

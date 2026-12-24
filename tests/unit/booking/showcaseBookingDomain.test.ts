@@ -39,6 +39,7 @@ import {
   appointmentToCard,
   bookingTimeRangeText,
   bookingStartMillis,
+  bookingRescheduleRefundPreview,
   canCancelCustomerBooking,
   customerCancellationMessage,
   buildCloudAppointmentSettings,
@@ -461,4 +462,17 @@ test('customer cancellation and refund deadlines are independent @MYBOOK-03', ()
   assert.equal(canCancelCustomerBooking({ ...booking, bookingTimeZone: 'Invalid/Zone' }, start - 1), false)
   assert.match(customerCancellationMessage(booking, start - 86400000), /full refund/)
   assert.match(customerCancellationMessage(booking, start - 86400000 + 1), /may be retained/)
+})
+
+test('reschedule previews use the saved notice and the new local time', () => {
+  const now = Date.parse('2030-01-03T03:00:00Z')
+  const early = bookingRescheduleRefundPreview('2030-01-04', '10:00', 'Asia/Shanghai', 24, now)
+  const later = bookingRescheduleRefundPreview('2030-01-08', '12:00', 'Asia/Shanghai', 24, now)
+  assert.match(early!.text, /3 Jan 2030, 10:00.*Asia\/Shanghai/)
+  assert.equal(early!.passed, true)
+  assert.match(later!.text, /7 Jan 2030, 12:00/)
+  assert.equal(later!.passed, false)
+  assert.equal(bookingRescheduleRefundPreview('2030-01-04', '10:00', 'UTC', null, now), null)
+  assert.equal(bookingRescheduleRefundPreview('2030-01-04', '10:00', 'Invalid/Zone', 24, now), null)
+  assert.equal(bookingRescheduleRefundPreview('2030-01-04', '', 'UTC', 24, now), null)
 })

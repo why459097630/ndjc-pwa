@@ -467,12 +467,6 @@ export function createNoopCustomerBookingsActions(
     onContactMerchant: noopString,
     onCancelBooking: noopString,
     onContinuePayment: noopString,
-    onStartReschedule: noopString,
-    onRescheduleDateChange: noopString,
-    onRescheduleTimeChange: noopString,
-    onRefreshReschedule: noop,
-    onCloseReschedule: noop,
-    onSubmitReschedule: noopAsync,
     onOpenAppointmentProductDetail: noopString,
     onLoadMore: noopAsync,
     ...overrides

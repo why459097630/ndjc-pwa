@@ -461,21 +461,31 @@ export function customerCancellationMessage(item: CloudAppointmentRequest, now =
     : 'The full-refund deadline has passed. Your deposit may be retained if you cancel.'
 }
 
+function bookingRefundDeadline(start: number | null, hours: number, zone: string, now: number): { text: string; passed: boolean } | null {
+  if (start == null) return null
+  try {
+    const instant = start - hours * 3600000
+    const deadline = new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone, year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).format(instant)
+    return { text: `Full-refund deadline: ${deadline} (${zone})`, passed: now > instant }
+  } catch { return null }
+}
+
+export function bookingRescheduleRefundPreview(date: string, time: string, zone: string, hours: number | null, now = Date.now()) {
+  if (!date || !time || hours == null) return null
+  const start = bookingStartMillis({ bookingStartLocal: null, bookingTimeZone: zone, preferredDate: date, preferredTime: time })
+  return bookingRefundDeadline(start, hours, zone, now)
+}
+
 export function bookingDepositRefundSnapshot(item: CloudAppointmentRequest): { policy: string; deadline?: string } | null {
   const hours = item.deposit?.cancelNoticeHours
   if (!item.deposit || hours == null) return null
   const policy = hours === 0 ? 'Full refund before the appointment starts.'
     : `Full refund with at least ${hours}h notice.`
-  const start = bookingStartMillis(item)
-  if (start == null) return { policy }
-  const zone = item.bookingTimeZone?.trim() || 'UTC'
-  try {
-    const deadline = new Intl.DateTimeFormat('en-GB', {
-      timeZone: zone, year: 'numeric', month: 'short', day: 'numeric',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-    }).format(start - hours * 3600000)
-    return { policy, deadline: `Full-refund deadline: ${deadline} (${zone})` }
-  } catch { return { policy } }
+  const deadline = bookingRefundDeadline(bookingStartMillis(item), hours, item.bookingTimeZone?.trim() || 'UTC', Date.now())
+  return deadline ? { policy, deadline: deadline.text } : { policy }
 }
 
 export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDish | null = null): ShowcaseAppointmentCard {

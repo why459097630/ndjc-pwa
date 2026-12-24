@@ -35,6 +35,7 @@ import {
 import {
   appointmentCardsForClient,
   appointmentToCard,
+  bookingRescheduleRefundPreview,
   buildAppointmentCards,
   defaultAppointmentSettings,
   indexAppointmentCards,
@@ -50,10 +51,10 @@ import type { ShowcaseRescheduleUiState } from '../showcaseUiContract'
 
 export type ShowcaseRescheduleDraft = {
   bookingId: string
-  role: 'customer' | 'merchant'
   storeId: string
   clientId: string
   expectedUpdatedAt: string
+  cancelNoticeHours: number | null
   date: string
   time: string
 }
@@ -204,25 +205,26 @@ export function useShowcaseBookingState(
     setRescheduleError(null)
   }, [storeId, clientId])
   const rescheduleKey = activeReschedule
-    ? JSON.stringify([storeId, clientId, activeReschedule.bookingId, activeReschedule.role]) : ''
-  const rescheduleRole = activeReschedule?.role
+    ? JSON.stringify([storeId, clientId, activeReschedule.bookingId]) : ''
   const rescheduleId = activeReschedule?.bookingId
   const refreshReschedule = useCallback(() => setRescheduleRevision(value => value + 1), [])
   useEffect(() => {
-    if (!rescheduleId || !rescheduleRole) {
+    if (!rescheduleId) {
       setRescheduleResult(null)
       return
     }
     let active = true
     setRescheduleResult(null)
-    void repository.fetchRescheduleSlots({ storeId, bookingId: rescheduleId,
-      merchant: rescheduleRole === 'merchant', clientId })
+    void repository.fetchRescheduleSlots({ storeId, bookingId: rescheduleId })
       .then(data => { if (active) setRescheduleResult({ key: rescheduleKey, revision: rescheduleRevision, data }) })
       .catch(() => { if (active) setRescheduleResult({ key: rescheduleKey, revision: rescheduleRevision, data: null }) })
     return () => { active = false }
-  }, [repository, storeId, clientId, rescheduleId, rescheduleRole, rescheduleKey, rescheduleRevision])
+  }, [repository, storeId, clientId, rescheduleId, rescheduleKey, rescheduleRevision])
   const rescheduleAvailability = rescheduleResult?.key === rescheduleKey &&
     rescheduleResult.revision === rescheduleRevision ? rescheduleResult : null
+  const rescheduleRefund = activeReschedule && rescheduleAvailability?.data
+    ? bookingRescheduleRefundPreview(activeReschedule.date, activeReschedule.time,
+      rescheduleAvailability.data.timeZone, activeReschedule.cancelNoticeHours) : null
   const rescheduleUi: ShowcaseRescheduleUiState | null = activeReschedule ? {
     bookingId: activeReschedule.bookingId,
     date: activeReschedule.date,
@@ -230,6 +232,8 @@ export function useShowcaseBookingState(
     dateOptions: bookingAvailabilityDateOptions(rescheduleAvailability?.data || null),
     timeOptions: rescheduleAvailability?.data?.days.find(day => day.date === activeReschedule.date)
       ?.times.filter(slot => slot.available).map(slot => slot.time) || [],
+    refundDeadlinePreview: rescheduleRefund?.text ?? null,
+    refundDeadlinePassed: rescheduleRefund?.passed ?? false,
     message: rescheduleError || (!rescheduleAvailability ? 'Loading available times…' :
       !rescheduleAvailability.data ? 'Unable to load available times. Please retry.' : null),
     failed: Boolean(rescheduleAvailability && !rescheduleAvailability.data),

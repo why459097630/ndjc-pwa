@@ -74,11 +74,11 @@ for (const [label, status, group] of [['Confirmed', 'confirmed', 'G-X44'], ['Com
   })
 }
 
-test('G-X43 改期放弃后原预约保持且不写入', async ({ context, page }) => {
+test('G-X43 商家放弃改期后原预约保持且不写入', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.appointment_requests.push(booking('draft-booking', 'confirmed'))
-  await customerBookings(page)
-  await page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first().click()
+  await calendar(page)
+  await page.getByRole('button', { name: /Booking Guest/ }).click()
   await page.getByRole('button', { name: 'Reschedule booking' }).click()
   await page.getByRole('button', { name: '11:00', exact: true }).click()
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -122,7 +122,8 @@ test('G-EMP-02 G-EMP-03 @EMP-02 修改员工服务与停用后保存', async ({ 
   expect(f.data.store_employees[0].service_ids).not.toContain('dish-hair')
 })
 
-test('G-MYBOOK-02 G-MYBOOK-04 顾客改期和取消后商家日历回读', async ({ browser, context, page }) => {
+test('G-MYBOOK-02 G-MYBOOK-04 商家改期和顾客取消后商家日历回读', async ({ browser, context, page }) => {
+  test.setTimeout(120_000)
   const f = await installBusinessFixture(context)
   f.data.appointment_requests.push(booking('change-booking', 'confirmed'))
   const gc = await browser.newContext()
@@ -131,9 +132,12 @@ test('G-MYBOOK-02 G-MYBOOK-04 顾客改期和取消后商家日历回读', async
   try {
     await customerBookings(guest)
     await guest.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first().click()
-    await guest.getByRole('button', { name: 'Reschedule booking' }).click()
-    await guest.getByRole('button', { name: '11:00', exact: true }).click()
-    await guest.getByRole('button', { name: 'Save new time' }).click()
+    await expect(guest.getByRole('button', { name: 'Reschedule booking' })).toHaveCount(0)
+    await calendar(page)
+    await page.getByRole('button', { name: /Booking Guest/ }).click()
+    await page.getByRole('button', { name: 'Reschedule booking' }).click()
+    await page.getByRole('button', { name: '11:00', exact: true }).click()
+    await page.getByRole('button', { name: 'Save new time' }).click()
     await expect.poll(() => f.data.appointment_requests[0].preferred_time).toBe('11:00')
     await calendar(page)
     await expect(page.getByRole('button', { name: /Booking Guest/ })).toBeVisible()

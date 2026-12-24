@@ -199,7 +199,7 @@ function AppointmentDetailsBottomSheet({
                 label="Time"
                 value={item.timeRangeText || appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
               />
-              <BookingDepositInfo deposit={item.deposit} unavailable={item.depositStatusUnavailable} refundPolicy={item.depositRefundPolicyText} />
+              <BookingDepositInfo deposit={item.deposit} unavailable={item.depositStatusUnavailable} refundPolicy={item.depositRefundPolicyText} refundDeadline={item.depositRefundDeadlineText} />
               {item.deposit?.state === 'refund_failed' && adminActions?.paymentAction && (
                 <NdjcControlPillButton fullWidth disabled={Boolean(refundMessage)}
                   onClick={() => {

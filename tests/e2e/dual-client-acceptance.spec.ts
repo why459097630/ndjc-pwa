@@ -46,7 +46,7 @@ function seedBookings(data: Record<string, Record<string, unknown>[]>) {
   return date
 }
 
-test('顾客预约归属改期取消并与商家核对 @MYBOOK-01 @MYBOOK-02 @MYBOOK-04 @BOOKADMIN-01', async ({ browser, context, page }) => {
+test('顾客预约归属、商家改期与顾客取消核对 @MYBOOK-01 @MYBOOK-02 @MYBOOK-04 @BOOKADMIN-01', async ({ browser, context, page }) => {
   test.setTimeout(120_000)
   const merchant = await installBusinessFixture(context)
   const date = seedBookings(merchant.data)
@@ -65,13 +65,15 @@ test('顾客预约归属改期取消并与商家核对 @MYBOOK-01 @MYBOOK-02 @MY
     await expect(pb.getByText('Private B', { exact: true }).first()).toBeVisible()
     await expect(pb.getByText('Service A', { exact: true })).toHaveCount(0)
     await pa.getByText('Service A', { exact: true }).first().click()
-    await pa.getByRole('button', { name: 'Reschedule booking' }).click()
-    await pa.getByRole('button', { name: '11:00', exact: true }).click()
-    await pa.getByRole('button', { name: 'Save new time' }).click()
-    await expect.poll(() => merchant.data.appointment_requests[0].preferred_time).toBe('11:00')
+    await expect(pa.getByRole('button', { name: 'Reschedule booking' })).toHaveCount(0)
     await page.goto('/pwa/' + fixtureStore)
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
+    await page.getByText('Service A', { exact: true }).first().click()
+    await page.getByRole('button', { name: 'Reschedule booking' }).click()
+    await page.getByRole('button', { name: '11:00', exact: true }).click()
+    await page.getByRole('button', { name: 'Save new time' }).click()
+    await expect.poll(() => merchant.data.appointment_requests[0].preferred_time).toBe('11:00')
     await page.getByRole('button', { name: 'Day', exact: true }).click()
     await selectDate(page, page.getByLabel('Go to date'), date)
     await expect(page.getByRole('button', { name: /Service A, Service A/ })).toBeVisible()

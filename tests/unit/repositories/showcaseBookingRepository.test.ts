@@ -267,6 +267,7 @@ test('booking availability uses the selected service duration and rejects invali
 })
 
 test('rescheduling scopes availability and preserves the exact version token @MYBOOK-04', async t => {
+  mockMerchantSession(t)
   const requests: { path: string; headers: Headers; body: unknown }[] = []
   let errorCode = ''
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
@@ -279,11 +280,12 @@ test('rescheduling scopes availability and preserves the exact version token @MY
     return Response.json([{ id: 'booking-1', preferred_date: '2027-01-04', preferred_time: '11:00' }])
   })
   const repository = createRepository()
-  const scope = { storeId: 'store-1', bookingId: 'booking-1', merchant: false, clientId: 'client-1' }
+  const scope = { storeId: 'store-1', bookingId: 'booking-1' }
   assert.equal((await repository.fetchRescheduleSlots(scope))?.durationMinutes, 90)
   const change = { ...scope, date: '2027-01-04', time: '11:00', expectedUpdatedAt: '2026-12-17T10:00:00.123456+00:00' }
   assert.equal(await repository.rescheduleBooking(change), 'success')
-  assert.equal(requests[0].headers.get('x-ndjc-client-id'), 'client-1')
+  assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
+  assert.equal(requests[1].headers.get('authorization'), 'Bearer test-token')
   assert.deepEqual(requests[1].body, {
     p_store_id: 'store-1', p_booking_id: 'booking-1', p_date: '2027-01-04',
     p_time: '11:00', p_expected_updated_at: change.expectedUpdatedAt
@@ -295,7 +297,7 @@ test('rescheduling scopes availability and preserves the exact version token @MY
   errorCode = '42501'
   assert.equal(await repository.rescheduleBooking(change), 'failed')
   const count = requests.length
-  assert.equal(await repository.rescheduleBooking({ ...change, clientId: '' }), 'failed')
+  assert.equal(await repository.rescheduleBooking({ ...change, bookingId: '' }), 'failed')
   assert.equal(await repository.rescheduleBooking({ ...change, time: '25:00' }), 'failed')
   assert.equal(requests.length, count)
 })
