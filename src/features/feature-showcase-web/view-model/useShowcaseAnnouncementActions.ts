@@ -32,6 +32,7 @@ type ShowcasePaginationRuntimeStateLike = {
 type StateSetter<T> = (value: T | ((current: T) => T)) => void
 
 type ShowcaseAnnouncementActionsContext = {
+  notificationBadgeEpochRef: { current: { announcement: number; booking: number } }
   setPublicAnnouncementsLoading: (loading: boolean) => void
   clientId: string
   announcementsEntryPollingTimerRef: { current: number | null }
@@ -138,6 +139,7 @@ type ShowcaseAnnouncementUiActionsInput = {
 export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementActionsContext) {
   const {
     clientId,
+    notificationBadgeEpochRef,
     announcementsEntryPollingTimerRef,
     setPendingShowcasePushRoute,
     pickAndUploadImageWithVariants,
@@ -1293,25 +1295,30 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     await syncPublicAnnouncementsFromCloud(false)
   }
 
-  async function markAnnouncementPageViewed(): Promise<void> {
-    if (!clientId.trim()) return
+  async function markAnnouncementPageViewed(): Promise<boolean> {
+    if (!clientId.trim()) return false
+    notificationBadgeEpochRef.current.announcement++
     try {
       const badge = await repository.notificationReceipts({
         storeId, clientId, kind: 'announcement', mark: true
       })
+      notificationBadgeEpochRef.current.announcement++
       markAnnouncementsViewedLocally(badge.keys)
       setAnnouncementsEntryDotVisible(badge.count > 0)
+      return true
     } catch {
-      // Retain the previous badge until a successful refresh.
+      return false
     }
   }
 
   async function refreshAnnouncementsEntryDotOnce(): Promise<void> {
     if (!clientId.trim()) return
+    const epoch = notificationBadgeEpochRef.current.announcement
     try {
       const badge = await repository.notificationReceipts({
         storeId, clientId, kind: 'announcement'
       })
+      if (epoch !== notificationBadgeEpochRef.current.announcement) return
       markAnnouncementsViewedLocally(badge.keys)
       setAnnouncementsEntryDotVisible(badge.count > 0)
     } catch {

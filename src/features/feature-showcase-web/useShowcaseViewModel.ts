@@ -2373,6 +2373,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     syncErrorMessage
   ])
 
+  const notificationBadgeEpochRef = useRef({ announcement: 0, booking: 0 })
   const lastAnnouncementBadgeRefreshRef = useRef(0)
 
   const refreshHomeBadgeData = useCallback(async (): Promise<void> => {
@@ -3085,6 +3086,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
+    notificationBadgeEpochRef,
     isWriteAllowed,
     mergeDishEntities,
     setUnavailableBookingDish,
@@ -3279,6 +3281,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshAnnouncements,
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
+    notificationBadgeEpochRef,
     setPublicAnnouncementsLoading,
     clientId,
     setAnnouncementNotificationsEnabled,
@@ -5003,17 +5006,43 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     message: 'This store app is not active or has not been set up yet.\nPlease check the link, or register your store at www.thinkitdoneapp.com'
   }
 
-  const notificationPageVisitRef = useRef('')
   useEffect(() => {
     const page = screen === ShowcaseScreens.CustomerBookingDetails ? ShowcaseScreens.CustomerBookings
       : screen === ShowcaseScreens.CustomerBookings || screen === ShowcaseScreens.Announcements ? screen : ''
-    const visit = page && clientId.trim() && !isAdminLoggedIn ? [storeId, clientId, page].join('|') : ''
-    if (notificationPageVisitRef.current === visit) return
-    notificationPageVisitRef.current = visit
-    if (!visit) return
-    if (page === ShowcaseScreens.CustomerBookings) void markCustomerBookingsViewed()
-    if (page === ShowcaseScreens.Announcements) void markAnnouncementPageViewed()
-  }, [screen, storeId, clientId, isAdminLoggedIn])
+    if (!page || !clientId.trim()) return
+
+    let active = true
+    let completed = false
+    let pending = false
+    let retry: ReturnType<typeof setTimeout> | undefined
+
+    const acknowledge = async () => {
+      if (!active || completed || pending || document.visibilityState !== 'visible') return
+      pending = true
+      const ok = page === ShowcaseScreens.CustomerBookings
+        ? await markCustomerBookingsViewed()
+        : await markAnnouncementPageViewed()
+      pending = false
+      if (!active) return
+      completed = ok
+      if (!ok) retry = setTimeout(() => { void acknowledge() }, 5000)
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        if (retry) clearTimeout(retry)
+        void acknowledge()
+      }
+    }
+    void acknowledge()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onVisible)
+    return () => {
+      active = false
+      if (retry) clearTimeout(retry)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onVisible)
+    }
+  }, [screen, storeId, clientId])
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return

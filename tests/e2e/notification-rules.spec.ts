@@ -173,3 +173,30 @@ test('同一游客在另一设备读取后同步聊天和公告回执', async ({
     await expect(dot(other, 'Updates')).toHaveCount(0, { timeout: 45000 })
   } finally { await otherContext.close() }
 })
+
+test('商家保持登录时游客公告和预约已读写入并在返回首页后保持', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  const date = new Date(Date.now() + 86400000 * 5).toISOString().slice(0, 10)
+  f.data.announcements.push({ id: 'dual-notice', store_id: fixtureStore,
+    title: 'Dual notice', body: 'Notice', status: 'published' })
+  f.data.appointment_requests.push({ id: 'dual-booking', store_id: fixtureStore, client_id: defaultGuestId,
+    service_title: 'Test Haircut', preferred_date: date, preferred_time: '10:00', status: 'confirmed' })
+  await page.goto(url)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await expect(dot(page, 'Updates')).toHaveCount(1, { timeout: 45000 })
+  await nav(page).getByRole('button', { name: 'Updates' }).click()
+  const receipts = () => f.data.fixture_notification_receipts || []
+  await expect.poll(() => receipts().some(r => r.key === 'dual-notice')).toBe(true)
+  await nav(page).getByRole('button', { name: 'Store' }).click()
+  await expect(dot(page, 'Updates')).toHaveCount(0)
+  await expect(dot(page, 'Bookings')).toHaveCount(1)
+  await nav(page).getByRole('button', { name: 'Bookings' }).click()
+  await expect.poll(() => receipts().some(r => r.kind === 'booking')).toBe(true)
+  await nav(page).getByRole('button', { name: 'Store' }).click()
+  await expect(dot(page, 'Bookings')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('Test Haircut', { exact: true }).first()).toBeVisible({ timeout: 45000 })
+  await expect(dot(page, 'Updates')).toHaveCount(0)
+  await expect(dot(page, 'Bookings')).toHaveCount(0)
+})

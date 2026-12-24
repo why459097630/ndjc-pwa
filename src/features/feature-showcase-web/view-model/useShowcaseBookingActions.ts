@@ -48,6 +48,7 @@ type StateSetter = {
 type MutableRefLike<T = any> = { current: T }
 
 type ShowcaseBookingActionsContext = {
+  notificationBadgeEpochRef: { current: { announcement: number; booking: number } }
   isWriteAllowed: boolean
   setUnavailableBookingDish: Dispatch<SetStateAction<{ storeId: string; id: string } | null>>
   depositQuote: BookingDepositQuote | null
@@ -222,9 +223,7 @@ const {
   }
 
   function openCustomerBookings(): void {
-    if (!isAdminLoggedIn && currentChatRole() !== 'merchant') {
-      void registerAppointmentClientPushDevice('customer-bookings-opened', true)
-    }
+    void registerAppointmentClientPushDevice('customer-bookings-opened', true)
 
     if (screen === ShowcaseScreens.CustomerBookings) {
       setStatusMessage(appointmentsEnabled
@@ -1808,19 +1807,22 @@ const {
       }
     }
 
-    async function markCustomerBookingsViewed(): Promise<void> {
+    async function markCustomerBookingsViewed(): Promise<boolean> {
       const currentClientId = clientId.trim()
-      if (!currentClientId) return
+      if (!currentClientId) return false
+      context.notificationBadgeEpochRef.current.booking++
       try {
         const badge = await repository.notificationReceipts({
           storeId, clientId: currentClientId, kind: 'booking', mark: true,
           localKeys: loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
         })
+        context.notificationBadgeEpochRef.current.booking++
         const seen = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
         saveSeenAppointmentStatusAlertKeys(storeId, currentClientId, [...seen, ...badge.keys])
         setBookingsEntryDotVisible(badge.count > 0)
+        return true
       } catch {
-        // An unsuccessful read must not mark alerts as viewed.
+        return false
       }
     }
 
@@ -1843,19 +1845,19 @@ const {
         return
       }
 
-      const latestAdminLoggedIn = isAdminLoggedInRef.current || isMerchantLoggedInInStoreSession()
-
+      const epoch = context.notificationBadgeEpochRef.current.booking
       try {
         const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
         const badge = await repository.notificationReceipts({
           storeId, clientId: currentClientId, kind: 'booking', localKeys: seenKeys
         })
+        if (epoch !== context.notificationBadgeEpochRef.current.booking) return
         if (currentScreenRef.current !== ShowcaseScreens.CustomerBookings &&
             currentScreenRef.current !== ShowcaseScreens.CustomerBookingDetails) {
           saveSeenAppointmentStatusAlertKeys(storeId, currentClientId, [...seenKeys, ...badge.keys])
         }
         setBookingsEntryDotVisible(
-          latestAdminLoggedIn || currentScreenRef.current === ShowcaseScreens.CustomerBookings ||
+          currentScreenRef.current === ShowcaseScreens.CustomerBookings ||
             currentScreenRef.current === ShowcaseScreens.CustomerBookingDetails ? false : badge.count > 0
         )
       } catch {
