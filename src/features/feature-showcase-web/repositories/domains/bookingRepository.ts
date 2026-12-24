@@ -214,18 +214,23 @@ export class BookingRepository {
 
   async saveBookingChanges(input: {
     storeId: string; bookingId: string; employeeId: string | null; status: string; updatedAt: string
+    schedule?: { date: string; time: string }
   }): Promise<boolean> {
     const storeId = this.context.requireStoreId(input.storeId)
     if (!input.bookingId || !input.updatedAt ||
-        !['pending', 'confirmed', 'cancelled', 'completed', 'no_show'].includes(input.status)) return false
+        !['pending', 'confirmed', 'cancelled', 'completed', 'no_show'].includes(input.status) ||
+        (input.schedule && (!/^\d{4}-\d{2}-\d{2}$/.test(input.schedule.date) ||
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.schedule.time)))) return false
     const [code, body] = await this.context.httpAuthPost(this.context.restUrl('rpc/ndjc_save_booking_changes'),
       JSON.stringify({ p_store_id: storeId, p_booking_id: input.bookingId, p_employee_id: input.employeeId,
-        p_status: input.status, p_expected_updated_at: input.updatedAt }), 'return=representation', storeId)
+        p_status: input.status, p_expected_updated_at: input.updatedAt,
+        ...(input.schedule ? { p_preferred_date: input.schedule.date, p_preferred_time: input.schedule.time } : {}) }), 'return=representation', storeId)
     this.context.recordUpsertResult(code, body)
     if (code < 200 || code >= 300) return false
     const row = this.context.parseFirstObject(body)
     if (String(row?.id || '') !== input.bookingId || String(row?.status || '') !== input.status ||
-        (input.employeeId && row?.employee_id !== input.employeeId)) {
+        (input.employeeId && row?.employee_id !== input.employeeId) ||
+        (input.schedule && (row?.preferred_date !== input.schedule.date || row?.preferred_time !== input.schedule.time))) {
       this.context.recordUpsertResult(409, 'Booking changed or is no longer available.')
       return false
     }

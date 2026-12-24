@@ -930,6 +930,7 @@ async renameCategoryById(input: {
 
   async saveBookingChanges(input: {
     storeId: string; bookingId: string; employeeId: string | null; status: string; updatedAt: string
+    schedule?: { date: string; time: string }
   }) {
     return this.bookingRepository.saveBookingChanges(input)
   }

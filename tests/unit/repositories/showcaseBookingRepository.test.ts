@@ -348,7 +348,16 @@ test('unified booking changes send the version and validate the returned row', a
   response = [{ id: 'booking-1', employee_id: 'employee-2', status: 'confirmed' }]
   assert.equal(await repository.saveBookingChanges(change), false)
   assert.equal(await repository.saveBookingChanges({ ...change, employeeId: null }), true)
+  const schedule = { date: '2027-01-04', time: '11:00' }
+  response = [{ id: 'booking-1', employee_id: 'employee-1', status: 'confirmed',
+    preferred_date: schedule.date, preferred_time: schedule.time } as typeof response[number]]
+  assert.equal(await repository.saveBookingChanges({ ...change, schedule }), true)
+  assert.deepEqual(requests[requests.length - 1]?.body, { p_store_id: 'store-1', p_booking_id: 'booking-1',
+    p_employee_id: 'employee-1', p_status: 'confirmed', p_expected_updated_at: change.updatedAt,
+    p_preferred_date: schedule.date, p_preferred_time: schedule.time })
+  assert.equal(await repository.saveBookingChanges({ ...change, schedule: { ...schedule, time: '12:00' } }), false)
   const count = requests.length
+  assert.equal(await repository.saveBookingChanges({ ...change, schedule: { ...schedule, time: '25:00' } }), false)
   assert.equal(await repository.saveBookingChanges({ ...change, status: 'invalid' }), false)
   assert.equal(await repository.saveBookingChanges({ ...change, updatedAt: '' }), false)
   assert.equal(requests.length, count)
