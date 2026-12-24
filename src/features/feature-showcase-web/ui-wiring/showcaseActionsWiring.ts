@@ -202,7 +202,6 @@ export function createNoopChatActions(
     onBack: noop,
     onDraftChange: noopString,
     onSend: noop,
-    onVisibleMessages: noop,
     onRetry: noopString,
     onRefresh: noop,
     onLoadOlderMessages: noopAsync,

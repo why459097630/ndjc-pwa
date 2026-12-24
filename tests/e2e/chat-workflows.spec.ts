@@ -150,7 +150,7 @@ test('重试旧消息保留新草稿 @CHAT-04', async ({ context, page }) => {
   await expect(input).toHaveValue('New draft')
 })
 
-test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHAT-06', async ({ context, page }) => {
+test('打开一个会话只标记该会话全部来信已读 @THREADS-05 @CHAT-06', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   seedChat(f.data)
   f.data.chat_messages[0].is_read = false
@@ -168,14 +168,13 @@ test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHA
   await page.getByText('Customer #1', { exact: true }).first().click()
   await expect(page.getByText('Hello customer', { exact: true })).toBeVisible()
   await expect(page.getByText('Private message', { exact: true })).toHaveCount(0)
-  const reads = () => f.requests.filter(r => r.path.endsWith('/ndjc_mark_visible_chat_messages_read'))
+  const reads = () => f.requests.filter(r => r.path.endsWith('/ndjc_mark_conversation_read'))
   await expect.poll(() => reads().length).toBeGreaterThan(0)
   for (const request of reads()) {
-    const body = request.body as { p_conversation_id: string; p_as_merchant: boolean; p_message_ids: string[] }
+    const body = request.body as { p_conversation_id: string; p_as_merchant: boolean; p_client_id: string }
     expect(body.p_conversation_id).toBe('test-conversation')
     expect(body.p_as_merchant).toBe(true)
-    expect(body.p_message_ids).toContain('message-one')
-    expect(body.p_message_ids).not.toContain('other-message')
+    expect(body.p_client_id).toBe('test-client')
   }
   await expect.poll(() => f.data.chat_messages.find(r => r.id === 'message-one')?.is_read).toBe(true)
   expect(f.data.chat_messages.find(r => r.id === 'other-message')?.is_read).toBe(false)
@@ -188,7 +187,7 @@ test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHA
     await page.getByPlaceholder('Enter password').fill('test-password-123')
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   }
-  await expect(page.getByText('1 unread conversations', { exact: true })).toBeVisible()
+  await expect(page.getByText('1 unread conversation', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /^Messages/ }).click()
   await page.getByText('Customer #2', { exact: true }).click()
   await expect(page.getByText('Private message', { exact: true })).toBeVisible()

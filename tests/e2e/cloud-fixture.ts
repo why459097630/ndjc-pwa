@@ -1,4 +1,5 @@
 import type { BrowserContext, Route } from '@playwright/test'
+import { bookingNotificationKeys } from './notification-fixture.ts'
 
 export const fixtureStore = 'store_test_000001'
 export const fixtureOrigin = 'https://ndjc-test.invalid'
@@ -61,11 +62,11 @@ export async function installCloudFixture(context: BrowserContext, options: {
       return route.abort()
     }
     if (request.method() === 'OPTIONS') return respond(route, {})
+    const body: any = request.method() === 'POST' ? request.postDataJSON() : null
     if (url.pathname === '/auth/v1/signup' && request.method() === 'POST') {
       return respond(route, { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: expires, refresh_token: 'test-refresh', user })
     }
     if (['/rest/v1/rpc/ndjc_inc_dish_click_count', '/rest/v1/rpc/ndjc_inc_announcement_view_count'].includes(url.pathname) && request.method() === 'POST') return respond(route, null)
-    const body: any = request.method() === 'POST' ? request.postDataJSON() : null
     if (request.method() === 'POST' && ['/rest/v1/rpc/ndjc_public_catalog_page',
       '/rest/v1/rpc/ndjc_public_catalog_with_deposits'].includes(url.pathname)) {
       if (body?.p_store_id !== fixtureStore) return respond(route, { message: 'Store unavailable' }, 403)
@@ -126,9 +127,7 @@ export async function installCloudFixture(context: BrowserContext, options: {
         return respond(route, { message: 'Forbidden' }, 403)
       const receipts = data.fixture_notification_receipts ||= []
       const keys = body.p_kind === 'booking'
-        ? data.appointment_requests.filter(r => r.store_id === fixtureStore && r.client_id === userId &&
-            ['confirmed', 'cancelled', 'canceled'].includes(String(r.status)))
-          .map(r => String(r.id) + ':' + (r.status === 'confirmed' ? 'Confirmed' : 'Cancelled'))
+        ? bookingNotificationKeys(data.appointment_requests, fixtureStore, userId)
         : data.announcements.filter(r => r.store_id === fixtureStore && r.status === 'published').map(r => String(r.id))
       const matches = (r: Record<string, unknown>) =>
         r.store_id === fixtureStore && r.client_id === userId && r.kind === body.p_kind

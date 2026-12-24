@@ -249,3 +249,27 @@ test('通知通过真实窗口确认，未确认时导航到安全目标 @PWA-06
   await page.waitForURL(url => url.pathname === '/pwa/test' && url.searchParams.get('announcement_id') === 'ann-1')
   expect(new URL(page.url()).origin).toBe(origin)
 })
+
+test('聊天静默需要真实可见窗口，后台或已关闭窗口恢复推送', async ({ page, context }) => {
+  await install(page)
+  const worker = context.serviceWorkers()[0]
+  const result = await worker.evaluate(async () => {
+    const sw = globalThis as unknown as {
+      clients: { matchAll: (options: object) => Promise<{ id: string; visibilityState: string }[]> }
+      ndjcRememberChatVisibility: (id: string, payload: object) => void
+      ndjcHasVisibleChatWindow: (payload: object) => Promise<boolean>
+    }
+    const payload = { type: 'chat_message', conversation_id: 'c-visible', open_as: 'client' }
+    const state = { visible: true, conversation_id: 'c-visible', chat_role: 'client' }
+    sw.ndjcRememberChatVisibility('closed-window', state)
+    const closed = await sw.ndjcHasVisibleChatWindow(payload)
+    const windows = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const client = windows.find(w => w.visibilityState === 'visible')
+    if (!client) return { closed, visible: false, otherRole: false }
+    sw.ndjcRememberChatVisibility(client.id, state)
+    return { closed, visible: await sw.ndjcHasVisibleChatWindow(payload),
+      otherRole: await sw.ndjcHasVisibleChatWindow({ ...payload, open_as: 'merchant' }) }
+  })
+  expect(result).toEqual({ closed: false, visible: true, otherRole: false })
+})
+

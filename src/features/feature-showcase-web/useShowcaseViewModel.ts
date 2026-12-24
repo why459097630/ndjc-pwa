@@ -2376,7 +2376,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const lastAnnouncementBadgeRefreshRef = useRef(0)
 
   const refreshHomeBadgeData = useCallback(async (): Promise<void> => {
-    if (homeBadgeRefreshInFlightRef.current || document.visibilityState !== 'visible' || navigator.onLine === false) return
+    if (!clientId || homeBadgeRefreshInFlightRef.current || document.visibilityState !== 'visible' || navigator.onLine === false) return
 
     homeBadgeRefreshInFlightRef.current = true
 
@@ -2404,6 +2404,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       homeBadgeRefreshInFlightRef.current = false
     }
   }, [
+    clientId,
     isAdminLoggedIn,
     screen,
     storeId
@@ -3028,7 +3029,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       start: () => startHomeBadgePolling(5000),
       stop: stopHomeBadgePolling
     })
-  }, [screen, storeId, merchantSession])
+  }, [screen, storeId, merchantSession, clientId])
   useEffect(() => {
     if (screen === 'MerchantChatList') {
       stopAdminHomePolling()

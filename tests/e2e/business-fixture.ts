@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Route } from '@playwright/test'
+import { bookingNotificationKeys } from './notification-fixture.ts'
 import { defaultGuestId, guestToken, fixtureOrigin, fixtureStore, installCloudFixture } from './cloud-fixture.ts'
 
 export const otherStore = 'store_test_000002'
@@ -429,9 +430,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return reply(route, { message: 'Forbidden' }, 403)
       const receipts = data.fixture_notification_receipts ||= []
       const keys = body.p_kind === 'booking'
-        ? data.appointment_requests.filter(r => bookingSubmitted(r) && r.store_id === body.p_store_id && r.client_id === guest &&
-            ['confirmed', 'cancelled', 'canceled'].includes(String(r.status)))
-          .map(r => String(r.id) + ':' + (r.status === 'confirmed' ? 'Confirmed' : 'Cancelled'))
+        ? bookingNotificationKeys(data.appointment_requests, body.p_store_id, guest, bookingSubmitted)
         : data.announcements.filter(r => r.store_id === body.p_store_id && r.status === 'published').map(r => String(r.id))
       const matches = (r: Row) => r.store_id === body.p_store_id && r.client_id === guest && r.kind === body.p_kind
       if (body.p_mark) for (const key of keys) {
@@ -716,11 +715,35 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     }
     if (path === '/rest/v1/rpc/ndjc_merchant_chat_badge' && method === 'POST') {
       if (!actor || actor.store !== body.p_store_id) return reply(route, {}, 403)
+      const archived = new Set(data.chat_thread_meta.filter(r => r.store_id === body.p_store_id && r.merchant_archived === true).map(r => r.conversation_id))
       const ids = new Set(data.chat_messages.filter(r => r.store_id === body.p_store_id &&
-        r.role === 'client' && r.is_read === false).map(r => r.conversation_id))
+        r.role === 'client' && r.is_read === false && !archived.has(r.conversation_id)).map(r => r.conversation_id))
       return reply(route, ids.size)
     }
-    if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
+    if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') {
+      if (!actor || actor.store !== body.p_store_id) return reply(route, {}, 403)
+      return reply(route, (body.p_conversation_ids || []).map((id: string) => ({
+        conversation_id: id, unread_count: data.chat_messages.filter(m => m.store_id === actor.store &&
+          m.conversation_id === id && m.role === 'client' && m.is_read === false).length
+      })))
+    }
+    if (path === '/rest/v1/rpc/ndjc_mark_conversation_read' && method === 'POST') {
+      const conversation = data.chat_conversations.find(c => c.store_id === body.p_store_id &&
+        c.conversation_id === body.p_conversation_id && c.client_id === body.p_client_id)
+      if (!conversation || (body.p_as_merchant ? !actor || actor.store !== body.p_store_id :
+        !guest || guest !== body.p_client_id || body.p_store_id !== fixtureStore))
+        return reply(route, { message: 'Forbidden' }, 403)
+      let count = 0
+      for (const row of data.chat_messages) {
+        if (row.store_id !== body.p_store_id || row.conversation_id !== body.p_conversation_id ||
+          row.client_id !== body.p_client_id || row.role !== (body.p_as_merchant ? 'client' : 'merchant') ||
+          row.is_read === true) continue
+        row.is_read = true
+        row.read_at = new Date().toISOString()
+        count++
+      }
+      return reply(route, count)
+    }
     if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') {
       const ids = new Set(Array.isArray(body?.p_message_ids) ? body.p_message_ids.map(String) : [])
       const expectedRole = body?.p_as_merchant ? 'client' : 'merchant'
@@ -1059,6 +1082,15 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (table === 'appointment_requests') {
         rows = rows.filter(r => bookingSubmitted(r) || ownActiveHold(r, guest))
         if (!actor) rows = guest ? rows.filter(r => r.client_id === guest) : []
+      }
+      if ((req.headers()['prefer'] || '').includes('count=exact')) {
+        const allParams = new URLSearchParams(url.searchParams)
+        allParams.delete('limit')
+        allParams.delete('offset')
+        const total = filterRows(rows, allParams).length
+        return route.fulfill({ status: 200, contentType: 'application/json',
+          headers: { ...headers, 'content-range': '*/' + total },
+          body: JSON.stringify(filterRows(rows, url.searchParams)) })
       }
       return reply(route, filterRows(rows, url.searchParams))
     }
