@@ -2143,6 +2143,29 @@
     ]
   },
   {
+    "id": "MYBOOK-06",
+    "screen": "CustomerBookingDetails",
+    "role": "顾客",
+    "area": "顾客预约管理",
+    "title": "查看预约详情",
+    "action": "从预约列表打开一条预约",
+    "expected": "详情页显示预约信息，且列表筛选不出现在详情页",
+    "priority": "P1",
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-details-page.spec.ts",
+        "selector": "Guest booking details open as a page and return to the list",
+        "scope": "scenario"
+      }
+    ],
+    "related": [
+      "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseCustomerBookingsScreen.tsx",
+      "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingDetailsPage.tsx"
+    ]
+  },
+  {
     "id": "NEWS-01",
     "screen": "Announcements",
     "role": "顾客",
@@ -2624,6 +2647,30 @@
     ],
     "related": [
       "tests/integration/bookingCalendar.test.cjs"
+    ]
+  },
+  {
+    "id": "BOOKADMIN-07",
+    "screen": "AdminBookingDetails",
+    "role": "商家",
+    "area": "商家预约管理",
+    "title": "详情页直接改期",
+    "action": "打开预约详情并选择新的日期和时间",
+    "expected": "详情页直接显示可选日期与时间，当前预约日期和时间默认选中",
+    "priority": "P1",
+    "method": "e2e",
+    "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-details-page.spec.ts",
+        "selector": "Merchant appointment details and reschedule share booking date and time controls",
+        "scope": "scenario"
+      }
+    ],
+    "related": [
+      "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseAdminBookingsScreen.tsx",
+      "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseRescheduleDialog.tsx",
+      "src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts"
     ]
   },
   {

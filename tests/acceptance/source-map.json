@@ -215,5 +215,17 @@
     "src/ui-packs/ui-pack-clean-neutral-web/common/showcaseFeedback.tsx",
     "src/ui-packs/ui-pack-clean-neutral-web/CleanNeutralShowcaseUiRenderer.tsx",
     "app内云端-----SQL_v1.6.sql"
+  ],
+  "CustomerBookingDetails": [
+    "src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts",
+    "src/features/feature-showcase-web/view-model/useShowcaseBookingState.ts",
+    "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseCustomerBookingsScreen.tsx",
+    "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingDetailsPage.tsx"
+  ],
+  "AdminBookingDetails": [
+    "src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts",
+    "src/features/feature-showcase-web/view-model/useShowcaseBookingState.ts",
+    "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseAdminBookingsScreen.tsx",
+    "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseRescheduleDialog.tsx"
   ]
 }
