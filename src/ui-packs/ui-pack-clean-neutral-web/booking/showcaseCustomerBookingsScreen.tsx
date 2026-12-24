@@ -691,7 +691,7 @@ return (
         </NdjcCustomerPullRefreshContainer>
         </div>}
 
-        <section
+        {!state.detailItem && <section
           className="ndjc-bookings-filter-card-wrap"
           style={{
             position: 'absolute',
@@ -825,7 +825,7 @@ return (
               />
             </section>
           </section>
-        </section>
+        </section>}
 
         <NdjcSnackbarHost
           message={state.statusMessage?.toLowerCase() === 'no data.'

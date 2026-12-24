@@ -22,8 +22,11 @@ test('Guest booking details open as a page and return to the list', async ({ con
   await expect(page.getByRole('heading', { name: 'Booking details' })).toBeVisible()
   await expect(page.locator('.ndjc-booking-details-page')).toBeVisible()
   await expect(page.locator('.ndjc-bookings-list-items')).toBeHidden()
+  await expect(page.locator('.ndjc-bookings-filter-card-wrap')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'My bookings' })).toHaveCount(0)
   await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
   await expect(page.locator('.ndjc-bookings-list-items').getByText('Test Haircut').first()).toBeVisible()
+  await expect(page.locator('.ndjc-bookings-filter-card-wrap')).toBeVisible()
 })
 
 test('Merchant appointment details and reschedule share booking date and time controls', async ({ context, page }) => {
@@ -37,6 +40,8 @@ test('Merchant appointment details and reschedule share booking date and time co
   await expect(page.locator('.ndjc-booking-details-page')).toBeVisible()
   await page.getByRole('button', { name: 'Reschedule booking' }).click()
   const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('.ndjc-appointment-form-schedule-card')).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Schedule', exact: true })).toBeVisible()
   await expect(dialog.locator('.ndjc-appointment-date-row')).toBeVisible()
   await expect(dialog.locator('.ndjc-appointment-time-grid')).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()

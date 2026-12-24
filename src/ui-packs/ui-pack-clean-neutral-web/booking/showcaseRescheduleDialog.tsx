@@ -2,7 +2,7 @@
 
 import React from 'react'
 import type { ShowcaseRescheduleActions, ShowcaseRescheduleUiState } from '@/contracts/showcase-ui'
-import { NdjcBaseDialog } from '../showcaseCommonComponents'
+import { NdjcBaseDialog, EditItemSectionCard, EditItemSectionTitle } from '../showcaseCommonComponents'
 import { AppointmentDateRow, AppointmentTimeGrid } from './showcaseBookingScheduleFields'
 import { NDJC_GLOBAL_UI_TOKENS } from '../common/showcaseTokens'
 
@@ -29,11 +29,14 @@ export function ShowcaseRescheduleDialog({ state, actions }: {
           Contact the customer using the booking details or PWA chat and get their agreement before saving.
           If a deposit was paid, explain that the refund deadline will change.
         </p>
-        <AppointmentDateRow title="Date" options={state.dateOptions} selected={state.date}
-          enabled={!state.submitting} onSelected={actions.onRescheduleDateChange} />
-        <AppointmentTimeGrid title="Available times" options={state.timeOptions} selected={state.time}
-          emptyText={state.date ? 'No available times for this date.' : 'Select an available date first.'}
-          enabled={!state.submitting && Boolean(state.date)} onSelected={actions.onRescheduleTimeChange} />
+        <EditItemSectionCard className="ndjc-appointment-form-schedule-card">
+          <EditItemSectionTitle title="Schedule" subtitle="Choose an available date and time." />
+          <AppointmentDateRow title="Date" options={state.dateOptions} selected={state.date}
+            enabled={!state.submitting} onSelected={actions.onRescheduleDateChange} />
+          <AppointmentTimeGrid title="Time" options={state.timeOptions} selected={state.time}
+            emptyText={state.date ? 'No available times for this date.' : 'Select an available date first.'}
+            enabled={!state.submitting && Boolean(state.date)} onSelected={actions.onRescheduleTimeChange} />
+        </EditItemSectionCard>
         {state.refundDeadlinePreview && <p role="status" style={{ margin: 0, fontSize: 12, color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}>
           {state.refundDeadlinePreview}{state.refundDeadlinePassed ? ' · This deadline has already passed.' : ''}
         </p>}
