@@ -399,6 +399,7 @@ export function ShowcaseAdminAppointmentManager({
     collapsedHeaderContentHeight: calendarMode === 'list' ? undefined : 63,
     measureKey: [
       calendarMode,
+      Boolean(state.detailItem),
       state.enabled,
       state.bookingWindowDays,
       state.availableHoursText,

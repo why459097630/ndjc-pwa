@@ -13,6 +13,19 @@ function addBooking(data: Awaited<ReturnType<typeof installBusinessFixture>>['da
   })
 }
 
+async function expectMerchantBookingHeaderLayout(page: import('@playwright/test').Page) {
+  await expect.poll(() => page.evaluate(() => {
+    const header = document.querySelector<HTMLElement>('.ndjc-admin-appointments-header-wrap')
+    const column = document.querySelector<HTMLElement>('.ndjc-admin-appointments-header-column')
+    const list = document.querySelector<HTMLElement>('.ndjc-admin-appointments-list-layer')
+    if (!header || !column || !list) return false
+    const headerRect = header.getBoundingClientRect()
+    const columnRect = column.getBoundingClientRect()
+    return headerRect.bottom >= columnRect.bottom &&
+      parseFloat(getComputedStyle(list).paddingTop) >= headerRect.height
+  })).toBe(true)
+}
+
 test('Guest booking details open as a page and return to the list @MYBOOK-06', async ({ context, page }) => {
   const fixture = await installBusinessFixture(context)
   addBooking(fixture.data)
@@ -35,6 +48,7 @@ test('Merchant appointment details and reschedule share booking date and time co
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Appointments/ }).click()
+  await expectMerchantBookingHeaderLayout(page)
   await page.getByText('Test Haircut', { exact: true }).first().click()
   await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible()
   await expect(page.locator('.ndjc-booking-details-page')).toBeVisible()
@@ -50,4 +64,5 @@ test('Merchant appointment details and reschedule share booking date and time co
   await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible()
   await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
   await expect(page.getByText('Test Haircut', { exact: true }).first()).toBeVisible()
+  await expectMerchantBookingHeaderLayout(page)
 })
