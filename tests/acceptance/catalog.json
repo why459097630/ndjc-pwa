@@ -1347,12 +1347,17 @@
     "action": "打开有未读消息的会话",
     "expected": "未读状态随读取更新",
     "priority": "P1",
-    "method": "db",
+    "method": "e2e",
     "tests": [
       {
         "kind": "e2e",
         "file": "tests/e2e/loading-refresh-badges.spec.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-workflows.spec.ts",
+        "scope": "scenario"
       },
       {
         "kind": "db",
@@ -1684,8 +1689,13 @@
     "action": "尝试访问其他商户图片",
     "expected": "拒绝访问",
     "priority": "P1",
-    "method": "db",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/chat-media-acceptance.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "db",
         "file": "tests/integration/chatImagePolicies.test.cjs",
@@ -3439,12 +3449,12 @@
     "action": "使用两个独立浏览器访问同一商户",
     "expected": "各自私有预约与聊天不互相泄露",
     "priority": "P0",
-    "method": "db",
+    "method": "e2e",
     "tests": [
       {
         "kind": "e2e",
         "file": "tests/e2e/navigation-supplement.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       },
       {
         "kind": "db",

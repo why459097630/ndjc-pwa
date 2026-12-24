@@ -716,7 +716,20 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, ids.size)
     }
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
-    if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
+    if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') {
+      const ids = new Set(Array.isArray(body?.p_message_ids) ? body.p_message_ids.map(String) : [])
+      const expectedRole = body?.p_as_merchant ? 'client' : 'merchant'
+      let count = 0
+      for (const row of data.chat_messages) {
+        if (row.store_id !== body?.p_store_id || row.conversation_id !== body?.p_conversation_id ||
+          row.client_id !== body?.p_client_id || row.role !== expectedRole || !ids.has(String(row.id)) ||
+          (row.is_read === true && row.read_at != null)) continue
+        row.is_read = true
+        row.read_at = new Date().toISOString()
+        count++
+      }
+      return reply(route, count)
+    }
     if (path === '/functions/v1/send_push' && method === 'POST' && body?.type === 'appointment_status') {
       const booking = data.appointment_requests.find(r => r.id === body.appointment_id && r.store_id === body.store_id)
       if (!actor || actor.store !== body.store_id || !booking) return reply(route, { message: 'Forbidden' }, 403)
