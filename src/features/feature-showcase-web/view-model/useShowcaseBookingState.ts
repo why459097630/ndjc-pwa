@@ -55,6 +55,7 @@ export type ShowcaseRescheduleDraft = {
   clientId: string
   expectedUpdatedAt: string
   cancelNoticeHours: number | null
+  employeeId: string | null
   date: string
   time: string
 }
@@ -205,8 +206,9 @@ export function useShowcaseBookingState(
     setRescheduleError(null)
   }, [storeId, clientId])
   const rescheduleKey = activeReschedule
-    ? JSON.stringify([storeId, clientId, activeReschedule.bookingId]) : ''
+    ? JSON.stringify([storeId, clientId, activeReschedule.bookingId, activeReschedule.employeeId]) : ''
   const rescheduleId = activeReschedule?.bookingId
+  const rescheduleEmployeeId = activeReschedule?.employeeId
   const refreshReschedule = useCallback(() => setRescheduleRevision(value => value + 1), [])
   useEffect(() => {
     if (!rescheduleId) {
@@ -215,11 +217,11 @@ export function useShowcaseBookingState(
     }
     let active = true
     setRescheduleResult(null)
-    void repository.fetchRescheduleSlots({ storeId, bookingId: rescheduleId })
+    void repository.fetchRescheduleSlots({ storeId, bookingId: rescheduleId, employeeId: rescheduleEmployeeId })
       .then(data => { if (active) setRescheduleResult({ key: rescheduleKey, revision: rescheduleRevision, data }) })
       .catch(() => { if (active) setRescheduleResult({ key: rescheduleKey, revision: rescheduleRevision, data: null }) })
     return () => { active = false }
-  }, [repository, storeId, clientId, rescheduleId, rescheduleKey, rescheduleRevision])
+  }, [repository, storeId, clientId, rescheduleId, rescheduleEmployeeId, rescheduleKey, rescheduleRevision])
   const rescheduleAvailability = rescheduleResult?.key === rescheduleKey &&
     rescheduleResult.revision === rescheduleRevision ? rescheduleResult : null
   const rescheduleRefund = activeReschedule && rescheduleAvailability?.data

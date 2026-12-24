@@ -435,6 +435,11 @@ export function createNoopAdminAppointmentsActions(
     onOpenAppointmentProductDetail: noopString,
     onLoadMore: noopAsync,
     onSaveBookingChanges: async () => false,
+    onBookingStatusDraftChange: noopString,
+    onBookingEmployeeDraftChange: noopString,
+    onSaveBookingEditor: async () => false,
+    onConfirmBookingExit: noop,
+    onDismissBookingExit: noop,
     onPending: noopString,
     onConfirm: noopString,
     onCancel: noopString,
@@ -444,8 +449,6 @@ export function createNoopAdminAppointmentsActions(
     onRescheduleDateChange: noopString,
     onRescheduleTimeChange: noopString,
     onRefreshReschedule: noop,
-    onCloseReschedule: noop,
-    onSubmitReschedule: noopAsync,
     ...overrides
   }
 }

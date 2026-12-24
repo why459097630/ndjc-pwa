@@ -267,12 +267,13 @@ export class BookingRepository {
   }
 
   async fetchRescheduleSlots(input: {
-    storeId: string; bookingId: string
+    storeId: string; bookingId: string; employeeId?: string | null
   }): Promise<CloudBookingAvailability | null> {
     const storeId = this.context.requireStoreId(input.storeId)
     if (!input.bookingId) return null
     const url = this.context.restUrl('rpc/ndjc_reschedule_slots')
-    const payload = { p_store_id: storeId, p_booking_id: input.bookingId }
+    const payload = { p_store_id: storeId, p_booking_id: input.bookingId,
+      ...(input.employeeId ? { p_employee_id: input.employeeId } : {}) }
     const [code, body] = await this.context.httpAuthPost(url, payload, null, storeId)
     return code >= 200 && code < 300 ? this.parseBookingAvailability(body) : null
   }

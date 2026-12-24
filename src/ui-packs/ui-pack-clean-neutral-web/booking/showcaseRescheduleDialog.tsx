@@ -5,21 +5,14 @@ import type { ShowcaseRescheduleActions, ShowcaseRescheduleUiState } from '@/con
 import {
   EditItemSectionCard,
   EditItemSectionTitle,
-  NdjcControlPillButton,
   MutedText
 } from '../showcaseCommonComponents'
 import { AppointmentDateRow, AppointmentTimeGrid } from './showcaseBookingScheduleFields'
 
-export function ShowcaseReschedulePanel({ state, actions, originalDate, originalTime }: {
+export function ShowcaseReschedulePanel({ state, actions }: {
   state: ShowcaseRescheduleUiState | null | undefined
   actions: ShowcaseRescheduleActions
-  originalDate: string
-  originalTime: string
 }) {
-  const canSubmit = Boolean(
-    state && state.date && state.time && state.timeOptions.includes(state.time) &&
-    (state.date !== originalDate || state.time !== originalTime) && !state.submitting
-  )
   return (
     <EditItemSectionCard className="ndjc-appointment-form-schedule-card ndjc-appointment-reschedule-section">
       <EditItemSectionTitle
@@ -43,10 +36,7 @@ export function ShowcaseReschedulePanel({ state, actions, originalDate, original
           {state.failed ? <button type="button" disabled={state.submitting} onClick={actions.onRefreshReschedule}>
             Retry availability
           </button> : null}
-          <NdjcControlPillButton active tone="adminAction" fullWidth disabled={!canSubmit}
-            isLoading={state.submitting} onClick={() => { void actions.onSubmitReschedule() }}>
-            Save new time
-          </NdjcControlPillButton>
+
         </>
       ) : (
         <MutedText>Loading available dates and times…</MutedText>

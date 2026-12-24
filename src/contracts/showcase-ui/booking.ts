@@ -126,13 +126,21 @@ export type ShowcaseRescheduleActions = {
   onRescheduleDateChange: (date: string) => void
   onRescheduleTimeChange: (time: string) => void
   onRefreshReschedule: () => void
-  onCloseReschedule: () => void
-  onSubmitReschedule: () => void | Promise<void>
 }
 
 export type ShowcaseBookingReminderMode = 'off' | '24h' | '1h' | 'both'
 
+export type ShowcaseMerchantBookingEditorState = {
+  status: string
+  employeeId: string
+  canSave: boolean
+  saving: boolean
+  message: string
+  pendingExit: { kind: 'back' | 'home' } | { kind: 'product'; id: string } | null
+}
+
 export type ShowcaseAdminAppointmentsUiState = {
+  editor?: ShowcaseMerchantBookingEditorState | null
   detailItem?: ShowcaseAppointmentCard | null
   initialListLoading?: boolean
   reschedule?: ShowcaseRescheduleUiState | null
@@ -208,13 +216,19 @@ export type ShowcaseCustomerBookingsUiState = {
 }
 
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
+  onBookingStatusDraftChange: (status: string) => void
+  onBookingEmployeeDraftChange: (employeeId: string) => void
+  onSaveBookingEditor: () => Promise<boolean>
+  onConfirmBookingExit: () => void
+  onDismissBookingExit: () => void
   onOpenBookingDetails: (item: ShowcaseAppointmentCard) => void
   depositSettings?: import('./bookingPayments').DepositSettingsController
   paymentAction?: import('./bookingPayments').BookingPaymentAction
   employeeManagement?: ShowcaseEmployeeManagement
   onLoadCalendar?: (range: BookingCalendarRange) => Promise<BookingCalendarData>
   onAssignEmployee?: (id: string, employeeId: string, updatedAt: string) => Promise<boolean>
-  onSaveBookingChanges: (id: string, status: string, employeeId: string | null, updatedAt: string) => Promise<boolean>
+  onSaveBookingChanges: (id: string, status: string, employeeId: string | null, updatedAt: string,
+    schedule?: { date: string; time: string }) => Promise<boolean>
   onBackToHome: () => void
   onBack: () => void
   onRefresh: () => void

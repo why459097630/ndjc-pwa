@@ -9,6 +9,7 @@ import { installShowcaseVisiblePolling } from './view-model/showcaseStartupTasks
 import { employeeScheduleFieldErrors } from './employees/showcaseEmployeeScheduleDomain'
 import { dishEditFingerprint, EMPTY_DISH_EDIT_FINGERPRINT } from './catalog/showcaseDishEditFingerprint'
 import { useCloudRenewal } from './view-model/useCloudRenewal'
+import { useShowcaseMerchantBookingEditor } from './view-model/useShowcaseMerchantBookingEditor'
 import { useCloudServiceStatusDisplay } from './view-model/useCloudServiceStatusDisplay'
 import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
 import { useShowcaseAnnouncementImageAccess, resolveAnnouncementCardImages } from './view-model/useShowcaseAnnouncementImageAccess'
@@ -1841,6 +1842,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function closeToHome(): void {
     if (screen === ShowcaseScreens.ChangePassword && isChangingPassword) return
+    if (screen === ShowcaseScreens.AdminBookingDetails && merchantBookingEditor.requestExit({ kind: 'home' })) return
     backToHome()
   }
 
@@ -2003,6 +2005,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function handleShowcaseBack(): boolean {
+    if (screen === ShowcaseScreens.AdminBookingDetails && merchantBookingEditor.requestExit({ kind: 'back' })) return true
     if (screen === ShowcaseScreens.CustomerBookingDetails || screen === ShowcaseScreens.AdminBookingDetails) {
       setScreen(screen === ShowcaseScreens.CustomerBookingDetails
         ? ShowcaseScreens.CustomerBookings : ShowcaseScreens.AdminAppointmentManager)
@@ -4208,6 +4211,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       ? customerAppointmentCards.find(item => item.id === bookingDetailsItem?.id) || bookingDetailsItem : null
   }
 
+  const adminDetailItem = screen === ShowcaseScreens.AdminBookingDetails
+    ? appointmentCards.find(item => item.id === bookingDetailsItem?.id) || bookingDetailsItem : null
+  const merchantBookingEditor = useShowcaseMerchantBookingEditor(adminDetailItem, rescheduleUi, employeeId => {
+    setRescheduleDraft(current => current ? { ...current, employeeId: employeeId || null } : null)
+    setRescheduleError(null)
+  })
+  const bookingEditorStartedRef = useRef('')
   const adminAppointmentsState = { ...buildShowcaseAdminAppointmentsUiState({
     appointmentsEnabled,
     filteredAdminAppointmentCards,
@@ -4233,8 +4243,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminAppointmentsPagination,
   }),
     initialListLoading,
-    detailItem: screen === ShowcaseScreens.AdminBookingDetails
-      ? appointmentCards.find(item => item.id === bookingDetailsItem?.id) || bookingDetailsItem : null,
+    detailItem: adminDetailItem,
+    editor: merchantBookingEditor.state,
     settingsReadOnly: !isWriteAllowed,
     reschedule: rescheduleUi
   }
@@ -4812,9 +4822,34 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     ))
     return { ...calendar, employees }
   }, [isAdminLoggedIn, repository, storeId, appointmentSettings.employeeBookingEnabled, dishEntitiesById])
+  useEffect(() => {
+    if (!adminDetailItem) {
+      bookingEditorStartedRef.current = ''
+      return
+    }
+    if (!adminDetailItem.canReschedule || !isWriteAllowed || bookingEditorStartedRef.current === adminDetailItem.id) return
+    bookingEditorStartedRef.current = adminDetailItem.id
+    bookingAdminActions.onStartReschedule(adminDetailItem.id)
+  }, [adminDetailItem?.id, adminDetailItem?.canReschedule, isWriteAllowed])
+
   const adminAppointmentsActions = {
     paymentAction, depositSettings,
     ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar,
+    onBookingStatusDraftChange: merchantBookingEditor.changeStatus,
+    onBookingEmployeeDraftChange: merchantBookingEditor.changeEmployee,
+    onSaveBookingEditor: () => merchantBookingEditor.save(bookingAdminActions.onSaveBookingChanges),
+    onDismissBookingExit: merchantBookingEditor.dismissExit,
+    onConfirmBookingExit: () => {
+      const target = merchantBookingEditor.state?.pendingExit
+      if (!target) return
+      merchantBookingEditor.allowExit()
+      if (target.kind === 'home') closeToHome()
+      else if (target.kind === 'product') openDetail(target.id)
+      else handleShowcaseBack()
+    },
+    onOpenAppointmentProductDetail: (id: string) => {
+      if (!merchantBookingEditor.requestExit({ kind: 'product', id })) openDetail(id)
+    },
     onSaveAllBookingSettings: async (value: import('@/contracts/showcase-ui/booking').ShowcaseAppointmentSettingsSaveInput, bookingChanged: boolean) => {
       setStatusMessage(null)
       if (!isWriteAllowed || !depositSettings.validateGlobals()) return { bookingSaved: false, complete: false }

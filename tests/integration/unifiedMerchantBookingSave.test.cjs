@@ -23,6 +23,7 @@ test('combined merchant edits validate the final schedule and roll back together
         cancelled_at timestamptz, updated_at timestamptz, booking_start_local timestamp,
         booking_end_local timestamp, booking_duration_minutes integer, booking_time_zone text);
       create table public.appointment_settings(store_id text, employee_booking_enabled boolean);
+      create table public.store_employees(id uuid, store_id text, active boolean, service_ids uuid[]);
       create table public.booking_deposit_payments(booking_id uuid, submitted_at timestamptz, state text);
       create table public.audit(n int);
       create function public.can_manage_store(text) returns boolean language sql as
@@ -46,6 +47,7 @@ test('combined merchant edits validate the final schedule and roll back together
             (select employee_id from appointment_requests where id=$2));
         end $$;
       insert into appointment_settings values ('a',true);
+      insert into store_employees values ('${employeeA}','a',true,null), ('${employeeB}','a',true,null);
       insert into appointment_requests(id,store_id,preferred_date,preferred_time,status,employee_id,
         updated_at,booking_start_local,booking_end_local,booking_duration_minutes,booking_time_zone)
         values ('${booking}','a','2030-01-02','10:00','pending','${employeeA}',
@@ -53,6 +55,11 @@ test('combined merchant edits validate the final schedule and roll back together
     `)
     await db.exec(read('_unified_booking_details_save.sql'))
     await db.exec(read('_unified_merchant_booking_changes.sql'))
+    await db.exec(read('_merchant_booking_editor_employee_slots.sql'))
+    const preview = (await query('select ndjc_reschedule_slots($1,$2,$3) as slots', ['a', booking, employeeB]))[0].slots
+    assert.equal(preview.days[0].times[0].available, true)
+    await assert.rejects(query('select ndjc_reschedule_slots($1,$2,$3)',
+      ['a', booking, '00000000-0000-4000-8000-000000000099']), /Employee is unavailable/)
     await db.exec(`
       create trigger a_employee before insert or update on appointment_requests
         for each row execute function ndjc_private.guard_employee_booking();

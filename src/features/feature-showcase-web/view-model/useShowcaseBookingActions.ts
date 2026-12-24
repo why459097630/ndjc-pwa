@@ -7,8 +7,6 @@ import { type Dispatch, type SetStateAction } from 'react'
 import { saveSeenAppointmentStatusAlertKeys, appointmentStatusPushTitle } from './showcaseViewModelUtils'
 import type { DemoDish } from '../showcaseModels'
 import { redirectToBookingCheckout, type BookingDepositQuote } from './useShowcaseBookingDeposit'
-import type { ShowcaseRescheduleDraft } from './useShowcaseBookingState'
-import type { ShowcaseRescheduleUiState } from '../showcaseUiContract'
 
 import type {
   CloudAppointmentFilterRow,
@@ -57,11 +55,9 @@ type ShowcaseBookingActionsContext = {
   retryDepositQuote: () => void
   employeeBookingId?: string | null
   calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
-  rescheduleDraft: ShowcaseRescheduleDraft | null
-  setRescheduleDraft: Dispatch<SetStateAction<ShowcaseRescheduleDraft | null>>
+  setRescheduleDraft: Dispatch<SetStateAction<import('./useShowcaseBookingState').ShowcaseRescheduleDraft | null>>
   setRescheduleError: Dispatch<SetStateAction<string | null>>
   refreshReschedule: () => void
-  rescheduleUi: ShowcaseRescheduleUiState | null
   bookingListRequestSeqRef: { current: { storeId: string; merchant: number; customer: number } }
   bookingMutationRef: { current: symbol | null }
   bookingMutationStoreRef: { current: string }
@@ -167,11 +163,9 @@ const {
     bookingItemVerified,
     retryDepositQuote,
     employeeBookingId,
-    rescheduleDraft,
     setRescheduleDraft,
     setRescheduleError,
     refreshReschedule,
-    rescheduleUi,
     calendarRequestsRef,
     bookingListRequestSeqRef,
     bookingMutationRef,
@@ -457,56 +451,8 @@ const {
       }
       setRescheduleError(null)
       setRescheduleDraft({ bookingId: id, storeId, clientId, expectedUpdatedAt: target.updatedAt,
-        cancelNoticeHours: target.deposit?.cancelNoticeHours ?? null,
+        cancelNoticeHours: target.deposit?.cancelNoticeHours ?? null, employeeId: target.employeeId ?? null,
         date: target.preferredDate, time: target.preferredTime || '' })
-    }
-
-    async function submitReschedule(): Promise<void> {
-      const draft = rescheduleDraft
-      if (!draft || draft.storeId !== storeId || draft.clientId !== clientId || bookingMutationRef.current ||
-          !rescheduleUi?.timeOptions.includes(draft.time) || !draft.date || guardOfflineWriteOperation()) return
-      const token = Symbol('booking-reschedule')
-      bookingMutationRef.current = token
-      const isCurrent = () => bookingMutationRef.current === token &&
-        bookingMutationStoreRef.current === storeId && isMountedRef.current
-      setAppointmentStatusSubmittingId(draft.bookingId)
-      setRescheduleError(null)
-      try {
-        const session = await ensureValidMerchantSessionLoadedForCloud()
-        if (!session) {
-          if (isCurrent()) setRescheduleError(merchantSessionEnsureFailureMessage())
-          return
-        }
-        if (!isCurrent()) return
-        setStoreMerchantSessionFromAuthSession(session)
-        bindMerchantSessionToRepository(repository)
-        const result = await repository.rescheduleBooking({
-          storeId, bookingId: draft.bookingId,
-          date: draft.date, time: draft.time, expectedUpdatedAt: draft.expectedUpdatedAt
-        })
-        if (!isCurrent()) return
-        if (result === 'success') {
-          setRescheduleDraft(null)
-          await refreshAdminAppointmentsFromCloud('Booking rescheduled.')
-        } else if (result === 'conflict') {
-          setRescheduleDraft(current => current ? { ...current, time: '' } : null)
-          setRescheduleError('This time is no longer available. Please choose another time.')
-          refreshReschedule()
-        } else if (result === 'stale') {
-          setRescheduleDraft(null)
-          await refreshAdminAppointmentsFromCloud('Booking changed. Please review the latest booking.')
-        } else {
-          setRescheduleError('Unable to reschedule. Please try again.')
-        }
-      } catch (error) {
-        console.error('Booking reschedule failed.', error)
-        if (isCurrent()) setRescheduleError('Unable to reschedule. Refresh the booking before retrying.')
-      } finally {
-        if (bookingMutationRef.current === token) {
-          bookingMutationRef.current = null
-          if (bookingMutationStoreRef.current === storeId && isMountedRef.current) setAppointmentStatusSubmittingId(null)
-        }
-      }
     }
 
     async function submitAppointmentRequest(): Promise<void> {
@@ -811,7 +757,7 @@ const {
     }
 
     async function updateAppointmentStatus(appointmentIdInput: string, statusInput: string,
-      changes?: { employeeId: string | null; updatedAt: string }): Promise<boolean> {
+      changes?: { employeeId: string | null; updatedAt: string; schedule?: { date: string; time: string } }): Promise<boolean> {
       if (!isWriteAllowed) return false
       if (bookingMutationRef.current || guardOfflineWriteOperation()) return false
 
@@ -825,7 +771,7 @@ const {
         showSnackbar('Booking changed. Review the latest details.')
         return false
       }
-      if (target.status === status && !changes?.employeeId) return true
+      if (target.status === status && !changes?.employeeId && !changes?.schedule) return true
       if (!target.updatedAt || (target.status === 'cancelled' && target.cancelledBy === 'customer')) {
         await refreshAdminAppointmentsFromCloud()
         if (bookingMutationStoreRef.current === storeId && isMountedRef.current) {
@@ -859,7 +805,7 @@ const {
         }
         const save = () => changes
           ? repository.saveBookingChanges({ storeId, bookingId: appointmentId, employeeId: changes.employeeId,
-              status, updatedAt: changes.updatedAt })
+              status, updatedAt: changes.updatedAt, schedule: changes.schedule })
           : repository.updateAppointmentStatus(change)
         let ok = await save()
         if (!ok && (changes ? [401, 403].includes(repository.lastUpsertCode || 0) : repository.lastUpsertCode !== 409)) {
@@ -1964,13 +1910,7 @@ const {
         setRescheduleDraft(current => current ? { ...current, time } : null)
         setRescheduleError(null)
       },
-      onRefreshReschedule: refreshReschedule,
-      onCloseReschedule: () => {
-        if (bookingMutationRef.current) return
-        setRescheduleDraft(null)
-        setRescheduleError(null)
-      },
-      onSubmitReschedule: submitReschedule
+      onRefreshReschedule: refreshReschedule
     }
 
     const customerBookingsActions: ShowcaseCustomerBookingsActions = {
@@ -2011,7 +1951,9 @@ const {
       onOpenAppointmentProductDetail: openDetail
     }
 
-    const adminAppointmentsActions: ShowcaseAdminAppointmentsActions = {
+    const adminAppointmentsActions: Omit<ShowcaseAdminAppointmentsActions,
+      'onBookingStatusDraftChange' | 'onBookingEmployeeDraftChange' | 'onSaveBookingEditor' |
+      'onConfirmBookingExit' | 'onDismissBookingExit'> = {
       onOpenBookingDetails: onOpenAdminBookingDetails,
       ...rescheduleActions,
       onStartReschedule: startReschedule,
@@ -2063,8 +2005,8 @@ const {
 
       onOpenAppointmentProductDetail: openDetail,
 
-      onSaveBookingChanges: (id, status, employeeId, updatedAt) =>
-        updateAppointmentStatus(id, status, { employeeId, updatedAt }),
+      onSaveBookingChanges: (id, status, employeeId, updatedAt, schedule) =>
+        updateAppointmentStatus(id, status, { employeeId, updatedAt, schedule }),
 
       onPending: id => {
         return updateAppointmentStatus(id, 'Pending')

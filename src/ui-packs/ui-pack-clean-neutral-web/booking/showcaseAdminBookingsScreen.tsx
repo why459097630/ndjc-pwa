@@ -19,6 +19,7 @@ import type {
   ShowcaseAdminAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
   ShowcaseAppointmentCard,
+  ShowcaseMerchantBookingEditorState,
   ShowcaseRescheduleActions,
   ShowcaseRescheduleUiState
 } from '@/contracts/showcase-ui'
@@ -44,6 +45,7 @@ import {
   ndjcHandleLoadMoreScroll,
   useNdjcCollapsibleAdminHeader,
   NdjcSnackbarHost,
+  NdjcBaseDialog,
   NdjcAdminPullRefreshContainer,
   appointmentFilterDateLabel,
   appointmentHistoryDateLabel,
@@ -61,37 +63,24 @@ function AppointmentDetailsPage({
   statusSubmittingId = null,
   readOnly = false,
   assignment,
+  editor,
   rescheduleState,
   rescheduleActions
 }: {
   item: ShowcaseAppointmentCard | null
   onClose: () => void
   onOpenProduct?: (dishId: string) => void
-  adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onStartReschedule' | 'onSaveBookingChanges' | 'paymentAction'>
+  adminActions?: Pick<ShowcaseAdminAppointmentsActions, 'onCopy' | 'onPending' | 'onConfirm' | 'onComplete' | 'onCancel' | 'onNoShow' | 'onContactCustomer' | 'onBookingStatusDraftChange' | 'onBookingEmployeeDraftChange' | 'onSaveBookingEditor' | 'onConfirmBookingExit' | 'onDismissBookingExit' | 'paymentAction'>
   statusSubmittingId?: string | null
   readOnly?: boolean
+  editor?: ShowcaseMerchantBookingEditorState | null
   assignment?: { employees: ShowcaseEmployee[]; loadError: boolean }
   rescheduleState?: ShowcaseRescheduleUiState | null
   rescheduleActions?: ShowcaseRescheduleActions
 }) {
-  const [draftStatus, setDraftStatus] = React.useState(item?.statusLabel || 'Pending')
-  const [draftEmployee, setDraftEmployee] = React.useState(item?.employeeId || '')
-  const [saveMessage, setSaveMessage] = React.useState('')
-  const [saving, setSaving] = React.useState(false)
-  const savingRef = React.useRef(false)
-  const activeId = React.useRef(item?.id)
-  activeId.current = item?.id
-  const baseline = React.useRef({ status: item?.statusLabel || 'Pending',
-    employeeId: item?.employeeId || '', updatedAt: item?.updatedAt || '' })
   const [refundMessage, setRefundMessage] = React.useState('')
-  React.useEffect(() => {
-    if (!item) return
-    baseline.current = { status: item.statusLabel || 'Pending', employeeId: item.employeeId || '', updatedAt: item.updatedAt || '' }
-    setDraftStatus(baseline.current.status)
-    setDraftEmployee(baseline.current.employeeId)
-    setSaveMessage('')
-    setRefundMessage('')
-  }, [item?.id])
+  const draftStatus = editor?.status || item?.statusLabel || 'Pending'
+  const draftEmployee = editor?.employeeId || ''
 
   if (!item) return null
 
@@ -243,8 +232,6 @@ function AppointmentDetailsPage({
           <ShowcaseReschedulePanel
             state={rescheduleState?.bookingId === item.id ? rescheduleState : null}
             actions={rescheduleActions}
-            originalDate={item.preferredDate}
-            originalTime={item.preferredTime}
           />
         ) : null}
 
@@ -264,8 +251,8 @@ function AppointmentDetailsPage({
 
               {assignment && <BookingEmployeeField item={item} employees={assignment.employees}
                 loadError={assignment.loadError} selected={draftEmployee}
-                disabled={statusActionDisabled || saving || !['Pending', 'Confirmed'].includes(draftStatus)}
-                onChange={value => { setDraftEmployee(value); setSaveMessage('') }} />}
+                disabled={statusActionDisabled || !editor || editor.saving || !['Pending', 'Confirmed'].includes(draftStatus)}
+                onChange={adminActions.onBookingEmployeeDraftChange} />}
               <EditItemSectionTitle
                 title="Appointment status"
                 subtitle="The number on Admin Appointments shows Pending bookings. Change a Pending booking to another status to clear it."
@@ -287,9 +274,7 @@ function AppointmentDetailsPage({
                     disabled={statusActionDisabled}
                     onClick={() => {
                       if (statusActionDisabled) return
-                      setDraftStatus(status)
-                      setSaveMessage('')
-                      if (!['Pending', 'Confirmed'].includes(status)) setDraftEmployee(baseline.current.employeeId)
+                      adminActions.onBookingStatusDraftChange(status)
                     }}
                   >
                     {status}
@@ -315,38 +300,29 @@ function AppointmentDetailsPage({
                 </section>
               ) : null}
 
-              {saveMessage && <p role="alert" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: 12 }}>{saveMessage}</p>}
+              {editor?.message && <p role="alert" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: 12 }}>{editor.message}</p>}
               <NdjcControlPillButton
-                disabled={statusActionDisabled || saving || !baseline.current.updatedAt ||
-                  (draftStatus === baseline.current.status && draftEmployee === baseline.current.employeeId)}
-                isLoading={statusSubmitting || saving}
-                active
-                tone="adminAction"
-                fullWidth
+                disabled={statusActionDisabled || !editor?.canSave}
+                isLoading={statusSubmitting || Boolean(editor?.saving)}
+                active tone="adminAction" fullWidth
                 onClick={() => {
-                  if (statusActionDisabled || savingRef.current || !baseline.current.updatedAt) return
-                  const employeeId = draftEmployee !== baseline.current.employeeId ? draftEmployee : null
-                  if (draftStatus === baseline.current.status && !employeeId) return
-                  const id = item.id
-                  savingRef.current = true
-                  setSaving(true)
-                  setSaveMessage('')
-                  void adminActions.onSaveBookingChanges(id, draftStatus, employeeId, baseline.current.updatedAt).then(
-                    result => {
-                      if (activeId.current !== id) return
-                      if (result) onClose()
-                      else setSaveMessage('Unable to save. The booking or employee availability may have changed. Review the latest details and try again.')
-                    },
-                    () => { if (activeId.current === id) setSaveMessage('Unable to save changes. Please try again.') }
-                  ).finally(() => { savingRef.current = false; setSaving(false) })
+                  void adminActions.onSaveBookingEditor().then(saved => { if (saved) onClose() })
                 }}
               >
-                {statusSubmitting || saving ? 'Saving...' : 'Save changes'}
+                {statusSubmitting || editor?.saving ? 'Saving...' : 'Save changes'}
               </NdjcControlPillButton>
             </section>
           </EditItemSectionCard>
         ) : null}
       </section>
+      {editor?.pendingExit && adminActions && <NdjcBaseDialog
+        title="Discard unsaved changes?"
+        message="You have unsaved appointment changes. Leave and discard them?"
+        confirmText="Discard" dismissText="Stay" destructiveConfirm
+        onConfirmClick={adminActions.onConfirmBookingExit}
+        onDismissClick={adminActions.onDismissBookingExit}
+        onDismissRequest={adminActions.onDismissBookingExit}
+      />}
     </BookingDetailsPage>
   )
 }
@@ -394,26 +370,6 @@ export function ShowcaseAdminAppointmentManager({
   }, [calendarMode])
   const [calendarRevision, setCalendarRevision] = React.useState(0)
   const refreshCalendar = React.useCallback(() => setCalendarRevision(n => n + 1), [])
-  const wasRescheduling = React.useRef(Boolean(state.reschedule))
-  React.useEffect(() => {
-    if (wasRescheduling.current && !state.reschedule) refreshCalendar()
-    wasRescheduling.current = Boolean(state.reschedule)
-  }, [state.reschedule, refreshCalendar])
-  const rescheduleStartedForRef = React.useRef('')
-  React.useEffect(() => {
-    const item = state.detailItem
-    if (!item) {
-      rescheduleStartedForRef.current = ''
-      return
-    }
-    if (!item.canReschedule || state.settingsReadOnly) return
-    if (state.reschedule?.bookingId === item.id) return
-    const key = item.id + '|' + (item.updatedAt || '')
-    if (rescheduleStartedForRef.current === key) return
-    rescheduleStartedForRef.current = key
-    actions.onStartReschedule(item.id)
-  }, [state.detailItem?.id, state.detailItem?.updatedAt, state.detailItem?.canReschedule,
-    state.settingsReadOnly, state.reschedule?.bookingId, actions.onStartReschedule])
   const [employees, setEmployees] = React.useState<ShowcaseEmployee[]>([])
   const [employeeLoadError, setEmployeeLoadError] = React.useState(false)
   const management = actions.employeeManagement
@@ -478,8 +434,8 @@ export function ShowcaseAdminAppointmentManager({
 
   const calendarActions: ShowcaseAdminAppointmentsActions = {
     ...actions,
-    onSaveBookingChanges: async (id, status, employeeId, updatedAt) => {
-      const result = await actions.onSaveBookingChanges(id, status, employeeId, updatedAt)
+    onSaveBookingEditor: async () => {
+      const result = await actions.onSaveBookingEditor()
       if (result) refreshCalendar()
       return result
     },
@@ -969,6 +925,7 @@ export function ShowcaseAdminAppointmentManager({
           onOpenProduct={actions.onOpenAppointmentProductDetail}
           adminActions={calendarMode === 'list' ? actions : calendarActions}
           statusSubmittingId={state.statusSubmittingId}
+          editor={state.editor}
           readOnly={state.settingsReadOnly}
           assignment={state.employeeBookingEnabled
             ? { employees, loadError: employeeLoadError } : undefined}
