@@ -29,6 +29,11 @@ test('发布活动后顾客可查看内容 @EDITNEWS-01 @EDITNEWS-04', async ({ 
   await expect.poll(() => f.data.announcements.filter((r) => r.body === 'New test announcement' && r.status === 'published').length).toBe(1)
   expect(f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement_checked')
     .every(r => (r.body as { p_store?: string }).p_store === fixtureStore)).toBe(true)
+  const publishRequests = f.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement_checked')
+  expect(publishRequests).toHaveLength(1)
+  expect(publishRequests[0].body).toMatchObject({
+    p_store: fixtureStore, p_origin: new URL(page.url()).origin, p_environment: 'development'
+  })
   await page.goto('/pwa/' + fixtureStore)
   await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Updates' }).click()
   await expect(page.getByText('New test announcement', { exact: true }).first()).toBeVisible()

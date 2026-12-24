@@ -3048,24 +3048,29 @@
     "role": "商家",
     "area": "活动发布",
     "title": "发送通知",
-    "action": "在隔离环境发布并选择通知",
-    "expected": "仅目标测试订阅收到对应通知",
+    "action": "发布测试公告并核对隔离投递与重试",
+    "expected": "仅同商户同环境的订阅收到通知；重复发布不重复入队",
     "priority": "P1",
     "method": "db",
     "tests": [
       {
         "kind": "db",
         "file": "tests/integration/announcementPush.test.cjs",
-        "scope": "partial"
+        "scope": "scenario"
+      },
+      {
+        "kind": "integration",
+        "file": "tests/integration/announcementWorker.test.cjs",
+        "scope": "scenario"
       },
       {
         "kind": "e2e",
         "file": "tests/e2e/announcement-workflows.spec.ts",
-        "scope": "partial"
+        "scope": "scenario"
       }
     ],
     "related": [
-      "tests/integration/announcementPush.test.cjs"
+      "tests/e2e/announcement-cross-session.spec.ts"
     ]
   },
   {

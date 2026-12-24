@@ -37,6 +37,8 @@ test('announcement transaction, isolation and delivery leases @EDITNEWS-04 @EDIT
     await db.exec(sql)
     const guard = fs.readdirSync('supabase/migrations').find(x => x.endsWith('_announcement_push_scope_guard.sql'))
     await db.exec(fs.readFileSync(path.join('supabase/migrations', guard), 'utf8'))
+    const conflicts = fs.readdirSync('supabase/migrations').find(x => x.endsWith('_announcement_write_conflicts.sql'))
+    await db.exec(fs.readFileSync(path.join('supabase/migrations', conflicts), 'utf8'))
     const id = '11111111-1111-4111-8111-111111111111'
     const publish = () => db.query(`select public.ndjc_publish_announcement(
       'store-a', $1, 'https://example.com/cover', '{}'::jsonb, 'hello',
@@ -73,6 +75,30 @@ test('announcement transaction, isolation and delivery leases @EDITNEWS-04 @EDIT
       [leases[1].delivery_id, leases[1].lease_id])
     assert.equal((await db.query('select * from public.ndjc_get_announcement_push($1,$2)',
       [leases[1].delivery_id, leases[1].lease_id])).rows.length, 0)
+    // Preview subscriptions are isolated by origin, including on delivery.
+    await db.exec(`insert into public.push_devices(store_id,audience,token,app_environment,app_origin)
+      values ('store-a','announcement_subscriber','wrong-preview','preview','https://other.vercel.app'),
+       ('store-a','announcement_subscriber','preview','preview','https://preview.vercel.app')`)
+    const previewId = '33333333-3333-4333-8333-333333333333'
+    const checkedPublish = (body) => db.query(`select public.ndjc_publish_announcement_checked(
+      'store-a', $1, 'cover', '{}'::jsonb, $2, 'https://preview.vercel.app', 'preview', null) as result`, [previewId, body])
+    const preview = (await checkedPublish('preview')).rows[0].result
+    assert.equal(preview.total, 1)
+    assert.equal((await checkedPublish('preview')).rows[0].result.event_id, preview.event_id)
+    await assert.rejects(checkedPublish('changed'))
+    const [previewLease] = (await db.query('select * from public.ndjc_claim_announcement_push($1)', [secret])).rows
+    assert.ok(previewLease)
+    await db.query("update ndjc_private.announcement_push_deliveries set lease_until=now()-interval '1 second' where id=$1", [previewLease.delivery_id])
+    const [renewed] = (await db.query('select * from public.ndjc_claim_announcement_push($1)', [secret])).rows
+    assert.equal(renewed.delivery_id, previewLease.delivery_id)
+    assert.notEqual(renewed.lease_id, previewLease.lease_id)
+    await db.query("select public.ndjc_finish_announcement_push($1,$2,'sent',201)", [previewLease.delivery_id, previewLease.lease_id])
+    assert.equal((await db.query('select state from ndjc_private.announcement_push_deliveries where id=$1',
+      [renewed.delivery_id])).rows[0].state, 'leased')
+    await db.query("update ndjc_private.announcement_push_deliveries set attempts=5 where id=$1", [renewed.delivery_id])
+    await db.query("select public.ndjc_finish_announcement_push($1,$2,'retry',503)", [renewed.delivery_id, renewed.lease_id])
+    assert.equal((await db.query('select state from ndjc_private.announcement_push_deliveries where id=$1',
+      [renewed.delivery_id])).rows[0].state, 'dead')
     await db.exec("update public.announcements set status='draft'")
     assert.equal((await db.query('select * from public.ndjc_get_announcement_push($1,$2)',
       [lease.delivery_id, lease.lease_id])).rows.length, 0)
