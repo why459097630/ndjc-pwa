@@ -385,7 +385,8 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
       setIsWriteAllowed(writeAllowed)
       if (bookingBadge) applyAdminPendingAppointmentCount(bookingBadge.count)
       if (chatBadge !== null) applyAdminUnreadConversationCount(chatBadge)
-      if (lifecycle.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager) {
+      if (lifecycle.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager &&
+          lifecycle.currentScreenRef.current !== ShowcaseScreens.AdminBookingDetails) {
         setAppointmentRequests(sortedAppointments)
       }
       setMerchantChatThreads((current) => mergeMerchantThreadSummariesByConversationId(
@@ -1069,7 +1070,8 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     }
 
     if (cloudAppointmentSettings) applyCloudAppointmentSettings(cloudAppointmentSettings)
-    if (context.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager) {
+    if (context.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager &&
+        context.currentScreenRef.current !== ShowcaseScreens.AdminBookingDetails) {
       setAppointmentRequests(appointmentRequests)
     }
     if (publishedAnnouncements !== null) context.announcementCloudLoadedStoreRef.current = storeId
@@ -3017,6 +3019,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     const adminScreens: ShowcaseScreenName[] = [
       ShowcaseScreens.Admin,
       ShowcaseScreens.AdminAppointmentManager,
+      ShowcaseScreens.AdminBookingDetails,
       ShowcaseScreens.AdminBookingSettings,
       ShowcaseScreens.AdminPaymentSettings,
       ShowcaseScreens.AdminCloudRenewal,
@@ -3105,7 +3108,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     if (!isBrowser()) return
     if (isAdminLoggedIn) return
     if (currentChatRole() === 'merchant') return
-    if (screen !== ShowcaseScreens.CustomerBookings) return
+    if (screen !== ShowcaseScreens.CustomerBookings && screen !== ShowcaseScreens.CustomerBookingDetails) return
 
     void registerAppointmentClientPushDevice('customer-bookings-screen')
 
@@ -3442,7 +3445,8 @@ export function useShowcaseBusinessCacheHydration(context: ShowcaseBusinessCache
   useEffect(() => {
     if (previewMode === false) return
     const cached = loadAppointmentsFromStorage(storeId, context.appointmentCacheScope)
-    if (context.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager) setAppointmentRequests(cached)
+    if (context.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager &&
+        context.currentScreenRef.current !== ShowcaseScreens.AdminBookingDetails) setAppointmentRequests(cached)
     if (cached.length) void hydrateAppointmentLinkedDishesFromRequests(cached)
   }, [previewMode, storeId, context.appointmentCacheScope, setAppointmentRequests])
 

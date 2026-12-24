@@ -1,5 +1,6 @@
 'use client'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
+import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 
 import {
   AppointmentCatalogItemCard,
@@ -50,7 +51,19 @@ function paymentTimeRemaining(expiresAt: string | undefined, now: number) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 }
 
-export function CustomerBookingDetailsBottomSheet({
+function CustomerBookingDetailsFrame({ standalone, onClose, children }: {
+  standalone: boolean
+  onClose: () => void
+  children: React.ReactNode
+}) {
+  if (standalone) return <BookingDetailsPage title="Booking details" subtitle="Review your appointment details.">{children}</BookingDetailsPage>
+  return <NdjcFilterBottomSheet open title="Booking details" clearText="" applyText="Done"
+    showPriceFields={false} showHeaderAction={false} showHeaderDivider={false}
+    headerPaddingX={APK_EDIT_ITEM_UI.screenPadding} showApplyButton={false}
+    onClose={onClose} onClear={onClose} onApply={onClose}>{children}</NdjcFilterBottomSheet>
+}
+
+export function CustomerBookingDetails({
   item,
   onClose,
   onOpenProduct,
@@ -58,7 +71,8 @@ export function CustomerBookingDetailsBottomSheet({
   onContinuePayment,
   paymentClock = Date.now(),
   onCopy,
-  cancellationSubmittingId
+  cancellationSubmittingId,
+  standalone = false
 }: {
   item: ShowcaseAppointmentCard | null
   onClose: () => void
@@ -68,6 +82,7 @@ export function CustomerBookingDetailsBottomSheet({
   paymentClock?: number
   onCopy?: (label: string, value: string) => void
   cancellationSubmittingId?: string | null
+  standalone?: boolean
 }) {
   const [cancelSelected, setCancelSelected] = React.useState(false)
   const [cancelConfirmOpen, setCancelConfirmOpen] = React.useState(false)
@@ -99,30 +114,16 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
   const submitChangeDisabled = !cancelSelected || isCancelling
   const customerBookingDetailInnerPaddingX = Math.max(
     0,
-    APK_EDIT_ITEM_UI.screenPadding - APK_FILTER_UI.sheetContentPaddingX
+    APK_EDIT_ITEM_UI.screenPadding - (standalone ? APK_EDIT_ITEM_UI.screenPadding : APK_FILTER_UI.sheetContentPaddingX)
   )
   const customerBookingDetailAppointmentCardPaddingX = Math.max(
     0,
-    25 - APK_FILTER_UI.sheetContentPaddingX
+    25 - (standalone ? APK_EDIT_ITEM_UI.screenPadding : APK_FILTER_UI.sheetContentPaddingX)
   )
-  const customerBookingDetailTitlePaddingX = APK_EDIT_ITEM_UI.screenPadding
 
   return (
     <>
-      <NdjcFilterBottomSheet
-        open={Boolean(item)}
-        title="Booking details"
-        clearText=""
-        applyText="Done"
-        showPriceFields={false}
-        showHeaderAction={false}
-        showHeaderDivider={false}
-        headerPaddingX={customerBookingDetailTitlePaddingX}
-        showApplyButton={false}
-        onClose={onClose}
-        onClear={onClose}
-        onApply={onClose}
-      >
+      <CustomerBookingDetailsFrame standalone={standalone} onClose={onClose}>
         <section
           className="ndjc-customer-booking-detail-content"
           style={{
@@ -154,7 +155,7 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
               allowClickWhenUnavailable={false}
               onOpen={canOpenProduct
                 ? () => {
-                    onClose()
+                    if (!standalone) onClose()
                     onOpenProduct?.(sourceDishId)
                   }
                 : undefined}
@@ -385,7 +386,7 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
             </EditItemSectionCard>
           ) : null}
         </section>
-      </NdjcFilterBottomSheet>
+      </CustomerBookingDetailsFrame>
 
       {cancelConfirmOpen ? (
         <NdjcBaseDialog
@@ -509,7 +510,11 @@ export function ShowcaseCustomerBookingsScreen({
   state: ShowcaseCustomerBookingsUiState
   actions: ShowcaseCustomerBookingsActions
 }) {
-  const [detailsItem, setDetailsItem] = React.useState<ShowcaseAppointmentCard | null>(null)
+  const listScrollRef = React.useRef<HTMLElement | null>(null)
+  const listScrollTop = React.useRef(0)
+  React.useLayoutEffect(() => {
+    if (!state.detailItem && listScrollRef.current) listScrollRef.current.scrollTop = listScrollTop.current
+  }, [state.detailItem])
   const [paymentClock, setPaymentClock] = React.useState(Date.now)
   const refreshedExpiredPayments = React.useRef(new Set<string>())
   const hasPendingPayment = state.items.some(item => item.deposit?.state === 'awaiting')
@@ -560,7 +565,7 @@ export function ShowcaseCustomerBookingsScreen({
     const targetItem = state.items.find(item => item.id === targetId) || null
     if (!targetItem) return
 
-    setDetailsItem(targetItem)
+    actions.onOpenBookingDetails(targetItem)
     actions.onConsumeFocusedAppointment()
   }, [
     state.focusedCustomerAppointmentId,
@@ -573,7 +578,7 @@ return (
       onBack: actions.onBack,
       onHome: actions.onBackToHome
     }}
-    bottomBar={
+    bottomBar={state.detailItem ? false :
 <ShowcaseBottomBar
   actions={actions}
   activeTab="Appointments"
@@ -594,11 +599,13 @@ return (
           overflow: 'hidden'
         }}
       >
+        {!state.detailItem && <div style={{ position: 'absolute', inset: 0 }}>
         <NdjcCustomerPullRefreshContainer
           isRefreshing={state.isRefreshing}
           onRefresh={actions.onRefresh}
         >
           <section
+            ref={listScrollRef}
             className="ndjc-bookings-list"
             style={{
               position: 'absolute',
@@ -619,6 +626,7 @@ return (
               boxSizing: 'border-box'
             }}
             onScroll={event => {
+              listScrollTop.current = event.currentTarget.scrollTop
               handleCollapseScroll(event)
 
               ndjcHandleLoadMoreScroll(
@@ -646,7 +654,7 @@ return (
                     item={item}
                     paymentClock={paymentClock}
                     onOpenProduct={actions.onOpenAppointmentProductDetail}
-                    onOpenDetails={setDetailsItem}
+                    onOpenDetails={actions.onOpenBookingDetails}
                     onContactMerchant={actions.onContactMerchant}
                   />
                 ))}
@@ -681,6 +689,7 @@ return (
             )}
           </section>
         </NdjcCustomerPullRefreshContainer>
+        </div>}
 
         <section
           className="ndjc-bookings-filter-card-wrap"
@@ -824,9 +833,10 @@ return (
             : state.statusMessage}
         />
 
-        <CustomerBookingDetailsBottomSheet
-          item={detailsItem ? state.items.find(item => item.id === detailsItem.id) || detailsItem : null}
-          onClose={() => setDetailsItem(null)}
+        <CustomerBookingDetails
+          item={state.detailItem || null}
+          standalone
+          onClose={actions.onBack}
           onOpenProduct={actions.onOpenAppointmentProductDetail}
           onCancelBooking={actions.onCancelBooking}
           onContinuePayment={actions.onContinuePayment}

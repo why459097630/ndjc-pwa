@@ -14,6 +14,7 @@ import React from 'react'
 import { ShowcaseRescheduleDialog } from './showcaseRescheduleDialog'
 import { ShowcaseBookingCalendar, type BookingCalendarMode } from './showcaseBookingCalendar'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
+import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 import type {
   ShowcaseAdminAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
@@ -22,7 +23,6 @@ import type {
 import {
   NdjcListLoadingStatus,
   NDJC_GLOBAL_UI_TOKENS,
-  APK_FILTER_UI,
   APK_EDIT_ITEM_UI,
   appointmentDetailTimeText,
   appointmentListTimeText,
@@ -42,7 +42,6 @@ import {
   ndjcHandleLoadMoreScroll,
   useNdjcCollapsibleAdminHeader,
   NdjcSnackbarHost,
-  NdjcFilterBottomSheet,
   NdjcAdminPullRefreshContainer,
   appointmentFilterDateLabel,
   appointmentHistoryDateLabel,
@@ -52,7 +51,7 @@ import {
   EditItemSectionCard
 } from '../showcaseCommonComponents'
 
-function AppointmentDetailsBottomSheet({
+function AppointmentDetailsPage({
   item,
   onClose,
   onOpenProduct,
@@ -96,30 +95,16 @@ function AppointmentDetailsBottomSheet({
   const customerCancelledLock = Boolean(adminActions && isAppointmentCancelledByCustomer(item))
   const statusActionDisabled = readOnly || statusSubmitting || customerCancelledLock || Boolean(item.depositStatusUnavailable)
   const displayStatusLabel = appointmentStatusDisplayLabel(item)
-  const appointmentDetailInnerPaddingX = Math.max(
-    0,
-    APK_EDIT_ITEM_UI.screenPadding - APK_FILTER_UI.sheetContentPaddingX
-  )
+  const appointmentDetailInnerPaddingX = 0
   const appointmentDetailProductCardPaddingX = Math.max(
     0,
-    25 - APK_FILTER_UI.sheetContentPaddingX
+    25 - APK_EDIT_ITEM_UI.screenPadding
   )
-  const appointmentDetailTitlePaddingX = APK_EDIT_ITEM_UI.screenPadding
 
   return (
-    <NdjcFilterBottomSheet
-      open={Boolean(item)}
+    <BookingDetailsPage
       title={adminActions ? 'Appointment details' : 'Booking details'}
-      clearText=""
-      applyText="Done"
-      showPriceFields={false}
-      showHeaderAction={false}
-      showHeaderDivider={false}
-      headerPaddingX={appointmentDetailTitlePaddingX}
-      showApplyButton={false}
-      onClose={onClose}
-      onClear={onClose}
-      onApply={onClose}
+      subtitle={adminActions ? 'Review and manage this customer appointment.' : 'Review your appointment details.'}
     >
       <section
         className="ndjc-appointment-detail-content"
@@ -152,7 +137,6 @@ function AppointmentDetailsBottomSheet({
             allowClickWhenUnavailable={false}
             onOpen={canOpenProduct
               ? () => {
-                  onClose()
                   onOpenProduct?.(sourceDishId)
                 }
               : undefined}
@@ -265,7 +249,7 @@ function AppointmentDetailsBottomSheet({
 
               {item.canReschedule && !readOnly ? (
                 <NdjcControlPillButton active tone="adminAction" fullWidth disabled={statusSubmitting}
-                  onClick={() => { adminActions.onStartReschedule(item.id); onClose() }}>
+                  onClick={() => { adminActions.onStartReschedule(item.id) }}>
                   Reschedule booking
                 </NdjcControlPillButton>
               ) : null}
@@ -354,7 +338,7 @@ function AppointmentDetailsBottomSheet({
           </EditItemSectionCard>
         ) : null}
       </section>
-    </NdjcFilterBottomSheet>
+    </BookingDetailsPage>
   )
 }
 
@@ -391,7 +375,12 @@ export function ShowcaseAdminAppointmentManager({
 }) {
   const [calendarMode, setCalendarMode] = React.useState<BookingCalendarMode>('list')
   const listScrollRef = React.useRef<HTMLElement | null>(null)
+  const listScrollTop = React.useRef(0)
+  React.useLayoutEffect(() => {
+    if (!state.detailItem && listScrollRef.current) listScrollRef.current.scrollTop = listScrollTop.current
+  }, [state.detailItem])
   React.useEffect(() => {
+    listScrollTop.current = 0
     if (listScrollRef.current) listScrollRef.current.scrollTop = 0
   }, [calendarMode])
   const [calendarRevision, setCalendarRevision] = React.useState(0)
@@ -412,7 +401,6 @@ export function ShowcaseAdminAppointmentManager({
       .catch(() => { if (active) setEmployeeLoadError(true) })
     return () => { active = false }
   }, [state.employeeBookingEnabled, management])
-  const [detailsItem, setDetailsItem] = React.useState<ShowcaseAppointmentCard | null>(null)
   const [showHistoryDatePicker, setShowHistoryDatePicker] = React.useState(false)
   const adminAppointmentsListPaddingX = '25px'
   const {
@@ -457,7 +445,7 @@ export function ShowcaseAdminAppointmentManager({
     const targetItem = state.items.find(item => item.id === targetId) || null
     if (!targetItem) return
 
-    setDetailsItem(targetItem)
+    actions.onOpenBookingDetails(targetItem)
     actions.onConsumeFocusedAppointment()
   }, [
     state.focusedAdminAppointmentId,
@@ -495,6 +483,7 @@ export function ShowcaseAdminAppointmentManager({
           overflow: 'hidden'
         }}
       >
+        {(!state.detailItem || calendarMode !== 'list') && <div hidden={Boolean(state.detailItem)} style={{ position: 'absolute', inset: 0, display: state.detailItem ? 'none' : undefined }}>
         <NdjcAdminPullRefreshContainer
           isRefreshing={state.isRefreshing}
           onRefresh={async () => { await actions.onRefresh(); refreshCalendar() }}
@@ -521,6 +510,7 @@ export function ShowcaseAdminAppointmentManager({
               gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
             }}
             onScroll={event => {
+              if (!state.detailItem) listScrollTop.current = event.currentTarget.scrollTop
               handleCollapseScroll(event)
 
               if (calendarMode === 'list') ndjcHandleLoadMoreScroll(
@@ -535,7 +525,7 @@ export function ShowcaseAdminAppointmentManager({
                 timeZone={state.storeTimeZone} employeeBookingEnabled={state.employeeBookingEnabled}
                 availableHours={state.availableHoursText} closedDays={state.closedDays}
                 breakStart={state.breakStartTime} breakEnd={state.breakEndTime}
-                load={actions.onLoadCalendar} onOpen={setDetailsItem} revision={calendarRevision} />
+                load={actions.onLoadCalendar} onOpen={actions.onOpenBookingDetails} revision={calendarRevision} />
                 : <NdjcInlineEmptyState title="Calendar unavailable" message="Refresh and try again." verticalPadding={0} />
             ) : state.initialListLoading ? <NdjcListLoadingStatus text="Loading appointments…" /> : state.items.length ? (
               <section
@@ -567,7 +557,7 @@ export function ShowcaseAdminAppointmentManager({
                       isRecommended={item.isRecommended}
                       itemAvailable={linkedItemAvailable}
                       allowClickWhenUnavailable
-                      onOpen={() => setDetailsItem(item)}
+                      onOpen={() => actions.onOpenBookingDetails(item)}
                       middle={
                         <span
                           style={{
@@ -941,6 +931,7 @@ export function ShowcaseAdminAppointmentManager({
               </section>
             </section>
         </NdjcAdminPullRefreshContainer>
+        </div>}
 
         <NdjcSnackbarHost
           message={state.statusMessage?.toLowerCase() === 'no data.'
@@ -948,16 +939,16 @@ export function ShowcaseAdminAppointmentManager({
             : state.statusMessage}
         />
 
-        <AppointmentDetailsBottomSheet
-          item={detailsItem && calendarMode === 'list' ? state.items.find(item => item.id === detailsItem.id) || detailsItem : detailsItem}
-          onClose={() => setDetailsItem(null)}
+        {state.detailItem && <AppointmentDetailsPage
+          item={state.detailItem}
+          onClose={actions.onBack}
           onOpenProduct={actions.onOpenAppointmentProductDetail}
           adminActions={calendarMode === 'list' ? actions : calendarActions}
           statusSubmittingId={state.statusSubmittingId}
           readOnly={state.settingsReadOnly}
           assignment={state.employeeBookingEnabled
             ? { employees, loadError: employeeLoadError } : undefined}
-        />
+        />}
         <ShowcaseRescheduleDialog state={state.reschedule} actions={actions} />
 
         <AppointmentHistoryDatePickerSheet

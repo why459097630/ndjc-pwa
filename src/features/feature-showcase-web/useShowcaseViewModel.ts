@@ -89,6 +89,7 @@ import type {
   ShowcaseAdminUiState,
   ShowcaseAnnouncementCard,
   ShowcaseAppointment,
+  ShowcaseAppointmentCard,
   ShowcaseBottomNavigationActions,
   ShowcaseChatAppointmentShare,
   ShowcaseChatProductShare,
@@ -294,6 +295,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const defaultChatUiState = useMemo(() => createDefaultShowcaseChatUiState(), [])
 
   const [screen, setScreen] = useState<ShowcaseScreenName>(input.initialScreen || defaultUiState.screen)
+  const [bookingDetailsItem, setBookingDetailsItem] = useState<ShowcaseAppointmentCard | null>(null)
   const [previousScreen, setPreviousScreen] = useState<ShowcaseScreenName>(defaultUiState.screen)
   const [editDishPendingExitTarget, setEditDishPendingExitTarget] = useState<'back' | 'home' | null>(null)
   const [storeProfilePendingExitTarget, setStoreProfilePendingExitTarget] = useState<'back' | 'home' | null>(null)
@@ -409,7 +411,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     if (isAdminLoggedIn) return
     void restoreClientChatContext().catch(() => {})
     void refreshHomeBadgeData()
-    if (currentScreenRef.current === ShowcaseScreens.CustomerBookings) {
+    if (currentScreenRef.current === ShowcaseScreens.CustomerBookings ||
+        currentScreenRef.current === ShowcaseScreens.CustomerBookingDetails) {
       void refreshCustomerAppointmentsFromCloud()
     }
   }, [clientId])
@@ -2000,6 +2003,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function handleShowcaseBack(): boolean {
+    if (screen === ShowcaseScreens.CustomerBookingDetails || screen === ShowcaseScreens.AdminBookingDetails) {
+      setScreen(screen === ShowcaseScreens.CustomerBookingDetails
+        ? ShowcaseScreens.CustomerBookings : ShowcaseScreens.AdminAppointmentManager)
+      setBookingDetailsItem(null)
+      return true
+    }
     if (screen === 'AdminCloudRenewal') {
       setScreen('Admin')
       void refreshAdminHomeCloudState(false)
@@ -2825,12 +2834,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       return
     }
 
-    if (screen === ShowcaseScreens.CustomerBookings) {
+    if (screen === ShowcaseScreens.CustomerBookings || screen === ShowcaseScreens.CustomerBookingDetails) {
       await refreshCustomerAppointmentsFromCloud(null, currentCustomerAppointmentCloudFilters())
       return
     }
 
-    if (screen === ShowcaseScreens.AdminAppointmentManager) {
+    if (screen === ShowcaseScreens.AdminAppointmentManager || screen === ShowcaseScreens.AdminBookingDetails) {
       await refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters())
       return
     }
@@ -3994,6 +4003,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       'StoreProfile',
       'ChangePassword',
       'AdminAppointmentManager',
+      'AdminBookingDetails',
       'AdminBookingSettings',
       'AdminPaymentSettings',
       'AdminCloudRenewal',
@@ -4191,7 +4201,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentCustomerServiceFilter,
     customerAppointmentsPagination,
   }),
-    initialListLoading
+    initialListLoading,
+    detailItem: screen === ShowcaseScreens.CustomerBookingDetails
+      ? customerAppointmentCards.find(item => item.id === bookingDetailsItem?.id) || bookingDetailsItem : null
   }
 
   const adminAppointmentsState = { ...buildShowcaseAdminAppointmentsUiState({
@@ -4218,7 +4230,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentAdminHistoryDateFilter,
     adminAppointmentsPagination,
   }),
-    initialListLoading, settingsReadOnly: !isWriteAllowed,
+    initialListLoading,
+    detailItem: screen === ShowcaseScreens.AdminBookingDetails
+      ? appointmentCards.find(item => item.id === bookingDetailsItem?.id) || bookingDetailsItem : null,
+    settingsReadOnly: !isWriteAllowed,
     reschedule: rescheduleUi
   }
 
@@ -4683,6 +4698,14 @@ const editDishState = { ...buildShowcaseEditDishUiState({
   })
 
   const { appointmentsActions, customerBookingsActions, adminAppointmentsActions: bookingAdminActions } = buildShowcaseBookingUiActions({
+    onOpenCustomerBookingDetails: item => {
+      setBookingDetailsItem(item)
+      setScreen(ShowcaseScreens.CustomerBookingDetails)
+    },
+    onOpenAdminBookingDetails: item => {
+      setBookingDetailsItem(item)
+      setScreen(ShowcaseScreens.AdminBookingDetails)
+    },
     closeToHome,
     handleShowcaseBack,
     openDetail,
@@ -4930,7 +4953,8 @@ const editDishState = { ...buildShowcaseEditDishUiState({
 
   const notificationPageVisitRef = useRef('')
   useEffect(() => {
-    const page = screen === ShowcaseScreens.CustomerBookings || screen === ShowcaseScreens.Announcements ? screen : ''
+    const page = screen === ShowcaseScreens.CustomerBookingDetails ? ShowcaseScreens.CustomerBookings
+      : screen === ShowcaseScreens.CustomerBookings || screen === ShowcaseScreens.Announcements ? screen : ''
     const visit = page && clientId.trim() && !isAdminLoggedIn ? [storeId, clientId, page].join('|') : ''
     if (notificationPageVisitRef.current === visit) return
     notificationPageVisitRef.current = visit
@@ -4950,9 +4974,9 @@ const editDishState = { ...buildShowcaseEditDishUiState({
         if (screen === ShowcaseScreens.Announcements) void syncPublicAnnouncementsFromCloud()
       } else if (type.startsWith('appointment') || type === 'booking') {
         void refreshBookingsEntryDotOnce()
-        if (screen === ShowcaseScreens.CustomerBookings) void refreshCustomerAppointmentsFromCloud()
+        if (screen === ShowcaseScreens.CustomerBookings || screen === ShowcaseScreens.CustomerBookingDetails) void refreshCustomerAppointmentsFromCloud()
         if (isAdminLoggedIn) void refreshAdminBookingBadge()
-        if (screen === ShowcaseScreens.AdminAppointmentManager) void refreshAdminAppointmentsFromCloud()
+        if (screen === ShowcaseScreens.AdminAppointmentManager || screen === ShowcaseScreens.AdminBookingDetails) void refreshAdminAppointmentsFromCloud()
       }
     }
     navigator.serviceWorker.addEventListener('message', onNotification)

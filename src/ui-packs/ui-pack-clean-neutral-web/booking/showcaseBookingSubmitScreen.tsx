@@ -24,15 +24,13 @@ import {
   NdjcControlPillButton,
   NdjcBaseDialog,
   MutedText,
-  normalizeAppointmentTimeText,
-  AppointmentDatePill,
-  useNdjcHorizontalDragScroll,
   EditItemSpacer,
   EditItemHeaderText,
   EditItemSectionTitle,
   EditItemBodySmallText,
   EditItemSectionCard
 } from '../showcaseCommonComponents'
+import { AppointmentDateRow, AppointmentTimeGrid } from './showcaseBookingScheduleFields'
 import { AppointmentCatalogItemCard, CustomerBookingDetailInfoLine } from '../common/showcaseBooking'
 
 function AppointmentBookingProductSection({
@@ -157,149 +155,6 @@ export function AppointmentCalendarMonthDayButton({
         </span>
       </button>
     </span>
-  )
-}
-
-function AppointmentCustomerDateRow({
-  title,
-  options,
-  selected,
-  enabled,
-  onSelected
-}: {
-  title: string
-  options: ShowcaseAppointmentsUiState['dateOptions']
-  selected: string
-  enabled: boolean
-  onSelected: (value: string) => void
-}) {
-  const horizontalScroll = useNdjcHorizontalDragScroll()
-
-  if (!options.length) {
-    return (
-      <section className="ndjc-appointment-customer-date-row" style={apkAppointmentColumnStyle}>
-        <h3 style={apkAppointmentSectionTitleStyle}>
-          {title}
-        </h3>
-
-        <MutedText>No booking dates are available.</MutedText>
-      </section>
-    )
-  }
-
-  return (
-    <section className="ndjc-appointment-customer-date-row" style={apkAppointmentColumnStyle}>
-      <h3 style={apkAppointmentSectionTitleStyle}>
-        {title}
-      </h3>
-
-      <div
-        ref={horizontalScroll.scrollRef}
-        onPointerDown={horizontalScroll.onPointerDown}
-        onPointerMove={horizontalScroll.onPointerMove}
-        onPointerUp={horizontalScroll.onPointerUp}
-        onPointerCancel={horizontalScroll.onPointerCancel}
-        onPointerLeave={horizontalScroll.onPointerLeave}
-        style={{
-          width: '100%',
-          maxWidth: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          overflowX: 'auto',
-          overflowY: 'hidden',
-          WebkitOverflowScrolling: 'touch',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-          touchAction: 'pan-x',
-          overscrollBehaviorX: 'contain',
-          cursor: 'grab'
-        }}
-      >
-        {options.map(option => (
-          <span
-            key={option.value}
-            style={{
-              flex: '0 0 auto',
-              display: 'inline-flex',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <AppointmentDatePill
-              title={option.title}
-              subtitle={option.reason?.trim() ? option.reason : option.subtitle}
-              selected={selected === option.value}
-              disabled={!enabled || !option.available}
-              onClick={() => {
-                if (horizontalScroll.shouldSuppressClick()) return
-                if (enabled && option.available) {
-                  onSelected(option.value)
-                }
-              }}
-            />
-          </span>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function AppointmentCustomerTimeGrid({
-  title,
-  options,
-  selected,
-  emptyText,
-  enabled,
-  onSelected
-}: {
-  title: string
-  options: string[]
-  selected: string
-  emptyText: string
-  enabled: boolean
-  onSelected: (value: string) => void
-}) {
-  return (
-    <section className="ndjc-appointment-customer-time-grid" style={apkAppointmentColumnStyle}>
-      <h3 style={apkAppointmentSectionTitleStyle}>
-        {title}
-      </h3>
-
-      {!options.length ? (
-        <MutedText>{emptyText}</MutedText>
-      ) : (
-        <div
-          style={{
-            width: '100%',
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 8
-          }}
-        >
-          {options.map(option => {
-            const normalized = normalizeAppointmentTimeText(option)
-            const active = selected === option
-
-            return (
-              <NdjcPillButton
-                key={option}
-                selected={active}
-                disabled={!enabled}
-                onClick={() => {
-                  if (enabled) {
-                    onSelected(option)
-                  }
-                }}
-              >
-                {normalized}
-              </NdjcPillButton>
-            )
-          })}
-        </div>
-      )}
-    </section>
   )
 }
 
@@ -663,7 +518,7 @@ export function ShowcaseAppointmentsScreen({
                 {state.employeeOptions?.length === 0 && <MutedText>No employees available for booking.</MutedText>}
               </div>}
 
-              <AppointmentCustomerDateRow
+              <AppointmentDateRow
                 title="Date"
                 options={state.dateOptions}
                 selected={state.dateDraft}
@@ -671,7 +526,7 @@ export function ShowcaseAppointmentsScreen({
                 onSelected={actions.onDateChange}
               />
 
-              <AppointmentCustomerTimeGrid
+              <AppointmentTimeGrid
                 title="Time"
                 options={state.timeOptions}
                 selected={state.timeDraft}

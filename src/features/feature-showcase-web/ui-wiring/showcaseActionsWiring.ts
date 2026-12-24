@@ -413,6 +413,7 @@ export function createNoopAdminAppointmentsActions(
   overrides: Partial<ShowcaseAdminAppointmentsActions> = {}
 ): ShowcaseAdminAppointmentsActions {
   return {
+    onOpenBookingDetails: noop,
     onBackToHome: noop,
     onBack: noop,
     onRefresh: noop,
@@ -456,6 +457,7 @@ export function createNoopCustomerBookingsActions(
 
   return {
     ...bottomNavigation,
+    onOpenBookingDetails: noop,
     onBackToHome: noop,
     onBack: noop,
     onRefresh: noop,

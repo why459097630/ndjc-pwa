@@ -148,6 +148,8 @@ type ShowcaseBookingActionsContext = {
 }
 
 type ShowcaseBookingUiActionsInput = {
+  onOpenCustomerBookingDetails: (item: ShowcaseAppointmentCard) => void
+  onOpenAdminBookingDetails: (item: ShowcaseAppointmentCard) => void
   closeToHome: () => void
   handleShowcaseBack: () => boolean
   openDetail: (dishId: string) => void
@@ -486,6 +488,9 @@ const {
         if (result === 'success') {
           setRescheduleDraft(null)
           await refreshAdminAppointmentsFromCloud('Booking rescheduled.')
+          if (currentScreenRef.current === ShowcaseScreens.AdminBookingDetails) {
+            setScreen(ShowcaseScreens.AdminAppointmentManager)
+          }
         } else if (result === 'conflict') {
           setRescheduleDraft(current => current ? { ...current, time: '' } : null)
           setRescheduleError('This time is no longer available. Please choose another time.')
@@ -493,6 +498,9 @@ const {
         } else if (result === 'stale') {
           setRescheduleDraft(null)
           await refreshAdminAppointmentsFromCloud('Booking changed. Please review the latest booking.')
+          if (currentScreenRef.current === ShowcaseScreens.AdminBookingDetails) {
+            setScreen(ShowcaseScreens.AdminAppointmentManager)
+          }
         } else {
           setRescheduleError('Unable to reschedule. Please try again.')
         }
@@ -1895,26 +1903,28 @@ const {
         return
       }
 
-      const latestScreen = currentScreenRef.current
       const latestAdminLoggedIn = isAdminLoggedInRef.current || isMerchantLoggedInInStoreSession()
-      const isCustomerBookingsScreen = latestScreen === ShowcaseScreens.CustomerBookings
 
       try {
         const seenKeys = loadSeenAppointmentStatusAlertKeys(storeId, currentClientId)
         const badge = await repository.notificationReceipts({
           storeId, clientId: currentClientId, kind: 'booking', localKeys: seenKeys
         })
-        if (currentScreenRef.current !== ShowcaseScreens.CustomerBookings) {
+        if (currentScreenRef.current !== ShowcaseScreens.CustomerBookings &&
+            currentScreenRef.current !== ShowcaseScreens.CustomerBookingDetails) {
           saveSeenAppointmentStatusAlertKeys(storeId, currentClientId, [...seenKeys, ...badge.keys])
         }
         setBookingsEntryDotVisible(
-          latestAdminLoggedIn || currentScreenRef.current === ShowcaseScreens.CustomerBookings ? false : badge.count > 0
+          latestAdminLoggedIn || currentScreenRef.current === ShowcaseScreens.CustomerBookings ||
+            currentScreenRef.current === ShowcaseScreens.CustomerBookingDetails ? false : badge.count > 0
         )
       } catch {
       }
     }
   function buildShowcaseBookingUiActions(input: ShowcaseBookingUiActionsInput) {
     const {
+      onOpenCustomerBookingDetails,
+      onOpenAdminBookingDetails,
       closeToHome,
       handleShowcaseBack,
       openDetail,
@@ -1970,6 +1980,7 @@ const {
     }
 
     const customerBookingsActions: ShowcaseCustomerBookingsActions = {
+      onOpenBookingDetails: onOpenCustomerBookingDetails,
       ...bottomNavigationActions,
 
       onBackToHome: closeToHome,
@@ -2007,6 +2018,7 @@ const {
     }
 
     const adminAppointmentsActions: ShowcaseAdminAppointmentsActions = {
+      onOpenBookingDetails: onOpenAdminBookingDetails,
       ...rescheduleActions,
       onStartReschedule: startReschedule,
       onBackToHome: closeToHome,

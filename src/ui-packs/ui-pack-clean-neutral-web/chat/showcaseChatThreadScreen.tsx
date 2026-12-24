@@ -35,7 +35,7 @@ import {
   NdjcLinkedCatalogItemCard,
   NdjcChatToolButton
 } from '../showcaseCommonComponents'
-import { CustomerBookingDetailsBottomSheet } from '../showcaseBookingScreens'
+import { CustomerBookingDetails } from '../showcaseBookingScreens'
 import { NdjcPendingAppointmentBar, ChatMessageBubble } from './showcaseChatBubbles'
 
 export function NdjcConversationPageScaffold({
@@ -1893,7 +1893,7 @@ export function ShowcaseChatThread({
         />
       ) : null}
 
-      <CustomerBookingDetailsBottomSheet
+      <CustomerBookingDetails
         item={appointmentDetailsItem}
         onClose={closeAppointmentDetailsSheet}
         onOpenProduct={actions.onOpenProductDetail}

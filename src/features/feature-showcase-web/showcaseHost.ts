@@ -326,7 +326,7 @@ export function renderShowcaseHostScreen(
     return ui.AdminBookingSettings({ state: viewModel.adminAppointmentsState, actions: viewModel.adminAppointmentsActions })
   }
 
-  if (viewModel.screen === 'AdminAppointmentManager') {
+  if (viewModel.screen === 'AdminAppointmentManager' || viewModel.screen === 'AdminBookingDetails') {
     return ui.AdminAppointmentManager({
       state: viewModel.adminAppointmentsState,
       actions: viewModel.adminAppointmentsActions
@@ -354,7 +354,7 @@ export function renderShowcaseHostScreen(
     })
   }
 
-  if (viewModel.screen === 'CustomerBookings') {
+  if (viewModel.screen === 'CustomerBookings' || viewModel.screen === 'CustomerBookingDetails') {
     return ui.CustomerBookings({
       state: viewModel.customerBookingsState,
       actions: viewModel.customerBookingsActions

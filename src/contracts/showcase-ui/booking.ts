@@ -133,6 +133,7 @@ export type ShowcaseRescheduleActions = {
 export type ShowcaseBookingReminderMode = 'off' | '24h' | '1h' | 'both'
 
 export type ShowcaseAdminAppointmentsUiState = {
+  detailItem?: ShowcaseAppointmentCard | null
   initialListLoading?: boolean
   reschedule?: ShowcaseRescheduleUiState | null
   enabled: boolean
@@ -184,6 +185,7 @@ export type ShowcaseAppointmentSettingsSaveInput = {
 }
 
 export type ShowcaseCustomerBookingsUiState = {
+  detailItem?: ShowcaseAppointmentCard | null
   initialListLoading?: boolean
   bottomBar: ShowcaseBottomBarUiState
 
@@ -206,6 +208,7 @@ export type ShowcaseCustomerBookingsUiState = {
 }
 
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
+  onOpenBookingDetails: (item: ShowcaseAppointmentCard) => void
   depositSettings?: import('./bookingPayments').DepositSettingsController
   paymentAction?: import('./bookingPayments').BookingPaymentAction
   employeeManagement?: ShowcaseEmployeeManagement
@@ -246,6 +249,7 @@ export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
 }
 
 export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & {
+  onOpenBookingDetails: (item: ShowcaseAppointmentCard) => void
   onBackToHome: () => void
   onBack: () => void
   onRefresh: () => void

@@ -1,0 +1,46 @@
+import { test, expect } from '@playwright/test'
+import { defaultGuestId, fixtureStore } from './cloud-fixture'
+import { installBusinessFixture, signIn } from './business-fixture'
+
+function addBooking(data: Awaited<ReturnType<typeof installBusinessFixture>>['data']) {
+  const date = new Date(Date.now() + 72 * 3600000).toISOString().slice(0, 10)
+  data.appointment_requests.push({
+    id: 'details-page-booking', store_id: fixtureStore, client_id: defaultGuestId,
+    source_dish_id: 'dish-hair', service_title: 'Test Haircut', customer_name: 'Details guest',
+    customer_contact: 'guest@example.test', preferred_date: date, preferred_time: '10:00',
+    booking_start_local: date + 'T10:00:00', booking_end_local: date + 'T10:30:00',
+    booking_time_zone: 'UTC', status: 'confirmed', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+  })
+}
+
+test('Guest booking details open as a page and return to the list', async ({ context, page }) => {
+  const fixture = await installBusinessFixture(context)
+  addBooking(fixture.data)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
+  await page.locator('.ndjc-bookings-list-items').getByText('Test Haircut').first().click()
+  await expect(page.getByRole('heading', { name: 'Booking details' })).toBeVisible()
+  await expect(page.locator('.ndjc-booking-details-page')).toBeVisible()
+  await expect(page.locator('.ndjc-bookings-list-items')).toBeHidden()
+  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
+  await expect(page.locator('.ndjc-bookings-list-items').getByText('Test Haircut').first()).toBeVisible()
+})
+
+test('Merchant appointment details and reschedule share booking date and time controls', async ({ context, page }) => {
+  const fixture = await installBusinessFixture(context)
+  addBooking(fixture.data)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  await page.getByText('Test Haircut', { exact: true }).first().click()
+  await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible()
+  await expect(page.locator('.ndjc-booking-details-page')).toBeVisible()
+  await page.getByRole('button', { name: 'Reschedule booking' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('.ndjc-appointment-date-row')).toBeVisible()
+  await expect(dialog.locator('.ndjc-appointment-time-grid')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Appointment details' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByText('Test Haircut', { exact: true }).first()).toBeVisible()
+})
