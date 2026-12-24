@@ -458,7 +458,7 @@ const {
       setRescheduleError(null)
       setRescheduleDraft({ bookingId: id, storeId, clientId, expectedUpdatedAt: target.updatedAt,
         cancelNoticeHours: target.deposit?.cancelNoticeHours ?? null,
-        date: target.preferredDate, time: '' })
+        date: target.preferredDate, time: target.preferredTime || '' })
     }
 
     async function submitReschedule(): Promise<void> {
@@ -488,9 +488,6 @@ const {
         if (result === 'success') {
           setRescheduleDraft(null)
           await refreshAdminAppointmentsFromCloud('Booking rescheduled.')
-          if (currentScreenRef.current === ShowcaseScreens.AdminBookingDetails) {
-            setScreen(ShowcaseScreens.AdminAppointmentManager)
-          }
         } else if (result === 'conflict') {
           setRescheduleDraft(current => current ? { ...current, time: '' } : null)
           setRescheduleError('This time is no longer available. Please choose another time.')
@@ -498,9 +495,6 @@ const {
         } else if (result === 'stale') {
           setRescheduleDraft(null)
           await refreshAdminAppointmentsFromCloud('Booking changed. Please review the latest booking.')
-          if (currentScreenRef.current === ShowcaseScreens.AdminBookingDetails) {
-            setScreen(ShowcaseScreens.AdminAppointmentManager)
-          }
         } else {
           setRescheduleError('Unable to reschedule. Please try again.')
         }

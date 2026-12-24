@@ -11,14 +11,16 @@ import {
   CustomerBookingDetailInfoLine
 } from '../common/showcaseBooking'
 import React from 'react'
-import { ShowcaseRescheduleDialog } from './showcaseRescheduleDialog'
+import { ShowcaseReschedulePanel } from './showcaseRescheduleDialog'
 import { ShowcaseBookingCalendar, type BookingCalendarMode } from './showcaseBookingCalendar'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 import type {
   ShowcaseAdminAppointmentsActions,
   ShowcaseAdminAppointmentsUiState,
-  ShowcaseAppointmentCard
+  ShowcaseAppointmentCard,
+  ShowcaseRescheduleActions,
+  ShowcaseRescheduleUiState
 } from '@/contracts/showcase-ui'
 import {
   NdjcListLoadingStatus,
@@ -58,7 +60,9 @@ function AppointmentDetailsPage({
   adminActions,
   statusSubmittingId = null,
   readOnly = false,
-  assignment
+  assignment,
+  rescheduleState,
+  rescheduleActions
 }: {
   item: ShowcaseAppointmentCard | null
   onClose: () => void
@@ -67,6 +71,8 @@ function AppointmentDetailsPage({
   statusSubmittingId?: string | null
   readOnly?: boolean
   assignment?: { employees: ShowcaseEmployee[]; loadError: boolean }
+  rescheduleState?: ShowcaseRescheduleUiState | null
+  rescheduleActions?: ShowcaseRescheduleActions
 }) {
   const [draftStatus, setDraftStatus] = React.useState(item?.statusLabel || 'Pending')
   const [draftEmployee, setDraftEmployee] = React.useState(item?.employeeId || '')
@@ -233,6 +239,15 @@ function AppointmentDetailsPage({
           </section>
         </EditItemSectionCard>
 
+        {adminActions && rescheduleActions && item.canReschedule && !readOnly ? (
+          <ShowcaseReschedulePanel
+            state={rescheduleState?.bookingId === item.id ? rescheduleState : null}
+            actions={rescheduleActions}
+            originalDate={item.preferredDate}
+            originalTime={item.preferredTime}
+          />
+        ) : null}
+
         {adminActions ? (
           <EditItemSectionCard className="ndjc-appointment-detail-action-card">
             <section
@@ -247,12 +262,6 @@ function AppointmentDetailsPage({
               }}
             >
 
-              {item.canReschedule && !readOnly ? (
-                <NdjcControlPillButton active tone="adminAction" fullWidth disabled={statusSubmitting}
-                  onClick={() => { adminActions.onStartReschedule(item.id) }}>
-                  Reschedule booking
-                </NdjcControlPillButton>
-              ) : null}
               {assignment && <BookingEmployeeField item={item} employees={assignment.employees}
                 loadError={assignment.loadError} selected={draftEmployee}
                 disabled={statusActionDisabled || saving || !['Pending', 'Confirmed'].includes(draftStatus)}
@@ -390,6 +399,21 @@ export function ShowcaseAdminAppointmentManager({
     if (wasRescheduling.current && !state.reschedule) refreshCalendar()
     wasRescheduling.current = Boolean(state.reschedule)
   }, [state.reschedule, refreshCalendar])
+  const rescheduleStartedForRef = React.useRef('')
+  React.useEffect(() => {
+    const item = state.detailItem
+    if (!item) {
+      rescheduleStartedForRef.current = ''
+      return
+    }
+    if (!item.canReschedule || state.settingsReadOnly) return
+    if (state.reschedule?.bookingId === item.id) return
+    const key = item.id + '|' + (item.updatedAt || '')
+    if (rescheduleStartedForRef.current === key) return
+    rescheduleStartedForRef.current = key
+    actions.onStartReschedule(item.id)
+  }, [state.detailItem?.id, state.detailItem?.updatedAt, state.detailItem?.canReschedule,
+    state.settingsReadOnly, state.reschedule?.bookingId, actions.onStartReschedule])
   const [employees, setEmployees] = React.useState<ShowcaseEmployee[]>([])
   const [employeeLoadError, setEmployeeLoadError] = React.useState(false)
   const management = actions.employeeManagement
@@ -948,9 +972,9 @@ export function ShowcaseAdminAppointmentManager({
           readOnly={state.settingsReadOnly}
           assignment={state.employeeBookingEnabled
             ? { employees, loadError: employeeLoadError } : undefined}
+          rescheduleState={state.reschedule}
+          rescheduleActions={actions}
         />}
-        <ShowcaseRescheduleDialog state={state.reschedule} actions={actions} />
-
         <AppointmentHistoryDatePickerSheet
           open={showHistoryDatePicker}
           selectedDate={state.historyDateFilter || ''}

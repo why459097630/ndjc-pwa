@@ -2007,6 +2007,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       setScreen(screen === ShowcaseScreens.CustomerBookingDetails
         ? ShowcaseScreens.CustomerBookings : ShowcaseScreens.AdminAppointmentManager)
       setBookingDetailsItem(null)
+      setRescheduleDraft(null)
+      setRescheduleError(null)
       return true
     }
     if (screen === 'AdminCloudRenewal') {
