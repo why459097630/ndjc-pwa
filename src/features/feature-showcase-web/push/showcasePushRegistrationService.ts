@@ -339,6 +339,10 @@ export async function registerShowcasePushDeviceForCurrentStore({
       })
       if (chat && booking) savePushOptIn(runtimeStoreId, 'merchant', merchant.authUserId)
       let guestBooking = false
+      let guestChat = true
+      const registerAnnouncements = readAnnouncementNotificationPreference(runtimeStoreId) === true ||
+        (source === 'manual' && window.localStorage.getItem(announcementPreferenceKey(runtimeStoreId)) !== '0')
+      let guestAnnouncements = !registerAnnouncements
       if (chat && booking) {
         try {
           const guest = await ensureShowcaseGuestSession()
@@ -347,9 +351,23 @@ export async function registerShowcasePushDeviceForCurrentStore({
             clientId: guest.user.id, deviceInstallId
           })
           if (guestBooking) savePushOptIn(runtimeStoreId, 'customer')
+          if (guestBooking) {
+            const conversation = await repository.findChatConversation({ storeId: runtimeStoreId, clientId: guest.user.id })
+            if (conversation) guestChat = await upsertShowcasePushDevice(repository, registrationToken, {
+              storeId: runtimeStoreId, audience: 'chat_client', conversationId: conversation.id,
+              clientId: guest.user.id, deviceInstallId
+            })
+          }
+          if (registerAnnouncements) {
+            guestAnnouncements = await upsertShowcasePushDevice(repository, registrationToken, {
+              storeId: runtimeStoreId, audience: 'announcement_subscriber', conversationId: '__announcement__',
+              clientId: guest.user.id, deviceInstallId
+            })
+            if (guestAnnouncements) saveAnnouncementNotificationPreference(runtimeStoreId, true)
+          }
         } catch { /* Merchant registration remains valid if guest registration fails. */ }
       }
-      const complete = chat && booking && guestBooking
+      const complete = chat && booking && guestBooking && guestChat && guestAnnouncements
       return { success: complete, permissionState: 'granted',
         registrationState: complete ? 'registered' : 'failed', registered: chat || booking,
         messageCode: complete ? 'notifications-enabled-device' : chat || booking ? 'notifications-partial' : 'device-registration-failed' }

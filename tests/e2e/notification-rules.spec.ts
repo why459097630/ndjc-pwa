@@ -220,3 +220,67 @@ test('商家登录后点击游客聊天通知仍打开游客身份', async ({ co
   await expect.poll(() => f.data.chat_messages.find(m => m.text === 'Guest reply after notification')?.role)
     .toBe('client')
 })
+
+test('商家登录时公告回执失败重试，返回首页和刷新后红点保持消除', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.announcements.push({ id: 'retry-notice', store_id: fixtureStore,
+    title: 'Retry notice', body: 'Notice', status: 'published' })
+  let failed = 0
+  await context.route('https://ndjc-test.invalid/rest/v1/rpc/ndjc_notification_receipts', async route => {
+    const request = route.request()
+    if (request.method() === 'POST' && request.postDataJSON().p_mark &&
+        request.postDataJSON().p_kind === 'announcement' && failed === 0) {
+      failed++
+      return route.fulfill({ status: 503, headers: {
+        'access-control-allow-origin': '*', 'access-control-allow-headers': '*'
+      }, contentType: 'application/json', body: '{"message":"Temporary failure"}' })
+    }
+    return route.fallback()
+  })
+  await page.goto(url)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await expect(dot(page, 'Updates')).toHaveCount(1, { timeout: 45000 })
+  await nav(page).getByRole('button', { name: 'Updates', exact: true }).click()
+  await expect.poll(() => failed).toBe(1)
+  await expect.poll(() => (f.data.fixture_notification_receipts || []).some(r => r.key === 'retry-notice'),
+    { timeout: 20000 }).toBe(true)
+  await nav(page).getByRole('button', { name: 'Store', exact: true }).click()
+  await expect(dot(page, 'Updates')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('Test Haircut', { exact: true }).first()).toBeVisible({ timeout: 45000 })
+  await expect(dot(page, 'Updates')).toHaveCount(0)
+  f.data.announcements.push({ id: 'later-notice', store_id: fixtureStore,
+    title: 'Later notice', body: 'Later', status: 'published' })
+  await page.reload()
+  await expect(dot(page, 'Updates')).toHaveCount(1, { timeout: 45000 })
+})
+
+test('同一页面保留商家登录，游客发消息后商家回复并各自读取', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto(url)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await nav(page).getByRole('button', { name: 'Chat', exact: true }).click()
+  const input = page.getByRole('textbox', { name: 'Message', exact: true })
+  await input.fill('Guest on shared device')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect.poll(() => f.data.chat_messages.find(m => m.plain_text === 'Guest on shared device')?.role).toBe('client')
+  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Home' }).click()
+  await page.getByRole('button', { name: 'Open store admin' }).click()
+  await expect(page.getByRole('heading', { name: 'Admin', exact: true })).toBeVisible()
+  await expect(page.getByText('1 unread conversation', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Messages/ }).click()
+  await page.getByText('Customer #1', { exact: true }).first().click()
+  await expect.poll(() => f.data.chat_messages.find(m => m.plain_text === 'Guest on shared device')?.is_read).toBe(true)
+  await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Merchant on shared device')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect.poll(() => f.data.chat_messages.find(m => m.plain_text === 'Merchant on shared device')?.role).toBe('merchant')
+  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Home' }).click()
+  await expect(dot(page, 'Chat')).toHaveCount(1, { timeout: 45000 })
+  await nav(page).getByRole('button', { name: 'Chat', exact: true }).click()
+  await expect(page.getByText('Merchant on shared device', { exact: true })).toBeVisible()
+  await expect.poll(() => f.data.chat_messages.find(m => m.plain_text === 'Merchant on shared device')?.is_read).toBe(true)
+  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Home' }).click()
+  await expect(dot(page, 'Chat')).toHaveCount(0)
+})

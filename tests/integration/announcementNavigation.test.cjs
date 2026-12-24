@@ -10,7 +10,7 @@ test('announcement click acknowledges a ready client and navigates an unready on
     source.indexOf("self.addEventListener('notificationclick'", source.indexOf('function ndjcFocusAnnouncementClient(')))
   const focus = vm.runInNewContext(part + '; ndjcFocusAnnouncementClient', {
     MessageChannel, URL, self: { location: { origin: 'https://example.com' } },
-    setTimeout: fn => setTimeout(fn, 15), clearTimeout,
+    setTimeout: fn => setTimeout(fn, 500), clearTimeout,
     ndjcBuildPushRouteMessage: () => ({ type: 'NDJC_PUSH_ROUTE' })
   })
   let navigated = 0

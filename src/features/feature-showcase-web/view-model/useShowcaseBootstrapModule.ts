@@ -1,6 +1,7 @@
 'use client'
 
 import { hasPushOptIn, savePushOptIn } from '../push/pushOptInPreference'
+import { readAnnouncementNotificationPreference } from '../push/announcementNotificationPreference'
 
 import { prepareShowcaseImageVariants } from './showcaseImageProcessing'
 
@@ -2623,6 +2624,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
   const merchantPushRegistrationKeyRef = useRef('')
   const chatClientPushRegistrationKeyRef = useRef('')
   const appointmentClientPushRegistrationKeyRef = useRef('')
+  const announcementPushRegistrationKeyRef = useRef('')
   const pushRegistrationThrottleAtRef = useRef<Record<string, number>>({})
 
   async function awaitWebPushRegistrationToken(): Promise<NdjcPushRegistrationTokenResult | null> {
@@ -2896,7 +2898,8 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     const merchantKey = [
       storeId,
       'chat_merchant',
-      merchantSession?.authUserId || merchantSession?.loginName || 'merchant'
+      merchantSession?.authUserId || merchantSession?.loginName || 'merchant',
+      clientId
     ].join(':')
 
     if (!force && merchantPushRegistrationKeyRef.current === merchantKey) {
@@ -2931,11 +2934,24 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
 
     // Merchant notification opt-in also enables guest chat and booking on this
     // device. Both audiences use the same browser subscription.
-    if (registered && clientId && typeof Notification !== 'undefined' &&
-        Notification.permission === 'granted' && !hasPushOptIn(storeId, 'customer')) {
+    if (registered && clientId && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
-        const guestRegistered = await ensurePushRegistration({ audience: 'appointment_client' })
-        if (guestRegistered) savePushOptIn(storeId, 'customer')
+        if (!hasPushOptIn(storeId, 'customer')) {
+          const guestRegistered = await ensurePushRegistration({ audience: 'appointment_client' })
+          if (guestRegistered) savePushOptIn(storeId, 'customer')
+        } else {
+          await registerAppointmentClientPushDevice('merchant-guest-booking')
+        }
+        if (hasPushOptIn(storeId, 'customer')) {
+          const conversation = await repository.findChatConversation({ storeId, clientId })
+          if (conversation) await registerChatClientPushDevice(conversation.id, 'merchant-guest-chat')
+        }
+        const announcementKey = [storeId, clientId].join(':')
+        if (readAnnouncementNotificationPreference(storeId) === true && announcementPushRegistrationKeyRef.current !== announcementKey) {
+          if (await ensurePushRegistration({ audience: 'announcement_subscriber' })) {
+            announcementPushRegistrationKeyRef.current = announcementKey
+          }
+        }
       } catch { /* Keep the merchant registration if the guest request fails. */ }
     }
 
@@ -3008,6 +3024,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     merchantSession?.accessToken,
     merchantSession?.authUserId,
     merchantSession?.loginName,
+    clientId,
     storeId
   ])
 
@@ -3058,6 +3075,7 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
     merchantSession?.accessToken,
     merchantSession?.authUserId,
     merchantSession?.loginName,
+    clientId,
     storeId
   ])
 

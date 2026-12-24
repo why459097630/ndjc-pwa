@@ -341,13 +341,13 @@ export function NdjcNotificationOptInPanel({
   const title = 'Notifications'
   const description = registrationState === 'registered'
     ? audience === 'merchant'
-      ? 'Chat and booking notifications are registered for this store.'
+      ? 'Store and guest notifications are registered for this store.'
       : 'Notifications are registered for this store. Manage activity notifications on the Announcements page.'
     : blocked
       ? 'Allow notifications in browser settings to receive chat, booking, and announcement updates.'
       : failed
         ? 'Device registration failed. Retry to receive chat, booking, and announcement updates.'
-        : audience === 'merchant' ? 'Enable store and guest chat and booking notifications on this device.'
+        : audience === 'merchant' ? 'Enable store and guest chat, booking, and announcement notifications on this device.'
           : 'Enable notifications to receive chat, booking, and announcement updates.'
   const statusLabel = registrationState === 'registered'
     ? 'On'
