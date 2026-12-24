@@ -211,5 +211,27 @@ test('employee booking slots, assignment and legacy bookings @DETAIL-05 @APPT-03
     const [permissions] = await query("select has_function_privilege('anon','public.ndjc_save_booking_changes(text,uuid,uuid,text,timestamptz)','execute') as anon, has_function_privilege('authenticated','public.ndjc_save_booking_changes(text,uuid,uuid,text,timestamptz)','execute') as authenticated")
     assert.equal(permissions.anon,false)
     assert.equal(permissions.authenticated,true)
+
+    // New guest bookings ignore supplied employee IDs, including direct inserts.
+    await db.exec(read('supabase/migrations/20261224145322_automatic_guest_employee_assignment.sql'))
+    await query('update store_employees set service_ids = $1, active = true where id = $2',[[dish],a.id])
+    await query('update store_employees set service_ids = $1 where id = $2',[[],b.id])
+    await query('update store_employees set active = false where id = $1',[third.id])
+    const [automatic] = await book(id(40),b.id,'13:00')
+    assert.equal(automatic.employee_id,a.id)
+    assert.equal((await book(id(40),b.id,'13:00'))[0].employee_id,a.id)
+    await assert.rejects(book(id(40),null,'13:30'), /cannot be reused/)
+    await assert.rejects(book(id(41),b.id,'13:00'), /no longer available/)
+    const [direct] = await query(`insert into appointment_requests
+      (id,store_id,client_id,customer_name,customer_contact,service_title,preferred_date,preferred_time,
+       note,source_dish_id,status,employee_id) values ($1,'a','client','Name','Contact','Service',$2,'13:30',
+       '',$3,'pending',$4) returning employee_id`,[id(42),date,dish,b.id])
+    assert.equal(direct.employee_id,a.id)
+    await query('update store_employees set service_ids = $1 where id = $2',[[dish],b.id])
+    const [reassigned] = await save(id(40),b.id,'confirmed',await stamp(id(40)))
+    assert.equal(reassigned.employee_id,b.id)
+    assert.equal(reassigned.status,'confirmed')
+    await query('update store_employees set active = false where store_id = $1',['a'])
+    await assert.rejects(book(id(43),null,'15:30'), /no longer available/)
   } finally { await db.close() }
 })
