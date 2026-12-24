@@ -562,9 +562,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return { ...dish, deposit_quote: quote }
       }) : page)
     }
-    if (path === '/rest/v1/rpc/ndjc_admin_catalog_page' && method === 'POST') {
+    if (['/rest/v1/rpc/ndjc_admin_catalog_page', '/rest/v1/rpc/ndjc_admin_deposit_catalog_page'].includes(path) && method === 'POST') {
       if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Forbidden' }, 403)
       let rows = data.dishes.filter(r => r.store_id === actor.store)
+      if (path.endsWith('ndjc_admin_deposit_catalog_page')) rows = rows.filter(r => r.booking_deposit_required === true)
       const category = String(body.p_category_name || '').trim().toLowerCase()
       const search = String(body.p_search || '').trim().toLowerCase()
       const displayName = (r: Row) => {
