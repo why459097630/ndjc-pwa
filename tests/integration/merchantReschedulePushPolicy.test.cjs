@@ -5,7 +5,7 @@ const { PGlite } = require('@electric-sql/pglite')
 const migrations = fs.readdirSync('supabase/migrations')
 const migration = suffix => fs.readFileSync('supabase/migrations/' + migrations.find(n => n.endsWith(suffix)), 'utf8')
 
-test('merchant rescheduling and booking push policy enforce ownership, freshness and saved notice', async () => {
+test('merchant rescheduling and booking push policy enforce ownership, freshness and saved notice @MYBOOK-04', async () => {
   const db = new PGlite()
   const q = async (sql, args = []) => (await db.query(sql, args)).rows
   const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
@@ -42,6 +42,7 @@ test('merchant rescheduling and booking push policy enforce ownership, freshness
     `)
     await db.exec(migration('_durable_chat_booking_push.sql'))
     await db.exec(migration('_merchant_reschedule_and_booking_push_policy.sql'))
+    await db.exec(migration('_reschedule_submitted_bookings_only.sql'))
     await db.exec(`set request.headers='{"origin":"https://store.example"}'; set ndjc.test_actor='merchant';
       insert into appointment_requests(id,store_id,client_id,status,preferred_date,preferred_time,booking_start_local,booking_time_zone,booking_duration_minutes)
         values ('${id(1)}','a','guest','confirmed','2030-01-05','10:00','2030-01-05 10:00','Asia/Shanghai',30),
@@ -86,7 +87,9 @@ test('merchant rescheduling and booking push policy enforce ownership, freshness
     assert.equal(readable.filter(r => r.length).length,1, 'older reschedule is discarded')
     await move(2,'2030-01-06','11:00')
     assert.equal((await events()).find(x => x.payload.appointment_id === id(2)).payload.refund_deadline_local,undefined)
-    await q("update appointment_requests set preferred_time='11:00' where id=$1",[id(3)])
+    await assert.rejects(q('select ndjc_reschedule_slots($1,$2)',['a',id(3)]), /not reschedulable/)
+    await assert.rejects(move(3,'2030-01-07','11:00'), /not reschedulable/)
+    await assert.rejects(q("update appointment_requests set preferred_time='11:00' where id=$1",[id(3)]), /not reschedulable/)
     assert.equal((await events()).filter(x => x.payload.appointment_id === id(3)).length,0, 'unpaid hold is silent')
     await q("update appointment_requests set status='confirmed' where id=$1",[id(2)])
     await q("update appointment_requests set status='cancelled',cancelled_by='customer' where id=$1",[id(2)])

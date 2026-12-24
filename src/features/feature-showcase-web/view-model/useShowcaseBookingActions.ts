@@ -485,16 +485,14 @@ const {
         if (!isCurrent()) return
         if (result === 'success') {
           setRescheduleDraft(null)
-          await refreshAdminAppointmentsFromCloud()
-          if (isCurrent()) showSnackbar('Booking rescheduled.')
+          await refreshAdminAppointmentsFromCloud('Booking rescheduled.')
         } else if (result === 'conflict') {
           setRescheduleDraft(current => current ? { ...current, time: '' } : null)
           setRescheduleError('This time is no longer available. Please choose another time.')
           refreshReschedule()
         } else if (result === 'stale') {
           setRescheduleDraft(null)
-          await refreshAdminAppointmentsFromCloud()
-          if (isCurrent()) showSnackbar('Booking changed. Please review the latest booking.')
+          await refreshAdminAppointmentsFromCloud('Booking changed. Please review the latest booking.')
         } else {
           setRescheduleError('Unable to reschedule. Please try again.')
         }

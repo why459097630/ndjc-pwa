@@ -220,7 +220,7 @@
 | MYBOOK-01 查看预约 | 顾客 / CustomerBookings | 打开本人预约列表 | 只显示本人预约 | P1 | unit 部分验证 `tests/unit/repositories/showcaseBookingRepository.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | MYBOOK-02 取消预约 | 顾客 / CustomerBookings | 在允许时间内取消预约 | 状态更新且商家可见 | P0 | db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，unit 部分验证 `tests/unit/booking/showcaseBookingDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | MYBOOK-03 服务开始后取消 | 顾客 / CustomerBookings | 在服务开始前后尝试取消，或在确认期间跨过开始时间 | 开始后禁止顾客取消，退款截止单独决定退款资格 | P1 | db `tests/integration/confirmedBusinessRules.test.cjs`，e2e `tests/e2e/customer-cancellation-boundary.spec.ts` |
-| MYBOOK-04 改期 | 顾客 / CustomerBookings | 选择可用时段完成改期 | 旧时段释放且新时段正确 | P1 | unit 部分验证 `tests/unit/repositories/showcaseBookingRepository.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
+| MYBOOK-04 商家改期后查看 | 顾客 / CustomerBookings | 商家改期后顾客打开预约详情 | 顾客不能自行改期，显示新时间及更新后的退款截止时间 | P1 | db `tests/integration/merchantReschedulePushPolicy.test.cjs`，unit 部分验证 `tests/unit/repositories/showcaseBookingRepository.test.ts`，e2e `tests/e2e/booking-reschedule-policy.spec.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | MYBOOK-05 退款状态 | 顾客 / CustomerBookings | 取消已付订金的测试预约 | 退款状态和实际结果一致 | P0 | e2e `tests/e2e/refund-acceptance.spec.ts`，integration 部分验证 `tests/integration/bookingDepositRefunds.test.cjs`，db 部分验证 `tests/integration/bookingDepositRefunds.test.cjs` |
 
 ## 活动公告

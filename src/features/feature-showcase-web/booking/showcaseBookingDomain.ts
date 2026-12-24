@@ -435,15 +435,18 @@ export function bookingStartMillis(item: Pick<CloudAppointmentRequest, 'bookingS
       timeZone: item.bookingTimeZone?.trim() || 'UTC', year: 'numeric', month: '2-digit',
       day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
     })
-    let instant = target
-    for (let i = 0; i < 4; i++) {
+    const localMillis = (instant: number) => {
       const parts = Object.fromEntries(formatter.formatToParts(instant).map(p => [p.type, p.value]))
-      const represented = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second)
-      if (represented === target) return instant
-      instant += target - represented
+      return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second)
     }
+    // Match PostgreSQL's later instant for ambiguous or skipped local times at DST transitions.
+    const candidates = [-36, 0, 36].map(hours => {
+      const probe = target + hours * 3600000
+      return target - (localMillis(probe) - probe)
+    })
+    const exact = candidates.filter(instant => localMillis(instant) === target)
+    return Math.max(...(exact.length ? exact : candidates))
   } catch { return null }
-  return null
 }
 
 export function canCancelCustomerBooking(item: CloudAppointmentRequest, now = Date.now()): boolean {

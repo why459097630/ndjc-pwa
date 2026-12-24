@@ -476,3 +476,11 @@ test('reschedule previews use the saved notice and the new local time', () => {
   assert.equal(bookingRescheduleRefundPreview('2030-01-04', '10:00', 'Invalid/Zone', 24, now), null)
   assert.equal(bookingRescheduleRefundPreview('2030-01-04', '', 'UTC', 24, now), null)
 })
+
+test('refund deadlines use PostgreSQL timezone rules across daylight saving transitions', () => {
+  const start = (preferredDate: string, preferredTime: string) => bookingStartMillis({
+    bookingStartLocal: null, bookingTimeZone: 'America/New_York', preferredDate, preferredTime
+  })
+  assert.equal(start('2025-11-02', '01:30'), Date.parse('2025-11-02T06:30:00Z'))
+  assert.equal(start('2025-03-09', '02:30'), Date.parse('2025-03-09T07:30:00Z'))
+})

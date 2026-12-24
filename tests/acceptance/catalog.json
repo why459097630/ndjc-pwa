@@ -2079,16 +2079,27 @@
     "screen": "CustomerBookings",
     "role": "顾客",
     "area": "顾客预约管理",
-    "title": "改期",
-    "action": "选择可用时段完成改期",
-    "expected": "旧时段释放且新时段正确",
+    "title": "商家改期后查看",
+    "action": "商家改期后顾客打开预约详情",
+    "expected": "顾客不能自行改期，显示新时间及更新后的退款截止时间",
     "priority": "P1",
-    "method": "unit",
+    "method": "e2e",
     "tests": [
+      {
+        "kind": "db",
+        "file": "tests/integration/merchantReschedulePushPolicy.test.cjs",
+        "selector": "merchant rescheduling and booking push policy",
+        "scope": "scenario"
+      },
       {
         "kind": "unit",
         "file": "tests/unit/repositories/showcaseBookingRepository.test.ts",
         "scope": "partial"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-reschedule-policy.spec.ts",
+        "scope": "scenario"
       },
       {
         "kind": "e2e",
