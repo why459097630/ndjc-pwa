@@ -149,7 +149,7 @@
 | THREADS-02 搜索会话 | 商家 / MerchantChatList | 输入尚未加载会话的对象名称 | 找到匹配会话 | P1 | db 部分验证 `tests/integration/chatThreadQueries.test.cjs`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
 | THREADS-03 重命名会话 | 商家 / MerchantChatList | 修改会话显示名称后收到新消息 | 后续显示沿用修改后的名称 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-workflows.spec.ts` |
 | THREADS-04 分页与返回 | 商家 / MerchantChatList | 加载下一页打开会话后返回 | 列表无重复且保留合理位置 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/booking-chat-acceptance.spec.ts` |
-| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | e2e 部分验证 `tests/e2e/loading-refresh-badges.spec.ts`，db `tests/integration/visibleChatReads.test.cjs` |
+| THREADS-05 未读状态 | 商家 / MerchantChatList | 打开有未读消息的会话 | 未读状态随读取更新 | P1 | e2e 部分验证 `tests/e2e/loading-refresh-badges.spec.ts`，e2e `tests/e2e/chat-workflows.spec.ts`，db `tests/integration/visibleChatReads.test.cjs` |
 
 ## 聊天会话
 
@@ -183,7 +183,7 @@
 | --- | --- | --- | --- | --- | --- |
 | MEDIA-01 查看图片 | 顾客与商家 / ChatMedia | 打开聊天图片 | 显示对应图片并可返回会话 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-media-acceptance.spec.ts` |
 | MEDIA-02 图片失效 | 顾客与商家 / ChatMedia | 打开不可访问图片 | 显示失败状态且可退出 | P1 | unit 部分验证 `tests/unit/chat/showcaseChatDomains.test.ts`，e2e `tests/e2e/chat-media-acceptance.spec.ts` |
-| MEDIA-03 跨会话访问 | 顾客与商家 / ChatMedia | 尝试访问其他商户图片 | 拒绝访问 | P1 | db `tests/integration/chatImagePolicies.test.cjs` |
+| MEDIA-03 跨会话访问 | 顾客与商家 / ChatMedia | 尝试访问其他商户图片 | 拒绝访问 | P1 | e2e `tests/e2e/chat-media-acceptance.spec.ts`，db `tests/integration/chatImagePolicies.test.cjs` |
 
 ## 收藏
 
@@ -355,5 +355,5 @@
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
 | PRIV-01 隐私入口 | 顾客 / StoreProfileView | 打开隐私政策并返回 | 政策内容可读且返回正确页面 | P0 | e2e `tests/e2e/pwa-navigation.spec.ts` |
-| PRIV-02 访客身份隔离 | 顾客 / Home | 使用两个独立浏览器访问同一商户 | 各自私有预约与聊天不互相泄露 | P0 | e2e 部分验证 `tests/e2e/navigation-supplement.spec.ts`，db `tests/integration/guestIdentity.test.cjs` |
+| PRIV-02 访客身份隔离 | 顾客 / Home | 使用两个独立浏览器访问同一商户 | 各自私有预约与聊天不互相泄露 | P0 | e2e `tests/e2e/navigation-supplement.spec.ts`，db `tests/integration/guestIdentity.test.cjs` |
 

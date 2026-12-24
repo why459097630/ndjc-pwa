@@ -123,6 +123,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   data.fixture_chat_objects ||= []
   data.fixture_announcement_objects ||= []
   const requests: { method: string; path: string; body: unknown; actor: string | null; query: string; media?: { contentType: string; size: number } }[] = []
+  const chatImageSignatureResults: { actor: string | null; guest: string | null; requested: string[]; allowed: string[] }[] = []
   let checkoutCount = 0
   const failures = new Map<string, number>()
   const responses = new Map<string, { status: number; body: unknown }[]>()
@@ -182,6 +183,9 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   await context.route(fixtureOrigin + '/**', async (route) => {
     const req = route.request(), url = new URL(req.url()), method = req.method(), path = url.pathname
     if (method === 'OPTIONS') return reply(route, {})
+    if (path === '/storage/v1/object/public/chat-images' || path.startsWith('/storage/v1/object/public/chat-images/')) {
+      if (method === 'GET') return reply(route, { message: 'Chat images require a signed URL' }, 403)
+    }
     if ((path === '/fixture-image.png' || path.startsWith('/storage/v1/object/public/') ||
         path.startsWith('/storage/v1/object/sign/chat-images/') || path.startsWith('/storage/v1/object/sign/announcement-images/')) && method === 'GET') return route.fulfill({
       contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
@@ -253,6 +257,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         const [store, client] = p.split('/')
         return actor ? actor.store === store : Boolean(guest && guest === client && store === fixtureStore)
       })
+      chatImageSignatureResults.push({ actor: actor?.id ?? null, guest, requested: paths, allowed })
       return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/chat-images/' + p + '?token=test' })))
     }
     if (path === '/storage/v1/object/announcement-images' && method === 'DELETE') {
@@ -716,7 +721,20 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, ids.size)
     }
     if (path === '/rest/v1/rpc/ndjc_chat_unread_counts' && method === 'POST') return actor ? reply(route, []) : reply(route, {}, 403)
-    if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') return reply(route, 0)
+    if (path === '/rest/v1/rpc/ndjc_mark_visible_chat_messages_read' && method === 'POST') {
+      const ids = new Set(Array.isArray(body?.p_message_ids) ? body.p_message_ids.map(String) : [])
+      const expectedRole = body?.p_as_merchant ? 'client' : 'merchant'
+      let count = 0
+      for (const row of data.chat_messages) {
+        if (row.store_id !== body?.p_store_id || row.conversation_id !== body?.p_conversation_id ||
+          row.client_id !== body?.p_client_id || row.role !== expectedRole || !ids.has(String(row.id)) ||
+          (row.is_read === true && row.read_at != null)) continue
+        row.is_read = true
+        row.read_at = new Date().toISOString()
+        count++
+      }
+      return reply(route, count)
+    }
     if (path === '/functions/v1/send_push' && method === 'POST' && body?.type === 'appointment_status') {
       const booking = data.appointment_requests.find(r => r.id === body.appointment_id && r.store_id === body.store_id)
       if (!actor || actor.store !== body.store_id || !booking) return reply(route, { message: 'Forbidden' }, 403)
@@ -1107,7 +1125,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     }
     return route.fallback()
   })
-  return { data, requests, unexpected: base.unexpected,
+  return { data, requests, chatImageSignatureResults, unexpected: base.unexpected,
     failAnnouncementUploadsAfter(skip: number, count: number) { announcementUploadFailure = { skip, count } },
     failChatUploadsAfter(skip: number, count: number) { uploadFailureWindow = { skip, count } },
     failQueryNext(method: string, path: string, param: string, value: string) {

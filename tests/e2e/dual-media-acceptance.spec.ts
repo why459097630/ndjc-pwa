@@ -5,7 +5,7 @@ import { installBusinessFixture, signIn } from './business-fixture'
 test('顾客上传图片后商家查看并打开预览 @CHAT-03 G-X39', async ({ browser, context, page }) => {
   const merchant = await installBusinessFixture(context)
   const guestContext = await browser.newContext()
-  await installBusinessFixture(guestContext, { guestId: '00000000-0000-4000-8000-000000000002', sharedData: merchant.data })
+  const guestFixture = await installBusinessFixture(guestContext, { guestId: '00000000-0000-4000-8000-000000000002', sharedData: merchant.data })
   const guest = await guestContext.newPage()
   try {
     await guest.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
@@ -42,6 +42,7 @@ test('顾客上传图片后商家查看并打开预览 @CHAT-03 G-X39', async ({
     await page.getByRole('button', { name: 'Close', exact: true }).click()
     await guest.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
     await guest.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Chat' }).click()
+    await expect.poll(() => guestFixture.chatImageSignatureResults.some(result => result.allowed.length > 0)).toBeTruthy()
     await expect(guest.getByRole('img', { name: 'Chat image' }).first()).toBeVisible()
   } finally { await guestContext.close() }
 })

@@ -154,13 +154,18 @@ test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHA
   const f = await installBusinessFixture(context)
   seedChat(f.data)
   f.data.chat_messages[0].is_read = false
-  const other = { store_id: fixtureStore, conversation_id: 'other-conversation', client_id: 'other-client' }
-  f.data.chat_conversations.push({ ...other, customer_seq: 2 })
-  f.data.chat_thread_summaries.push({ ...other, display_name: 'Other customer', last_preview: 'Private message' })
+  const other = { store_id: fixtureStore, conversation_id: 'other-conversation', client_id: 'other-client',
+    customer_seq: 2, last_message_at: '2026-12-01T10:01:00Z', updated_at: '2026-12-01T10:01:00Z' }
+  f.data.chat_conversations.push(other)
+  f.data.chat_thread_summaries.push({ ...other, display_name: 'Customer #2', last_preview: 'Private message' })
   f.data.chat_messages.push({ ...other, id: 'other-message', role: 'client', direction: 'inbound',
     text: 'Private message', plain_text: 'Private message', is_read: false,
     created_at: '2026-12-01T10:00:00Z', time_ms: 1796119200000 })
-  await openMerchantChat(page)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await expect(page.getByText('2 unread conversations', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Messages/ }).click()
+  await page.getByText('Customer #1', { exact: true }).first().click()
   await expect(page.getByText('Hello customer', { exact: true })).toBeVisible()
   await expect(page.getByText('Private message', { exact: true })).toHaveCount(0)
   const reads = () => f.requests.filter(r => r.path.endsWith('/ndjc_mark_visible_chat_messages_read'))
@@ -172,4 +177,31 @@ test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHA
     expect(body.p_message_ids).toContain('message-one')
     expect(body.p_message_ids).not.toContain('other-message')
   }
+  await expect.poll(() => f.data.chat_messages.find(r => r.id === 'message-one')?.is_read).toBe(true)
+  expect(f.data.chat_messages.find(r => r.id === 'other-message')?.is_read).toBe(false)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('button', { name: 'Open store admin' }).click()
+  await expect.poll(async () => await page.getByRole('heading', { name: 'Admin', exact: true }).isVisible() ||
+    await page.getByPlaceholder('Enter password').isVisible()).toBeTruthy()
+  if (await page.getByPlaceholder('Enter password').isVisible()) {
+    await page.getByPlaceholder('Enter email').fill('merchant-a@example.test')
+    await page.getByPlaceholder('Enter password').fill('test-password-123')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  }
+  await expect(page.getByText('1 unread conversations', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Messages/ }).click()
+  await page.getByText('Customer #2', { exact: true }).click()
+  await expect(page.getByText('Private message', { exact: true })).toBeVisible()
+  await expect.poll(() => f.data.chat_messages.find(r => r.id === 'other-message')?.is_read).toBe(true)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('button', { name: 'Open store admin' }).click()
+  await expect.poll(async () => await page.getByRole('heading', { name: 'Admin', exact: true }).isVisible() ||
+    await page.getByPlaceholder('Enter password').isVisible()).toBeTruthy()
+  if (await page.getByPlaceholder('Enter password').isVisible()) {
+    await page.getByPlaceholder('Enter email').fill('merchant-a@example.test')
+    await page.getByPlaceholder('Enter password').fill('test-password-123')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  }
+  await expect(page.getByText('Customer conversations', { exact: true })).toBeVisible()
+  expect(f.data.chat_messages.filter(r => r.role === 'client' && r.is_read === false)).toHaveLength(0)
 })
