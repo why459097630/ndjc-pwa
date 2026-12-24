@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('unpaid holds are visible only to their guest and payment transitions remain safe', async () => {
+test('unpaid holds are visible only to their guest and repeated payment application is idempotent @PAY-04', async () => {
   const db = new PGlite()
   const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
   const query = async (sql, params = []) => (await db.query(sql, params)).rows
@@ -94,6 +94,9 @@ test('unpaid holds are visible only to their guest and payment transitions remai
     const paidAt = new Date().toISOString()
     assert.equal((await payV2(2, paidAt))[0].state, 'paid')
     assert.equal((await payV2(2, paidAt))[0].state, 'paid')
+    const replayedPayment = await query('select state,stripe_session_id,stripe_payment_intent_id from booking_deposit_payments where booking_id=$1', [id(2)])
+    assert.deepEqual(replayedPayment, [{ state: 'paid', stripe_session_id: 'cs2', stripe_payment_intent_id: 'pi2' }])
+    assert.equal((await query('select count(*)::int as n from booking_deposit_payments where booking_id=$1', [id(2)]))[0].n, 1)
     assert.equal((await query('select ndjc_deposit_cancel_unpaid($1) as state', [id(2)]))[0].state, 'paid')
     await assert.rejects(query('select ndjc_deposit_apply_payment_v2($1,$2,$3,$4,$5,$6,$7)',
       [id(2),'other-account','cs2','pi2',1000,'usd',paidAt]), /Payment details mismatch/)

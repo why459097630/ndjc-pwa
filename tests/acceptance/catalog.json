@@ -2824,6 +2824,16 @@
         "scope": "partial"
       },
       {
+        "kind": "integration",
+        "file": "tests/integration/bookingDepositWebhookReplay.test.cjs",
+        "scope": "scenario"
+      },
+      {
+        "kind": "integration",
+        "file": "tests/integration/unpaidBookingRecovery.test.cjs",
+        "scope": "scenario"
+      },
+      {
         "kind": "db",
         "file": "tests/integration/bookingDepositCheckout.test.cjs",
         "scope": "scenario"
@@ -3417,6 +3427,11 @@
       {
         "kind": "integration",
         "file": "tests/integration/guestIdentity.test.cjs",
+        "scope": "scenario"
+      },
+      {
+        "kind": "integration",
+        "file": "tests/integration/merchantTenantIsolation.test.cjs",
         "scope": "scenario"
       }
     ],
