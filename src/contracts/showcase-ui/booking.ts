@@ -111,6 +111,7 @@ export type ShowcaseRescheduleUiState = {
   time: string
   dateOptions: ShowcaseAppointmentDateOption[]
   timeOptions: string[]
+  timeSlots: { time: string; available: boolean }[]
   refundDeadlinePreview: string | null
   refundDeadlinePassed: boolean
   message: string | null

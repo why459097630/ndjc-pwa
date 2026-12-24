@@ -226,13 +226,14 @@ export function useShowcaseBookingState(
   const rescheduleRefund = activeReschedule && rescheduleAvailability?.data
     ? bookingRescheduleRefundPreview(activeReschedule.date, activeReschedule.time,
       rescheduleAvailability.data.timeZone, activeReschedule.cancelNoticeHours) : null
+  const rescheduleTimeSlots = rescheduleAvailability?.data?.days.find(day => day.date === activeReschedule?.date)?.times || []
   const rescheduleUi: ShowcaseRescheduleUiState | null = activeReschedule ? {
     bookingId: activeReschedule.bookingId,
     date: activeReschedule.date,
     time: activeReschedule.time,
     dateOptions: bookingAvailabilityDateOptions(rescheduleAvailability?.data || null),
-    timeOptions: rescheduleAvailability?.data?.days.find(day => day.date === activeReschedule.date)
-      ?.times.filter(slot => slot.available).map(slot => slot.time) || [],
+    timeOptions: rescheduleTimeSlots.filter(slot => slot.available).map(slot => slot.time),
+    timeSlots: rescheduleTimeSlots,
     refundDeadlinePreview: rescheduleRefund?.text ?? null,
     refundDeadlinePassed: rescheduleRefund?.passed ?? false,
     message: rescheduleError || (!rescheduleAvailability ? 'Loading available times…' :

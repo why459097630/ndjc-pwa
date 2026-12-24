@@ -3,7 +3,7 @@ import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 import { chooseSelectValue } from './select-field-helper'
 
-async function openEditor(context: BrowserContext, page: Page) {
+async function openEditor(context: BrowserContext, page: Page, withConflict = false) {
   const f = await installBusinessFixture(context)
   const date = new Date(Date.now() + 72 * 3600000).toISOString().slice(0, 10)
   const nextDate = new Date(Date.parse(date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10)
@@ -19,6 +19,12 @@ async function openEditor(context: BrowserContext, page: Page) {
     booking_start_local: date + 'T10:00:00', booking_end_local: date + 'T10:30:00',
     booking_duration_minutes: 30, booking_time_zone: 'UTC', status: 'pending',
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+  })
+  if (withConflict) f.data.appointment_requests.push({
+    id: 'employee-conflict', store_id: fixtureStore, client_id: defaultGuestId, source_dish_id: 'dish-hair',
+    service_title: 'Other booking', customer_name: 'Other guest', employee_id: 'hair-a',
+    preferred_date: date, preferred_time: '11:00', booking_start_local: date + 'T11:00:00',
+    booking_end_local: date + 'T11:30:00', status: 'confirmed'
   })
   f.data.fixture_deposits = [{ booking_id: 'unified-editor', state: 'paid', amount_minor: 1000,
     currency: 'usd', cancel_notice_hours: 24 }]
@@ -116,4 +122,16 @@ test('预约版本过期不覆盖云端记录，放弃后重新打开读取最�
   await page.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true }).first().click()
   await expect(page.getByRole('button', { name: 'Confirmed', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled()
+})
+
+test('不可用时段显示禁用，改派员工后重新校验可用性 @BOOKADMIN-07', async ({ context, page }) => {
+  test.setTimeout(120000)
+  const { f, schedule } = await openEditor(context, page, true)
+  const occupied = schedule.getByRole('button', { name: '11:00', exact: true })
+  await expect(occupied).toBeDisabled()
+  await chooseSelectValue(page.getByLabel('Assign employee'), 'hair-b')
+  await expect(occupied).toBeEnabled()
+  await chooseSelectValue(page.getByLabel('Assign employee'), 'hair-a')
+  await expect(occupied).toBeDisabled()
+  expect(f.requests.filter(r => r.path.endsWith('/ndjc_save_booking_changes'))).toHaveLength(0)
 })

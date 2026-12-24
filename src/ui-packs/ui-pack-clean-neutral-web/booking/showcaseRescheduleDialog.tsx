@@ -26,7 +26,8 @@ export function ShowcaseReschedulePanel({ state, actions }: {
         <>
           <AppointmentDateRow title="Date" options={state.dateOptions} selected={state.date}
             enabled={!state.submitting} onSelected={actions.onRescheduleDateChange} />
-          <AppointmentTimeGrid title="Time" options={state.timeOptions} selected={state.time}
+          <AppointmentTimeGrid title="Time" options={state.timeSlots.map(slot => slot.time)}
+            disabledOptions={state.timeSlots.filter(slot => !slot.available).map(slot => slot.time)} selected={state.time}
             emptyText={state.date ? 'No available times for this date.' : 'Select an available date first.'}
             enabled={!state.submitting && Boolean(state.date)} onSelected={actions.onRescheduleTimeChange} />
           {state.refundDeadlinePreview ? <p role="status" style={{ margin: 0, color: '#69747a', fontSize: 12, lineHeight: 1.4 }}>
