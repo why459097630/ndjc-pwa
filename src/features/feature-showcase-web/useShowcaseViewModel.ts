@@ -950,6 +950,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     activeConversationIdRef,
     chatIsOpeningRef,
     chatSyncScopeRef,
+    chatReadScopeRef,
     chatMessageLoadSeqRef,
     chatSearchLoadSeqRef,
     chatMediaLoadSeqRef,
@@ -1436,6 +1437,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatMediaActions,
     merchantChatListActions
   } = createShowcaseChatActionObjects({
+    currentScreenRef,
+    chatReadScopeRef,
     chatPollingTimerRef,
     chatEntryPollingTimerRef,
     merchantChatListPollingTimerRef,
@@ -2996,6 +2999,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }, [chatDraft, chatDraftImageUrls, chatPendingProduct, chatQuotedMessageId, activeConversationId])
   useShowcaseChatVisibilityEffects({
     screen,
+    chatReadScopeRef,
     activeConversationId,
     activeConversationIdRef,
     clientId,

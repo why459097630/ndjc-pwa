@@ -175,7 +175,7 @@ export function ShowcaseAdmin({
                   iconName="appointments"
                   description={
                     state.pendingAppointmentCount > 0
-                      ? `${state.pendingAppointmentCount} pending bookings`
+                      ? `${state.pendingAppointmentCount} pending ${state.pendingAppointmentCount === 1 ? 'booking' : 'bookings'}`
                       : 'Manage customer bookings'
                   }
                   onClick={actions.onOpenAppointmentManager}
@@ -220,7 +220,7 @@ export function ShowcaseAdmin({
                   iconName="messages"
                   description={
                     state.unreadMessageCount > 0
-                      ? `${state.unreadMessageCount} unread conversations`
+                      ? `${state.unreadMessageCount} unread ${state.unreadMessageCount === 1 ? 'conversation' : 'conversations'}`
                       : 'Customer conversations'
                   }
                   onClick={actions.onOpenMerchantChatList}

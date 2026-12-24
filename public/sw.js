@@ -1,5 +1,5 @@
 ﻿const NDJC_DEV_KILL_SERVICE_WORKER = false
-const NDJC_SW_VERSION = 'ndjc-pwa-1.0.0-20261217162115'
+const NDJC_SW_VERSION = 'ndjc-pwa-1.0.0-20261224090959'
 const NDJC_STATIC_CACHE = `${NDJC_SW_VERSION}-static`
 const NDJC_NAVIGATION_CACHE = `${NDJC_SW_VERSION}-navigation`
 const NDJC_CACHE_PREFIX = 'ndjc-pwa-'
@@ -541,6 +541,14 @@ function ndjcShouldSuppressVisibleChatNotification(payload) {
   return false
 }
 
+async function ndjcHasVisibleChatWindow(payload) {
+  if (!ndjcShouldSuppressVisibleChatNotification(payload)) return false
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  return windows.some(client => client.visibilityState === 'visible' &&
+    ndjcWindowClientMatchesVisibleConversation(client, payload) &&
+    ndjcWindowClientMatchesVisibleRole(client, payload))
+}
+
 function ndjcBuildChatPushMessage(payload, title, body) {
   return {
     type: 'NDJC_CHAT_PUSH_RECEIVED',
@@ -789,9 +797,9 @@ self.addEventListener('push', event => {
           return true
         })
       })
-      .then(allowed => {
+      .then(async allowed => {
         if (allowed === false) return null
-        if (shouldSuppressVisibleChatNotification) {
+        if (shouldSuppressVisibleChatNotification && await ndjcHasVisibleChatWindow(notificationPayload)) {
           console.log('[NDJC_SW_SUPPRESS_VISIBLE_CHAT_NOTIFICATION]', {
             reason: 'visible_chat_conversation',
             conversation_id: ndjcPayloadConversationId(notificationPayload),

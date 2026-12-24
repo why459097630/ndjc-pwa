@@ -1083,6 +1083,19 @@ export class ShowcaseChatCloudRepository {
     return result.ok && result.body !== null && Number.isFinite(Number(result.body)) && Number(result.body) >= 0
   }
 
+  async markConversationRead(storeId: string, conversationId: string, clientId: string, asMerchant: boolean): Promise<boolean> {
+    if (!storeId || !conversationId || !clientId) return false
+    const result = await this.requestJson({
+      url: this.buildRestUrl('rpc/ndjc_mark_conversation_read'),
+      method: 'POST',
+      actor: asMerchant ? ShowcaseCloudAuthActor.MERCHANT : ShowcaseCloudAuthActor.PUBLIC,
+      scopeStoreId: storeId,
+      scopeClientId: asMerchant ? null : clientId,
+      body: { p_store_id: storeId, p_conversation_id: conversationId, p_client_id: clientId, p_as_merchant: asMerchant }
+    })
+    return result.ok && result.body !== null && Number.isFinite(Number(result.body)) && Number(result.body) >= 0
+  }
+
   async fetchMessagesBeforeTime(
     storeIdInput: string,
     conversationIdInput: string,

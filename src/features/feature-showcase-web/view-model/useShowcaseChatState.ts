@@ -201,6 +201,7 @@ export function useShowcaseChatState(
   const chatRestoreSeqRef = useRef(0)
 
   const chatSyncScopeRef = useRef<string | null>(null)
+  const chatReadScopeRef = useRef<string | null>(null)
 
   const chatMessageLoadSeqRef = useRef(0)
 
@@ -390,6 +391,7 @@ export function useShowcaseChatState(
     chatIsOpeningRef,
     chatRestoreSeqRef,
     chatSyncScopeRef,
+    chatReadScopeRef,
     chatMessageLoadSeqRef,
     chatSearchLoadSeqRef,
     chatMediaLoadSeqRef,
@@ -665,7 +667,7 @@ export function buildShowcaseChatUiMessages(input: {
 }
 
 type ShowcaseChatVisibilityEffectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
-  'activeConversationId' | 'activeConversationIdRef' | 'setMerchantChatThreads' | 'chatMode'
+  'activeConversationId' | 'activeConversationIdRef' | 'setMerchantChatThreads' | 'chatMode' | 'chatReadScopeRef'
 > & {
   screen: ShowcaseScreenName
   clientId: string
@@ -685,6 +687,7 @@ type ShowcaseChatVisibilityEffectsContext = Pick<ReturnType<typeof useShowcaseCh
 export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibilityEffectsContext): void {
   const {
     screen,
+    chatReadScopeRef,
     activeConversationId,
     activeConversationIdRef,
     clientId,
@@ -723,6 +726,7 @@ export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibility
         return
       }
 
+      chatReadScopeRef.current = null
       postVisibleState(false)
     }
 
@@ -750,6 +754,7 @@ export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibility
         : null
 
       return () => {
+        chatReadScopeRef.current = null
         if (heartbeatTimer != null && isBrowser()) {
           window.clearInterval(heartbeatTimer)
         }

@@ -549,6 +549,19 @@ export class ShowcaseChatRepository {
     return true
   }
 
+  async markConversationRead(input: { storeId: string; conversationId: string; clientId: string; asMerchant: boolean }): Promise<boolean> {
+    if (!this.chatCloud || !this.isChatCloudEnabled()) return false
+    const ok = await this.chatCloud.markConversationRead(input.storeId, input.conversationId, input.clientId, input.asMerchant)
+    if (!ok) return false
+    const messages = await this.localDb.listByConversation(input.storeId, input.conversationId)
+    for (const message of messages) {
+      if (!message.isRead && message.role === (input.asMerchant ? 'client' : 'merchant')) {
+        this.upsertMessageEntity({ ...message, isRead: true })
+      }
+    }
+    return true
+  }
+
   async markAllRead(storeIdInput: string, conversationIdInput: string): Promise<void> {
     const storeId = storeIdInput.trim()
     const conversationId = conversationIdInput.trim()

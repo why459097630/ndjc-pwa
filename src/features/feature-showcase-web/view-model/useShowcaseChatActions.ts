@@ -11,7 +11,7 @@ import { mergeChatMessagesForConversation as mergeChatMessagesForConversationInD
 import { mergeChatHistoryPage, CHAT_LATEST_WINDOW_MAX_MESSAGES, getChatMessageWindowBounds, buildLocalChatMessageWindow, buildChatMessageMediaItems, mergeChatMediaItems, buildAroundChatMessageWindow, buildChatMediaItemsForUi, buildChatMediaItemsFromEntity } from '../chat/showcaseChatMessageDomain'
 import { extractPlainTextFromChatText, normalizeChatSendErrorMessage, buildChatDraftImageUploadPlan, buildChatMessageSendPlan, buildChatSendOperationResult, buildChatDraftClearPlan, openFind as openFindInDomain, buildPendingProductShareSendPlan, buildPendingAppointmentShareSendPlan, onFindQueryChange as onFindQueryChangeInDomain, jumpToMessage as jumpToMessageInDomain } from '../chat/showcaseChatDomain'
 import { type DemoDish, type ShowcaseImageVariants } from '../showcaseModels'
-import { markConversationVisible as markRuntimeConversationVisible, shouldSuppressChatPush as shouldSuppressRuntimeChatPush, setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible } from '../chat/showcaseRuntimeState'
+import { markConversationVisible as markRuntimeConversationVisible, setActiveConversationId as setRuntimeActiveConversationId, setChatVisible as setRuntimeChatVisible } from '../chat/showcaseRuntimeState'
 import { DEFAULT_CUSTOMER_NAME, extractClientIdFromConversationId, type ChatMessageWindowRuntimeState, type ChatMediaItem, type ChatMode } from '../chat/showcaseChatModels'
 import { type CloudAppointmentRequest, type MerchantAuthSession, type ShowcaseCloudRepository, type ChatThreadSummary, type ChatConversation } from '../showcaseCloudRepository'
 import { appointmentToCard, buildPendingAppointmentFromCard } from '../booking/showcaseBookingDomain'
@@ -36,8 +36,9 @@ import type {
 } from '../showcaseUiContract'
 
 type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
-  'chatPollingTimerRef' | 'chatEntryPollingTimerRef' | 'merchantChatListPollingTimerRef' | 'merchantChatListPollingIntervalMsRef' | 'merchantChatListDbObserveAbortRef' | 'chatDbObserveAbortRef' | 'setChatPollingEnabled' | 'setChatEntryPollingEnabled' | 'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
+  'chatPollingTimerRef' | 'chatEntryPollingTimerRef' | 'merchantChatListPollingTimerRef' | 'merchantChatListPollingIntervalMsRef' | 'merchantChatListDbObserveAbortRef' | 'chatDbObserveAbortRef' | 'setChatPollingEnabled' | 'setChatEntryPollingEnabled' | 'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatReadScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
 > & {
+  currentScreenRef: { current: ShowcaseScreenName }
   appointmentRequests: CloudAppointmentRequest[]
   appointmentCards: ShowcaseAppointmentCard[]
   getDishEntityById: (id: string | null | undefined) => DemoDish | null
@@ -157,6 +158,7 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
 
 export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsContext) {
   const {
+    currentScreenRef,
     appointmentRequests,
     appointmentCards,
     getDishEntityById,
@@ -173,6 +175,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     setChatEntryPollingEnabled,
     chatContextSnapshotRef,
     chatSyncScopeRef,
+    chatReadScopeRef,
     chatFocusedMessageId,
     setChatFindQuery,
     setChatScrollToMessageId,
@@ -384,28 +387,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   }
   async function acknowledgeVisibleClientConversation(conversationIdInput: string): Promise<void> {
     if (isStillActiveChatTarget('user', conversationIdInput.trim())) setChatEntryDotVisible(false)
-  }
-
-  async function markVisibleChatMessages(idsInput: string[]): Promise<void> {
-    const conversationId = activeConversationIdRef.current.trim()
-    const role = currentChatRole()
-    if (!conversationId || screen !== ShowcaseScreens.Chat || document.visibilityState !== 'visible') return
-    const effectiveClientId = role === 'merchant' ? resolveMerchantClientIdForConversation(conversationId) : clientId
-    const unread = new Set(chatMessages.filter(message => message.conversationId === conversationId && !message.readAt).map(message => message.id))
-    const ids = [...new Set(idsInput.map(id => id.trim()).filter(id => unread.has(id)))].slice(0, 100)
-    if (!effectiveClientId || !ids.length) return
-    const ok = await chatRepository.markVisibleMessagesRead({
-      storeId, conversationId, clientId: effectiveClientId, asMerchant: role === 'merchant', ids
-    })
-    if (!ok || !isStillActiveChatTarget(role, conversationId)) return
-    const readIds = new Set(ids)
-    setChatMessages(current => current.map(message => readIds.has(message.id) && message.conversationId === conversationId
-      ? { ...message, readAt: message.readAt || Date.now() } : message))
-    if (role === 'merchant') {
-      void refreshMerchantChatListSilently()
-    } else {
-      setChatEntryDotVisible(false)
-    }
   }
 
   async function refreshChatEntryDotOnce(): Promise<void> {
@@ -1517,7 +1498,28 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       return
     }
 
-    const localMessages = await chatRepository.listLocal(storeId, conversationId)
+    let localMessages = await chatRepository.listLocal(storeId, conversationId)
+    const readScope = `${storeId}:${role}:${conversationId}`
+    const incomingRole = role === 'merchant' ? 'client' : 'merchant'
+    if (currentScreenRef.current === ShowcaseScreens.Chat && document.visibilityState === 'visible' &&
+        isStillActiveChatTarget(role, conversationId) &&
+        (chatReadScopeRef.current !== readScope || localMessages.some(m => m.role === incomingRole && !m.isRead))) {
+      const read = await chatRepository.markConversationRead({
+        storeId, conversationId, clientId: effectiveClientId, asMerchant: role === 'merchant'
+      }).catch(() => false)
+      if (read) {
+        if (currentScreenRef.current === ShowcaseScreens.Chat && document.visibilityState === 'visible' &&
+            isStillActiveChatTarget(role, conversationId)) {
+          chatReadScopeRef.current = readScope
+          if (role === 'merchant') {
+            setMerchantChatThreads(current => current.map(thread => thread.conversationId === conversationId
+              ? { ...thread, unreadCount: 0 } : thread))
+            void refreshMerchantChatListSilently()
+          } else setChatEntryDotVisible(false)
+        }
+        localMessages = await chatRepository.listLocal(storeId, conversationId)
+      }
+    }
     const messages = localMessages.map(chatEntityToCloudMessage)
 
     if (
@@ -2104,7 +2106,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const openAs = senderRole === 'merchant' ? 'client' : 'merchant'
     const targetClientId = conversation.clientId || clientId
     const senderClientId = senderRole === 'merchant' ? null : targetClientId
-    const suppressLocalVisibleChatPush = shouldSuppressRuntimeChatPush(conversation.id)
 
     const chatPushOk = await repository.dispatchChatPush({
       storeId,
@@ -2518,7 +2519,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const openAs = senderRole === 'merchant' ? 'client' : 'merchant'
       const targetClientId = conversation.clientId || clientId
       const senderClientId = senderRole === 'merchant' ? null : targetClientId
-      const suppressLocalVisibleChatPush = shouldSuppressRuntimeChatPush(conversation.id)
 
       const chatPushOk = await repository.dispatchChatPush({
         storeId,
@@ -2635,7 +2635,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const openAs = senderRole === 'merchant' ? 'client' : 'merchant'
       const targetClientId = conversation.clientId || clientId
       const senderClientId = senderRole === 'merchant' ? null : targetClientId
-      const suppressLocalVisibleChatPush = shouldSuppressRuntimeChatPush(conversation.id)
 
       const chatPushOk = await repository.dispatchChatPush({
         storeId,
@@ -3835,10 +3834,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     onSend: () => {
       void sendChat()
-    },
-
-    onVisibleMessages: (ids: string[]) => {
-      void markVisibleChatMessages(ids)
     },
 
     onRetry: (messageId: string) => {
