@@ -2043,16 +2043,21 @@
     "screen": "CustomerBookings",
     "role": "顾客",
     "area": "顾客预约管理",
-    "title": "超时取消",
-    "action": "超过取消期限后尝试取消",
-    "expected": "按规则阻止并提示原因",
+    "title": "服务开始后取消",
+    "action": "在服务开始前后尝试取消，或在确认期间跨过开始时间",
+    "expected": "开始后禁止顾客取消，退款截止单独决定退款资格",
     "priority": "P1",
-    "method": "db",
+    "method": "e2e",
     "tests": [
       {
         "kind": "db",
-        "file": "tests/integration/bookingDepositRefunds.test.cjs",
-        "scope": "partial"
+        "file": "tests/integration/confirmedBusinessRules.test.cjs",
+        "scope": "scenario"
+      },
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/customer-cancellation-boundary.spec.ts",
+        "scope": "scenario"
       }
     ],
     "related": [
