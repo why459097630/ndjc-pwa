@@ -5023,7 +5023,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     announcementEditState,
     announcementEditActions,
 
-    chatState: { ...chatState, initialListLoading },
+    chatState: secureChatState,
     chatActions,
 
     chatMediaActions,
