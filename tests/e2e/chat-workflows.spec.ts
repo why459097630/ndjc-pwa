@@ -154,9 +154,10 @@ test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHA
   const f = await installBusinessFixture(context)
   seedChat(f.data)
   f.data.chat_messages[0].is_read = false
-  const other = { store_id: fixtureStore, conversation_id: 'other-conversation', client_id: 'other-client' }
-  f.data.chat_conversations.push({ ...other, customer_seq: 2 })
-  f.data.chat_thread_summaries.push({ ...other, display_name: 'Other customer', last_preview: 'Private message' })
+  const other = { store_id: fixtureStore, conversation_id: 'other-conversation', client_id: 'other-client',
+    customer_seq: 2, last_message_at: '2026-12-01T10:01:00Z', updated_at: '2026-12-01T10:01:00Z' }
+  f.data.chat_conversations.push(other)
+  f.data.chat_thread_summaries.push({ ...other, display_name: 'Customer #2', last_preview: 'Private message' })
   f.data.chat_messages.push({ ...other, id: 'other-message', role: 'client', direction: 'inbound',
     text: 'Private message', plain_text: 'Private message', is_read: false,
     created_at: '2026-12-01T10:00:00Z', time_ms: 1796119200000 })

@@ -123,6 +123,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
   data.fixture_chat_objects ||= []
   data.fixture_announcement_objects ||= []
   const requests: { method: string; path: string; body: unknown; actor: string | null; query: string; media?: { contentType: string; size: number } }[] = []
+  const chatImageSignatureResults: { actor: string | null; guest: string | null; requested: string[]; allowed: string[] }[] = []
   let checkoutCount = 0
   const failures = new Map<string, number>()
   const responses = new Map<string, { status: number; body: unknown }[]>()
@@ -256,6 +257,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         const [store, client] = p.split('/')
         return actor ? actor.store === store : Boolean(guest && guest === client && store === fixtureStore)
       })
+      chatImageSignatureResults.push({ actor: actor?.id ?? null, guest, requested: paths, allowed })
       return reply(route, allowed.map(p => ({ path: p, signedURL: '/object/sign/chat-images/' + p + '?token=test' })))
     }
     if (path === '/storage/v1/object/announcement-images' && method === 'DELETE') {
@@ -1123,7 +1125,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     }
     return route.fallback()
   })
-  return { data, requests, unexpected: base.unexpected,
+  return { data, requests, chatImageSignatureResults, unexpected: base.unexpected,
     failAnnouncementUploadsAfter(skip: number, count: number) { announcementUploadFailure = { skip, count } },
     failChatUploadsAfter(skip: number, count: number) { uploadFailureWindow = { skip, count } },
     failQueryNext(method: string, path: string, param: string, value: string) {
