@@ -4338,6 +4338,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     messages: chatState.messages.map(message => ({
       ...message,
       imageUrls: message.imageUrls.map(resolveChatImage).filter((url): url is string => Boolean(url)),
+      mediaDisplay: message.mediaDisplay ? {
+        ...message.mediaDisplay,
+        thumbnailUrls: message.mediaDisplay.thumbnailUrls.map(resolveChatImage).filter((url): url is string => Boolean(url)),
+        previewUrls: message.mediaDisplay.previewUrls.map(resolveChatImage).filter((url): url is string => Boolean(url)),
+        blurDataUrls: message.mediaDisplay.blurDataUrls.map(resolveChatImage)
+      } : undefined,
       imageVariants: message.imageVariants?.map(variant => ({
         originalUrl: resolveChatImage(variant.originalUrl),
         largeUrl: resolveChatImage(variant.largeUrl),
