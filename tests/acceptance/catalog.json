@@ -1863,12 +1863,17 @@
     "screen": "Appointments",
     "role": "顾客",
     "area": "预约提交",
-    "title": "员工筛选",
-    "action": "选择限定员工的服务",
-    "expected": "只显示能提供该服务的员工",
+    "title": "员工自动分配",
+    "action": "选择服务和可用日期时间并提交预约",
+    "expected": "按服务资格和排班自动分配员工，无可用员工的时段不可选",
     "priority": "P1",
     "method": "e2e",
     "tests": [
+      {
+        "kind": "e2e",
+        "file": "tests/e2e/booking-automatic-employee.spec.ts",
+        "scope": "scenario"
+      },
       {
         "kind": "e2e",
         "file": "tests/e2e/booking-supplement.spec.ts",

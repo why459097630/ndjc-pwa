@@ -84,6 +84,7 @@ export type ShowcaseAppointmentsUiState = {
   bookingRuleSummary: string
   dateOptions: ShowcaseAppointmentDateOption[]
   timeOptions: string[]
+  timeSlots?: { time: string; available: boolean }[]
   availabilityMessage?: string | null
   availabilityFailed?: boolean
 }

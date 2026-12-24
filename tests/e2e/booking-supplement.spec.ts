@@ -1,4 +1,4 @@
-import { openSelectOptions, chooseSelectValue } from './select-field-helper'
+import { chooseSelectValue } from './select-field-helper'
 import { test, expect, type Page } from '@playwright/test'
 import { selectDate } from './date-picker-helper'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
@@ -165,7 +165,7 @@ test('G-X50 复制预约联系方式不写入预约', async ({ context, page }) 
   expect(f.data.appointment_requests).toEqual(before)
 })
 
-test('G-APPT-03 G-EMP-02 G-EMP-03 @APPT-03 员工解绑或停用后顾客选择列表更新', async ({ browser, context, page }) => {
+test('G-APPT-03 G-EMP-02 G-EMP-03 @APPT-03 员工解绑或停用后顾客可用时段更新', async ({ browser, context, page }) => {
   test.setTimeout(120_000)
   const f = await installBusinessFixture(context)
   f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
@@ -184,11 +184,9 @@ test('G-APPT-03 G-EMP-02 G-EMP-03 @APPT-03 员工解绑或停用后顾客选择�
   }
   try {
     await open()
-    const employee = guest.getByRole('combobox', { name: 'Employee', exact: true })
-    const employeeOptions = await openSelectOptions(employee)
-    await expect(employeeOptions.getByRole('option', { name: 'Hair specialist' })).toHaveCount(1)
-    await expect(employeeOptions.getByRole('option', { name: 'Care specialist' })).toHaveCount(0)
-    await chooseSelectValue(employee, 'hair-employee')
+    await expect(guest.getByLabel('Employee', { exact: true })).toHaveCount(0)
+    await guest.getByRole('button', { name: /Today/ }).first().click()
+    await expect(guest.getByRole('button', { name: '10:00', exact: true })).toBeVisible()
     await page.goto('/pwa/' + fixtureStore)
     await signIn(page)
     await page.getByRole('button', { name: /^Employees/ }).click()
@@ -198,7 +196,7 @@ test('G-APPT-03 G-EMP-02 G-EMP-03 @APPT-03 员工解绑或停用后顾客选择�
     await page.getByRole('button', { name: 'Save employee' }).click()
     await expect.poll(() => f.data.store_employees[0].active).toBe(false)
     await open()
-    await expect(employee).toBeDisabled()
+    await expect(guest.getByRole('button', { name: /Today/ }).first()).toBeDisabled()
   } finally { await gc.close() }
 })
 

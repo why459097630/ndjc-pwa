@@ -1,4 +1,3 @@
-import { openSelectOptions, chooseSelectValue } from './select-field-helper'
 import { test, expect } from '@playwright/test'
 import { selectDate } from './date-picker-helper'
 import { fixtureStore, defaultGuestId } from './cloud-fixture'
@@ -26,8 +25,7 @@ test('G-APPT-03 G-EMP-04 G-X59 员工排班与服务变更后时段和订金重�
   }
   try {
     await open('Test Haircut')
-    const employee = guest.getByRole('combobox', { name: 'Employee', exact: true })
-    await chooseSelectValue(employee, 'hair-employee')
+    await expect(guest.getByLabel('Employee', { exact: true })).toHaveCount(0)
     await guest.getByRole('button', { name: /Today/ }).first().click()
     await expect(guest.getByText(/15.00 USD/).first()).toBeVisible()
     await expect(guest.getByRole('button', { name: '10:00', exact: true })).toBeVisible()
@@ -40,17 +38,12 @@ test('G-APPT-03 G-EMP-04 G-X59 员工排班与服务变更后时段和订金重�
     await page.getByRole('button', { name: 'Save employee' }).click()
     await expect.poll(() => (f.data.store_employees[0].date_exceptions as { date: string }[]).some(e => e.date === today)).toBe(true)
     await open('Test Haircut')
-    await chooseSelectValue(employee, 'hair-employee')
-    await expect.poll(() => guestFixture.requests.some(r => r.path.endsWith('/ndjc_employee_booking_slots') &&
-      (r.body as { p_employee_id?: string })?.p_employee_id === 'hair-employee')).toBe(true)
+    await expect.poll(() => guestFixture.requests.some(r => r.path.endsWith('/ndjc_booking_slots') &&
+      (r.body as { p_dish_id?: string })?.p_dish_id === 'dish-hair')).toBe(true)
     await expect(guest.getByRole('button', { name: /Today/ }).first()).toBeDisabled()
     await expect(guest.getByRole('button', { name: '10:00', exact: true })).toHaveCount(0)
     await open('Test Facial')
-    const employeeOptions = await openSelectOptions(employee)
-    await openSelectOptions(employee)
-    await expect(employeeOptions.getByRole('option', { name: 'Care specialist' })).toHaveCount(1)
-    await expect(employeeOptions.getByRole('option', { name: 'Hair specialist' })).toHaveCount(0)
-    await chooseSelectValue(employee, 'care-employee')
+    await expect(guest.getByLabel('Employee', { exact: true })).toHaveCount(0)
     await guest.getByRole('button', { name: /Today/ }).first().click()
     await expect(guest.getByText(/22.00 USD/).first()).toBeVisible()
     await expect(guest.getByRole('button', { name: '10:00', exact: true })).toBeVisible()

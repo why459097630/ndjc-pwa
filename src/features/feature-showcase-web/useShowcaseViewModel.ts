@@ -693,6 +693,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentSettings,
     setAppointmentSettings,
     bookingDateChoices,
+    bookingTimeSlots,
     bookingTimeChoices,
     refreshBookingAvailability,
     bookingItemStatus,
@@ -3155,6 +3156,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     customerAppointmentDateOptions,
     customerAppointmentTimeOptionsForDate,
     bookingDateChoices,
+    bookingTimeSlots,
     bookingTimeChoices,
     refreshBookingAvailability,
     customerAppointmentsPagination,
@@ -4171,6 +4173,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
   const appointmentsState = {
     ...baseAppointmentsState,
+    timeSlots: bookingTimeSlots,
     depositQuote: bookingDeposit.quote,
     depositQuoteFailed: bookingDeposit.failed,
     bookingItemStatus,

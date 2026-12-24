@@ -53,6 +53,31 @@ function outsideStoreBreak(settings: Row | undefined, time: string, duration = 3
   return slot + duration <= minutes(start) || slot >= minutes(end)
 }
 
+// Match the database's service, schedule and overlapping-booking checks for guest flows.
+function fixtureAvailableEmployees(data: Record<string, Row[]>, store: unknown, dish: unknown, date: string, time: string): Row[] | null {
+  const settings = data.appointment_settings.find(r => r.store_id === store)
+  if (!settings?.employee_booking_enabled) return null
+  if (!outsideStoreBreak(settings, time)) return []
+  const day = (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7
+  const start = Date.parse(date + 'T' + time + ':00Z')
+  const end = start + 30 * 60000
+  return data.store_employees.filter(employee => {
+    if (employee.store_id !== store || !employee.active ||
+        (Array.isArray(employee.service_ids) && !employee.service_ids.includes(dish))) return false
+    const exception = Array.isArray(employee.date_exceptions)
+      ? employee.date_exceptions.find((e: Row) => e.date === date) : undefined
+    const shift = exception || (Array.isArray(employee.weekly_schedule)
+      ? employee.weekly_schedule.find((e: Row) => e.weekday === day) : undefined)
+    if (!shift || (exception && exception.kind !== 'work') || time < String(shift.start) ||
+        new Date(end).toISOString().slice(11, 16) > String(shift.end)) return false
+    if (shift.breakStart && time < String(shift.breakEnd) &&
+        new Date(end).toISOString().slice(11, 16) > String(shift.breakStart)) return false
+    return !data.appointment_requests.some(r => r.store_id === store &&
+      ['pending', 'confirmed'].includes(String(r.status)) && (!r.employee_id || r.employee_id === employee.id) &&
+      Date.parse(String(r.booking_start_local) + 'Z') < end && Date.parse(String(r.booking_end_local) + 'Z') > start)
+  }).sort((a, b) => String(a.id).localeCompare(String(b.id)))
+}
+
 export function filterRows(input: Row[], params: URLSearchParams): Row[] {
   let rows = [...input]
   for (const [key, value] of params) {
@@ -791,7 +816,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
             return reply(route, { error: 'deposit_quote_changed' }, 409)
           const id = String(body.requestId)
           if (!data.appointment_requests.some(r => r.id === id)) {
+            const employees = fixtureAvailableEmployees(data, fixtureStore, body.dishId, String(body.date), String(body.time))
+            if (employees && !employees.length) return reply(route, { error: 'Booking time is no longer available' }, 409)
             data.appointment_requests.push({ id, store_id: fixtureStore, client_id: guest,
+              ...(employees ? { employee_id: employees[0].id, booking_end_local: body.date + 'T10:30:00' } : {}),
               source_dish_id: body.dishId, service_title: 'Test Haircut', customer_name: body.customerName,
               customer_contact: body.customerContact, preferred_date: body.date, preferred_time: body.time,
               booking_start_local: body.date + 'T' + body.time + ':00', booking_time_zone: 'UTC',
@@ -955,11 +983,15 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (body?.p_store_id !== fixtureStore) return reply(route, { message: 'Forbidden' }, 403)
       const day = new Date().toISOString().slice(0, 10)
       const settings = data.appointment_settings.find(r => r.store_id === body.p_store_id)
-      const available = outsideStoreBreak(settings, '10:00')
+      const employeeMode = settings?.employee_booking_enabled === true
+      const times = ['10:00', '10:30'].map(time => {
+        const employees = fixtureAvailableEmployees(data, body.p_store_id, body.p_dish_id, day, time)
+        return { time, available: (employeeMode || time === '10:00') && outsideStoreBreak(settings, time) &&
+          (employees === null || employees.length > 0) }
+      })
+      const available = times.some(slot => slot.available)
       return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
-        date: day, available, reason: available ? '' : 'No available times', times: [
-          { time: '10:00', available }, { time: '10:30', available: false }
-        ]
+        date: day, available, reason: available ? '' : 'No available times', times
       }] })
     }
     const bookingSlotConflict = (row: Row, date: string, time: string, employeeId: unknown) => {
@@ -1060,7 +1092,13 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return reply(route, { message: 'Invalid booking' }, 400)
       const old = data.appointment_requests.find((r) => r.id === body.p_request_id)
       if (old) return old.client_id === payload.client_id ? reply(route, [old]) : reply(route, { message: 'Forbidden' }, 403)
-      const row = { ...payload, id: body.p_request_id, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+      const employees = fixtureAvailableEmployees(data, payload.store_id, payload.source_dish_id,
+        String(payload.preferred_date), String(payload.preferred_time))
+      if (employees && !employees.length) return reply(route, { message: 'Booking time is no longer available' }, 409)
+      const row = { ...payload, employee_id: employees?.[0]?.id ?? null,
+        ...(employees ? { booking_start_local: payload.preferred_date + 'T10:00:00',
+          booking_end_local: payload.preferred_date + 'T10:30:00', booking_duration_minutes: 30 } : {}),
+        id: body.p_request_id, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
       data.appointment_requests.push(row)
       return reply(route, [row])
     }

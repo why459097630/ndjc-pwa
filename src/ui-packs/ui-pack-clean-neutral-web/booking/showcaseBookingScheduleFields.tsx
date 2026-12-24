@@ -99,6 +99,7 @@ export function AppointmentDateRow({
 export function AppointmentTimeGrid({
   title,
   options,
+  disabledOptions = [],
   selected,
   emptyText,
   enabled,
@@ -106,6 +107,7 @@ export function AppointmentTimeGrid({
 }: {
   title: string
   options: string[]
+  disabledOptions?: string[]
   selected: string
   emptyText: string
   enabled: boolean
@@ -133,14 +135,15 @@ export function AppointmentTimeGrid({
           {options.map(option => {
             const normalized = normalizeAppointmentTimeText(option)
             const active = selected === option
+            const unavailable = disabledOptions.includes(option)
 
             return (
               <NdjcPillButton
                 key={option}
                 selected={active}
-                disabled={!enabled}
+                disabled={!enabled || unavailable}
                 onClick={() => {
-                  if (enabled) {
+                  if (enabled && !unavailable) {
                     onSelected(option)
                   }
                 }}

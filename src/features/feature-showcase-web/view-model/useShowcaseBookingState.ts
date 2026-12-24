@@ -433,6 +433,7 @@ export function useShowcaseBookingState(
     appointmentDateOptions,
     appointmentTimeOptions,
     bookingDateChoices,
+    bookingTimeSlots: appointmentSettings.employeeBookingEnabled ? bookingAvailability?.days.find(day => day.date === appointmentDateDraft)?.times : undefined,
     bookingTimeChoices,
     refreshBookingAvailability,
     bookingItemStatus,

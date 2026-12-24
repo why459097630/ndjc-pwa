@@ -205,7 +205,7 @@
 | --- | --- | --- | --- | --- | --- |
 | APPT-01 正常预约 | 顾客 / Appointments | 选服务日期时间并提交 | 生成一条预约并显示结果 | P1 | e2e `tests/e2e/booking-workflows.spec.ts` |
 | APPT-02 必填缺失 | 顾客 / Appointments | 不选时间直接提交 | 提示补全且不创建预约 | P1 | e2e `tests/e2e/booking-workflows.spec.ts` |
-| APPT-03 员工筛选 | 顾客 / Appointments | 选择限定员工的服务 | 只显示能提供该服务的员工 | P1 | e2e `tests/e2e/booking-supplement.spec.ts`，unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
+| APPT-03 员工自动分配 | 顾客 / Appointments | 选择服务和可用日期时间并提交预约 | 按服务资格和排班自动分配员工，无可用员工的时段不可选 | P1 | e2e `tests/e2e/booking-automatic-employee.spec.ts`，e2e `tests/e2e/booking-supplement.spec.ts`，unit 部分验证 `tests/unit/employees/showcaseEmployeeScheduleDomain.test.ts`，integration `tests/integration/employeeBooking.test.cjs`，db 部分验证 `tests/integration/employeeBooking.test.cjs` |
 | APPT-04 不可用时段 | 顾客 / Appointments | 选择已占用或休息时段 | 无法成功预约该时段 | P1 | unit 部分验证 `tests/unit/booking/showcaseBookingCalendarDomain.test.ts`，e2e `tests/e2e/booking-workflows.spec.ts` |
 | APPT-05 重复提交 | 顾客 / Appointments | 连续点击预约提交 | 只创建一条预约 | P0 | e2e `tests/e2e/booking-workflows.spec.ts` |
 | APPT-06 订金支付 | 顾客 / Appointments | 在要求订金的服务完成测试支付 | 支付状态与预约状态一致 | P0 | e2e `tests/e2e/payment-return-supplement.spec.ts`，db `tests/integration/bookingDepositCheckout.test.cjs` |

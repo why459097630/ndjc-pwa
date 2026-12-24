@@ -518,7 +518,8 @@ export function ShowcaseAppointmentsScreen({
 
               <AppointmentTimeGrid
                 title="Time"
-                options={state.timeOptions}
+                options={state.timeSlots?.map(slot => slot.time) ?? state.timeOptions}
+                disabledOptions={state.timeSlots?.filter(slot => !slot.available).map(slot => slot.time)}
                 selected={state.timeDraft}
                 emptyText={state.dateDraft.trim()
                   ? 'No available times for this date.'

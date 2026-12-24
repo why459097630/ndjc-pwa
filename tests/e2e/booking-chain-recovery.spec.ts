@@ -1,4 +1,3 @@
-import { openSelectOptions, chooseSelectValue } from './select-field-helper'
 import { test, expect, type Page } from '@playwright/test'
 import { defaultGuestId, fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
@@ -11,29 +10,30 @@ async function openBooking(page: Page) {
   await expect(page.getByPlaceholder('Enter your name')).toBeVisible()
 }
 
-test('员工停用后重新打开预约清除旧选择', async ({ context, page }) => {
+test('员工停用后重新打开预约按剩余员工显示时段', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
+  const shifts = Array.from({ length: 7 }, (_, weekday) => ({ weekday, start: '09:00', end: '17:00' }))
   f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
   f.data.store_employees.push(
-    { id: 'employee-a', store_id: fixtureStore, name: 'Alex', active: true, service_ids: ['dish-hair'] },
-    { id: 'employee-b', store_id: fixtureStore, name: 'Bo', active: true, service_ids: ['dish-hair'] })
+    { id: 'employee-a', store_id: fixtureStore, name: 'Alex', active: true, service_ids: ['dish-hair'], weekly_schedule: shifts },
+    { id: 'employee-b', store_id: fixtureStore, name: 'Bo', active: true, service_ids: ['dish-hair'], weekly_schedule: shifts })
   await openBooking(page)
-  const employee = page.getByRole('combobox', { name: 'Employee', exact: true })
-  await chooseSelectValue(employee, 'employee-a')
+  await expect(page.getByLabel('Employee', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   f.data.store_employees[0].active = false
   await page.getByText('Test Haircut', { exact: true }).click()
   await page.getByRole('button', { name: 'Book appointment' }).click()
-  const employeeOptions = await openSelectOptions(employee)
-  await expect(employeeOptions.getByRole('option', { name: 'Bo' })).toHaveCount(1)
-  await expect(employeeOptions.getByRole('option', { name: 'Alex' })).toHaveCount(0)
-  await expect(employee).toHaveAttribute('data-value', '')
-  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /Today/ }).first().click()
   await expect(page.getByRole('button', { name: '10:00', exact: true })).toBeVisible()
-  const slotRequests = f.requests.filter(r => r.path.endsWith('/ndjc_employee_booking_slots'))
-  expect(slotRequests[slotRequests.length - 1]?.body)
-    .not.toMatchObject({ p_employee_id: 'employee-a' })
+  const slotRequests = f.requests.filter(r => r.path.endsWith('/ndjc_booking_slots'))
+  expect(slotRequests.length).toBeGreaterThan(0)
+  expect(slotRequests[slotRequests.length - 1].body).not.toHaveProperty('p_employee_id')
+  f.data.store_employees[1].active = false
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByText('Test Haircut', { exact: true }).click()
+  await page.getByRole('button', { name: 'Book appointment' }).click()
+  await expect(page.getByRole('button', { name: /Today/ }).first()).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Submit request' })).toBeDisabled()
 })
 
 test('商品变化后预约展示最新商品并提交关联 ID', async ({ context, page }) => {
