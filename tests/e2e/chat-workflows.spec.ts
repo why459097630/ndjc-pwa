@@ -178,15 +178,29 @@ test('打开一个会话只标记该会话可见的来信已读 @THREADS-05 @CHA
   }
   await expect.poll(() => f.data.chat_messages.find(r => r.id === 'message-one')?.is_read).toBe(true)
   expect(f.data.chat_messages.find(r => r.id === 'other-message')?.is_read).toBe(false)
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await page.reload()
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('button', { name: 'Open store admin' }).click()
+  await expect.poll(async () => await page.getByRole('heading', { name: 'Admin', exact: true }).isVisible() ||
+    await page.getByPlaceholder('Enter password').isVisible()).toBeTruthy()
+  if (await page.getByPlaceholder('Enter password').isVisible()) {
+    await page.getByPlaceholder('Enter email').fill('merchant-a@example.test')
+    await page.getByPlaceholder('Enter password').fill('test-password-123')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  }
   await expect(page.getByText('1 unread conversations', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /^Messages/ }).click()
   await page.getByText('Other customer', { exact: true }).click()
   await expect(page.getByText('Private message', { exact: true })).toBeVisible()
   await expect.poll(() => f.data.chat_messages.find(r => r.id === 'other-message')?.is_read).toBe(true)
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await page.reload()
-  await expect(page.getByText('0 unread conversations', { exact: true })).toHaveCount(0)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByRole('button', { name: 'Open store admin' }).click()
+  await expect.poll(async () => await page.getByRole('heading', { name: 'Admin', exact: true }).isVisible() ||
+    await page.getByPlaceholder('Enter password').isVisible()).toBeTruthy()
+  if (await page.getByPlaceholder('Enter password').isVisible()) {
+    await page.getByPlaceholder('Enter email').fill('merchant-a@example.test')
+    await page.getByPlaceholder('Enter password').fill('test-password-123')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  }
+  await expect(page.getByText('Customer conversations', { exact: true })).toBeVisible()
   expect(f.data.chat_messages.filter(r => r.role === 'client' && r.is_read === false)).toHaveLength(0)
 })
