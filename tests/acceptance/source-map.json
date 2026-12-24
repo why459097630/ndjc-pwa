@@ -99,16 +99,17 @@
     "src/ui-packs/ui-pack-clean-neutral-web/customer/showcaseCustomerScreens.tsx"
   ],
   "Appointments": [
+    "src/features/feature-showcase-web/view-model/useShowcaseBookingAvailability.ts",
     "src/features/feature-showcase-web/booking/showcaseBookingDomain.ts",
     "src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts",
     "src/features/feature-showcase-web/view-model/useShowcaseBookingDeposit.ts",
     "src/features/feature-showcase-web/repositories/domains/bookingRepository.ts",
-    "src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts",
     "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingSubmitScreen.tsx",
     "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseRescheduleDialog.tsx",
     "supabase/migrations/20261218034319_employee_booking_assignment.sql",
     "supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql",
-    "supabase/migrations/20261218_booking_reschedule.sql"
+    "supabase/migrations/20261218_booking_reschedule.sql",
+    "supabase/migrations/20261224145322_automatic_guest_employee_assignment.sql"
   ],
   "CustomerBookings": [
     "src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts",
@@ -132,7 +133,6 @@
   "AdminEmployeeManager": [
     "src/features/feature-showcase-web/employees/showcaseEmployeeScheduleDomain.ts",
     "src/features/feature-showcase-web/employees/showcaseEmployeeServiceDomain.ts",
-    "src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts",
     "src/ui-packs/ui-pack-clean-neutral-web/employees/showcaseEmployeeManager.tsx",
     "supabase/migrations/20261218034301_merchant_employee_schedules.sql",
     "supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql"
@@ -140,7 +140,6 @@
   "AdminAppointmentManager": [
     "src/features/feature-showcase-web/booking/showcaseBookingCalendarDomain.ts",
     "src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts",
-    "src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts",
     "src/features/feature-showcase-web/repositories/domains/bookingRepository.ts",
     "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseAdminBookingsScreen.tsx",
     "src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingCalendar.tsx",

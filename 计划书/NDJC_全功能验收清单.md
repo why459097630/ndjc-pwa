@@ -199,7 +199,7 @@
 
 ## 预约提交
 
-相关源码 `src/features/feature-showcase-web/booking/showcaseBookingDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingDeposit.ts`，`src/features/feature-showcase-web/repositories/domains/bookingRepository.ts`，`src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingSubmitScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseRescheduleDialog.tsx`，`supabase/migrations/20261218034319_employee_booking_assignment.sql`，`supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql`，`supabase/migrations/20261218_booking_reschedule.sql`
+相关源码 `src/features/feature-showcase-web/view-model/useShowcaseBookingAvailability.ts`，`src/features/feature-showcase-web/booking/showcaseBookingDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingDeposit.ts`，`src/features/feature-showcase-web/repositories/domains/bookingRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingSubmitScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseRescheduleDialog.tsx`，`supabase/migrations/20261218034319_employee_booking_assignment.sql`，`supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql`，`supabase/migrations/20261218_booking_reschedule.sql`，`supabase/migrations/20261224145322_automatic_guest_employee_assignment.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -238,7 +238,7 @@
 
 ## 员工管理
 
-相关源码 `src/features/feature-showcase-web/employees/showcaseEmployeeScheduleDomain.ts`，`src/features/feature-showcase-web/employees/showcaseEmployeeServiceDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts`，`src/ui-packs/ui-pack-clean-neutral-web/employees/showcaseEmployeeManager.tsx`，`supabase/migrations/20261218034301_merchant_employee_schedules.sql`，`supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql`
+相关源码 `src/features/feature-showcase-web/employees/showcaseEmployeeScheduleDomain.ts`，`src/features/feature-showcase-web/employees/showcaseEmployeeServiceDomain.ts`，`src/ui-packs/ui-pack-clean-neutral-web/employees/showcaseEmployeeManager.tsx`，`supabase/migrations/20261218034301_merchant_employee_schedules.sql`，`supabase/migrations/20261218034327_employee_services_and_legacy_reschedule.sql`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |
@@ -251,7 +251,7 @@
 
 ## 商家预约管理
 
-相关源码 `src/features/feature-showcase-web/booking/showcaseBookingCalendarDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts`，`src/features/feature-showcase-web/view-model/useShowcaseEmployeeBooking.ts`，`src/features/feature-showcase-web/repositories/domains/bookingRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseAdminBookingsScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingCalendar.tsx`，`supabase/migrations/20261218034319_employee_booking_assignment.sql`，`supabase/migrations/20261218050446_merchant_booking_calendar_index.sql`，`supabase/migrations/20261218_booking_reschedule.sql`，`supabase/migrations/20261217162235_booking_reminders.sql`，`src/features/feature-showcase-web/view-model/useShowcaseBookingState.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseRescheduleDialog.tsx`
+相关源码 `src/features/feature-showcase-web/booking/showcaseBookingCalendarDomain.ts`，`src/features/feature-showcase-web/view-model/useShowcaseBookingActions.ts`，`src/features/feature-showcase-web/repositories/domains/bookingRepository.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseAdminBookingsScreen.tsx`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseBookingCalendar.tsx`，`supabase/migrations/20261218034319_employee_booking_assignment.sql`，`supabase/migrations/20261218050446_merchant_booking_calendar_index.sql`，`supabase/migrations/20261218_booking_reschedule.sql`，`supabase/migrations/20261217162235_booking_reminders.sql`，`src/features/feature-showcase-web/view-model/useShowcaseBookingState.ts`，`src/ui-packs/ui-pack-clean-neutral-web/booking/showcaseRescheduleDialog.tsx`
 
 | 编号 | 角色与页面 | 操作 | 预期 | 优先级 | 测试关联 |
 | --- | --- | --- | --- | --- | --- |

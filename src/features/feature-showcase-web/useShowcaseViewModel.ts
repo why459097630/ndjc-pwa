@@ -690,7 +690,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   } = useShowcaseStoreProfileState(storeId, defaultUiState, screen, currentScreenRef)
 
   const {
-    employeeBooking,
     appointmentSettings,
     setAppointmentSettings,
     bookingDateChoices,
@@ -3093,7 +3092,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     depositQuote: bookingDeposit.quote,
     bookingItemVerified: bookingItemStatus === 'available',
     retryDepositQuote: bookingDeposit.retry,
-    employeeBookingId: employeeBooking.employeeId,
     calendarRequestsRef,
     bookingListRequestSeqRef,
     bookingMutationRef,
@@ -4178,12 +4176,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bookingItemStatus,
     canSubmit: baseAppointmentsState.canSubmit && bookingItemStatus === 'available' && !availabilityFailed && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
       (!bookingDeposit.quote?.required || bookingDeposit.quote.available),
-    ...(appointmentSettings.employeeBookingEnabled ? {
-      employeeOptions: employeeBooking.options, employeeId: employeeBooking.employeeId,
-      employeeOptionsFailed: employeeBooking.failed,
-      canSubmit: baseAppointmentsState.canSubmit && bookingItemStatus === 'available' && !availabilityFailed && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
-        (!bookingDeposit.quote?.required || bookingDeposit.quote.available) && Boolean(employeeBooking.options?.length) && !employeeBooking.failed
-    } : {})
   }
 
   const listLoading = screen === 'AdminItems' ? adminItemsLoading
@@ -4892,7 +4884,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
       return saved
     }
   }
-  const customerAppointmentActions = { ...appointmentsActions, onEmployeeChange: employeeBooking.change, onRetryDepositQuote: bookingDeposit.retry, onRetryBookingItem: retryBookingItem }
+  const customerAppointmentActions = { ...appointmentsActions, onRetryDepositQuote: bookingDeposit.retry, onRetryBookingItem: retryBookingItem }
 
   const { announcementsActions, announcementEditActions } = buildShowcaseAnnouncementUiActions({
     bottomNavigationActions,

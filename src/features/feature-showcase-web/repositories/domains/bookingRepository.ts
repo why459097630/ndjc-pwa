@@ -189,27 +189,18 @@ export class BookingRepository {
     }
   }
 
-  async fetchBookingAvailability(storeIdInput: string, dishId: string, employeeId?: string | null, employeeMode = false): Promise<CloudBookingAvailability | null> {
+  async fetchBookingAvailability(storeIdInput: string, dishId: string): Promise<CloudBookingAvailability | null> {
     const storeId = this.context.requireStoreId(storeIdInput)
     if (!dishId) return null
 
     return this.context.executeOnce('fetchBookingAvailability', async () => {
       const [code, body] = await this.context.httpPost(
-        this.context.restUrl(employeeMode ? 'rpc/ndjc_employee_booking_slots' : 'rpc/ndjc_booking_slots'),
-        { p_store_id: storeId, p_dish_id: dishId, ...(employeeMode ? { p_employee_id: employeeId || null } : {}) }, null, storeId
+        this.context.restUrl('rpc/ndjc_booking_slots'),
+        { p_store_id: storeId, p_dish_id: dishId }, null, storeId
       )
       if (code < 200 || code > 299) return null
       return this.parseBookingAvailability(body)
     }, null)
-  }
-
-  async fetchBookingEmployees(storeIdInput: string, dishId?: string): Promise<{ id: string; name: string }[] | null> {
-    const storeId = this.context.requireStoreId(storeIdInput)
-    const [code, body] = await this.context.httpPost(this.context.restUrl('rpc/ndjc_booking_employees'),
-      { p_store_id: storeId, ...(dishId ? { p_dish_id: dishId } : {}) }, null, storeId)
-    if (code < 200 || code >= 300) return null
-    return this.context.parseObjectArray(body).filter(row => typeof row.id === 'string' && typeof row.name === 'string')
-      .map(row => ({ id: String(row.id), name: String(row.name) }))
   }
 
   async saveBookingChanges(input: {
@@ -348,7 +339,6 @@ export class BookingRepository {
 
   async submitAppointmentRequest(input: {
     requestId: string
-    employeeId?: string | null
     storeId?: string | null
     clientId: string
     customerName: string
@@ -388,7 +378,7 @@ export class BookingRepository {
     const url = this.context.restUrl('rpc/ndjc_submit_booking')
     const [code, body] = await this.context.httpPost(
       url,
-      { p_request_id: input.requestId, p_payload: { ...payload, ...(input.employeeId ? { employee_id: input.employeeId } : {}) } },
+      { p_request_id: input.requestId, p_payload: payload },
       'return=representation',
       storeId,
       clientId

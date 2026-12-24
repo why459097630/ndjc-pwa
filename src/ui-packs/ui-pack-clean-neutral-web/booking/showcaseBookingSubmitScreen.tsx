@@ -18,7 +18,7 @@ import {
   apkAppointmentWarningBoxStyle,
   appointmentDetailTimeText,
   APK_CORE_UI,
-  NdjcTextField, NdjcSelectField,
+  NdjcTextField,
   NdjcUnifiedBackground,
   NdjcPillButton,
   NdjcControlPillButton,
@@ -507,16 +507,6 @@ export function ShowcaseAppointmentsScreen({
                 title="Schedule"
                 subtitle="Choose an available date and time."
               />
-
-              {state.employeeOptions !== undefined && <div>
-                <NdjcSelectField label="Employee" value={state.employeeId || ''} disabled={!state.employeeOptions?.length}
-                  onChange={value => actions.onEmployeeChange?.(value || null)}>
-                  <option value="">{state.employeeOptions === null ? 'Loading…' : 'Any available employee'}</option>
-                  {state.employeeOptions?.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
-                </NdjcSelectField>
-                {state.employeeOptionsFailed && <MutedText>Unable to load employees. Please reopen booking to retry.</MutedText>}
-                {state.employeeOptions?.length === 0 && <MutedText>No employees available for booking.</MutedText>}
-              </div>}
 
               <AppointmentDateRow
                 title="Date"

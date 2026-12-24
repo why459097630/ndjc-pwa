@@ -44,7 +44,6 @@ import {
   pendingAppointmentCount
 } from '../booking/showcaseBookingDomain'
 import { bookingAvailabilityDateOptions } from '../showcaseDateTime'
-import { useShowcaseEmployeeBooking } from './useShowcaseEmployeeBooking'
 import { useShowcaseBookingAvailability } from './useShowcaseBookingAvailability'
 import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 import type { ShowcaseRescheduleUiState } from '../showcaseUiContract'
@@ -242,9 +241,6 @@ export function useShowcaseBookingState(
     submitting: appointmentStatusSubmittingId === activeReschedule.bookingId
   } : null
 
-  const employeeBooking = useShowcaseEmployeeBooking(storeId, appointmentSourceDishId, bookingScreenOpen,
-    appointmentSettings.employeeBookingEnabled === true, repository, () => setAppointmentTimeDraft(''))
-
   const [itemVerificationRevision, setItemVerificationRevision] = useState(0)
   const [itemVerification, setItemVerification] = useState<{
     key: string; status: 'available' | 'unavailable' | 'error'
@@ -282,8 +278,7 @@ export function useShowcaseBookingState(
 
   const availability = useShowcaseBookingAvailability({
     repository, storeId, clientId, detailDishId: appointmentsEnabled ? detailDishId : null, bookingDishId: appointmentSourceDishId,
-    bookingOpen: bookingScreenOpen, employeeMode: appointmentSettings.employeeBookingEnabled === true,
-    employeeId: employeeBooking.employeeId
+    bookingOpen: bookingScreenOpen, employeeMode: appointmentSettings.employeeBookingEnabled === true
   })
   const refreshBookingAvailability = availability.retry
   const bookingAvailability = bookingScreenOpen ? availability.data : null
@@ -366,7 +361,6 @@ export function useShowcaseBookingState(
   }
 
   return {
-    employeeBooking,
     appointmentSettings,
     setAppointmentSettings,
     appointmentsEnabled,

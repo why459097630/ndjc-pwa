@@ -18,16 +18,14 @@ export function useShowcaseBookingAvailability(input: {
   bookingDishId: string | null
   bookingOpen: boolean
   employeeMode: boolean
-  employeeId: string | null
 }) {
-  const { repository, storeId, clientId, detailDishId, bookingDishId, bookingOpen, employeeMode, employeeId } = input
+  const { repository, storeId, clientId, detailDishId, bookingDishId, bookingOpen, employeeMode } = input
   const cache = useRef(new Map<string, Entry>())
   const pending = useRef(new Map<string, Promise<void>>())
   const [revision, setRevision] = useState(0)
   const [, renderResult] = useState(0)
   const dishId = bookingOpen ? bookingDishId : detailDishId
-  const selectedEmployee = bookingOpen && employeeMode ? employeeId : null
-  const key = dishId && storeId ? JSON.stringify([storeId, clientId, dishId, employeeMode, selectedEmployee]) : ''
+  const key = dishId && storeId ? JSON.stringify([storeId, clientId, dishId, employeeMode]) : ''
   const retry = useCallback(() => setRevision(value => value + 1), [])
 
   useEffect(() => {
@@ -36,7 +34,7 @@ export function useShowcaseBookingAvailability(input: {
     if (!bookingOpen && existing && !existing.failed && Date.now() - existing.updatedAt < DISPLAY_MAX_AGE_MS && revision === 0) return
     let request = pending.current.get(key)
     if (!request) {
-      request = repository.fetchBookingAvailability(storeId, dishId, selectedEmployee, employeeMode)
+      request = repository.fetchBookingAvailability(storeId, dishId)
         .catch(() => null)
         .then(data => {
           const previous = cache.current.get(key)
@@ -55,7 +53,7 @@ export function useShowcaseBookingAvailability(input: {
     let active = true
     void request.then(() => { if (active) renderResult(value => value + 1) })
     return () => { active = false }
-  }, [repository, storeId, dishId, selectedEmployee, employeeMode, key, bookingOpen, revision])
+  }, [repository, storeId, dishId, employeeMode, key, bookingOpen, revision])
 
   const entry = key ? cache.current.get(key) : undefined
   // Keep the last result visible while a fresh request runs, even after a long visit.

@@ -54,7 +54,6 @@ type ShowcaseBookingActionsContext = {
   depositQuote: BookingDepositQuote | null
   bookingItemVerified: boolean
   retryDepositQuote: () => void
-  employeeBookingId?: string | null
   calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
   setRescheduleDraft: Dispatch<SetStateAction<import('./useShowcaseBookingState').ShowcaseRescheduleDraft | null>>
   setRescheduleError: Dispatch<SetStateAction<string | null>>
@@ -163,7 +162,6 @@ const {
     depositQuote,
     bookingItemVerified,
     retryDepositQuote,
-    employeeBookingId,
     setRescheduleDraft,
     setRescheduleError,
     refreshReschedule,
@@ -551,7 +549,7 @@ const {
       try {
         const fingerprint = JSON.stringify([
           storeId, clientId, sourceDish.id, serviceTitle, customerName,
-          customerContact, preferredDate, preferredTime, note, employeeBookingId || null
+          customerContact, preferredDate, preferredTime, note
         ])
         const previousAttempt = bookingSubmissionRef.current
         const requestId = previousAttempt?.fingerprint === fingerprint
@@ -564,7 +562,7 @@ const {
         }
         if (depositQuote.required) {
           const checkout = await repository.bookingPaymentAction(storeId, 'checkout', {
-            requestId, dishId: sourceDish.id, employeeId: employeeBookingId || null,
+            requestId, dishId: sourceDish.id,
             customerName, customerContact, date: preferredDate, time: preferredTime, note,
             expectedAmountMinor: depositQuote.amount_minor, expectedCurrency: depositQuote.currency,
             expectedNoticeHours: depositQuote.cancel_notice_hours
@@ -584,7 +582,6 @@ const {
 
         const created = await repository.submitAppointmentRequest({
           requestId,
-          employeeId: employeeBookingId || null,
           storeId,
           clientId,
           customerName,

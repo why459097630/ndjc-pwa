@@ -1,4 +1,4 @@
-import type { EmployeeOption, ShowcaseEmployeeManagement } from './employees'
+import type { ShowcaseEmployeeManagement } from './employees'
 import type { BookingCalendarData, BookingCalendarRange } from './calendar'
 import type {
   ShowcaseBottomBarUiState,
@@ -81,9 +81,6 @@ export type ShowcaseAppointmentsUiState = {
   bookingItemStatus?: 'checking' | 'available' | 'unavailable' | 'error'
   isSubmitting: boolean
 
-  employeeOptions?: EmployeeOption[] | null
-  employeeId?: string | null
-  employeeOptionsFailed?: boolean
   bookingRuleSummary: string
   dateOptions: ShowcaseAppointmentDateOption[]
   timeOptions: string[]
@@ -94,7 +91,6 @@ export type ShowcaseAppointmentsUiState = {
 export type ShowcaseAppointmentsActions = {
   onRetryDepositQuote?: () => void
   onRetryBookingItem?: () => void
-  onEmployeeChange?: (id: string | null) => void
   onBackToHome: () => void
   onBack: () => void
   onServiceChange: (value: string) => void

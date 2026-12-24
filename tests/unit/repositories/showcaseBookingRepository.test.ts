@@ -310,23 +310,22 @@ test('employee booking sends scoped slot, submission and assignment requests', a
     const body = init?.body ? JSON.parse(String(init.body)) : {}
     requests.push({ path, body })
     if (path.endsWith('/ndjc_booking_employees')) return Response.json([{ id: 'employee-1', name: 'Alex' }])
-    if (path.endsWith('/ndjc_employee_booking_slots')) return Response.json({ time_zone: 'UTC', duration_minutes: 30, days: [] })
+    if (path.endsWith('/ndjc_booking_slots')) return Response.json({ time_zone: 'UTC', duration_minutes: 30, days: [] })
     if (path.endsWith('/ndjc_assign_booking_employee')) return Response.json([{ id: 'booking-1', employee_id: 'employee-1' }])
     if (path.endsWith('/ndjc_submit_booking')) return Response.json([{ id: 'booking-1', employee_id: 'employee-1' }])
     throw new Error('Unexpected request: ' + path)
   })
   const repository = createRepository()
-  assert.deepEqual(await repository.fetchBookingEmployees('store-1', 'dish-1'), [{ id: 'employee-1', name: 'Alex' }])
-  assert.equal((await repository.fetchBookingAvailability('store-1', 'dish-1', 'employee-1', true))?.durationMinutes, 30)
+  assert.equal((await repository.fetchBookingAvailability('store-1', 'dish-1'))?.durationMinutes, 30)
   const booking = await repository.submitAppointmentRequest({ requestId: 'request-1', storeId: 'store-1',
     clientId: 'client-1', customerName: 'A', customerContact: 'B', serviceTitle: 'C',
-    preferredDate: '2027-01-01', preferredTime: '10:00', employeeId: 'employee-1' })
+    preferredDate: '2027-01-01', preferredTime: '10:00' })
   assert.equal(booking?.employeeId, 'employee-1')
   assert.equal(await repository.assignBookingEmployee('store-1', 'booking-1', 'employee-1', '2027-01-01T00:00:00Z'), true)
   assert.equal(requests[0].body.p_dish_id, 'dish-1')
-  assert.equal(requests[1].body.p_employee_id, 'employee-1')
-  assert.equal(requests[2].body.p_payload.employee_id, 'employee-1')
-  assert.equal(requests[3].body.p_store_id, 'store-1')
+  assert.equal('p_employee_id' in requests[0].body, false)
+  assert.equal('employee_id' in requests[1].body.p_payload, false)
+  assert.equal(requests[2].body.p_store_id, 'store-1')
 })
 
 test('unified booking changes send the version and validate the returned row', async t => {
