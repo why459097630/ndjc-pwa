@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { PGlite } = require('@electric-sql/pglite')
 
-test('G-SYNC-03 merchant writes cannot cross store boundaries', async () => {
+test('G-SYNC-03 merchant writes cannot cross store boundaries and leave foreign data unchanged @SYNC-03', async () => {
   const db = new PGlite()
   const tables = ['dishes', 'categories', 'store_profiles', 'announcements', 'store_employees']
   const query = async (sql, args = []) => (await db.query(sql, args)).rows
@@ -47,6 +47,7 @@ test('G-SYNC-03 merchant writes cannot cross store boundaries', async () => {
       await query('insert into storage.objects values ($1,$2)', [bucket, 'store-a/' + bucket + '.png'])
       await assert.rejects(query('insert into storage.objects values ($1,$2)', [bucket, 'store-b/' + bucket + '.png']))
     }
+    await assert.rejects(query("update storage.objects set name='store-b/forged.png' where name='store-a/dish-images.png'"))
     assert.equal((await query("delete from storage.objects where name='store-b/b.png' returning name")).length, 0)
     await db.exec('reset role')
     for (const table of tables) assert.deepEqual(await query(`select store_id,value from public.${table} where id='b'`),

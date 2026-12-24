@@ -281,7 +281,7 @@
 | PAY-01 查看收款状态 | 商家 / AdminPaymentSettings | 打开收款设置 | 显示当前商户连接状态 | P0 | e2e `tests/e2e/payment-supplement.spec.ts`，integration `tests/integration/bookingDepositDirectCharges.test.cjs` |
 | PAY-02 启用订金 | 商家 / AdminPaymentSettings | 在已连接测试收款账户启用订金 | 有效服务按设置要求支付 | P1 | e2e `tests/e2e/payment-supplement.spec.ts`，db `tests/integration/bookingDepositCheckout.test.cjs` |
 | PAY-03 未连接账户 | 商家 / AdminPaymentSettings | 未完成连接时启用订金 | 提示先完成收款设置 | P1 | e2e `tests/e2e/payment-supplement.spec.ts`，integration `tests/integration/bookingDepositDirectCharges.test.cjs` |
-| PAY-04 支付回调重复 | 商家 / AdminPaymentSettings | 重放相同测试事件 | 不重复记录付款或退款 | P0 | integration 部分验证 `tests/integration/bookingDepositWebhook.test.cjs`，db `tests/integration/bookingDepositCheckout.test.cjs`，db `tests/integration/bookingDepositRefunds.test.cjs` |
+| PAY-04 支付回调重复 | 商家 / AdminPaymentSettings | 重放相同测试事件 | 不重复记录付款或退款 | P0 | integration 部分验证 `tests/integration/bookingDepositWebhook.test.cjs`，integration `tests/integration/bookingDepositWebhookReplay.test.cjs`，integration `tests/integration/unpaidBookingRecovery.test.cjs`，db `tests/integration/bookingDepositCheckout.test.cjs`，db `tests/integration/bookingDepositRefunds.test.cjs` |
 
 ## 云端续费
 
@@ -346,7 +346,7 @@
 | --- | --- | --- | --- | --- | --- |
 | SYNC-01 离线修改 | 商家 / Admin | 断网修改后恢复并触发同步 | 状态可见且数据按规则同步 | P0 | unit 部分验证 `tests/unit/sync/showcaseSyncDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
 | SYNC-02 多端修改 | 商家 / Admin | 两台测试设备修改同一商户内容 | 刷新后按现有冲突规则显示结果 | P0 | unit 部分验证 `tests/unit/sync/showcaseSyncDomain.test.ts`，e2e `tests/e2e/dual-client-acceptance.spec.ts` |
-| SYNC-03 跨商户写入 | 商家 / Admin | 使用商户 A 会话请求写入商户 B | 服务端拒绝且 B 数据不变 | P0 | integration `tests/integration/guestIdentity.test.cjs` |
+| SYNC-03 跨商户写入 | 商家 / Admin | 使用商户 A 会话请求写入商户 B | 服务端拒绝且 B 数据不变 | P0 | integration `tests/integration/guestIdentity.test.cjs`，integration `tests/integration/merchantTenantIsolation.test.cjs` |
 
 ## 隐私与访问
 

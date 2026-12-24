@@ -29,7 +29,7 @@ function webhookHarness() {
   return { calls, deliver }
 }
 
-test('signed checkout replay uses the same payment identity and original event time', async () => {
+test('signed checkout webhook replay preserves payment identity and original event time @PAY-04', async () => {
   const { calls, deliver } = webhookHarness()
   const event = { livemode: false, created: Math.floor(Date.now() / 1000) - 10,
     type: 'checkout.session.completed', account: 'acct_original',
@@ -41,8 +41,11 @@ test('signed checkout replay uses the same payment identity and original event t
   assert.match(calls[0].url, /rpc\/ndjc_deposit_apply_payment_v2$/)
   assert.deepEqual(calls[0].body, calls[1].body)
   assert.equal(calls[0].body.p_account, 'acct_original')
+  assert.equal(calls[0].body.p_session, 'cs_1')
+  assert.equal(calls[0].body.p_intent, 'pi_1')
+  assert.equal(calls[0].body.p_amount, 1500)
+  assert.equal(calls[0].body.p_currency, 'usd')
   assert.equal(calls[0].body.p_paid_at, new Date(event.created * 1000).toISOString())
-  // Database tests separately verify that applying the same payment is idempotent.
 })
 
 test('signed events from another mode or without a creation time do not apply payment', async () => {
