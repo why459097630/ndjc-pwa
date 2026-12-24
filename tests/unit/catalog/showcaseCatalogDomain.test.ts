@@ -301,3 +301,14 @@ test('service deposit rules preserve overrides and use the discounted price', ()
   assert.equal(resolveServiceDeposit(percent, 'usd').value, null)
   assert.equal(serviceDepositPreview({ ...percent, input: '50' }, 'jpy', 99, 'fixed', 20), 50)
 })
+
+test('deposit filter applies only to merchant items and combines with other filters', () => {
+  const items = [
+    makeDish('plain', { isRecommended: true }),
+    makeDish('deposit', { bookingDepositRequired: true, isRecommended: true }),
+    makeDish('other', { bookingDepositRequired: true })
+  ]
+  assert.deepEqual(filterLocalAdminItems(items, { depositOnly: true, recommendedOnly: true }).map(x => x.id), ['deposit'])
+  assert.equal(filterLocalAdminItems(items, { depositOnly: false }).length, 3)
+  assert.equal(filterLocalHomeDishes(items, { depositOnly: true }).length, 3)
+})

@@ -173,3 +173,33 @@ test('favorite lookups batch all IDs and reject incomplete availability checks',
   fail = true
   await assert.rejects(repository.fetchDishesByIds('store-1', ids, true), /availability/)
 })
+
+test('deposit filter uses the merchant-only paginated RPC without changing public queries', async t => {
+  const session = {
+    access_token: 'test-token', refresh_token: 'test-refresh', token_type: 'bearer',
+    expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: { id: 'user-1', aud: 'authenticated', role: 'authenticated', email: 'merchant@example.com',
+      app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
+  }
+  t.mock.method(getShowcaseSupabaseClient().auth, 'getSession', async () => ({ data: { session }, error: null }))
+  const calls: { path: string; body: Record<string, unknown> }[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const path = new URL(String(input)).pathname
+    if (path.includes('/rpc/')) calls.push({ path, body: JSON.parse(String(init?.body)) })
+    return Response.json([])
+  })
+  const repository = createRepository()
+  await repository.fetchDishesFilteredPage({ storeId: 'store-1', includeHidden: true, depositOnly: true,
+    recommendedOnly: true, searchQuery: 'Hair', limit: 10, offset: 20 })
+  await repository.fetchDishesFilteredPage({ storeId: 'store-1', includeHidden: true, depositOnly: false })
+  await repository.fetchDishesFilteredPage({ storeId: 'store-1', includeHidden: false, depositOnly: true })
+  assert.deepEqual(calls.map(x => x.path), [
+    '/rest/v1/rpc/ndjc_admin_deposit_catalog_page',
+    '/rest/v1/rpc/ndjc_admin_catalog_page',
+    '/rest/v1/rpc/ndjc_public_catalog_with_deposits'
+  ])
+  assert.equal(calls[0].body.p_offset, 20)
+  assert.equal(calls[0].body.p_limit, 10)
+  assert.equal(calls[0].body.p_recommended, true)
+  assert.equal(calls[0].body.p_search, 'Hair')
+})

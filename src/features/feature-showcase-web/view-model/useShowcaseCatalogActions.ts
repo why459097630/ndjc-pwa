@@ -116,6 +116,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   setAdminItemsAppliedMaxPrice: StateSetter
   setAdminItemsAppliedMinPrice: StateSetter
   setAdminItemsFilterDiscountOnly: StateSetter
+  setAdminItemsFilterDepositOnly: StateSetter
   setAdminItemsFilterHiddenOnly: StateSetter
   setAdminItemsFilterRecommended: StateSetter
   setAdminItemsPriceMaxDraft: StateSetter
@@ -361,6 +362,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsAppliedMaxPrice,
     setAdminItemsAppliedMinPrice,
     setAdminItemsFilterDiscountOnly,
+    setAdminItemsFilterDepositOnly,
     setAdminItemsFilterHiddenOnly,
     setAdminItemsFilterRecommended,
     setAdminItemsPriceMaxDraft,
@@ -840,6 +842,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       categoryName: input.categoryName === undefined ? currentFilters.categoryName : input.categoryName,
       searchQuery: input.searchQuery === undefined ? currentFilters.searchQuery : input.searchQuery,
       selectedTags: [],
+      depositOnly: input.depositOnly === undefined ? currentFilters.depositOnly : input.depositOnly,
       recommendedOnly: input.recommendedOnly === undefined ? currentFilters.recommendedOnly : input.recommendedOnly,
       onSaleOnly: input.onSaleOnly === undefined ? currentFilters.onSaleOnly : input.onSaleOnly,
       minPrice: input.minPrice === undefined ? currentFilters.minPrice : input.minPrice,
@@ -899,6 +902,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       minPrice: filters.minPrice,
       maxPrice: filters.maxPrice,
       includeHidden: true,
+      depositOnly: filters.depositOnly,
       hiddenOnly: filters.hiddenOnly,
       sortMode: filters.sortMode,
       limit: SHOWCASE_PAGE_SIZE.adminItems,
@@ -1216,6 +1220,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     recommendedOnly: boolean
     hiddenOnly: boolean
     discountOnly: boolean
+    depositOnly: boolean
     minPriceDraft: string
     maxPriceDraft: string
   }): void {
@@ -1231,6 +1236,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsFilterRecommended(value.recommendedOnly)
     setAdminItemsFilterHiddenOnly(value.hiddenOnly)
     setAdminItemsFilterDiscountOnly(value.discountOnly)
+    setAdminItemsFilterDepositOnly(value.depositOnly)
     setAdminItemsPriceMinDraft(value.minPriceDraft)
     setAdminItemsPriceMaxDraft(value.maxPriceDraft)
     setAdminItemsAppliedMinPrice(nextMin)
@@ -1240,6 +1246,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       recommendedOnly: value.recommendedOnly,
       hiddenOnly: value.hiddenOnly,
       onSaleOnly: value.discountOnly,
+      depositOnly: value.depositOnly,
       minPrice: nextMin,
       maxPrice: nextMax
     }))
@@ -2353,6 +2360,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsFilterRecommended(false)
     setAdminItemsFilterHiddenOnly(false)
     setAdminItemsFilterDiscountOnly(false)
+    setAdminItemsFilterDepositOnly(false)
     setAdminItemsPriceMinDraft('')
     setAdminItemsPriceMaxDraft('')
     setAdminItemsAppliedMinPrice(null)

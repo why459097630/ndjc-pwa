@@ -50,7 +50,7 @@ function AdminDishRow({
       onOpen={actions.onEditDish}
       metaText={`${dish.clickCount} views`}
       showCategory={false}
-      depositText={dish.bookingDepositRequired ? (dish.bookingDepositAmountSet ? 'Deposit required' : 'Deposit amount needed') : 'Deposit off'}
+      depositText={dish.bookingDepositRequired ? (dish.bookingDepositAmountSet ? 'Deposit required' : 'Deposit amount needed') : undefined}
       trailing={
         <NdjcSelectionCheckbox
           checked={selected}
@@ -73,6 +73,7 @@ export function ShowcaseAdminItems({
   const [itemsDraftRecommended, setItemsDraftRecommended] = React.useState(state.filterRecommended)
   const [itemsDraftHiddenOnly, setItemsDraftHiddenOnly] = React.useState(state.filterHiddenOnly)
   const [itemsDraftDiscountOnly, setItemsDraftDiscountOnly] = React.useState(state.filterDiscountOnly)
+  const [itemsDraftDepositOnly, setItemsDraftDepositOnly] = React.useState(state.filterDepositOnly)
   const [itemsDraftPriceMin, setItemsDraftPriceMin] = React.useState(state.priceMinDraft)
   const [itemsDraftPriceMax, setItemsDraftPriceMax] = React.useState(state.priceMaxDraft)
 
@@ -81,10 +82,11 @@ export function ShowcaseAdminItems({
       setItemsDraftRecommended(state.filterRecommended)
       setItemsDraftHiddenOnly(state.filterHiddenOnly)
       setItemsDraftDiscountOnly(state.filterDiscountOnly)
+      setItemsDraftDepositOnly(state.filterDepositOnly)
       setItemsDraftPriceMin(state.priceMinDraft)
       setItemsDraftPriceMax(state.priceMaxDraft)
     }
-  }, [showItemsFilterSheet, state.filterRecommended, state.filterHiddenOnly, state.filterDiscountOnly, state.priceMinDraft, state.priceMaxDraft])
+  }, [showItemsFilterSheet, state.filterRecommended, state.filterHiddenOnly, state.filterDiscountOnly, state.filterDepositOnly, state.priceMinDraft, state.priceMaxDraft])
 
   const selectedCount = state.selectedDishIds.length
   const singleSelectedDishTitle = selectedCount === 1
@@ -99,6 +101,7 @@ export function ShowcaseAdminItems({
     state.filterRecommended ||
     state.filterHiddenOnly ||
     state.filterDiscountOnly ||
+    state.filterDepositOnly ||
     state.appliedMinPrice != null ||
     state.appliedMaxPrice != null
 
@@ -127,6 +130,7 @@ export function ShowcaseAdminItems({
       state.filterRecommended,
       state.filterHiddenOnly,
       state.filterDiscountOnly,
+      state.filterDepositOnly,
       state.appliedMinPrice ?? '',
       state.appliedMaxPrice ?? ''
     ].join('|')
@@ -359,6 +363,7 @@ export function ShowcaseAdminItems({
                   setItemsDraftRecommended(state.filterRecommended)
                   setItemsDraftHiddenOnly(state.filterHiddenOnly)
                   setItemsDraftDiscountOnly(state.filterDiscountOnly)
+      setItemsDraftDepositOnly(state.filterDepositOnly)
                   setItemsDraftPriceMin(state.priceMinDraft)
                   setItemsDraftPriceMax(state.priceMaxDraft)
                   setShowItemsFilterSheet(true)
@@ -482,6 +487,7 @@ export function ShowcaseAdminItems({
           setItemsDraftRecommended(state.filterRecommended)
           setItemsDraftHiddenOnly(state.filterHiddenOnly)
           setItemsDraftDiscountOnly(state.filterDiscountOnly)
+      setItemsDraftDepositOnly(state.filterDepositOnly)
           setItemsDraftPriceMin(state.priceMinDraft)
           setItemsDraftPriceMax(state.priceMaxDraft)
           setShowItemsFilterSheet(false)
@@ -490,6 +496,7 @@ export function ShowcaseAdminItems({
           setItemsDraftRecommended(false)
           setItemsDraftHiddenOnly(false)
           setItemsDraftDiscountOnly(false)
+          setItemsDraftDepositOnly(false)
           setItemsDraftPriceMin('')
           setItemsDraftPriceMax('')
         }}
@@ -498,6 +505,7 @@ export function ShowcaseAdminItems({
             recommendedOnly: itemsDraftRecommended,
             hiddenOnly: itemsDraftHiddenOnly,
             discountOnly: itemsDraftDiscountOnly,
+            depositOnly: itemsDraftDepositOnly,
             minPriceDraft: itemsDraftPriceMin,
             maxPriceDraft: itemsDraftPriceMax
           })
@@ -520,6 +528,12 @@ export function ShowcaseAdminItems({
           label="On sale"
           checked={itemsDraftDiscountOnly}
           onChange={setItemsDraftDiscountOnly}
+        />
+
+        <NdjcToggleRow
+          label="Requires deposit"
+          checked={itemsDraftDepositOnly}
+          onChange={setItemsDraftDepositOnly}
         />
       </NdjcFilterBottomSheet>
 

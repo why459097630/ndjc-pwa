@@ -70,6 +70,7 @@ export type ShowcaseUiState = {
   adminItemsFilterRecommended: boolean
   adminItemsFilterHiddenOnly: boolean
   adminItemsFilterDiscountOnly: boolean
+  adminItemsFilterDepositOnly: boolean
   adminItemsSortAscending: boolean
   adminItemsPriceMinDraft: string
   adminItemsPriceMaxDraft: string

@@ -21,6 +21,8 @@ export const NDJC_GLOBAL_UI_TOKENS = {
     background: '#F3F7F5',
     surface: '#FFFFFF',
     surfaceSoft: '#F8FAF9',
+    depositBadgeBackground: '#E3EDF6',
+    depositBadgeText: '#355978',
     cardBackground: 'rgba(255, 255, 255, 0.9)',
 
     controlEmphasis: '#2b3033',

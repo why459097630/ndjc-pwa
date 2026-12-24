@@ -181,32 +181,27 @@ export function NdjcItemStatusBadge({
   variant = 'pick'
 }: {
   text: string
-  variant?: 'pick' | 'hidden'
+  variant?: 'pick' | 'hidden' | 'deposit'
 }) {
   const isHidden = variant === 'hidden'
+  const isDeposit = variant === 'deposit'
+  const textColor = isDeposit ? NDJC_GLOBAL_UI_TOKENS.colors.depositBadgeText
+    : isHidden ? NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText : NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
 
   return (
     <span
       style={{
         ...apkHomeBadgeStyle,
-        background: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
-        color: isHidden
-          ? NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText
-          : NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
+        background: isDeposit ? NDJC_GLOBAL_UI_TOKENS.colors.depositBadgeBackground : NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
+        color: textColor
       }}
     >
-      {isHidden ? (
-        <ApkHiddenBadgeIcon />
-      ) : (
-        <ApkPickBadgeIcon />
-      )}
+      {!isDeposit && (isHidden ? <ApkHiddenBadgeIcon /> : <ApkPickBadgeIcon />)}
 
       <span
         style={{
           ...apkHomeBadgeTextStyle,
-          color: isHidden
-            ? NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText
-            : NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
+          color: textColor
         }}
       >
         {text}
@@ -237,10 +232,10 @@ export function NdjcItemStatusBadgeRow({
         flexWrap: 'wrap'
       }}
     >
-      {depositText && <NdjcItemStatusBadge text={depositText} />}
       {recommended ? (
         <NdjcItemStatusBadge text={APK_SHOWCASE_ITEM_UI.homeBadgeText} />
       ) : null}
+      {depositText && <NdjcItemStatusBadge text={depositText} variant="deposit" />}
 
       {hidden ? (
         <NdjcItemStatusBadge

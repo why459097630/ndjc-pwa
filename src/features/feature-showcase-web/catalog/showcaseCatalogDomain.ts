@@ -14,6 +14,7 @@ export type DishCloudQueryFilters = {
   selectedTags?: string[]
   recommendedOnly?: boolean
   onSaleOnly?: boolean
+  depositOnly?: boolean
   minPrice?: number | null
   maxPrice?: number | null
   hiddenOnly?: boolean
@@ -146,6 +147,8 @@ function applyLocalDishCloudFilters(
       return false
     }
 
+    if (filters.depositOnly && !item.bookingDepositRequired) return false
+
     if (filters.recommendedOnly && !item.isRecommended) {
       return false
     }
@@ -204,7 +207,8 @@ export function filterLocalHomeDishes(items: DemoDish[], filters: DishCloudQuery
   return applyLocalDishCloudFilters(items.filter(item => !hasUnsyncedDishChanges(item)), {
     ...filters,
     includeHidden: false,
-    hiddenOnly: false
+    hiddenOnly: false,
+    depositOnly: false
   }, sortedHomeDishesForDisplay)
 }
 

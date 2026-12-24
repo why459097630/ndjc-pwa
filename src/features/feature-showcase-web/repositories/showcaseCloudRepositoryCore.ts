@@ -741,6 +741,7 @@ async fetchDishes(storeIdInput?: string | null): Promise<DemoDish[]> {
     selectedTags?: string[]
     recommendedOnly?: boolean
     onSaleOnly?: boolean
+    depositOnly?: boolean
     minPrice?: number | null
     maxPrice?: number | null
     hiddenOnly?: boolean

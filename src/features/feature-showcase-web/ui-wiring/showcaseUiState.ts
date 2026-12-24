@@ -200,6 +200,7 @@ export function createDefaultShowcaseUiState(
     adminItemsFilterRecommended: false,
     adminItemsFilterHiddenOnly: false,
     adminItemsFilterDiscountOnly: false,
+    adminItemsFilterDepositOnly: false,
     adminItemsSortAscending: true,
     adminItemsPriceMinDraft: '',
     adminItemsPriceMaxDraft: '',

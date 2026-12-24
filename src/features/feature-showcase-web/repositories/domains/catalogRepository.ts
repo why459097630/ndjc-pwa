@@ -467,6 +467,7 @@ const orQuery = [
     selectedTags?: string[]
     recommendedOnly?: boolean
     onSaleOnly?: boolean
+    depositOnly?: boolean
     minPrice?: number | null
     maxPrice?: number | null
     hiddenOnly?: boolean
@@ -479,7 +480,7 @@ const orQuery = [
     const categoriesById = await this.fetchCategoryMap(storeId, Boolean(input.includeHidden))
     if (input.includeHidden) {
       const [code, body] = await this.context.httpAuthPost(
-        this.context.restUrl('rpc/ndjc_admin_catalog_page'),
+        this.context.restUrl(input.depositOnly ? 'rpc/ndjc_admin_deposit_catalog_page' : 'rpc/ndjc_admin_catalog_page'),
         {
           p_store_id: storeId,
           p_language: resolveShowcaseDisplayLanguage(),

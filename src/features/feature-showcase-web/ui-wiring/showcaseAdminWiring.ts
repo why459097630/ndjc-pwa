@@ -67,6 +67,7 @@ function buildAdminVisibleDishes(uiState: ShowcaseUiState): ShowcaseUiState['dis
     if (uiState.adminItemsFilterRecommended && !dish.isRecommended) return false
     if (uiState.adminItemsFilterHiddenOnly && !dish.isHidden) return false
     if (uiState.adminItemsFilterDiscountOnly && !isDishOnSale(dish)) return false
+    if (uiState.adminItemsFilterDepositOnly && !dish.bookingDepositRequired) return false
     if (!matchesAdminItemsQuery(dish, uiState.adminItemsSearchQuery)) return false
     if (!matchesAdminItemsPriceRange(dish, uiState.adminItemsAppliedMinPrice, uiState.adminItemsAppliedMaxPrice)) return false
 
@@ -123,6 +124,7 @@ export function buildAdminWiringState(uiState: ShowcaseUiState): ShowcaseAdminUi
     filterRecommended: uiState.adminItemsFilterRecommended,
     filterHiddenOnly: uiState.adminItemsFilterHiddenOnly,
     filterDiscountOnly: uiState.adminItemsFilterDiscountOnly,
+    filterDepositOnly: uiState.adminItemsFilterDepositOnly,
 
     priceMinDraft: uiState.adminItemsPriceMinDraft,
     priceMaxDraft: uiState.adminItemsPriceMaxDraft,

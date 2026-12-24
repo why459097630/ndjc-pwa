@@ -185,6 +185,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
   const [adminItemsFilterHiddenOnly, setAdminItemsFilterHiddenOnly] = useState(defaultUiState.adminItemsFilterHiddenOnly)
 
   const [adminItemsFilterDiscountOnly, setAdminItemsFilterDiscountOnly] = useState(defaultUiState.adminItemsFilterDiscountOnly)
+  const [adminItemsFilterDepositOnly, setAdminItemsFilterDepositOnly] = useState(defaultUiState.adminItemsFilterDepositOnly)
 
   const [adminItemsSortAscending, setAdminItemsSortAscending] = useState(defaultUiState.adminItemsSortAscending)
 
@@ -312,6 +313,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     selectedTags: [],
     recommendedOnly: adminItemsFilterRecommended,
     onSaleOnly: adminItemsFilterDiscountOnly,
+    depositOnly: adminItemsFilterDepositOnly,
     minPrice: adminItemsAppliedMinPrice,
     maxPrice: adminItemsAppliedMaxPrice,
     includeHidden: true,
@@ -350,6 +352,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
       selectedTags: [],
       recommendedOnly: adminItemsFilterRecommended,
       onSaleOnly: adminItemsFilterDiscountOnly,
+      depositOnly: adminItemsFilterDepositOnly,
       minPrice: adminItemsAppliedMinPrice,
       maxPrice: adminItemsAppliedMaxPrice,
       includeHidden: true,
@@ -360,6 +363,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     adminItemsAppliedMaxPrice,
     adminItemsAppliedMinPrice,
     adminItemsFilterDiscountOnly,
+    adminItemsFilterDepositOnly,
     adminItemsFilterHiddenOnly,
     adminItemsFilterRecommended,
     adminItemsSearchQuery,
@@ -479,7 +483,9 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     adminItemsFilterHiddenOnly,
     setAdminItemsFilterHiddenOnly,
     adminItemsFilterDiscountOnly,
+    adminItemsFilterDepositOnly,
     setAdminItemsFilterDiscountOnly,
+    setAdminItemsFilterDepositOnly,
     adminItemsSortAscending,
     setAdminItemsSortAscending,
     adminItemsPriceMinDraft,

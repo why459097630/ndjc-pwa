@@ -58,6 +58,7 @@ export type ShowcaseAdminUiState = {
   filterRecommended: boolean
   filterHiddenOnly: boolean
   filterDiscountOnly: boolean
+  filterDepositOnly: boolean
 
   priceMinDraft: string
   priceMaxDraft: string
@@ -115,6 +116,7 @@ export type ShowcaseAdminActions = {
     recommendedOnly: boolean
     hiddenOnly: boolean
     discountOnly: boolean
+    depositOnly: boolean
     minPriceDraft: string
     maxPriceDraft: string
   }) => void
