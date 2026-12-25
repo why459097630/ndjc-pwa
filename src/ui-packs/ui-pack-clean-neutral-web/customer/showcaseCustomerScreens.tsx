@@ -229,11 +229,19 @@ export function ShowcaseHome({
                 padding: `0 ${APK_HOME_PAGE_UI.chipRowHorizontalPadding}px`,
                 boxSizing: 'border-box',
                 display: 'grid',
-                gridTemplateColumns: 'minmax(0, 1fr) 48px',
+                gridTemplateColumns: '48px minmax(0, 1fr) 48px',
                 gap: APK_EDIT_ITEM_UI.fieldGap,
-                alignItems: 'end'
+                alignItems: 'center'
               }}
             >
+              <NdjcFilterIconButton
+                label="Open store admin"
+                onClick={actions.onProfileClick}
+                icon={(
+                  <NdjcTopSearchStorefrontIcon />
+                )}
+              />
+
               <NdjcTextField
                 value={state.searchQuery}
                 onChange={actions.onSearchQueryChange}
@@ -267,61 +275,6 @@ export function ShowcaseHome({
               />
 
               <NdjcFilterIconButton
-                label="Open store admin"
-                onClick={actions.onProfileClick}
-                icon={(
-                  <NdjcTopSearchStorefrontIcon />
-                )}
-              />
-            </section>
-
-            <div style={apkHomeControlsGapStyle} aria-hidden="true" />
-
-            <section
-              className="ndjc-home-sort-filter-row"
-              style={{
-                width: '100%',
-                padding: `0 ${APK_HOME_PAGE_UI.chipRowHorizontalPadding}px`,
-                boxSizing: 'border-box',
-                display: 'grid',
-                gridTemplateColumns: 'minmax(0, 1fr) 48px',
-                gap: APK_EDIT_ITEM_UI.fieldGap,
-                alignItems: 'center'
-              }}
-            >
-              <SortRow
-                columns={5}
-                variant="segmented"
-                ariaLabel="Sort home items"
-              >
-                <SortNavEqualItem
-                  text="Default"
-                  selected={state.sortMode === 'Default'}
-                  onClick={() => actions.onSortModeChange('Default')}
-                  variant="segmented"
-                />
-
-                <SortNavEqualItem
-                  text="Price ↑"
-                  selected={state.sortMode === 'PriceAsc'}
-                  onClick={() => actions.onSortModeChange('PriceAsc')}
-                  variant="segmented"
-                />
-
-                <SortNavEqualItem
-                  text="Price ↓"
-                  selected={state.sortMode === 'PriceDesc'}
-                  onClick={() => actions.onSortModeChange('PriceDesc')}
-                  variant="segmented"
-                />
-
-                <SortNavEqualItem text="A–Z" selected={state.sortMode === 'NameAsc'}
-                  onClick={() => actions.onSortModeChange('NameAsc')} variant="segmented" />
-                <SortNavEqualItem text="Z–A" selected={state.sortMode === 'NameDesc'}
-                  onClick={() => actions.onSortModeChange('NameDesc')} variant="segmented" />
-              </SortRow>
-
-              <NdjcFilterIconButton
                 active={filterActive}
                 label="Open item filters"
                 onClick={() => {
@@ -332,6 +285,53 @@ export function ShowcaseHome({
                   actions.onShowFilterMenuChange(true)
                 }}
               />
+            </section>
+
+            <div style={apkHomeControlsGapStyle} aria-hidden="true" />
+
+            <section
+              className="ndjc-home-sort-filter-row"
+              style={{
+                width: '100%',
+                padding: `0 ${APK_HOME_PAGE_UI.chipRowHorizontalPadding}px`,
+                boxSizing: 'border-box'
+              }}
+            >
+              <SortRow
+                columns={5}
+                variant="segmented"
+                ariaLabel="Sort home items"
+                compact
+              >
+                <SortNavEqualItem
+                  text="Default"
+                  selected={state.sortMode === 'Default'}
+                  onClick={() => actions.onSortModeChange('Default')}
+                  variant="segmented"
+                  compact
+                />
+
+                <SortNavEqualItem
+                  text="Price ↑"
+                  selected={state.sortMode === 'PriceAsc'}
+                  onClick={() => actions.onSortModeChange('PriceAsc')}
+                  variant="segmented"
+                  compact
+                />
+
+                <SortNavEqualItem
+                  text="Price ↓"
+                  selected={state.sortMode === 'PriceDesc'}
+                  onClick={() => actions.onSortModeChange('PriceDesc')}
+                  variant="segmented"
+                  compact
+                />
+
+                <SortNavEqualItem text="A–Z" selected={state.sortMode === 'NameAsc'}
+                  onClick={() => actions.onSortModeChange('NameAsc')} variant="segmented" compact />
+                <SortNavEqualItem text="Z–A" selected={state.sortMode === 'NameDesc'}
+                  onClick={() => actions.onSortModeChange('NameDesc')} variant="segmented" compact />
+              </SortRow>
             </section>
 
             <section style={apkHomeCategoryWrapStyle}>

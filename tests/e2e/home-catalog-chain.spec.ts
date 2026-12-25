@@ -18,6 +18,32 @@ function seedHome(data: Record<string, Record<string, unknown>[]>) {
   }
 }
 
+test('Home 顶部控件顺序和排序文字在窄屏完整显示', async ({ context, page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  const admin = page.getByRole('button', { name: 'Open store admin' })
+  const search = page.getByPlaceholder('Search by item name')
+  const filter = page.getByRole('button', { name: 'Open item filters' })
+  const sorts = page.getByRole('tablist', { name: 'Sort home items' })
+  for (const element of [admin, search, filter, sorts]) await expect(element).toBeVisible()
+  const [a, s, f, row] = await Promise.all([admin, search, filter, sorts].map(element => element.boundingBox()))
+  expect(a!.x + a!.width).toBeLessThanOrEqual(s!.x)
+  expect(s!.x + s!.width).toBeLessThanOrEqual(f!.x)
+  expect(row!.y).toBeGreaterThanOrEqual(f!.y + f!.height)
+  await expect(sorts.getByRole('tab')).toHaveText(['Default', 'Price ↑', 'Price ↓', 'A–Z', 'Z–A'])
+  for (const tab of await sorts.getByRole('tab').all()) {
+    expect(await tab.locator('span').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy()
+  }
+  await sorts.getByRole('tab', { name: 'Price ↑' }).click()
+  await expect(sorts.getByRole('tab', { name: 'Price ↑' })).toHaveAttribute('aria-selected', 'true')
+  await filter.click()
+  await expect(page.getByRole('button', { name: 'Apply' })).toBeVisible()
+  await page.getByRole('button', { name: 'Apply' }).click()
+  await admin.click()
+  await expect(page.getByPlaceholder('Enter password')).toBeVisible()
+})
+
 test('旧翻页响应不能覆盖新搜索或污染列表', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   seedHome(f.data)
