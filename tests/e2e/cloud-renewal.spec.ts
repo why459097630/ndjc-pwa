@@ -47,3 +47,36 @@ test('清除未完成续费不延长服务期 @CLOUD-03', async ({ context, page
   expect(f.requests.filter((r) => r.path === '/api/merchant-cloud-renewal' &&
     (r.body as { action?: string })?.action === 'checkout')).toHaveLength(1)
 })
+
+test('已付款但未续期时保留订单，不能清除后重复付款', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_renewal_status = [{ status: 'manual_review_required' }]
+  await page.addInitScript(() => {
+    window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window
+  })
+  page.on('dialog', dialog => void dialog.accept())
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
+  await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
+  await page.getByRole('button', { name: 'Check payment' }).click()
+  await expect(page.getByText(/renewal needs review/)).toBeVisible()
+  await page.getByRole('button', { name: 'Clear saved checkout' }).click()
+  await expect(page.getByText(/Keep this order/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toHaveCount(0)
+})
+
+test('已退款订单清除本地等待状态并提示退款', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_renewal_status = [{ status: 'refunded' }]
+  await page.addInitScript(() => {
+    window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window
+  })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
+  await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
+  await page.getByRole('button', { name: 'Check payment' }).click()
+  await expect(page.getByText(/Payment was refunded/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeEnabled()
+})

@@ -98,8 +98,18 @@ export function useCloudRenewal(input: {
         setMessage('Cloud renewal completed.')
         await refreshRef.current()
         if (current()) await refreshPrices()
-      } else if (['failed', 'manual_review_required', 'refunded', 'refund_pending', 'canceled'].includes(result.status)) {
-        setMessage('Payment needs attention. Check PayPal or contact support before paying again.')
+      } else if (result.status === 'refunded') {
+        savePending(storeId, null); setPending(null)
+        setMessage('Payment was refunded. Cloud renewal was not completed for this order.')
+        await refreshRef.current()
+      } else if (result.status === 'verification_pending') {
+        setMessage('Payment was received. Verify the cloud renewal again before paying.')
+      } else if (result.status === 'refund_pending') {
+        setMessage('Refund is being verified. Check again later or contact support.')
+      } else if (['failed', 'manual_review_required'].includes(result.status)) {
+        setMessage('Payment was received but renewal needs review. Check again or contact support before paying again.')
+      } else if (result.status === 'canceled') {
+        setMessage('Checkout was canceled. Verify the PayPal payment before clearing this link.')
       } else if (result.status === 'checkout_created') {
         setMessage('Payment has not been confirmed. Resume checkout or check again.')
       } else {
@@ -161,7 +171,8 @@ export function useCloudRenewal(input: {
         setMessage('Prices changed. Review the updated price before continuing.')
         return
       }
-      const result = await requestCloudRenewal<PendingCheckout>(storeId, 'checkout', { renewId: selected })
+      const result = await requestCloudRenewal<PendingCheckout>(storeId, 'checkout', { renewId: selected,
+        expectedAmount: String(next.periods.find(p => p.id === selected)!.amountCents), expectedCurrency: next.currency })
       if (!result.orderId || !isPayPalApprovalUrl(result.url)) throw new Error('Invalid payment link.')
       savePending(storeId, result)
       if (!current()) { popup?.close(); return }
@@ -210,8 +221,26 @@ export function useCloudRenewal(input: {
     check: () => void check(pending),
     resume: () => { if (pending && isPayPalApprovalUrl(pending.url)) window.open(pending.url, '_blank', 'noopener,noreferrer') },
     discard: () => {
-      if (!pending || !window.confirm('Check PayPal before clearing this checkout. A payment may still be processing. Clear the saved link?')) return
-      savePending(storeId, null); setPending(null); setMessage(null); setError(null)
+      if (!pending || !scope || operation.current || !enabledRef.current) return
+      const op = {}; operation.current = op
+      const current = () => operation.current === op && currentScope.current === scope && enabledRef.current
+      setBusy(true); setError(null)
+      void (async () => {
+        try {
+          const result = await requestCloudRenewal<{ status: string }>(storeId, 'status', { orderId: pending.orderId })
+          if (!current()) return
+          if (!['checkout_created', 'canceled'].includes(result.status)) {
+            setMessage('Payment was received or is being checked. Keep this order and contact support if needed.')
+            return
+          }
+          if (!window.confirm('Check PayPal before clearing this checkout. A payment may still be processing. Clear the saved link?')) return
+          savePending(storeId, null); setPending(null); setMessage(null); setError(null)
+        } catch (e) {
+          if (current()) setError(e instanceof Error ? e.message : 'Unable to verify payment before clearing.')
+        } finally {
+          if (current()) { operation.current = null; setBusy(false) }
+        }
+      })()
     }
   }
 }
