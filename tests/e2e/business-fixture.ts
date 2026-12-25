@@ -53,6 +53,24 @@ function outsideStoreBreak(settings: Row | undefined, time: string, duration = 3
   return slot + duration <= minutes(start) || slot >= minutes(end)
 }
 
+// Use configured store hours for booking-linkage scenarios. Keep the compact
+// default fixture for tests that do not configure a time window.
+function configuredStoreSlots(settings: Row | undefined, date: string): string[] | null {
+  if (typeof settings?.available_start_time !== 'string' || typeof settings.available_end_time !== 'string') return null
+  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(date + 'T00:00:00Z').getUTCDay()]
+  if (Array.isArray(settings.closed_days) && settings.closed_days.includes(weekday)) return []
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+  const start = minutes(settings.available_start_time), end = minutes(settings.available_end_time)
+  const step = Number(settings.slot_interval_minutes || 30)
+  if (!Number.isFinite(start + end + step) || step <= 0) return []
+  const times: string[] = []
+  for (let minute = start; minute + 30 <= end; minute += step) {
+    const time = String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0')
+    if (outsideStoreBreak(settings, time)) times.push(time)
+  }
+  return times
+}
+
 // Match the database's service, schedule and overlapping-booking checks for guest flows.
 function fixtureAvailableEmployees(data: Record<string, Row[]>, store: unknown, dish: unknown, date: string, time: string): Row[] | null {
   const settings = data.appointment_settings.find(r => r.store_id === store)
@@ -986,9 +1004,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const day = new Date().toISOString().slice(0, 10)
       const settings = data.appointment_settings.find(r => r.store_id === body.p_store_id)
       const employeeMode = settings?.employee_booking_enabled === true
-      const times = ['10:00', '10:30'].map(time => {
+      const configured = configuredStoreSlots(settings, day)
+      const times = (configured ?? ['10:00', '10:30']).map(time => {
         const employees = fixtureAvailableEmployees(data, body.p_store_id, body.p_dish_id, day, time)
-        return { time, available: (employeeMode || time === '10:00') && outsideStoreBreak(settings, time) &&
+        return { time, available: (configured !== null || employeeMode || time === '10:00') && outsideStoreBreak(settings, time) &&
           (employees === null || employees.length > 0) }
       })
       const available = times.some(slot => slot.available)
@@ -1019,7 +1038,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       const settings = data.appointment_settings.find(r => r.store_id === body.p_store_id)
       const dates = [String(row.preferred_date), new Date(Date.parse(String(row.preferred_date) + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10)]
       const days = dates.map(date => {
-        const times = ['10:00', '11:00'].map(time => ({
+        const times = (configuredStoreSlots(settings, date) ?? ['10:00', '11:00']).map(time => ({
           time, available: outsideStoreBreak(settings, time) && !bookingSlotConflict(row, date, time, employeeId)
         }))
         return { date, available: times.some(t => t.available), reason: '', times }

@@ -60,6 +60,7 @@ for (const [label, status, group] of [['Confirmed', 'confirmed', 'G-X44'], ['Com
     await installBusinessFixture(gc, { guestId: defaultGuestId, sharedData: f.data })
     const guest = await gc.newPage()
     try {
+      if (status === 'no_show') await page.clock.setFixedTime(new Date(tomorrow + 'T11:00:00Z'))
       await customerBookings(guest)
       await expect(guest.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first()).toBeVisible()
       await calendar(page)
@@ -97,7 +98,7 @@ test('G-BOOKSET-01 G-X56 预约窗口、间隔和提醒模式保存', async ({ c
   await chooseSelectValue(page.getByLabel('Booking window'), '3')
   await expect(page.getByRole('combobox', { name: 'Booking window' })).toHaveAttribute('data-value', '3')
   await page.locator('section.ndjc-admin-booking-settings-section').filter({ hasText: 'Slot interval' }).getByRole('button', { name: '60 min', exact: true }).click()
-  await page.getByRole('button', { name: '24 hours before', exact: true }).click()
+  await chooseSelectValue(page.getByLabel('Booking reminders'), '24h')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect.poll(() => f.data.appointment_settings[0]?.booking_window_days).toBe(3)
   expect(f.data.appointment_settings[0]).toMatchObject({ slot_interval_minutes: 60, reminder_mode: '24h' })
