@@ -527,6 +527,7 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
     cancelledAt: item.cancelledAt,
     canCancelByCustomer: !item.depositStatusUnavailable && (item.deposit?.state === 'awaiting' || canCancelCustomerBooking(item)),
     customerCancelStartMs: bookingStartMillis(item),
+    noShowAvailableAt: bookingStartMillis(item),
     customerCancelMessage: customerCancellationMessage(item),
     ...(refundSnapshot ? { depositRefundPolicyText: refundSnapshot.policy, depositRefundDeadlineText: refundSnapshot.deadline } : {}),
     ...(!item.depositStatusUnavailable && ['pending', 'confirmed'].includes(item.status.toLowerCase()) && item.updatedAt &&

@@ -229,10 +229,10 @@ function AppointmentDetailsPage({
           </section>
         </EditItemSectionCard>
 
-        {adminActions && rescheduleActions && item.canReschedule && !readOnly ? (
+        {adminActions && rescheduleActions && item.canReschedule && !readOnly && ['Pending', 'Confirmed'].includes(draftStatus) ? (
           <ShowcaseReschedulePanel
             state={rescheduleState?.bookingId === item.id ? rescheduleState : null}
-            actions={rescheduleActions}
+            actions={rescheduleActions} paidDeposit={item.deposit?.state === 'paid'}
           />
         ) : null}
 
@@ -259,6 +259,12 @@ function AppointmentDetailsPage({
                 subtitle="The number on Admin Appointments shows Pending bookings. Change a Pending booking to another status to clear it."
               />
 
+              <div style={{ color: APK_EDIT_ITEM_UI.body70, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
+                lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight }}>
+                <div>No-show: Available once the appointment starts.</div>
+                {item.deposit?.state === 'paid' ? <div>Cancel · Cancelling a paid booking automatically refunds the deposit.</div> : null}
+              </div>
+
               <section
                 style={{
                   width: '100%',
@@ -272,7 +278,7 @@ function AppointmentDetailsPage({
                   <NdjcPillButton
                     key={status}
                     selected={draftStatus === status}
-                    disabled={statusActionDisabled}
+                    disabled={statusActionDisabled || (status === 'No-show' && !editor?.canMarkNoShow)}
                     onClick={() => {
                       if (statusActionDisabled) return
                       adminActions.onBookingStatusDraftChange(status)

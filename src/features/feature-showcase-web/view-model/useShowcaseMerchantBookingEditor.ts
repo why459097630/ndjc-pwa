@@ -17,11 +17,13 @@ type BookingBaseline = {
 export function useShowcaseMerchantBookingEditor(
   item: ShowcaseAppointmentCard | null,
   schedule: ShowcaseRescheduleUiState | null,
-  onEmployeeChange: (id: string) => void
+  onEmployeeChange: (id: string) => void,
+  onResetSchedule: () => void
 ) {
   const [baseline, setBaseline] = useState<BookingBaseline | null>(null)
   const [status, setStatus] = useState('Pending')
   const [employeeId, setEmployeeId] = useState('')
+  const [now, setNow] = useState(Date.now)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [pendingExit, setPendingExit] = useState<MerchantBookingExit | null>(null)
@@ -47,6 +49,21 @@ export function useShowcaseMerchantBookingEditor(
     // Keep the original version and draft while this booking is being edited.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemId])
+
+  const noShowAt = item?.noShowAvailableAt ?? null
+  useEffect(() => {
+    setNow(Date.now())
+    if (noShowAt === null || noShowAt <= Date.now()) return
+    let timer: ReturnType<typeof setTimeout>
+    const tick = () => {
+      const current = Date.now()
+      setNow(current)
+      if (current < noShowAt) timer = setTimeout(tick, Math.min(noShowAt - current, 2147483647))
+    }
+    timer = setTimeout(tick, Math.min(noShowAt - Date.now(), 2147483647))
+    return () => clearTimeout(timer)
+  }, [noShowAt])
+  const canMarkNoShow = noShowAt !== null && now >= noShowAt
 
   const current = baseline && baseline.id === itemId ? baseline : null
   const activeSchedule = schedule?.bookingId === itemId ? schedule : null
@@ -76,9 +93,11 @@ export function useShowcaseMerchantBookingEditor(
   }, [dirty])
 
   function changeStatus(value: string) {
+    if (value === 'No-show' && !canMarkNoShow) return
     setStatus(value)
     setMessage('')
     if (current && !['Pending', 'Confirmed'].includes(value)) {
+      onResetSchedule()
       setEmployeeId(current.employeeId)
       onEmployeeChange(current.employeeId)
     }
@@ -128,7 +147,7 @@ export function useShowcaseMerchantBookingEditor(
   }
 
   return {
-    state: current ? { status, employeeId, canSave, saving, message, pendingExit } : null,
+    state: current ? { status, employeeId, canSave, canMarkNoShow, saving, message, pendingExit } : null,
     changeStatus, changeEmployee, requestExit, allowExit, save,
     dismissExit: () => setPendingExit(null)
   }

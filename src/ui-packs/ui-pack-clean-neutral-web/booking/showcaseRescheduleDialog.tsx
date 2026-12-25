@@ -9,9 +9,10 @@ import {
 } from '../showcaseCommonComponents'
 import { AppointmentDateRow, AppointmentTimeGrid } from './showcaseBookingScheduleFields'
 
-export function ShowcaseReschedulePanel({ state, actions }: {
+export function ShowcaseReschedulePanel({ state, actions, paidDeposit }: {
   state: ShowcaseRescheduleUiState | null | undefined
   actions: ShowcaseRescheduleActions
+  paidDeposit: boolean
 }) {
   return (
     <EditItemSectionCard className="ndjc-appointment-form-schedule-card ndjc-appointment-reschedule-section">
@@ -20,7 +21,7 @@ export function ShowcaseReschedulePanel({ state, actions }: {
         subtitle="Choose an available date and time."
       />
       <MutedText>
-        Contact the customer using the booking details or PWA chat before rescheduling. Explain that the deposit refund deadline will change.
+        Contact the customer using the booking details or Chat before rescheduling.{paidDeposit ? ' Explain that the deposit refund deadline will change.' : ''}
       </MutedText>
       {state ? (
         <>

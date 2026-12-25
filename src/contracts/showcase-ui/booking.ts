@@ -42,6 +42,7 @@ export type ShowcaseAppointmentCard = {
   depositRefundPolicyText?: string
   depositRefundDeadlineText?: string
   canReschedule?: boolean
+  noShowAvailableAt?: number | null
   createdAtText: string
   imageUrl: string | null
   imageVariants?: ShowcaseImageVariants | null
@@ -132,6 +133,7 @@ export type ShowcaseMerchantBookingEditorState = {
   status: string
   employeeId: string
   canSave: boolean
+  canMarkNoShow: boolean
   saving: boolean
   message: string
   pendingExit: { kind: 'back' | 'home' } | { kind: 'product'; id: string } | null

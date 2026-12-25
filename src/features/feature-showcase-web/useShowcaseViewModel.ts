@@ -4308,6 +4308,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const merchantBookingEditor = useShowcaseMerchantBookingEditor(adminDetailItem, rescheduleUi, employeeId => {
     setRescheduleDraft(current => current ? { ...current, employeeId: employeeId || null } : null)
     setRescheduleError(null)
+  }, () => {
+    setRescheduleDraft(current => current && adminDetailItem ? {
+      ...current, date: adminDetailItem.preferredDate, time: adminDetailItem.preferredTime,
+      employeeId: adminDetailItem.employeeId || null
+    } : current)
+    setRescheduleError(null)
   })
   const bookingEditorStartedRef = useRef('')
   const adminAppointmentsState = { ...buildShowcaseAdminAppointmentsUiState({
