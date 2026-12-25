@@ -28,6 +28,8 @@ import {
   ShowcaseBottomBar,
   NdjcUnifiedBackground,
   NdjcPillBadge,
+  apkPillButtonStyle,
+  EditItemBodySmallText,
   NdjcControlPillButton,
   NdjcInlineEmptyState,
   NdjcPaginationFooter,
@@ -49,6 +51,44 @@ function paymentTimeRemaining(expiresAt: string | undefined, now: number) {
   if (!Number.isFinite(deadline)) return null
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000))
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
+
+function PaymentCountdown({ remaining, variant }: { remaining: string; variant: 'list' | 'detail' }) {
+  const [minutes, seconds] = remaining.split(':').map(Number)
+  const urgent = minutes * 60 + seconds < 60
+  const colors = NDJC_GLOBAL_UI_TOKENS.colors
+  const color = urgent ? colors.danger : colors.warning
+  const formatted = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0')
+
+  if (variant === 'detail') {
+    return (
+      <EditItemBodySmallText>
+        Complete payment within{' '}
+        <span style={{ color, fontSize: 18, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+          {formatted}
+        </span>{' '}
+        to reserve this time.
+      </EditItemBodySmallText>
+    )
+  }
+
+  return (
+    <span style={{
+      ...apkPillButtonStyle(true),
+      gap: 4,
+      color,
+      background: urgent ? colors.dangerSoft : colors.warningSoft,
+      fontSize: 13,
+      fontWeight: 600,
+      fontVariantNumeric: 'tabular-nums'
+    }}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" /><path d="M12 7v5l4 2" />
+      </svg>
+      {formatted}
+    </span>
+  )
 }
 
 function CustomerBookingDetailsFrame({ standalone, onClose, children }: {
@@ -243,9 +283,12 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
             <EditItemSectionCard className="ndjc-customer-booking-detail-action-card">
               <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap,
                 paddingLeft: customerBookingDetailInnerPaddingX, paddingRight: customerBookingDetailInnerPaddingX }}>
-                <EditItemSectionTitle title="Payment" subtitle={paymentRemaining && paymentRemaining !== '0:00'
-                  ? 'Complete payment within ' + paymentRemaining + ' to reserve this time.'
-                  : 'Payment time has ended. Refresh to check the latest status.'} />
+                <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.titleToHint }}>
+                  <EditItemSectionTitle title="Payment" />
+                  {paymentRemaining && paymentRemaining !== '0:00'
+                    ? <PaymentCountdown remaining={paymentRemaining} variant="detail" />
+                    : <EditItemBodySmallText>Payment time has ended. Refresh to check the latest status.</EditItemBodySmallText>}
+                </div>
                 <NdjcControlPillButton active tone="adminAction" fullWidth
                   disabled={isCancelling || !paymentRemaining || paymentRemaining === '0:00'}
                   onClick={() => { void onContinuePayment?.(item.id) }}>
@@ -465,9 +508,7 @@ function AppointmentCard({
             {item.deposit?.state === 'awaiting' ? 'Awaiting payment' : appointmentStatusDisplayLabel(item)}
           </NdjcPillBadge>
           {item.deposit?.state === 'awaiting' && paymentTimeRemaining(item.deposit.expiresAt, paymentClock) && (
-            <span style={{ color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
-              {paymentTimeRemaining(item.deposit.expiresAt, paymentClock)} left
-            </span>
+            <PaymentCountdown remaining={paymentTimeRemaining(item.deposit.expiresAt, paymentClock)!} variant="list" />
           )}
         </span>
       }
