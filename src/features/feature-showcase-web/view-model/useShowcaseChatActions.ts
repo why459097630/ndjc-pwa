@@ -41,6 +41,7 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   'chatPollingTimerRef' | 'chatEntryPollingTimerRef' | 'merchantChatListPollingTimerRef' | 'merchantChatListPollingIntervalMsRef' | 'merchantChatListDbObserveAbortRef' | 'chatDbObserveAbortRef' | 'setChatPollingEnabled' | 'setChatEntryPollingEnabled' | 'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatReadScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
 > & {
   chatListReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<ChatThreadSummary>> }
+  chatMediaReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<ChatMediaItem>> }
   chatListPagingRef: { current: { identity: string; listMore: boolean; searchMore: number | null; lastFullAt: number } }
   chatSearchReadCacheRef: { current: ShowcaseReadCache<import('../chat/showcaseChatModels').ChatSearchResult[]> }
   chatSearchDebounceRef: { current: number | null }
@@ -271,6 +272,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     chatSearchBackTargetRef,
     chatSearchQueryBeforeOpenRef,
     chatListReadCacheRef,
+    chatMediaReadCacheRef,
     chatListPagingRef,
     chatSearchReadCacheRef,
     chatSearchDebounceRef,
@@ -3181,6 +3183,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     if (!chatSelectedMessageIds.length) return
 
     const ids = [...chatSelectedMessageIds]
+    chatMediaReadCacheRef.current.clear()
     await chatRepository.deleteLocalByIds(storeId, ids)
 
     const domainState = deleteSelectedMessagesFromState(buildCurrentChatDomainState())
@@ -3196,6 +3199,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const messageId = messageIdInput.trim()
     if (!messageId) return
 
+    chatMediaReadCacheRef.current.clear()
     await chatRepository.deleteLocalById(storeId, messageId)
 
     setChatMessages(current => current.filter(message => message.id !== messageId))
@@ -3504,175 +3508,103 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     void syncChat()
   }
 
+  function chatMediaCacheKey(conversationId: string): string {
+    const role = currentChatRole()
+    return showcaseReadKey(storeId, role, role === 'merchant' ? merchantSession?.authUserId ?? null : clientId, conversationId)
+  }
+
   async function loadInitialChatMediaItems(): Promise<void> {
     const loadSeq = ++chatMediaLoadSeqRef.current
     const limit = SHOWCASE_PAGE_SIZE.chatMediaItems
     const conversationId = String(activeConversationId || '').trim()
-
-    setChatMediaPagination({
-      nextOffset: 0,
-      hasMore: true,
-      isLoadingMore: true
-    })
-
-    if (!conversationId) {
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaItems([])
-      setChatMediaPagination({
-        nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
-      })
-      return
-    }
-
-    const localMessages = await chatRepository.fetchLocalMediaMessagesByConversation({
-      storeId,
-      conversationId,
-      limit,
-      maxScan: SHOWCASE_PAGE_SIZE.chatMediaMaxLocalScan
-    })
-
-    if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-    const localMediaItems = localMessages.flatMap(buildChatMediaItemsFromEntity)
-    setChatMediaItems(localMediaItems)
+    const role = currentChatRole()
+    const cache = chatMediaReadCacheRef.current
+    const version = cache.version()
+    const key = chatMediaCacheKey(conversationId)
+    const cached = conversationId ? cache.get(key) : undefined
+    const current = () => chatMediaLoadSeqRef.current === loadSeq && cache.version() === version
+    setChatMediaItems(cached?.rows ?? [])
+    setChatMediaPagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
+      { nextOffset: 0, hasMore: Boolean(conversationId), isLoadingMore: Boolean(conversationId) })
+    if (!conversationId) return
 
     try {
-      const validSession = currentChatRole() === 'merchant'
-        ? await ensureValidMerchantSessionLoadedForCloud()
-        : null
-
-      if (currentChatRole() === 'merchant' && !validSession) {
-        if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-        setChatMediaPagination({
-          nextOffset: 0,
-          hasMore: false,
-          isLoadingMore: false
-        })
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
+      const local = await chatRepository.fetchLocalMediaMessagesByConversation({
+        storeId, conversationId, limit, maxScan: SHOWCASE_PAGE_SIZE.chatMediaMaxLocalScan
+      })
+      if (!current()) return
+      const pending = local.filter(item => item.status !== 'sent').flatMap(buildChatMediaItemsFromEntity)
+      if (!cached) setChatMediaItems(local.flatMap(buildChatMediaItemsFromEntity))
+      const validSession = role === 'merchant' ? await ensureValidMerchantSessionLoadedForCloud() : null
+      if (!current()) return
+      if (role === 'merchant' && !validSession) throw new Error(merchantSessionEnsureFailureMessage())
       if (validSession) {
         setStoreMerchantSessionFromAuthSession(validSession)
         bindMerchantSessionToRepository(repository)
       }
-
-      const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-      const cloudMessages = await chatRepository.fetchCloudMediaMessagesByConversation({
-        storeId,
-        conversationId,
-        perspectiveRole: currentChatPerspectiveRole(),
-        clientId: currentChatRole() === 'merchant' ? null : clientId,
-        limit,
-        offset: 0,
-        traceId
-      })
-
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaItems(mergeChatMediaItems(
-        localMediaItems,
-        cloudMessages.flatMap(buildChatMediaItemsFromEntity)
-      ))
-      setChatMediaPagination({
-        nextOffset: limit,
-        hasMore: cloudMessages.length >= limit,
-        isLoadingMore: false
-      })
+      let snapshot: ShowcasePagedRead<ChatMediaItem> = { rows: [], nextOffset: 0, hasMore: true }
+      const target = cached?.nextOffset ?? 0
+      do {
+        const messages = await chatRepository.fetchCloudMediaMessagesByConversation({
+          storeId, conversationId, perspectiveRole: role === 'merchant' ? 'merchant' : 'client', clientId: role === 'merchant' ? null : clientId,
+          limit, offset: snapshot.nextOffset, traceId: `VM${Date.now()}_${storeId.slice(-4)}`
+        })
+        if (!current()) return
+        // The server pages messages, and each message may contain several images.
+        snapshot = {
+          rows: mergeChatMediaItems(snapshot.rows, messages.flatMap(buildChatMediaItemsFromEntity)),
+          nextOffset: snapshot.nextOffset + messages.length, hasMore: messages.length >= limit
+        }
+      } while (snapshot.hasMore && snapshot.nextOffset < target)
+      cache.set(key, snapshot, version)
+      setChatMediaItems(mergeChatMediaItems(pending, snapshot.rows))
+      setChatMediaPagination(pagedReadPagination(snapshot))
     } catch {
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaPagination({
-        nextOffset: 0,
-        hasMore: true,
-        isLoadingMore: false,
-        error: 'Failed to load media.'
-      })
+      if (!current()) return
+      setChatMediaPagination(cached ? pagedReadPagination(cached) :
+        { nextOffset: 0, hasMore: true, isLoadingMore: false, error: 'Failed to load media.' })
       setStatusMessage('Failed to load media.')
     }
   }
 
   async function loadMoreChatMediaItems(): Promise<void> {
     if (chatMediaPagination.isLoadingMore || !chatMediaPagination.hasMore) return
-
-    const loadSeq = ++chatMediaLoadSeqRef.current
-    const offset = chatMediaPagination.nextOffset
-    const limit = SHOWCASE_PAGE_SIZE.chatMediaItems
     const conversationId = String(activeConversationId || '').trim()
-
-    if (!conversationId) {
-      setChatMediaPagination({
-        nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
-      })
+    if (!conversationId) return
+    const cache = chatMediaReadCacheRef.current
+    const version = cache.version()
+    const key = chatMediaCacheKey(conversationId)
+    const previous = cache.get(key)
+    if (!previous) {
+      await loadInitialChatMediaItems()
       return
     }
-
-    setChatMediaPagination(current => ({
-      ...current,
-      error: null,
-      isLoadingMore: true
-    }))
-
+    const loadSeq = ++chatMediaLoadSeqRef.current
+    const role = currentChatRole()
+    const current = () => chatMediaLoadSeqRef.current === loadSeq && cache.version() === version
+    setChatMediaPagination({ ...pagedReadPagination(previous), isLoadingMore: true })
     try {
-      const validSession = currentChatRole() === 'merchant'
-        ? await ensureValidMerchantSessionLoadedForCloud()
-        : null
-
-      if (currentChatRole() === 'merchant' && !validSession) {
-        if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-        setChatMediaPagination(current => ({
-          ...current,
-          hasMore: false,
-          isLoadingMore: false
-        }))
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
+      const validSession = role === 'merchant' ? await ensureValidMerchantSessionLoadedForCloud() : null
+      if (!current()) return
+      if (role === 'merchant' && !validSession) throw new Error(merchantSessionEnsureFailureMessage())
       if (validSession) {
         setStoreMerchantSessionFromAuthSession(validSession)
         bindMerchantSessionToRepository(repository)
       }
-
-      const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-      const cloudMessages = await chatRepository.fetchCloudMediaMessagesByConversation({
-        storeId,
-        conversationId,
-        perspectiveRole: currentChatPerspectiveRole(),
-        clientId: currentChatRole() === 'merchant' ? null : clientId,
-        limit,
-        offset,
-        traceId
+      const limit = SHOWCASE_PAGE_SIZE.chatMediaItems
+      const messages = await chatRepository.fetchCloudMediaMessagesByConversation({
+        storeId, conversationId, perspectiveRole: role === 'merchant' ? 'merchant' : 'client', clientId: role === 'merchant' ? null : clientId,
+        limit, offset: previous.nextOffset, traceId: `VM${Date.now()}_${storeId.slice(-4)}`
       })
-
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaItems(current => mergeChatMediaItems(
-        current,
-        cloudMessages.flatMap(buildChatMediaItemsFromEntity)
-      ))
-      setChatMediaPagination({
-        nextOffset: offset + limit,
-        hasMore: cloudMessages.length >= limit,
-        isLoadingMore: false
-      })
+      if (!current()) return
+      const snapshot = { rows: mergeChatMediaItems(previous.rows, messages.flatMap(buildChatMediaItemsFromEntity)),
+        nextOffset: previous.nextOffset + messages.length, hasMore: messages.length >= limit }
+      cache.set(key, snapshot, version)
+      setChatMediaItems(items => mergeChatMediaItems(items, snapshot.rows))
+      setChatMediaPagination(pagedReadPagination(snapshot))
     } catch {
-      if (chatMediaLoadSeqRef.current !== loadSeq) return
-
-      setChatMediaPagination(current => ({
-        ...current,
-        isLoadingMore: false,
-        error: 'Failed to load more media.'
-      }))
+      if (!current()) return
+      setChatMediaPagination({ ...pagedReadPagination(previous), error: 'Failed to load more media.' })
       setStatusMessage('Failed to load more media.')
     }
   }

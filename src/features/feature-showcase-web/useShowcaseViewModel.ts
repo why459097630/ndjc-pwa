@@ -64,7 +64,8 @@ import {
 import {
   DEFAULT_CUSTOMER_NAME,
   extractClientIdFromConversationId,
-  type ChatSearchResult
+  type ChatSearchResult,
+  type ChatMediaItem
 } from './chat/showcaseChatModels'
 import {
   createShowcaseChatCloudRepository
@@ -1001,13 +1002,29 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     calendarRequestsRef.current = { storeId, rows: new Map() }
   }
   const chatListReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<ChatThreadSummary>>())
+  const chatMediaReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<ChatMediaItem>>())
   const chatListPagingRef = useRef({ identity: '', listMore: false, searchMore: null as number | null, lastFullAt: 0 })
   if (chatListPagingRef.current.identity !== showcaseReadKey(storeId, merchantSession?.authUserId ?? null)) {
     chatListPagingRef.current = { identity: showcaseReadKey(storeId, merchantSession?.authUserId ?? null),
       listMore: false, searchMore: null, lastFullAt: 0 }
   }
   const chatSearchReadCacheRef = useRef(new ShowcaseReadCache<ChatSearchResult[]>())
-  const announcementReadCacheRef = useRef(new ShowcaseReadCache<CloudAnnouncement[]>())
+  const announcementReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<CloudAnnouncement>>())
+  const announcementPushFocusRef = useRef<{ storeId: string; id: string; item: CloudAnnouncement | null } | null>(null)
+  useEffect(() => {
+    const target = announcementPushFocusRef.current
+    if (target && (target.storeId !== storeId || screen !== ShowcaseScreens.Announcements)) {
+      announcementPushFocusRef.current = null
+    }
+  }, [screen, storeId])
+  const hasExpandedAnnouncementWindow = () => {
+    const cache = announcementReadCacheRef.current
+    const publicPage = cache.get(showcaseReadKey(storeId, 'public', 'announcements'))
+    const merchantPage = cache.get(showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'merchant-announcements'))
+    return Boolean(announcementPushFocusRef.current?.storeId === storeId ||
+      publicPage && publicPage.nextOffset > SHOWCASE_PAGE_SIZE.publicAnnouncements ||
+      merchantPage && merchantPage.nextOffset > SHOWCASE_PAGE_SIZE.adminAnnouncements)
+  }
   const bookingReadCacheRef = useRef(new ShowcaseReadCache<CloudAppointmentRequest[]>())
   const calendarReadCacheRef = useRef(new ShowcaseReadCache<BookingCalendarData>())
   const employeeReadCacheRef = useRef(new ShowcaseReadCache<unknown>())
@@ -1019,6 +1036,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     calendarReadCacheRef.current.clear()
     employeeReadCacheRef.current.clear()
     chatListReadCacheRef.current.clear()
+    chatMediaReadCacheRef.current.clear()
     chatSearchReadCacheRef.current.clear()
     announcementReadCacheRef.current.clear()
   }
@@ -1475,6 +1493,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     merchantChatListActions
   } = createShowcaseChatActionObjects({
     chatListReadCacheRef,
+    chatMediaReadCacheRef,
     chatListPagingRef,
     chatSearchReadCacheRef,
     chatSearchDebounceRef,
@@ -2271,6 +2290,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const getShowcaseCloudLifecycleContext = (): ShowcaseCloudLifecycleContext => ({
+    hasExpandedAnnouncementWindow,
     currentScreenRef,
     appointmentCacheScope,
     businessCloudAppliedRef,
@@ -2468,6 +2488,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     loadFromSources,
     retryLast,
   } = useShowcaseBootstrapModule({
+    hasExpandedAnnouncementWindow,
     adminHomeRefreshInFlightRef,
     adminHomeRefreshScopeRef,
     applyAdminPendingAppointmentCount,
@@ -3342,6 +3363,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
     announcementReadCacheRef,
+    announcementPushFocusRef,
     merchantSession,
     isAdminLoggedIn,
     notificationBadgeEpochRef,

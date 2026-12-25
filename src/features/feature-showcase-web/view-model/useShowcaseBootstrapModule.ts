@@ -197,6 +197,7 @@ export async function recoverShowcaseAfterLifecycleResume(
 }
 
 type ShowcaseBootstrapContext = {
+  hasExpandedAnnouncementWindow: () => boolean
   adminHomeRefreshInFlightRef: { current: string | null }
   adminHomeRefreshScopeRef: { current: string }
   applyAdminPendingAppointmentCount: (count: number) => void
@@ -498,7 +499,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
       setSelectedCategory(null)
     }
 
-    if (localAnnouncements.length) {
+    if (localAnnouncements.length && !context.hasExpandedAnnouncementWindow()) {
       setAnnouncements(localAnnouncements)
     }
 
@@ -562,6 +563,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 }
 
 export type ShowcaseCloudLifecycleContext = {
+  hasExpandedAnnouncementWindow: () => boolean
   currentScreenRef: RefObject<ShowcaseScreenName>
   appointmentCacheScope: string | null
   fetchInitialHomeCatalogPage?: () => Promise<ShowcaseCatalogItem[]>
@@ -759,7 +761,7 @@ function applyCachedFirstScreenData(context: ShowcaseCloudLifecycleContext, inpu
     }
   }
 
-  if (input.localAnnouncements.length) {
+  if (input.localAnnouncements.length && !context.hasExpandedAnnouncementWindow()) {
     setAnnouncements(
       input.localAnnouncements
         .filter(item => item.status === 'published')
@@ -891,8 +893,10 @@ async function refreshHomeSections(context: ShowcaseCloudLifecycleContext, inclu
     }), announcements => {
       const published = announcements.filter(item => item.status === 'published').map(context.toPublishedAnnouncementEntity)
       context.announcementCloudLoadedStoreRef.current = storeId
-      context.setAnnouncements(published)
-      persistPublishedAnnouncementsLocally(storeId, published)
+      if (!context.hasExpandedAnnouncementWindow()) {
+        context.setAnnouncements(published)
+        persistPublishedAnnouncementsLocally(storeId, published)
+      }
     }),
     ...(includeAppointments ? [section(() => isAdminLoggedIn
       ? repository.fetchAppointmentRequestsForMerchant(storeId)
@@ -1195,7 +1199,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       setAppointmentRequests(appointmentRequests)
     }
     if (publishedAnnouncements !== null) context.announcementCloudLoadedStoreRef.current = storeId
-    setAnnouncements(effectiveAnnouncements)
+    if (!context.hasExpandedAnnouncementWindow()) setAnnouncements(effectiveAnnouncements)
 
     if (!cloudUnavailable || effectiveDishes.length) {
       persistDishesLocally(storeId, effectiveDishes)
@@ -1205,7 +1209,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       saveManualCategoriesToStorage(storeId, effectiveManualCategories)
     }
 
-    if (publishedAnnouncements !== null) {
+    if (publishedAnnouncements !== null && !context.hasExpandedAnnouncementWindow()) {
       persistPublishedAnnouncementsLocally(storeId, effectiveAnnouncements)
     }
 
@@ -1328,7 +1332,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       setStoreProfileDraft(current => current || storeProfileDraftFromProfile(localProfileForUi))
     }
 
-    if (localAnnouncements.length) {
+    if (localAnnouncements.length && !context.hasExpandedAnnouncementWindow()) {
       setAnnouncements(localAnnouncements)
     }
 
