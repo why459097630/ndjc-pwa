@@ -7,7 +7,7 @@ import { addCalendarDays, calendarWeekStart } from '../../../features/feature-sh
 import { AppointmentFilterRow } from '../common/showcaseBooking'
 import { displayFullDate, displayWeekRange, type BookingCalendarMode } from './showcaseBookingCalendar'
 import {
-  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField, NdjcDatePicker,
+  NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField, NdjcDatePicker,
   NdjcFilterIconButton, apkPillButtonStyle, appointmentFilterDateLabel, appointmentHistoryDateLabel
 } from '../showcaseCommonComponents'
 
@@ -28,17 +28,13 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
 }) {
   const weekStart = calendarWeekStart(date)
   const thisWeek = calendarWeekStart(today)
-  const weekChoices = [
-    { label: 'Last week', date: addCalendarDays(thisWeek, -7) },
-    { label: 'This week', date: thisWeek },
-    { label: 'Next week', date: addCalendarDays(thisWeek, 7) }
-  ]
   const dayOptions = Array.from(new Set([today, ...state.dateFilterOptions.filter(v => v !== 'All'), date])).sort()
   const listDate = state.historyDateFilter || state.selectedDateFilter
   const listDates = Array.from(new Set(['All', ...state.dateFilterOptions, ...(state.historyDateFilter ? [state.historyDateFilter] : [])]))
-  const labelStyle: React.CSSProperties = { width: 64, flex: '0 0 64px', fontSize: 12, fontWeight: 600,
+  const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: 12, fontWeight: 600,
     color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }
-  return <section style={{ display: 'grid', gap: collapsed ? 4 : APK_EDIT_ITEM_UI.fieldGap, minWidth: 0 }}>
+  const weekButtonStyle = (selected: boolean): React.CSSProperties => ({ ...apkPillButtonStyle(selected), padding: '0 6px' })
+  return <section style={{ display: 'grid', gap: collapsed ? 2 : 4, minWidth: 0 }}>
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
       <div style={{ width: 168, maxWidth: '100%' }}>
         <SortRow columns={3} variant="segmented" ariaLabel="Appointment view" compact>
@@ -53,13 +49,13 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
     </div>
     {(state.employeeBookingEnabled || mode !== 'week') && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       {state.employeeBookingEnabled && <>
-        <span style={labelStyle}>Employee</span>
+        <span style={labelStyle}>Staff</span>
         <div style={{ flex: '1 1 0', minWidth: 0 }}>
-          <NdjcSelectField label="Filter by employee" hideLabel value={employee} onChange={actions.onEmployeeFilterChange}
+          <NdjcSelectField label="Filter by staff" hideLabel value={employee} onChange={actions.onEmployeeFilterChange}
             disabled={mode === 'week' && !employees.length}>
-            {mode !== 'week' && <option value="all">All employees</option>}
+            {mode !== 'week' && <option value="all">All staff</option>}
             {mode === 'list' && <option value="unassigned">Unassigned</option>}
-            {mode === 'week' && !employees.some(e => e.id === employee) && <option value="">Select employee</option>}
+            {mode === 'week' && !employees.some(e => e.id === employee) && <option value="">Select staff</option>}
             {employees.map(e =>
               <option key={e.id} value={e.id}>{e.name}{e.archived ? ' (archived)' : e.active ? '' : ' (inactive)'}</option>)}
           </NdjcSelectField>
@@ -81,12 +77,12 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
       onSelected={value => value === state.historyDateFilter ? onOpenDatePicker() : actions.onDateFilterChange(value)} /> :
       mode === 'day' ? <AppointmentFilterRow label="Date" options={dayOptions} selected={date}
         optionText={appointmentFilterDateLabel} onSelected={onDateChange} /> :
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
         <span style={labelStyle}>Week</span>
-        <button type="button" aria-label="Previous week" style={apkPillButtonStyle(false)} onClick={() => onDateChange(addCalendarDays(weekStart, -7))}>‹</button>
-        {weekChoices.map(choice => <button type="button" key={choice.label} aria-pressed={weekStart === choice.date}
-          style={apkPillButtonStyle(weekStart === choice.date)} onClick={() => onDateChange(choice.date)}>{choice.label}</button>)}
-        <button type="button" aria-label="Following week" style={apkPillButtonStyle(false)} onClick={() => onDateChange(addCalendarDays(weekStart, 7))}>›</button>
+        <button type="button" style={weekButtonStyle(false)} onClick={() => onDateChange(addCalendarDays(weekStart, -7))}>Last week</button>
+        <button type="button" aria-pressed={weekStart === thisWeek} style={weekButtonStyle(weekStart === thisWeek)}
+          onClick={() => onDateChange(thisWeek)}>This week</button>
+        <button type="button" style={weekButtonStyle(false)} onClick={() => onDateChange(addCalendarDays(weekStart, 7))}>Next week</button>
       </div>}
     <AppointmentFilterRow label="Status" options={state.statusFilterOptions} selected={state.selectedStatusFilter}
       onSelected={actions.onStatusFilterChange} />

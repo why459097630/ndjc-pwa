@@ -68,7 +68,7 @@ test('周表员工冲突时保留草稿并可改选重试 @BOOKADMIN-03', async 
   f.data.appointment_requests[0].employee_id = 'hair-b'
   await page.getByRole('tab', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
-  await chooseSelectValue(page.getByLabel('Filter by employee'), 'hair-b')
+  await chooseSelectValue(page.getByLabel('Filter by staff'), 'hair-b')
   await page.getByRole('tab', { name: 'Week', exact: true }).click()
   await page.getByRole('button', { name: /Unified guest, Test Haircut/ }).click()
   const field = page.getByLabel('Assign employee')

@@ -37,9 +37,9 @@ test('预约日历横向滚动并在关闭详情后保留日期与周视图 @BOO
     await page.mouse.up()
   }
   await expect.poll(() => calendar.evaluate(el => el.scrollLeft)).toBeGreaterThan(0)
-  await page.getByRole('button', { name: 'Following week' }).click()
+  await page.getByRole('button', { name: 'Next week' }).click()
   await expect(calendar.getByRole('button', { name: /Calendar Customer/ })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Previous week' }).click()
+  await page.getByRole('button', { name: 'Last week' }).click()
   await expect(calendar.getByRole('button', { name: /Calendar Customer/ })).toBeVisible()
   const booking = page.getByRole('button', { name: /Calendar Customer, Test Haircut/ })
   await booking.click()
