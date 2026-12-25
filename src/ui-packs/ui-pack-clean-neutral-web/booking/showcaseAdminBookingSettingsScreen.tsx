@@ -220,7 +220,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       gap: 8
                     }}
                   >
-                    {[30, 60].map(minutes => (
+                    {[30, 60, 90, 120].map(minutes => (
                       <NdjcPillButton
                         key={minutes}
                         selected={bookingSettingsDraft.slotIntervalMinutes === minutes}

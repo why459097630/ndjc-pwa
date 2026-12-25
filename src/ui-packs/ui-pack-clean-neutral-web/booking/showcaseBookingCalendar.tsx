@@ -261,10 +261,12 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
   }
 
   const intervals = columns.flatMap(c => c.work || [])
-  const starts = [...intervals.map(i => i.start), ...entries.map(e => e.startMinute)]
-  const ends = [...intervals.map(i => i.end), ...entries.map(e => e.endMinute)]
-  const min = Math.max(0, Math.floor(Math.min(540, ...starts) / 30) * 30)
-  const max = Math.min(1440, Math.ceil(Math.max(1080, ...ends) / 30) * 30)
+  // Keep the store's full window visible even on closed days or during breaks.
+  const storeWindow = calendarStoreIntervals(date, availableHours, []) || []
+  const starts = [...storeWindow.map(i => i.start), ...intervals.map(i => i.start), ...entries.map(e => e.startMinute)]
+  const ends = [...storeWindow.map(i => i.end), ...intervals.map(i => i.end), ...entries.map(e => e.endMinute)]
+  const min = Math.max(0, Math.floor((starts.length ? Math.min(...starts) : 540) / 30) * 30)
+  const max = Math.min(1440, Math.ceil((ends.length ? Math.max(...ends) : 1080) / 30) * 30)
   const height = (max - min) * minuteHeight
   const gridColumns = `${timeGutterWidth}px repeat(${columns.length}, minmax(0, 1fr))`
   const gridClass = mode === 'week' ? 'ndjc-booking-calendar-week-grid' : undefined

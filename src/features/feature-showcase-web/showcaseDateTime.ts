@@ -118,7 +118,7 @@ export function normalizeAppointmentBookingWindowDays(valueInput: number): numbe
 export function normalizeAppointmentSlotIntervalMinutes(valueInput: number): number {
   const rounded = Math.round(valueInput)
 
-  return rounded === 30 || rounded === 60 ? rounded : 30
+  return [30, 60, 90, 120].includes(rounded) ? rounded : 30
 }
 
 export function normalizeAppointmentMinimumNotice(valueInput: string): string {
@@ -283,7 +283,7 @@ export function appointmentTimesForDate(
     return []
   }
 
-  const interval = settings.slotIntervalMinutes === 30 || settings.slotIntervalMinutes === 60
+  const interval = [30, 60, 90, 120].includes(settings.slotIntervalMinutes)
     ? settings.slotIntervalMinutes
     : 30
 

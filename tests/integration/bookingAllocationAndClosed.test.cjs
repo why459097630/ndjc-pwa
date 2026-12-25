@@ -38,9 +38,22 @@ test('closed booking permits merchant edits and allocation prefers the lighter q
       set test.actor='merchant';
     `)
     await db.exec(fs.readFileSync('supabase/migrations/20261225151923_booking_allocation_and_closed_reschedule.sql','utf8'))
+    const slotMigration = fs.readdirSync('supabase/migrations').find(name => name.endsWith('_booking_slot_interval_extensions.sql'))
+    await db.exec(fs.readFileSync('supabase/migrations/' + slotMigration, 'utf8'))
     await db.exec(`create trigger a_employee before insert or update on appointment_requests for each row
         execute function ndjc_private.guard_employee_booking();`)
     const [{ day }] = await q("select ((now() at time zone 'UTC')::date+1)::text as day")
+    for (const step of [30, 60, 90, 120]) {
+      await q('update appointment_settings set slot_interval_minutes=$1', [step])
+      for (const fn of ['booking_slots_for_duration', 'employee_booking_slots']) {
+        const args = fn === 'employee_booking_slots' ? "'a',$1,null,30,null" : "'a',$1,null,30"
+        const [{ slots }] = await q('select ndjc_private.' + fn + '(' + args + ') slots', [dish])
+        const times = slots.days.find(d => d.date === day).times.map(t => t.time)
+        assert.equal(times[0], '09:00')
+        assert.equal(times[1], { 30: '09:30', 60: '10:00', 90: '10:30', 120: '11:00' }[step])
+      }
+    }
+    await db.exec('update appointment_settings set slot_interval_minutes=30')
     await q("insert into appointment_requests values ($1,'a',null,$2,'confirmed',$3,'09:00',($3||' 09:00')::timestamp,($3||' 09:30')::timestamp,30,'UTC')",[id,dish,day])
     assert.equal((await q('select employee_id from appointment_requests where id=$1',[id]))[0].employee_id,a)
     const id2 = '00000000-0000-4000-8000-000000000005'
