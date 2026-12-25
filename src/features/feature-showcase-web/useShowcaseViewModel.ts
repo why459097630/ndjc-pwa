@@ -3106,7 +3106,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const depositDish = screen === 'Detail' ? selectedDish : activeAppointmentDish
   const bookingDeposit = useShowcaseBookingDeposit(repository, storeId, clientId,
     screen === 'Detail' ? selectedDish?.id ?? null : appointmentSourceDishId,
-    screen === 'Appointments' || screen === 'Detail', depositDish?.bookingDepositQuote)
+    screen === 'Appointments' || screen === 'Detail' ? screen : null, depositDish?.bookingDepositQuote)
   const detailDeposit = bookingDeposit
   const {
     buildShowcaseBookingUiActions,
@@ -3138,6 +3138,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     mergeDishEntities,
     setUnavailableBookingDish,
     depositQuote: bookingDeposit.quote,
+    depositQuoteVerified: bookingDeposit.verified,
     bookingItemVerified: bookingItemStatus === 'available',
     retryDepositQuote: bookingDeposit.retry,
     calendarRequestsRef,
@@ -4226,7 +4227,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     depositQuote: bookingDeposit.quote,
     depositQuoteFailed: bookingDeposit.failed,
     bookingItemStatus,
-    canSubmit: baseAppointmentsState.canSubmit && bookingItemStatus === 'available' && !availabilityFailed && !bookingDeposit.failed && Boolean(bookingDeposit.quote) &&
+    canSubmit: baseAppointmentsState.canSubmit && bookingItemStatus === 'available' && !availabilityFailed && bookingDeposit.verified && Boolean(bookingDeposit.quote) &&
       (!bookingDeposit.quote?.required || bookingDeposit.quote.available),
   }
 

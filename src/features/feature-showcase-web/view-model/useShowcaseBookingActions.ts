@@ -8,7 +8,7 @@ import { type ShowcaseAppointmentsActions, type ShowcaseBottomNavigationActions,
 import { type Dispatch, type SetStateAction } from 'react'
 import { saveSeenAppointmentStatusAlertKeys, appointmentStatusPushTitle } from './showcaseViewModelUtils'
 import type { DemoDish } from '../showcaseModels'
-import { redirectToBookingCheckout, type BookingDepositQuote } from './useShowcaseBookingDeposit'
+import { redirectToBookingCheckout, parseBookingDepositQuote, sameBookingDepositQuote, type BookingDepositQuote } from './useShowcaseBookingDeposit'
 
 import type {
   CloudAppointmentFilterRow,
@@ -54,6 +54,7 @@ type ShowcaseBookingActionsContext = {
   isWriteAllowed: boolean
   setUnavailableBookingDish: Dispatch<SetStateAction<{ storeId: string; id: string } | null>>
   depositQuote: BookingDepositQuote | null
+  depositQuoteVerified: boolean
   bookingItemVerified: boolean
   retryDepositQuote: () => void
   calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
@@ -167,6 +168,7 @@ type ShowcaseBookingUiActionsInput = {
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
     depositQuote,
+    depositQuoteVerified,
     bookingItemVerified,
     retryDepositQuote,
     setRescheduleDraft,
@@ -484,6 +486,11 @@ const {
         return
       }
 
+      if (!depositQuoteVerified) {
+        setAppointmentError('Please verify the deposit details before submitting.')
+        return
+      }
+
       if (!bookingItemVerified) {
         setAppointmentError('Please verify the service before submitting.')
         return
@@ -555,6 +562,10 @@ const {
       let bookingSubmitStage = 'before submitAppointmentRequest'
 
       try {
+        const freshQuote = parseBookingDepositQuote(await repository.fetchDepositQuote(storeId, clientId, sourceDish.id))
+        if (!depositQuote || !sameBookingDepositQuote(depositQuote, freshQuote)) {
+          throw new BookingDepositQuoteChangedError()
+        }
         const fingerprint = JSON.stringify([
           storeId, clientId, sourceDish.id, serviceTitle, customerName,
           customerContact, preferredDate, preferredTime, note

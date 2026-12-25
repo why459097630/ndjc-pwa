@@ -9,14 +9,15 @@ test('商品详情和预约页复用同一份定金报价', async ({ context, pa
   const dish = f.data.dishes.find(d => d.id === 'dish-hair')!
   dish.booking_deposit_required = true
   dish.booking_deposit_mode = 'default'
-  const releaseQuote = f.holdNext('POST', '/functions/v1/booking_payments')
   await page.goto('/pwa/' + fixtureStore)
+  const detailQuote = page.waitForResponse(r => r.url().includes('/functions/v1/booking_payments') && r.request().postDataJSON()?.action === 'quote')
   await page.getByText('Test Haircut', { exact: true }).click()
+  await detailQuote
   await expect(page.getByText('Booking deposit · 10.00 USD')).toBeVisible()
+  const releaseQuote = f.holdNext('POST', '/functions/v1/booking_payments')
   await page.getByRole('button', { name: 'Book appointment' }).click()
   await expect(page.getByText(/Deposit · 10.00 USD · Payment required/)).toBeVisible()
-  await expect.poll(() => f.requests.some(r => r.path === '/functions/v1/booking_payments' &&
-    (r.body as { action?: string })?.action === 'quote')).toBeTruthy()
+  await expect.poll(() => f.requests.filter(r => r.path === '/functions/v1/booking_payments' && (r.body as { action?: string })?.action === 'quote').length).toBeGreaterThanOrEqual(2)
   f.data.fixture_deposit_settings[0].default_value = 1500
   releaseQuote()
   await expect(page.getByText(/Deposit · 15.00 USD · Payment required/)).toBeVisible()
