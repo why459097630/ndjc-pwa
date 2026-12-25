@@ -22,21 +22,36 @@ export function useShowcaseBookingAvailability(input: {
   const { repository, storeId, clientId, detailDishId, bookingDishId, bookingOpen, employeeMode } = input
   const cache = useRef(new Map<string, Entry>())
   const pending = useRef(new Map<string, Promise<void>>())
+  const generation = useRef(0)
   const [revision, setRevision] = useState(0)
   const [, renderResult] = useState(0)
   const dishId = bookingOpen ? bookingDishId : detailDishId
   const key = dishId && storeId ? JSON.stringify([storeId, clientId, dishId, employeeMode]) : ''
-  const retry = useCallback(() => setRevision(value => value + 1), [])
+  const retry = useCallback(() => {
+    generation.current += 1
+    cache.current.clear()
+    pending.current.clear()
+    setRevision(value => value + 1)
+  }, [])
+
+  useEffect(() => {
+    if (!bookingOpen) return
+    const onFocus = () => retry()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [bookingOpen, retry])
 
   useEffect(() => {
     if (!key || !dishId) return
     const existing = cache.current.get(key)
-    if (!bookingOpen && existing && !existing.failed && Date.now() - existing.updatedAt < DISPLAY_MAX_AGE_MS && revision === 0) return
+    if (!bookingOpen && existing && !existing.failed && Date.now() - existing.updatedAt < DISPLAY_MAX_AGE_MS) return
     let request = pending.current.get(key)
     if (!request) {
+      const requestGeneration = generation.current
       request = repository.fetchBookingAvailability(storeId, dishId)
         .catch(() => null)
         .then(data => {
+          if (requestGeneration !== generation.current) return
           const previous = cache.current.get(key)
           cache.current.delete(key)
           cache.current.set(key, data
@@ -47,7 +62,7 @@ export function useShowcaseBookingAvailability(input: {
             if (oldest === undefined) break
             cache.current.delete(oldest)
           }
-        }).finally(() => { pending.current.delete(key) })
+        }).finally(() => { if (requestGeneration === generation.current) pending.current.delete(key) })
       pending.current.set(key, request)
     }
     let active = true

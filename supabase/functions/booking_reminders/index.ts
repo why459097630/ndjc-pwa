@@ -22,7 +22,8 @@ function isDelivery(value: unknown): value is Delivery {
     "store_id" in value && typeof value.store_id === "string" &&
     "booking_id" in value && typeof value.booking_id === "string" &&
     "starts_at" in value && typeof value.starts_at === "string" &&
-    "lead_minutes" in value && (value.lead_minutes === 60 || value.lead_minutes === 1440);
+    "lead_minutes" in value && (typeof value.lead_minutes === "number" && Number.isInteger(value.lead_minutes) &&
+      value.lead_minutes >= 60 && value.lead_minutes <= 1440 && value.lead_minutes % 60 === 0);
 }
 
 function json(body: Record<string, unknown>, status: number): Response {
@@ -73,9 +74,7 @@ Deno.serve(async (request: Request) => {
         const result = await sendToPushDevice(
           delivery.token,
           "Booking reminder",
-          delivery.lead_minutes === 1440
-            ? "Your confirmed booking is coming up in about 24 hours."
-            : "Your confirmed booking is coming up in about 1 hour.",
+          `Your confirmed booking is coming up in about ${delivery.lead_minutes / 60} ${delivery.lead_minutes === 60 ? "hour" : "hours"}.`,
           "web_push",
           {
             type: "appointment_reminder",

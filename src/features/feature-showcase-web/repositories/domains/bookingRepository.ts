@@ -2,6 +2,7 @@ import type { CloudBookingAvailability, CloudAppointmentFilterRow, CloudAppointm
 import { SHOWCASE_PAGE_SIZE } from '../showcaseRepositoryCommon'
 import { jsonBoolean, jsonNullableString, jsonNumber, jsonString, parseStringArray, safeParseJsonObject } from '../shared/responseParser'
 import { parseIsoMillis } from '../../showcaseDateTime'
+import { isBookingReminderMode } from '../../booking/showcaseBookingReminderDomain'
 import { normalizeDishBookingDurationMinutes } from '../../showcaseModels'
 
 type BookingRepositoryContext = {
@@ -99,8 +100,7 @@ export class BookingRepository {
       defaultDurationMinutes: jsonNumber(raw, 'default_duration_minutes', 30),
       storeTimeZone: jsonNullableString(raw, 'store_time_zone'),
       employeeBookingEnabled: raw.employee_booking_enabled === true,
-      reminderMode: raw.reminder_mode === '24h' || raw.reminder_mode === '1h' || raw.reminder_mode === 'both'
-        ? raw.reminder_mode : 'off',
+      reminderMode: isBookingReminderMode(raw.reminder_mode) ? raw.reminder_mode : 'off',
       updatedAt: parseIsoMillis(raw.updated_at)
     }
   }

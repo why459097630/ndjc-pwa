@@ -4,6 +4,7 @@ import { pagedReadAppend, pagedReadPagination, refreshPagedRead, type ShowcasePa
 import { cacheAppointmentSettings, loadAppointmentsFromStorage as loadScopedAppointments, saveAppointmentsToStorage } from './showcaseViewModelUtils'
 import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
+import { isBookingReminderMode } from '../booking/showcaseBookingReminderDomain'
 
 import { type ShowcaseAppointmentsActions, type ShowcaseBottomNavigationActions, type ShowcaseCustomerBookingsActions, type ShowcaseAdminAppointmentsActions } from '../showcaseUiContract'
 import { type Dispatch, type SetStateAction } from 'react'
@@ -65,6 +66,7 @@ type ShowcaseBookingActionsContext = {
   bookingReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<CloudAppointmentRequest>> }
   appointmentCacheScope: string | null
   invalidateBookingReadCaches: () => void
+  invalidateBookingCalendarCache: () => void
   bookingListRequestSeqRef: { current: { storeId: string; merchant: number; customer: number; merchantRefreshing: number | null; customerRefreshing: number | null; merchantMore: symbol | null; customerMore: symbol | null } }
   bookingMutationRef: { current: symbol | null }
   bookingMutationStoreRef: { current: string }
@@ -176,7 +178,7 @@ const {
     setRescheduleError,
     refreshReschedule,
     calendarRequestsRef,
-    bookingReadCacheRef, appointmentCacheScope, invalidateBookingReadCaches,
+    bookingReadCacheRef, appointmentCacheScope, invalidateBookingReadCaches, invalidateBookingCalendarCache,
     bookingListRequestSeqRef,
     bookingMutationRef,
     bookingMutationStoreRef,
@@ -710,7 +712,7 @@ const {
       if (guardOfflineWriteOperation()) return false
       if (!value) return saveAppointmentSettingsToCloud()
 
-      if (value.reminderMode !== undefined && !['off', '24h', '1h', 'both'].includes(value.reminderMode)) {
+      if (value.reminderMode !== undefined && !isBookingReminderMode(value.reminderMode)) {
         showSnackbar('Select a valid booking reminder setting.')
         return false
       }
@@ -1683,6 +1685,8 @@ const {
         }
 
         cacheAppointmentSettings(nextSettings)
+        invalidateBookingCalendarCache()
+        refreshBookingAvailability()
         removePendingSync('appointment-settings-upsert')
         if (!options.quietSuccess) {
           setStatusMessage('Booking settings saved.')

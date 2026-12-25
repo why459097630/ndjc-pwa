@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { BookingDepositSettings } from './showcaseBookingDepositSettings'
+import { bookingReminderHourModes, isBookingReminderMode } from '@/features/feature-showcase-web/booking/showcaseBookingReminderDomain'
 import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
 import {
   APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS,
@@ -310,24 +311,16 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   className="ndjc-admin-booking-settings-section"
                   style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
                 >
-                  <BookingSettingLabel>Booking reminders</BookingSettingLabel>
-                  <section style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    {([
-                      ['off', 'Off'],
-                      ['24h', '24 hours before'],
-                      ['1h', '1 hour before'],
-                      ['both', 'Both']
-                    ] as const).map(([mode, label]) => (
-                      <NdjcPillButton
-                        key={mode}
-                        selected={bookingSettingsDraft.reminderMode === mode}
-                        disabled={settingsLocked}
-                        onClick={() => updateBookingSettingsDraft({ reminderMode: mode })}
-                      >
-                        {label}
-                      </NdjcPillButton>
+                  <NdjcSelectField label="Booking reminders" value={bookingSettingsDraft.reminderMode}
+                    disabled={settingsLocked} onChange={mode => {
+                      if (isBookingReminderMode(mode)) updateBookingSettingsDraft({ reminderMode: mode })
+                    }}>
+                    <option value="off">Off</option>
+                    {bookingReminderHourModes.map((mode, index) => (
+                      <option key={mode} value={mode}>{index + 1} {index === 0 ? 'hour' : 'hours'} before</option>
                     ))}
-                  </section>
+                    {bookingSettingsDraft.reminderMode === 'both' && <option value="both">1 and 24 hours before (legacy)</option>}
+                  </NdjcSelectField>
                 </section>
 
           </SettingsGroup>

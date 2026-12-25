@@ -127,7 +127,7 @@ export type ShowcaseRescheduleActions = {
   onRefreshReschedule: () => void
 }
 
-export type ShowcaseBookingReminderMode = 'off' | '24h' | '1h' | 'both'
+export type ShowcaseBookingReminderMode = 'off' | 'both' | `${number}h`
 
 export type ShowcaseMerchantBookingEditorState = {
   status: string

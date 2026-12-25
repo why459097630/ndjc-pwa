@@ -73,6 +73,21 @@ test('booking reminder leases, cancellation, retries and access @X52', async () 
     assert.equal(dayDelivery.lead_minutes, 1440)
     await db.exec("update appointment_settings set reminder_mode = 'off'")
     assert.equal((await query('select * from public.ndjc_get_booking_reminder($1, $2)', [dayBefore.delivery_id, dayBefore.lease_id])).length, 0)
+    const { readdirSync } = require('node:fs')
+    const hoursMigration = readdirSync('supabase/migrations').find(name => name.endsWith('_booking_reminder_hour_options.sql'))
+    await db.exec(readFileSync('supabase/migrations/' + hoursMigration, 'utf8'))
+    for (const hours of Array.from({ length: 24 }, (_, i) => i + 1)) {
+      await query("update appointment_settings set reminder_mode=$1", [hours + 'h'])
+      await query("update appointment_requests set booking_start_local=(now() at time zone 'UTC') + make_interval(hours => $1) - interval '1 minute'", [hours])
+      const [claimed] = await query('select * from public.ndjc_claim_booking_reminders($1)', [secret])
+      assert.ok(claimed, hours + ' hour reminder')
+      const [delivery] = await query('select * from public.ndjc_get_booking_reminder($1,$2)', [claimed.delivery_id, claimed.lease_id])
+      assert.equal(delivery.lead_minutes, hours * 60)
+      await query("select public.ndjc_finish_booking_reminder($1,$2,'sent')", [claimed.delivery_id, claimed.lease_id])
+      assert.equal((await query('select * from public.ndjc_claim_booking_reminders($1)', [secret])).length, 0)
+    }
+    await assert.rejects(query("update appointment_settings set reminder_mode='25h'"))
+    await assert.rejects(query("update appointment_settings set reminder_mode='0h'"))
   } finally {
     await db.close()
   }

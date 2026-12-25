@@ -1040,6 +1040,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatSearchReadCacheRef.current.clear()
     announcementReadCacheRef.current.clear()
   }
+  const invalidateBookingCalendarCache = useCallback(() => { calendarReadCacheRef.current.clear() }, [])
   const invalidateBookingReadCaches = () => {
     bookingListRequestSeqRef.current.merchant += 1
     bookingListRequestSeqRef.current.customer += 1
@@ -3174,6 +3175,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bookingReadCacheRef,
     appointmentCacheScope,
     invalidateBookingReadCaches,
+    invalidateBookingCalendarCache,
     bookingMutationRef,
     bookingMutationStoreRef,
     isMountedRef,
@@ -4871,17 +4873,19 @@ const editDishState = { ...buildShowcaseEditDishUiState({
       if (!isWriteAllowed) throw new Error('This store is read-only.')
       const result = await repository.saveEmployee(storeId, employee)
       employeeReadCacheRef.current.clear()
-      calendarReadCacheRef.current.clear()
+      invalidateBookingCalendarCache()
+      refreshBookingAvailability()
       return result
     },
     remove: async (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
       if (!isWriteAllowed) throw new Error('This store is read-only.')
       const result = await repository.removeEmployee(storeId, employee)
       employeeReadCacheRef.current.clear()
-      calendarReadCacheRef.current.clear()
+      invalidateBookingCalendarCache()
+      refreshBookingAvailability()
       return result
     }
-  }), [repository, storeId, isWriteAllowed, employeeCacheKey, serviceCacheKey, bookingEmployeeCacheKey, loadBookingEmployees, isAdminLoggedIn, merchantSession?.authUserId])
+  }), [repository, storeId, isWriteAllowed, employeeCacheKey, serviceCacheKey, bookingEmployeeCacheKey, loadBookingEmployees, isAdminLoggedIn, merchantSession?.authUserId, invalidateBookingCalendarCache, refreshBookingAvailability])
   const paymentReturnHandled = useRef('')
   useEffect(() => {
     if (typeof window === 'undefined' || !clientId) return
