@@ -77,7 +77,13 @@ export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
     debugMessage,
     installState,
     installBusy,
-    onRegister,
+    notificationsEnabled,
+    activityNotificationsEnabled,
+    cleanupPending,
+    settingsError,
+    onSetNotifications,
+    onSetActivityNotifications,
+    onRetry,
     onInstall,
     onClose
   }) => (
@@ -92,7 +98,13 @@ export const CleanNeutralShowcaseUiRenderer: ShowcaseUiRenderer = {
       debugMessage={debugMessage}
       installState={installState}
       installBusy={installBusy}
-      onRegister={onRegister}
+      notificationsEnabled={notificationsEnabled}
+      activityNotificationsEnabled={activityNotificationsEnabled}
+      cleanupPending={cleanupPending}
+      settingsError={settingsError}
+      onSetNotifications={onSetNotifications}
+      onSetActivityNotifications={onSetActivityNotifications}
+      onRetry={onRetry}
       onInstall={onInstall}
       onClose={onClose}
     />

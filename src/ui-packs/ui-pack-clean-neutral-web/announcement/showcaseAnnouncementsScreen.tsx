@@ -92,20 +92,6 @@ export function ShowcaseAnnouncementsScreen({
           actions.onLoadMore
         )}
       >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {state.announcementNotificationsEnabled !== true ? (
-            <NdjcControlPillButton active tone="adminAction" disabled={state.announcementNotificationsBusy}
-              onClick={() => actions.onSetAnnouncementNotifications(true)}>
-              Enable activity notifications
-            </NdjcControlPillButton>
-          ) : null}
-          {state.announcementNotificationsEnabled !== false ? (
-            <NdjcControlPillButton tone="adminAction" disabled={state.announcementNotificationsBusy}
-              onClick={() => actions.onSetAnnouncementNotifications(false)}>
-              Turn off activity notifications
-            </NdjcControlPillButton>
-          ) : null}
-        </div>
         {state.announcementLoadError ? (
           <>
             <NdjcInlineEmptyState title="Unable to load announcements" message={state.announcementLoadError} verticalPadding={0} />

@@ -5,7 +5,10 @@ type DevicePreference = { enabled?: boolean; cleanup?: boolean; announcementClea
 
 function read(store: string): DevicePreference {
   if (typeof window === 'undefined') return {}
-  try { return JSON.parse(window.localStorage.getItem(key(store)) || '{}') as DevicePreference } catch { return {} }
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(key(store)) || '{}')
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as DevicePreference : {}
+  } catch { return {} }
 }
 
 export function readNotificationDevicePreference(store: string): DevicePreference {

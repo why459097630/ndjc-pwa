@@ -45,8 +45,6 @@ export function buildAnnouncementsWiringState(uiState: ShowcaseUiState): Showcas
   const title = normalizeText(uiState.storeProfile?.displayName) || 'Announcements'
 
   return {
-    announcementNotificationsEnabled: null,
-    announcementNotificationsBusy: false,
     bottomBar: buildBottomBarUiState(uiState),
 
     title,

@@ -79,7 +79,13 @@ export type ShowcaseUiRenderer = {
     debugMessage?: string | null
     installState: ShowcasePwaInstallState
     installBusy: boolean
-    onRegister: () => void
+    notificationsEnabled: boolean
+    activityNotificationsEnabled: boolean
+    cleanupPending: boolean
+    settingsError: string | null
+    onSetNotifications: (enabled: boolean) => void
+    onSetActivityNotifications: (enabled: boolean) => void
+    onRetry: () => void
     onInstall: () => void
     onClose: () => void
   }) => ReactNode

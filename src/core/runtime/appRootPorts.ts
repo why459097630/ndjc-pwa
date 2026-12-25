@@ -67,6 +67,11 @@ export type AppRootBusinessLifecyclePort<
     audience: 'customer' | 'merchant'
     source: AppRootPushRegistrationSource
   }) => Promise<AppRootPushRegistrationResult<TPermissionState, TRegistrationState, TMessageCode>>
+  readNotificationSettings: (storeId: string) => { enabled: boolean; announcementEnabled: boolean; cleanupPending: boolean }
+  subscribeNotificationSettings: (storeId: string, update: () => void) => () => void
+  setNotificationsEnabled: (storeId: string, enabled: boolean, audience: 'customer' | 'merchant') => Promise<AppRootPushRegistrationResult<TPermissionState, TRegistrationState, TMessageCode>>
+  setActivityNotificationsEnabled: (storeId: string, enabled: boolean) => Promise<boolean>
+  retryNotificationCleanup: (storeId: string) => Promise<void>
   recordOnlineState: (online: boolean) => void
   dispatchAppLifecycleEvent: (phase: AppRootLifecyclePhase) => void
   getCurrentScreen: () => string
@@ -95,7 +100,13 @@ export type AppRootUiPresentationPort<
     debugMessage?: string | null
     installState: AppRootPwaInstallState
     installBusy: boolean
-    onRegister: () => void
+    notificationsEnabled: boolean
+    activityNotificationsEnabled: boolean
+    cleanupPending: boolean
+    settingsError: string | null
+    onSetNotifications: (enabled: boolean) => void
+    onSetActivityNotifications: (enabled: boolean) => void
+    onRetry: () => void
     onInstall: () => void
     onClose: () => void
   }) => ReactNode

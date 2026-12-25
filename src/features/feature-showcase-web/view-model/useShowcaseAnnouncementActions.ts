@@ -13,7 +13,6 @@ import {
 
 import { announcementImageUrls, queueAnnouncementImageCleanup, flushAnnouncementImageCleanup } from './showcaseAnnouncementImageCleanup'
 import { selectAnnouncementCoverUrl } from '../showcaseImageVariants'
-import { updateShowcaseAnnouncementSubscription } from '../push/showcasePushRegistrationService'
 import type { ShowcaseImageVariants } from '../showcaseModels'
 import type {
   CloudAnnouncement,
@@ -60,8 +59,6 @@ type ShowcaseAnnouncementActionsContext = {
   setAnnouncementLoadError: StateSetter<string | null>
   announcementRetryTargetRef: { current: string | null }
   announcementCloudLoadedStoreRef: { current: string | null }
-  setAnnouncementNotificationsEnabled: StateSetter<boolean | null>
-  setAnnouncementNotificationsBusy: StateSetter<boolean>
   announcementClickCountInFlightRef: { current: Set<string> }
   announcementEditorRef: { current: { generation: number; body: string; id: string | null; cover: string | null; variants: ShowcaseImageVariants | null; revision: number | null } }
   announcementListRequestsRef: { current: { generation: number; publicMore: boolean; adminMore: boolean } }
@@ -158,8 +155,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     adminAnnouncementPreviewId,
     adminAnnouncementSelectedIds,
     adminAnnouncementsPagination,
-    setAnnouncementNotificationsEnabled,
-    setAnnouncementNotificationsBusy,
     setAnnouncementLoadError,
     announcementRetryTargetRef,
     announcementCloudLoadedStoreRef,
@@ -232,18 +227,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     storeId,
   } = context
 
-  async function setAnnouncementNotifications(enabled: boolean): Promise<void> {
-    setAnnouncementNotificationsBusy(true)
-    try {
-      const ok = await updateShowcaseAnnouncementSubscription(storeId, enabled)
-      if (ok) setAnnouncementNotificationsEnabled(enabled)
-      showSnackbar(ok
-        ? (enabled ? 'Activity notifications enabled.' : 'Activity notifications turned off.')
-        : 'Could not update activity notifications. Please check your connection and permissions.')
-    } finally {
-      setAnnouncementNotificationsBusy(false)
-    }
-  }
+
 
   function sortedAnnouncementsForStorage(items: CloudAnnouncement[]): CloudAnnouncement[] {
     return items.slice().sort((left, right) => {
@@ -2019,8 +2003,6 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
     const announcementsActions: ShowcaseAnnouncementsActions = {
       ...bottomNavigationActions,
-
-      onSetAnnouncementNotifications: enabled => { void setAnnouncementNotifications(enabled) },
 
       onBackToHome: closeToHome,
 

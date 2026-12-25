@@ -207,7 +207,7 @@ export function readShowcaseNotificationSettings(storeId: string) {
     readAnnouncementNotificationPreference(storeId) === true
   return {
     enabled: device.enabled ?? legacyEnabled,
-    announcementEnabled: readAnnouncementNotificationPreference(storeId) !== false,
+    announcementEnabled: typeof window === 'undefined' || window.localStorage.getItem(announcementPreferenceKey(storeId)) !== '0',
     cleanupPending: Boolean(device.cleanup || device.announcementCleanup)
   }
 }
@@ -337,7 +337,16 @@ export async function registerShowcasePushDeviceForCurrentStore({
   source: ShowcasePushRegistrationSource
   audience?: PushAudience
 }): Promise<ShowcasePushRegistrationResult> {
-  if (source === 'startup') await retryShowcaseNotificationCleanup(runtimeStoreId)
+  if (source === 'startup') {
+    await retryShowcaseNotificationCleanup(runtimeStoreId)
+    if (typeof window !== 'undefined' && readNotificationDevicePreference(runtimeStoreId).enabled === undefined &&
+        readShowcaseNotificationSettings(runtimeStoreId).enabled) {
+      updateNotificationDevicePreference(runtimeStoreId, { enabled: true })
+      if (window.localStorage.getItem(announcementPreferenceKey(runtimeStoreId)) == null) {
+        saveAnnouncementNotificationPreference(runtimeStoreId, true)
+      }
+    }
+  }
   if (source === 'startup' && !notificationDeviceAllowsPush(runtimeStoreId)) {
     await retryShowcaseNotificationCleanup(runtimeStoreId)
     const pending = readNotificationDevicePreference(runtimeStoreId).cleanup

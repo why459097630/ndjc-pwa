@@ -19,8 +19,6 @@ export type ShowcaseAnnouncementCard = {
 
 export type ShowcaseAnnouncementsUiState = {
   initialListLoading?: boolean
-  announcementNotificationsEnabled: boolean | null
-  announcementNotificationsBusy: boolean
   bottomBar: ShowcaseBottomBarUiState
 
   title: string
@@ -35,7 +33,6 @@ export type ShowcaseAnnouncementsUiState = {
 }
 
 export type ShowcaseAnnouncementsActions = ShowcaseBottomNavigationActions & {
-  onSetAnnouncementNotifications: (enabled: boolean) => void
   onBackToHome: () => void
   onBack: () => void
   onRefresh: () => void

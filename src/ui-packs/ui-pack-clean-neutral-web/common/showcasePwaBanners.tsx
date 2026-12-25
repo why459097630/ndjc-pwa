@@ -6,7 +6,7 @@ import type {
   ShowcaseNotificationRegistrationState,
   ShowcasePwaInstallState
 } from '@/contracts/showcase-ui/pwa'
-import { NdjcControlPillButton } from './showcaseControls'
+import { NdjcControlPillButton, NdjcToggleRow } from './showcaseControls'
 import { APK_SHELL_UI, NdjcCardBackButton, NdjcWhiteCard } from './showcaseLayout'
 
 export function notificationOptInMessageText(messageCode: ShowcaseNotificationMessageCode): string | null {
@@ -318,7 +318,13 @@ export function NdjcNotificationOptInPanel({
   messageCode,
   installState,
   installBusy,
-  onRegister,
+  notificationsEnabled,
+  activityNotificationsEnabled,
+  cleanupPending,
+  settingsError,
+  onSetNotifications,
+  onSetActivityNotifications,
+  onRetry,
   onInstall,
   onClose
 }: {
@@ -332,37 +338,38 @@ export function NdjcNotificationOptInPanel({
   debugMessage?: string | null
   installState: ShowcasePwaInstallState
   installBusy: boolean
-  onRegister: () => void
+  notificationsEnabled: boolean
+  activityNotificationsEnabled: boolean
+  cleanupPending: boolean
+  settingsError: string | null
+  onSetNotifications: (enabled: boolean) => void
+  onSetActivityNotifications: (enabled: boolean) => void
+  onRetry: () => void
   onInstall: () => void
   onClose: () => void
 }) {
   const blocked = permissionState === 'denied'
   const failed = registrationState === 'failed'
   const title = 'Notifications'
-  const description = registrationState === 'registered'
+  const description = notificationsEnabled && registrationState === 'registered'
     ? audience === 'merchant'
       ? 'Store and guest notifications are registered for this store.'
-      : 'Notifications are registered for this store. Manage activity notifications on the Announcements page.'
+      : 'Notifications are registered for this store.'
     : blocked
       ? 'Allow notifications in browser settings to receive chat, booking, and announcement updates.'
       : failed
         ? 'Device registration failed. Retry to receive chat, booking, and announcement updates.'
         : audience === 'merchant' ? 'Enable store and guest chat, booking, and announcement notifications on this device.'
           : 'Enable notifications to receive chat, booking, and announcement updates.'
-  const statusLabel = registrationState === 'registered'
+  const statusLabel = notificationsEnabled && registrationState === 'registered'
     ? 'On'
     : blocked
       ? 'Blocked'
       : failed
         ? 'Failed'
         : 'Off'
-  const actionLabel = busy
-    ? 'Saving...'
-    : registrationState === 'registered'
-      ? 'Refresh'
-      : blocked || failed
-        ? 'Retry'
-        : 'Enable'
+  const canEnable = !blocked && permissionState !== 'unsupported' &&
+    messageCode !== 'notifications-ios-install-required' && messageCode !== 'notifications-unsupported-browser'
   const installInstallable = installState === 'installable'
   const installVisible = installState !== 'standalone' && installState !== 'unknown'
   const installTitle = installState === 'ios-manual' || installState === 'safari-required'
@@ -648,25 +655,19 @@ export function NdjcNotificationOptInPanel({
                   {notificationOptInMessageText(messageCode) || description}
                 </p>
 
-                {messageCode !== 'notifications-ios-install-required' && messageCode !== 'notifications-unsupported-browser' && !blocked ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'flex-end'
-                  }}
-                >
-                  <div style={{ width: 116 }}>
-                    <NdjcControlPillButton
-                      active
-                      tone="adminAction"
-                      fullWidth
-                      onClick={onRegister}
-                      disabled={busy}
-                    >
-                      {busy ? 'Working...' : actionLabel}
-                    </NdjcControlPillButton>
-                  </div>
-                </div>
+                <NdjcToggleRow label="Push notifications" checked={notificationsEnabled}
+                  enabled={!busy && (notificationsEnabled || canEnable)}
+                  onChange={onSetNotifications} />
+                <NdjcToggleRow label="Activity notifications" checked={activityNotificationsEnabled}
+                  enabled={!busy && notificationsEnabled}
+                  onChange={onSetActivityNotifications} />
+                {settingsError || cleanupPending ? (
+                  <p role="status" style={{ margin: 0, fontSize: 12, color: 'inherit' }}>
+                    {settingsError || 'Notification changes are waiting to sync.'}
+                  </p>
+                ) : null}
+                {(cleanupPending || (failed && notificationsEnabled)) && !busy ? (
+                  <NdjcControlPillButton tone="adminAction" onClick={onRetry}>Retry</NdjcControlPillButton>
                 ) : null}
               </div>
             </div>

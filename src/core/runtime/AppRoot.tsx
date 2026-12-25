@@ -72,6 +72,8 @@ export function AppRoot<
   const [notificationDisplayScreen, setNotificationDisplayScreen] = useState('')
   const notificationAudience = businessLifecycle.getNotificationAudience(notificationDisplayScreen)
   const registrationAttempt = useRef(0)
+  const [notificationSettings, setNotificationSettings] = useState({ enabled: false, announcementEnabled: true, cleanupPending: false })
+  const [notificationSettingsError, setNotificationSettingsError] = useState<string | null>(null)
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -179,6 +181,58 @@ useEffect(() => {
     }
   }
 
+  useEffect(() => {
+    const update = () => setNotificationSettings(businessLifecycle.readNotificationSettings(runtimeStoreId))
+    update()
+    return businessLifecycle.subscribeNotificationSettings(runtimeStoreId, update)
+  }, [businessLifecycle, runtimeStoreId, notificationAudience])
+
+  async function changeNotifications(enabled: boolean): Promise<void> {
+    const attempt = ++registrationAttempt.current
+    setNotificationOptInBusy(true)
+    setNotificationSettingsError(null)
+    try {
+      const result = await businessLifecycle.setNotificationsEnabled(runtimeStoreId, enabled, notificationAudience)
+      if (attempt !== registrationAttempt.current) return
+      setNotificationPermissionState(result.permissionState)
+      setNotificationRegistrationState(result.registrationState)
+      setNotificationRegistered(result.registered)
+      setNotificationOptInMessageCode(result.messageCode)
+      setNotificationOptInDebugMessage(result.debugMessage || null)
+      if (!result.success) setNotificationSettingsError('Notification settings could not be fully updated. Please retry.')
+    } catch {
+      setNotificationSettingsError('Notification settings could not be updated. Please retry.')
+    } finally {
+      if (attempt === registrationAttempt.current) setNotificationOptInBusy(false)
+    }
+  }
+
+  async function changeActivityNotifications(enabled: boolean): Promise<void> {
+    setNotificationOptInBusy(true)
+    setNotificationSettingsError(null)
+    try {
+      if (!await businessLifecycle.setActivityNotificationsEnabled(runtimeStoreId, enabled)) {
+        setNotificationSettingsError('Activity notification settings could not be updated. Please retry.')
+      }
+    } catch {
+      setNotificationSettingsError('Activity notification settings could not be updated. Please retry.')
+    } finally {
+      setNotificationOptInBusy(false)
+    }
+  }
+
+  async function retryNotificationSettings(): Promise<void> {
+    if (notificationSettings.cleanupPending) {
+      setNotificationOptInBusy(true)
+      await businessLifecycle.retryNotificationCleanup(runtimeStoreId)
+      setNotificationSettings(businessLifecycle.readNotificationSettings(runtimeStoreId))
+      setNotificationOptInBusy(false)
+      if (!businessLifecycle.readNotificationSettings(runtimeStoreId).cleanupPending) setNotificationSettingsError(null)
+    } else {
+      await changeNotifications(true)
+    }
+  }
+
   const hasNotificationScreen = businessLifecycle.canShowNotificationOptInOnScreen(notificationDisplayScreen)
   useEffect(() => {
     if (!hasNotificationScreen) { setNotificationOptInBusy(false); return }
@@ -215,6 +269,7 @@ useEffect(() => {
 
     const handleOnline = () => {
       businessLifecycle.recordOnlineState(true)
+      void businessLifecycle.retryNotificationCleanup(runtimeStoreId)
     }
 
     const handleOffline = () => {
@@ -230,7 +285,7 @@ useEffect(() => {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
     }
-  }, [businessLifecycle])
+  }, [businessLifecycle, runtimeStoreId])
 
   const runtimeHooks = useMemo<Hooks>(() => ({
     onAppStart: () => {
@@ -276,9 +331,13 @@ useEffect(() => {
       audience: notificationAudience,
       installState: pwaInstallState.installState,
       installBusy: pwaInstallState.installBusy,
-      onRegister: () => {
-        void registerPushDeviceForCurrentStore('manual')
-      },
+      notificationsEnabled: notificationSettings.enabled,
+      activityNotificationsEnabled: notificationSettings.announcementEnabled,
+      cleanupPending: notificationSettings.cleanupPending,
+      settingsError: notificationSettingsError,
+      onSetNotifications: enabled => { void changeNotifications(enabled) },
+      onSetActivityNotifications: enabled => { void changeActivityNotifications(enabled) },
+      onRetry: () => { void retryNotificationSettings() },
       onInstall: pwaInstall.promptInstall,
       onClose: () => {
         setNotificationOptInPanelOpen(false)

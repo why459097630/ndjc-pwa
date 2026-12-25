@@ -13,10 +13,16 @@ import {
 import {
   inspectShowcaseNotificationPermission,
   registerShowcasePushDeviceForCurrentStore,
+  readShowcaseNotificationSettings,
+  setShowcaseNotificationsEnabled,
+  setShowcaseActivityNotificationsEnabled,
+  retryShowcaseNotificationCleanup,
+  subscribeAnnouncementNotificationPreference,
   type ShowcaseNotificationMessageCode,
   type ShowcaseNotificationPermissionState,
   type ShowcaseNotificationRegistrationState
 } from '@/features/feature-showcase-web/push/showcasePushRegistrationService'
+import { subscribeNotificationDevicePreference } from '@/features/feature-showcase-web/push/notificationDevicePreference'
 import { showcaseFeatureAssembly } from '@/features/feature-showcase-web/showcaseFeatureAssembly'
 import { CleanNeutralShowcaseUiRenderer } from '@/ui-packs/ui-pack-clean-neutral-web/CleanNeutralShowcaseUiRenderer'
 import { AppRoot } from '@/core/runtime/AppRoot'
@@ -102,6 +108,15 @@ const showcaseBusinessLifecycle: AppRootBusinessLifecyclePort<
   inspectNotificationPermission: inspectShowcaseNotificationPermission,
   getNotificationAudience: screen => screen === 'Admin' ? 'merchant' : 'customer',
   registerPushDeviceForCurrentStore: registerShowcasePushDeviceForCurrentStore,
+  readNotificationSettings: readShowcaseNotificationSettings,
+  subscribeNotificationSettings: (storeId, update) => {
+    const device = subscribeNotificationDevicePreference(storeId, update)
+    const activity = subscribeAnnouncementNotificationPreference(storeId, update)
+    return () => { device(); activity() }
+  },
+  setNotificationsEnabled: setShowcaseNotificationsEnabled,
+  setActivityNotificationsEnabled: setShowcaseActivityNotificationsEnabled,
+  retryNotificationCleanup: retryShowcaseNotificationCleanup,
   recordOnlineState: recordShowcaseOnlineState,
   dispatchAppLifecycleEvent: dispatchShowcaseAppLifecycleEvent,
   getCurrentScreen: getCurrentShowcaseScreen,

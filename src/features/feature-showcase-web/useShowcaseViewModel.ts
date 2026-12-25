@@ -842,10 +842,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     announcementClickCountInFlightRef,
     announcementListRequestsRef,
     announcementEditorRef,
-    announcementNotificationsEnabled,
-    setAnnouncementNotificationsEnabled,
-    announcementNotificationsBusy,
-    setAnnouncementNotificationsBusy,
     announcementCards
   } = useShowcaseAnnouncementState(storeId, defaultUiState)
 
@@ -3288,8 +3284,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     notificationBadgeEpochRef,
     setPublicAnnouncementsLoading,
     clientId,
-    setAnnouncementNotificationsEnabled,
-    setAnnouncementNotificationsBusy,
     setAnnouncementLoadError,
     announcementRetryTargetRef,
     announcementCloudLoadedStoreRef,
@@ -4279,8 +4273,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const displayAdminAnnouncementCards = adminAnnouncementCards.map(card => resolveAnnouncementCardImages(card, resolveAnnouncementImage))
 
   const announcementsState = { ...buildShowcaseAnnouncementsUiState({
-    announcementNotificationsEnabled,
-    announcementNotificationsBusy,
     bottomBarState,
     storeProfileForUi,
     announcementCards: displayAnnouncementCards,
