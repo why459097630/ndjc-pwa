@@ -31,7 +31,7 @@ test('G-MYBOOK-04 @MYBOOK-04 付定金预约仅商家改期并同步退款截止
     await page.getByRole('button', { name: /^Appointments/ }).click()
     await page.getByText('Test Haircut', { exact: true }).first().click()
     await expect(page.getByRole('status').filter({ hasText: oldText })).toBeVisible()
-    await expect(page.getByText(/Contact the customer using the booking details or PWA chat/)).toBeVisible()
+    await expect(page.getByText(/Contact the customer using the booking details or Chat/)).toBeVisible()
     await expect(page.getByText(/Explain that the deposit refund deadline will change/)).toBeVisible()
     await page.getByRole('button', { name: '11:00', exact: true }).click()
     const preview = page.getByRole('status').filter({ hasText: /Full-refund deadline:/ })
