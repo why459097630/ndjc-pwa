@@ -149,6 +149,7 @@ export type AppointmentCloudQueryFilters = {
   cancelledBy?: string | null
   cancelledByNot?: string | null
   serviceTitle?: string | null
+  employee?: string | null
 }
 
 export type { DishCloudQueryFilters } from '../catalog/showcaseCatalogDomain'

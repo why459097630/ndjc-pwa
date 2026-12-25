@@ -178,6 +178,8 @@ export function useShowcaseBookingState(
 
   const [appointmentAdminServiceFilter, setAppointmentAdminServiceFilter] = useState(defaultUiState.appointmentAdminServiceFilter)
 
+  const [appointmentAdminEmployeeFilter, setAppointmentAdminEmployeeFilter] = useState('all')
+
   const [appointmentAdminHistoryDateFilter, setAppointmentAdminHistoryDateFilter] = useState<string | null>(defaultUiState.appointmentAdminHistoryDateFilter)
 
   const [focusedAdminAppointmentId, setFocusedAdminAppointmentId] = useState<string | null>(null)
@@ -430,6 +432,8 @@ export function useShowcaseBookingState(
     setAppointmentAdminStatusFilter,
     appointmentAdminServiceFilter,
     setAppointmentAdminServiceFilter,
+    appointmentAdminEmployeeFilter,
+    setAppointmentAdminEmployeeFilter,
     appointmentAdminHistoryDateFilter,
     setAppointmentAdminHistoryDateFilter,
     focusedAdminAppointmentId,
@@ -625,6 +629,7 @@ type ShowcaseAdminAppointmentsUiInput = {
   appointmentAdminDateFilter: string
   appointmentAdminStatusFilter: string
   appointmentAdminServiceFilter: string
+  appointmentAdminEmployeeFilter: string
   appointmentAdminHistoryDateFilter: string | null
   adminAppointmentsPagination: ShowcasePaginationRuntimeState
 }
@@ -650,6 +655,7 @@ export function buildShowcaseAdminAppointmentsUiState(input: ShowcaseAdminAppoin
     appointmentAdminDateFilter,
     appointmentAdminStatusFilter,
     appointmentAdminServiceFilter,
+    appointmentAdminEmployeeFilter,
     appointmentAdminHistoryDateFilter,
     adminAppointmentsPagination,
   } = input
@@ -682,6 +688,7 @@ export function buildShowcaseAdminAppointmentsUiState(input: ShowcaseAdminAppoin
     selectedDateFilter: appointmentAdminDateFilter,
     selectedStatusFilter: appointmentAdminStatusFilter,
     selectedServiceFilter: appointmentAdminServiceFilter,
+    selectedEmployeeFilter: appointmentAdminEmployeeFilter,
     historyDateFilter: appointmentAdminHistoryDateFilter,
 
     pagination: pageStateForUi(adminAppointmentsPagination)

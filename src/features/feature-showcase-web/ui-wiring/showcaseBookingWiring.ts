@@ -419,6 +419,7 @@ serviceFilterOptions: buildAppointmentServiceFilterOptions(uiState.appointments)
     selectedDateFilter: uiState.appointmentAdminDateFilter,
     selectedStatusFilter: uiState.appointmentAdminStatusFilter,
     selectedServiceFilter: uiState.appointmentAdminServiceFilter,
+    selectedEmployeeFilter: 'all',
     historyDateFilter: uiState.appointmentAdminHistoryDateFilter,
 
     pagination: DEFAULT_PAGINATION

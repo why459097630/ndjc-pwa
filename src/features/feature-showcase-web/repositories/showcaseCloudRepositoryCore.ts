@@ -978,6 +978,7 @@ async renameCategoryById(input: {
     preferredDateGte?: string | null
     preferredDateLt?: string | null
     serviceTitle?: string | null
+    employee?: string | null
     limit?: number
     offset?: number
     orderedForList?: boolean

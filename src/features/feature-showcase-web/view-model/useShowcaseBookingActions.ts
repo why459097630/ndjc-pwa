@@ -87,6 +87,7 @@ type ShowcaseBookingActionsContext = {
   appointmentAdminDateFilter: string
   appointmentAdminHistoryDateFilter: string | null
   appointmentAdminServiceFilter: string
+  appointmentAdminEmployeeFilter: string
   appointmentAdminStatusFilter: string
   appointmentCustomerDateFilter: string
   appointmentCustomerServiceFilter: string
@@ -114,6 +115,7 @@ type ShowcaseBookingActionsContext = {
   setAppointmentAdminDateFilter: StateSetter
   setAppointmentAdminHistoryDateFilter: StateSetter
   setAppointmentAdminServiceFilter: StateSetter
+  setAppointmentAdminEmployeeFilter: StateSetter
   setAppointmentAdminStatusFilter: StateSetter
   setAppointmentAvailableHoursText: StateSetter
   setAppointmentBookingWindowDays: StateSetter
@@ -187,7 +189,7 @@ const {
     currentChatRole,
     selectedDish,
   SHOWCASE_PAGE_SIZE, ShowcaseScreens, adminAppointmentsPagination, appointmentAdminDateFilter, appointmentAdminHistoryDateFilter, appointmentAdminServiceFilter,
-  appointmentAdminStatusFilter, appointmentAvailableHoursText, appointmentBookingWindowDays, appointmentCards, appointmentClosedDays, appointmentCloudCancelledByFilterFromUi,
+  appointmentAdminEmployeeFilter, appointmentAdminStatusFilter, appointmentAvailableHoursText, appointmentBookingWindowDays, appointmentCards, appointmentClosedDays, appointmentCloudCancelledByFilterFromUi,
   appointmentCloudCancelledByNotFilterFromUi, appointmentCloudDateFiltersFromUi, appointmentCloudServiceFilterFromUi, appointmentCloudStatusFilterFromUi, appointmentContactDraft, appointmentCustomerDateFilter,
   appointmentCustomerServiceFilter, appointmentCustomerStatusFilter, appointmentDateDraft, appointmentDetailBackTargetRef, appointmentBackTargetRef, appointmentLocalDateKey, appointmentMinimumNotice,
   appointmentNameDraft, appointmentNoteDraft, appointmentRequests, appointmentServiceDraft, appointmentSettings, appointmentSlotIntervalMinutes,
@@ -200,7 +202,7 @@ const {
   merchantSessionEnsureFailureMessage, merchantSessionEnsureSnackbarMessage, mergeUniqueById, nowMillis, parseShowcaseDateInput, persistAppointmentsLocally,
   applyAdminPendingAppointmentCount, pruneBookingSeenWhenCompletePageLoaded, pushPendingSync, registerAppointmentClientPushDevice, removePendingSync, repository, resolveDishImage,
   retryMerchantCloudOperationAfterAuthRefresh, screen, setAdminAppointmentFilterRows, setAdminAppointmentsPagination, setAppointmentAdminDateFilter, setAppointmentAdminHistoryDateFilter,
-  setAppointmentAdminServiceFilter, setAppointmentAdminStatusFilter, setAppointmentAvailableHoursText, setAppointmentBookingWindowDays, setAppointmentClosedDays, setAppointmentContactDraft,
+  setAppointmentAdminServiceFilter, setAppointmentAdminEmployeeFilter, setAppointmentAdminStatusFilter, setAppointmentAvailableHoursText, setAppointmentBookingWindowDays, setAppointmentClosedDays, setAppointmentContactDraft,
   setAppointmentCustomerDateFilter, setAppointmentCustomerServiceFilter, setAppointmentCustomerStatusFilter, setAppointmentDateDraft, setAppointmentError, setAppointmentMinimumNotice,
   setAppointmentNameDraft, setAppointmentNoteDraft, setAppointmentRequests, setAppointmentServiceDraft, setAppointmentSettings, setAppointmentSettingsSubmitting,
   setAppointmentSlotIntervalMinutes, setAppointmentSourceDishId, setAppointmentStatusSubmittingId, setAppointmentSuccess, setAppointmentTimeDraft, setAppointmentsEnabled,
@@ -1124,7 +1126,8 @@ const {
         status: appointmentAdminStatusFilter,
         service: appointmentAdminServiceFilter,
         today: appointmentLocalDateKey(new Date())
-      })
+      }).filter(item => appointmentAdminEmployeeFilter === 'all' ||
+        (appointmentAdminEmployeeFilter === 'unassigned' ? !item.employeeId : item.employeeId === appointmentAdminEmployeeFilter))
     }
 
     function filteredCustomerAppointments(): ShowcaseAppointmentCard[] {
@@ -1142,6 +1145,7 @@ const {
       statusFilter?: string | null
       serviceFilter?: string | null
       historyDateFilter?: string | null
+      employee?: string | null
     } = {}): AppointmentCloudQueryFilters {
       const dateFilter = String(input.dateFilter ?? appointmentAdminDateFilter).trim() || 'All'
       const statusFilter = String(input.statusFilter ?? appointmentAdminStatusFilter).trim() || 'All'
@@ -1151,6 +1155,7 @@ const {
         : input.historyDateFilter
 
       return {
+        employee: input.employee ?? appointmentAdminEmployeeFilter,
         ...appointmentCloudDateFiltersFromUi(dateFilter, historyDateFilter),
         status: appointmentCloudStatusFilterFromUi(statusFilter),
         cancelledBy: appointmentCloudCancelledByFilterFromUi(statusFilter),
@@ -1254,24 +1259,20 @@ const {
 
       setAppointmentAdminDateFilter(nextDateFilter)
       setAppointmentAdminHistoryDateFilter(null)
-      setAppointmentAdminServiceFilter('All')
 
       void refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters({
         dateFilter: nextDateFilter,
         historyDateFilter: null,
-        serviceFilter: 'All'
       }))
     }
 
     function onAppointmentAdminHistoryDateClear(): void {
       setAppointmentAdminHistoryDateFilter(null)
       setAppointmentAdminDateFilter('All')
-      setAppointmentAdminServiceFilter('All')
 
       void refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters({
         dateFilter: 'All',
         historyDateFilter: null,
-        serviceFilter: 'All'
       }))
     }
 
@@ -1282,12 +1283,10 @@ const {
 
       setAppointmentAdminHistoryDateFilter(safeValue)
       setAppointmentAdminDateFilter('All')
-      setAppointmentAdminServiceFilter('All')
 
       void refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters({
         dateFilter: 'All',
         historyDateFilter: safeValue,
-        serviceFilter: 'All'
       }))
     }
 
@@ -1305,15 +1304,9 @@ const {
       const nextStatusFilter = value.trim() || 'All'
 
       setAppointmentAdminStatusFilter(nextStatusFilter)
-      setAppointmentAdminDateFilter('All')
-      setAppointmentAdminHistoryDateFilter(null)
-      setAppointmentAdminServiceFilter('All')
 
       void refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters({
-        dateFilter: 'All',
-        statusFilter: nextStatusFilter,
-        serviceFilter: 'All',
-        historyDateFilter: null
+        statusFilter: nextStatusFilter
       }))
     }
 
@@ -1370,6 +1363,12 @@ const {
       setAppointmentContactDraft(value)
       setAppointmentError(null)
       setAppointmentSuccess(null)
+    }
+
+    function onAppointmentAdminEmployeeFilterChange(value: string): void {
+      const employee = value.trim() || 'all'
+      setAppointmentAdminEmployeeFilter(employee)
+      void refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters({ employee }))
     }
 
     function onAppointmentCustomerDateFilterChange(value: string): void {
@@ -1495,7 +1494,8 @@ const {
         (!filters.status || item.status === filters.status) &&
         (!filters.cancelledBy || item.cancelledBy === filters.cancelledBy) &&
         (!filters.cancelledByNot || item.cancelledBy !== filters.cancelledByNot) &&
-        (!filters.serviceTitle || item.serviceTitle === filters.serviceTitle))
+        (!filters.serviceTitle || item.serviceTitle === filters.serviceTitle) &&
+        (!filters.employee || filters.employee === 'all' || (filters.employee === 'unassigned' ? !item.employeeId : item.employeeId === filters.employee)))
     }
 
     async function refreshAdminAppointmentsFromCloud(
@@ -1553,6 +1553,7 @@ const {
         cancelledBy: filtersInput.cancelledBy,
         cancelledByNot: filtersInput.cancelledByNot,
         serviceTitle: filtersInput.serviceTitle,
+        employee: filtersInput.employee,
         limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
         offset: 0,
         onPageReady: rows => {
@@ -1822,6 +1823,7 @@ const {
           cancelledBy: filters.cancelledBy,
           cancelledByNot: filters.cancelledByNot,
           serviceTitle: filters.serviceTitle,
+          employee: filters.employee,
           limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
           offset: adminAppointmentsPagination.nextOffset
         })
@@ -2033,6 +2035,7 @@ const {
       onStatusFilterChange: onAppointmentAdminStatusFilterChange,
 
       onServiceFilterChange: onAppointmentAdminServiceFilterChange,
+      onEmployeeFilterChange: onAppointmentAdminEmployeeFilterChange,
 
       onHistoryDateSelected: onAppointmentAdminHistoryDateSelected,
 
@@ -2088,9 +2091,11 @@ const {
       dateFilter: 'All',
       statusFilter: targetStatusFilter,
       serviceFilter: 'All',
-      historyDateFilter: null
+      historyDateFilter: null,
+      employee: 'all'
     })
 
+    setAppointmentAdminEmployeeFilter('all')
     setAppointmentAdminDateFilter('All')
     setAppointmentAdminHistoryDateFilter(null)
     setAppointmentAdminStatusFilter(targetStatusFilter)

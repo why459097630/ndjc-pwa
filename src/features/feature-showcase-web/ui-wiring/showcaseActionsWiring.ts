@@ -427,6 +427,7 @@ export function createNoopAdminAppointmentsActions(
     onDateFilterChange: noopString,
     onStatusFilterChange: noopString,
     onServiceFilterChange: noopString,
+    onEmployeeFilterChange: noopString,
     onHistoryDateSelected: noopString,
     onHistoryDateClear: noop,
     onConsumeFocusedAppointment: noop,

@@ -258,6 +258,22 @@ export function customerAppointmentStatusFilterForPush(input: {
   return 'All'
 }
 
+export function matchesAppointmentStatusAndService(
+  item: Pick<ShowcaseAppointmentCard, 'statusLabel' | 'cancelledBy' | 'serviceTitle'>,
+  status: string, service: string
+): boolean {
+  const selectedStatus = status.trim() || 'All'
+  const selectedService = service.trim() || 'All'
+  const statusKey = selectedStatus.toLowerCase()
+  if (selectedService !== 'All' && (item.serviceTitle?.trim() || 'General appointment') !== selectedService) return false
+  if (statusKey === 'all') return true
+  if (statusKey === 'cancelled' || statusKey === 'cancelled by customer') {
+    return String(item.statusLabel || '').trim().toLowerCase() === 'cancelled' &&
+      (String(item.cancelledBy || '').trim().toLowerCase() === 'customer') === (statusKey === 'cancelled by customer')
+  }
+  return item.statusLabel === selectedStatus
+}
+
 export function filterAppointmentCards(
   cards: ShowcaseAppointmentCard[],
   filters: {
@@ -287,19 +303,7 @@ export function filterAppointmentCards(
       if (selectedDate === 'All') return item.preferredDate >= filters.today
       return item.preferredDate === selectedDate
     })
-    .filter(item => {
-      const serviceTitle = item.serviceTitle?.trim() || 'General appointment'
-      return selectedService === 'All' || serviceTitle === selectedService
-    })
-    .filter(item => {
-      if (statusKey === 'all') return true
-      if (statusKey === 'cancelled' || statusKey === 'cancelled by customer') {
-        const cancelled = String(item.statusLabel || '').trim().toLowerCase() === 'cancelled'
-        const byCustomer = String(item.cancelledBy || '').trim().toLowerCase() === 'customer'
-        return cancelled && byCustomer === (statusKey === 'cancelled by customer')
-      }
-      return item.statusLabel === selectedStatus
-    })
+    .filter(item => matchesAppointmentStatusAndService(item, selectedStatus, selectedService))
     .sort((left, right) => {
       if (newestFirst) {
         return right.preferredDate.localeCompare(left.preferredDate) ||

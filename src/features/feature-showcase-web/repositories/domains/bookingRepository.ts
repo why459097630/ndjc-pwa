@@ -405,6 +405,7 @@ export class BookingRepository {
     preferredDateGte?: string | null
     preferredDateLt?: string | null
     serviceTitle?: string | null
+    employee?: string | null
     limit?: number
     offset?: number
     orderedForList?: boolean
@@ -430,13 +431,16 @@ export class BookingRepository {
       const historyOrder = merchant
         ? ['cancelled', 'completed', 'no_show'].includes(status)
         : Boolean(preferredDateLt)
+      const employee = merchant && input.employee && input.employee !== 'all' ? input.employee : null
       const payload = {
         p_store_id: storeId, ...(merchant ? {} : { p_client_id: clientId || null, p_merchant: false }),
         p_status: status || null, p_cancelled_by: cancelledBy || null, p_cancelled_by_not: cancelledByNot || null,
         p_date: preferredDate || null, p_date_gte: preferredDateGte || null, p_date_lt: preferredDateLt || null,
-        p_service: serviceTitle || null, p_history_order: historyOrder, p_limit: limit, p_offset: offset
+        p_service: serviceTitle || null, p_history_order: historyOrder, p_limit: limit, p_offset: offset,
+        ...(employee ? { p_employee: employee } : {})
       }
-      const url = this.context.restUrl(merchant ? 'rpc/ndjc_merchant_appointment_list_page' : 'rpc/ndjc_appointment_list_page')
+      const url = this.context.restUrl(employee ? 'rpc/ndjc_merchant_appointment_employee_page' :
+        merchant ? 'rpc/ndjc_merchant_appointment_list_page' : 'rpc/ndjc_appointment_list_page')
       const [code, body] = merchant
         ? await this.context.httpAuthPost(url, payload, 'return=representation', storeId)
         : await this.context.httpPost(url, payload, 'return=representation', storeId, clientId)

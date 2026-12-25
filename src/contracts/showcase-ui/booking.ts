@@ -170,6 +170,7 @@ export type ShowcaseAdminAppointmentsUiState = {
   selectedDateFilter: string
   selectedStatusFilter: string
   selectedServiceFilter: string
+  selectedEmployeeFilter: string
   historyDateFilter: string | null
 
   pagination: ShowcasePaginationUiState
@@ -246,6 +247,7 @@ export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   onDateFilterChange: (value: string) => void
   onStatusFilterChange: (value: string) => void
   onServiceFilterChange: (value: string) => void
+  onEmployeeFilterChange: (value: string) => void
   onHistoryDateSelected: (value: string) => void
   onHistoryDateClear: () => void
   onConsumeFocusedAppointment: () => void
