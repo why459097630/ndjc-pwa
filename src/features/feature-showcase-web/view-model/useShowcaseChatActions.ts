@@ -37,6 +37,8 @@ import type {
   ShowcaseMerchantChatListActions
 } from '../showcaseUiContract'
 
+export type ShowcaseChatSearchPagedRead = ShowcasePagedRead<ChatSearchResult> & { displayRows: ChatSearchResult[] }
+
 export type ShowcaseThreadPagedRead = ShowcasePagedRead<ChatThreadSummary> & { displayRows: ChatThreadSummary[] }
 
 type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
@@ -45,7 +47,7 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   chatListReadCacheRef: { current: ShowcaseReadCache<ShowcaseThreadPagedRead> }
   chatMediaReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<ChatMediaItem>> }
   chatListPagingRef: { current: { identity: string; listMore: boolean; searchMore: number | null; lastFullAt: number } }
-  chatSearchReadCacheRef: { current: ShowcaseReadCache<import('../chat/showcaseChatModels').ChatSearchResult[]> }
+  chatSearchReadCacheRef: { current: ShowcaseReadCache<ShowcaseChatSearchPagedRead> }
   chatSearchDebounceRef: { current: number | null }
   currentScreenRef: { current: ShowcaseScreenName }
   appointmentRequests: CloudAppointmentRequest[]
@@ -2644,311 +2646,136 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     }
   }
 
+  function chatSearchCacheKey(query: string): string {
+    return showcaseReadKey(storeId, currentChatPerspectiveRole(), clientId,
+      merchantSession?.authUserId ?? null, chatSearchScopeRef.current, activeConversationId, query.toLowerCase())
+  }
+
+  function chatSearchResultId(item: ChatSearchResult): string {
+    return JSON.stringify([item.conversationId, item.messageId])
+  }
+
   async function rebuildChatSearchResultsForQuery(valueInput: string): Promise<void> {
     const query = valueInput.trim()
-    const queryLower = query.toLowerCase()
     const loadSeq = ++chatSearchLoadSeqRef.current
     const limit = SHOWCASE_PAGE_SIZE.chatSearchResults
     const cache = chatSearchReadCacheRef.current
     const version = cache.version()
-    const key = showcaseReadKey(storeId, currentChatPerspectiveRole(), clientId,
-      merchantSession?.authUserId ?? null, chatSearchScopeRef.current, activeConversationId, queryLower)
+    const key = chatSearchCacheKey(query)
     const cached = cache.get(key)
-    setChatSearchResults(cached ?? [])
-
-    if (!queryLower) {
-      setChatSearchResults([])
-      setChatSearchPagination({
-        nextOffset: 0,
-        hasMore: false,
-        isLoadingMore: false
-      })
+    const current = () => chatSearchLoadSeqRef.current === loadSeq && cache.version() === version
+    setChatSearchResults(cached?.displayRows ?? [])
+    if (!query) {
+      setChatSearchPagination({ nextOffset: 0, hasMore: false, isLoadingMore: false })
       return
     }
-
-    setChatSearchPagination({
-      nextOffset: 0,
-      hasMore: true,
-      isLoadingMore: true
-    })
-
+    setChatSearchPagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
+      { nextOffset: 0, hasMore: false, isLoadingMore: true })
+    const inConversation = chatSearchScopeRef.current === 'InConversation'
+    const conversationId = String(activeConversationId || '').trim()
+    const role = currentChatPerspectiveRole()
     try {
-      if (chatSearchScopeRef.current === 'InConversation') {
-        const conversationId = String(activeConversationId || '').trim()
-
-        if (!conversationId) {
-          if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-          setChatSearchResults([])
-          setChatSearchPagination({
-            nextOffset: 0,
-            hasMore: false,
-            isLoadingMore: false
-          })
-          return
-        }
-
-        const localResults = await chatRepository.searchLocalMessagesByConversationKeyword(
-          storeId,
-          conversationId,
-          query,
-          limit
-        )
-
-        if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-        const localUiResults = localResults.map(buildChatSearchResultFromEntity)
-        if (cached === undefined) setChatSearchResults(localUiResults)
-
-        const effectiveRole = currentChatPerspectiveRole()
-
-        if (effectiveRole === 'merchant') {
-          const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-          if (!validSession) {
-            if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-            setChatSearchPagination({
-              nextOffset: 0,
-              hasMore: false,
-              isLoadingMore: false
-            })
-            setStatusMessage(merchantSessionEnsureFailureMessage())
-            showSnackbar(merchantSessionEnsureSnackbarMessage())
-            return
-          }
-
-          setStoreMerchantSessionFromAuthSession(validSession)
-          bindMerchantSessionToRepository(repository)
-        }
-
+      if (inConversation && !conversationId) {
+        if (current()) setChatSearchPagination({ nextOffset: 0, hasMore: false, isLoadingMore: false })
+        return
+      }
+      if (!inConversation || role === 'merchant') {
+        const session = await ensureValidMerchantSessionLoadedForCloud()
+        if (!current()) return
+        if (!session) throw new Error(merchantSessionEnsureFailureMessage())
+        setStoreMerchantSessionFromAuthSession(session)
+        bindMerchantSessionToRepository(repository)
+      }
+      const local = inConversation
+        ? await chatRepository.searchLocalMessagesByConversationKeyword(storeId, conversationId, query, limit)
+        : await chatRepository.searchLocalMessagesByStoreKeyword({
+          storeId, keyword: query, limit, maxScan: SHOWCASE_PAGE_SIZE.chatSearchMaxLocalScan
+        })
+      if (!current()) return
+      const localRows = local.map(buildChatSearchResultFromEntity)
+      if (!cached) setChatSearchResults(localRows)
+      const effectiveClientId = role === 'merchant'
+        ? activeConversation?.clientId || merchantChatThreads.find(thread => thread.conversationId === conversationId)?.clientId || clientId
+        : clientId
+      const read = async (offset: number): Promise<ChatSearchResult[]> => {
         const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-        const effectiveClientId = effectiveRole === 'merchant'
-          ? activeConversation?.clientId || merchantChatThreads.find(thread => thread.conversationId === conversationId)?.clientId || clientId
-          : clientId
-
-        const cloudResults = await chatRepository.searchCloudMessagesByConversationKeyword({
-          storeId,
-          conversationId,
-          keyword: query,
-          perspectiveRole: effectiveRole,
-          clientId: effectiveClientId,
-          limit,
-          offset: 0,
-          traceId
-        })
-
-        if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-        const cloudUiResults = cloudResults.map(buildChatSearchResultFromEntity)
-
-        const results = mergeChatSearchResults(localUiResults, cloudUiResults)
-        cache.set(key, results, version)
-        setChatSearchResults(results)
-        setChatSearchPagination({
-          nextOffset: limit,
-          hasMore: cloudResults.length >= limit,
-          isLoadingMore: false
-        })
-        return
+        const messages = inConversation
+          ? await chatRepository.searchCloudMessagesByConversationKeyword({
+            storeId, conversationId, keyword: query, perspectiveRole: role,
+            clientId: effectiveClientId, limit, offset, traceId
+          })
+          : await chatRepository.searchCloudMessagesByStoreKeyword({
+            storeId, keyword: query, perspectiveRole: 'merchant', clientId: null, limit, offset, traceId
+          })
+        return messages.map(buildChatSearchResultFromEntity)
       }
-
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-        setChatSearchResults([])
-        setChatSearchPagination({
-          nextOffset: 0,
-          hasMore: false,
-          isLoadingMore: false
-        })
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      const localResults = await chatRepository.searchLocalMessagesByStoreKeyword({
-        storeId,
-        keyword: query,
-        limit,
-        maxScan: SHOWCASE_PAGE_SIZE.chatSearchMaxLocalScan
-      })
-
-      if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-      const localUiResults = localResults.map(buildChatSearchResultFromEntity)
-      if (cached === undefined) setChatSearchResults(localUiResults)
-
-      const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-      const cloudResults = await chatRepository.searchCloudMessagesByStoreKeyword({
-        storeId,
-        keyword: query,
-        perspectiveRole: 'merchant',
-        clientId: null,
-        limit,
-        offset: 0,
-        traceId
-      })
-
-      if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-      const cloudUiResults = cloudResults.map(buildChatSearchResultFromEntity)
-
-      const results = mergeChatSearchResults(localUiResults, cloudUiResults)
-      cache.set(key, results, version)
-      setChatSearchResults(results)
-      setChatSearchPagination({
-        nextOffset: limit,
-        hasMore: cloudResults.length >= limit,
-        isLoadingMore: false
-      })
-    } catch {
-      if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-      setChatSearchPagination({
-        nextOffset: 0,
-        hasMore: true,
-        isLoadingMore: false,
-        error: 'Failed to search messages.'
-      })
-      setStatusMessage('Failed to search messages.')
+      const snapshot = await refreshPagedRead(read, limit, cached, chatSearchResultId, current)
+      if (!snapshot || !current()) return
+      const displayRows = mergeChatSearchResults(localRows, snapshot.rows)
+      cache.set(key, { ...snapshot, displayRows }, version)
+      setChatSearchResults(displayRows)
+      setChatSearchPagination(pagedReadPagination(snapshot))
+    } catch (error) {
+      if (!current()) return
+      setChatSearchPagination(cached ? pagedReadPagination(cached) :
+        { nextOffset: 0, hasMore: true, isLoadingMore: false, error: 'Failed to search messages.' })
+      setStatusMessage(error instanceof Error ? error.message : 'Failed to search messages.')
     }
   }
 
   async function loadMoreChatSearchResults(): Promise<void> {
     const query = chatFindQuery.trim()
-
     if (!query || chatSearchPagination.isLoadingMore || !chatSearchPagination.hasMore) return
-
+    const cache = chatSearchReadCacheRef.current
+    const version = cache.version()
+    const key = chatSearchCacheKey(query)
+    const previous = cache.get(key)
+    if (!previous) {
+      await rebuildChatSearchResultsForQuery(query)
+      return
+    }
     const loadSeq = ++chatSearchLoadSeqRef.current
-    const offset = chatSearchPagination.nextOffset
+    const current = () => chatSearchLoadSeqRef.current === loadSeq && cache.version() === version && cache.get(key) === previous
     const limit = SHOWCASE_PAGE_SIZE.chatSearchResults
-
-    setChatSearchPagination(current => ({
-      ...current,
-      error: null,
-      isLoadingMore: true
-    }))
-
+    const inConversation = chatSearchScopeRef.current === 'InConversation'
+    const conversationId = String(activeConversationId || '').trim()
+    const role = currentChatPerspectiveRole()
+    setChatSearchPagination({ ...pagedReadPagination(previous), isLoadingMore: true })
     try {
-      if (chatSearchScopeRef.current === 'InConversation') {
-        const conversationId = String(activeConversationId || '').trim()
-
-        if (!conversationId) {
-          if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-          setChatSearchPagination({
-            nextOffset: 0,
-            hasMore: false,
-            isLoadingMore: false
-          })
-          return
-        }
-
-        const effectiveRole = currentChatPerspectiveRole()
-
-        if (effectiveRole === 'merchant') {
-          const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-          if (!validSession) {
-            if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-            setChatSearchPagination(current => ({
-              ...current,
-              hasMore: false,
-              isLoadingMore: false
-            }))
-            setStatusMessage(merchantSessionEnsureFailureMessage())
-            showSnackbar(merchantSessionEnsureSnackbarMessage())
-            return
-          }
-
-          setStoreMerchantSessionFromAuthSession(validSession)
-          bindMerchantSessionToRepository(repository)
-        }
-
-        const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-        const effectiveClientId = effectiveRole === 'merchant'
-          ? activeConversation?.clientId || merchantChatThreads.find(thread => thread.conversationId === conversationId)?.clientId || clientId
-          : clientId
-
-        const nextResults = await chatRepository.searchCloudMessagesByConversationKeyword({
-          storeId,
-          conversationId,
-          keyword: query,
-          perspectiveRole: effectiveRole,
-          clientId: effectiveClientId,
-          limit,
-          offset,
-          traceId
-        })
-
-        if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-        const nextUiResults = nextResults.map(buildChatSearchResultFromEntity)
-
-        setChatSearchResults(current => mergeChatSearchResults(current, nextUiResults))
-        setChatSearchPagination({
-          nextOffset: offset + limit,
-          hasMore: nextResults.length >= limit,
-          isLoadingMore: false
-        })
-        return
+      if (inConversation && !conversationId) return
+      if (!inConversation || role === 'merchant') {
+        const session = await ensureValidMerchantSessionLoadedForCloud()
+        if (!current()) return
+        if (!session) throw new Error(merchantSessionEnsureFailureMessage())
+        setStoreMerchantSessionFromAuthSession(session)
+        bindMerchantSessionToRepository(repository)
       }
-
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-        setChatSearchPagination(current => ({
-          ...current,
-          hasMore: false,
-          isLoadingMore: false
-        }))
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
       const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-      const nextResults = await chatRepository.searchCloudMessagesByStoreKeyword({
-        storeId,
-        keyword: query,
-        perspectiveRole: 'merchant',
-        clientId: null,
-        limit,
-        offset,
-        traceId
-      })
-
-      if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-      const nextUiResults = nextResults.map(buildChatSearchResultFromEntity)
-
-      setChatSearchResults(current => mergeChatSearchResults(current, nextUiResults))
-      setChatSearchPagination({
-        nextOffset: offset + limit,
-        hasMore: nextResults.length >= limit,
-        isLoadingMore: false
-      })
-    } catch {
-      if (chatSearchLoadSeqRef.current !== loadSeq) return
-
-      setChatSearchPagination(current => ({
-        ...current,
-        isLoadingMore: false,
-        error: 'Failed to load more search results.'
-      }))
-      setStatusMessage('Failed to load more search results.')
+      const effectiveClientId = role === 'merchant'
+        ? activeConversation?.clientId || merchantChatThreads.find(thread => thread.conversationId === conversationId)?.clientId || clientId
+        : clientId
+      const messages = inConversation
+        ? await chatRepository.searchCloudMessagesByConversationKeyword({
+          storeId, conversationId, keyword: query, perspectiveRole: role, clientId: effectiveClientId,
+          limit, offset: previous.nextOffset, traceId
+        })
+        : await chatRepository.searchCloudMessagesByStoreKeyword({
+          storeId, keyword: query, perspectiveRole: 'merchant', clientId: null,
+          limit, offset: previous.nextOffset, traceId
+        })
+      if (!current()) return
+      const rows = messages.map(buildChatSearchResultFromEntity)
+      const snapshot = pagedReadAppend(previous, rows, limit, chatSearchResultId)
+      const displayRows = mergeChatSearchResults(previous.displayRows, rows)
+      cache.set(key, { ...snapshot, displayRows }, version)
+      setChatSearchResults(displayRows)
+      setChatSearchPagination(pagedReadPagination(snapshot))
+    } catch (error) {
+      if (!current()) return
+      setChatSearchPagination({ ...pagedReadPagination(previous), error: 'Failed to load more search results.' })
+      setStatusMessage(error instanceof Error ? error.message : 'Failed to load more search results.')
+    } finally {
+      if (current() && inConversation && !conversationId) setChatSearchPagination(pagedReadPagination(previous))
     }
   }
 

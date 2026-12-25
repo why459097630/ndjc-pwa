@@ -213,7 +213,7 @@ import {
   sortedAppointmentsForStorage
 } from './booking/showcaseBookingDomain'
 import { createShowcaseAnnouncementActions } from './view-model/useShowcaseAnnouncementActions'
-import { createShowcaseChatActionObjects, type ShowcaseThreadPagedRead } from './view-model/useShowcaseChatActions'
+import { createShowcaseChatActionObjects, type ShowcaseThreadPagedRead, type ShowcaseChatSearchPagedRead } from './view-model/useShowcaseChatActions'
 import { useShowcaseChatVisibilityEffects } from './view-model/useShowcaseChatState'
 import {
   catalogItemsFromIds,
@@ -1008,7 +1008,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatListPagingRef.current = { identity: showcaseReadKey(storeId, merchantSession?.authUserId ?? null),
       listMore: false, searchMore: null, lastFullAt: 0 }
   }
-  const chatSearchReadCacheRef = useRef(new ShowcaseReadCache<ChatSearchResult[]>())
+  const chatSearchReadCacheRef = useRef(new ShowcaseReadCache<ShowcaseChatSearchPagedRead>())
   const announcementReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<CloudAnnouncement>>())
   const announcementPushFocusRef = useRef<{ storeId: string; id: string; item: CloudAnnouncement | null } | null>(null)
   useEffect(() => {
@@ -1025,13 +1025,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       publicPage && publicPage.nextOffset > SHOWCASE_PAGE_SIZE.publicAnnouncements ||
       merchantPage && merchantPage.nextOffset > SHOWCASE_PAGE_SIZE.adminAnnouncements)
   }
-  const bookingReadCacheRef = useRef(new ShowcaseReadCache<CloudAppointmentRequest[]>())
+  const bookingReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<CloudAppointmentRequest>>())
   const calendarReadCacheRef = useRef(new ShowcaseReadCache<BookingCalendarData>())
   const employeeReadCacheRef = useRef(new ShowcaseReadCache<unknown>())
   const bookingIdentity = showcaseReadKey(storeId, appointmentCacheScope, clientId)
-  const bookingListRequestSeqRef = useRef({ storeId, identity: bookingIdentity, merchant: 0, customer: 0 })
+  const bookingListRequestSeqRef = useRef({ storeId, identity: bookingIdentity, merchant: 0, customer: 0, merchantRefreshing: null as number | null, customerRefreshing: null as number | null, merchantMore: null as symbol | null, customerMore: null as symbol | null })
   if (bookingListRequestSeqRef.current.identity !== bookingIdentity) {
-    bookingListRequestSeqRef.current = { storeId, identity: bookingIdentity, merchant: 0, customer: 0 }
+    bookingListRequestSeqRef.current = { storeId, identity: bookingIdentity, merchant: 0, customer: 0, merchantRefreshing: null, customerRefreshing: null, merchantMore: null, customerMore: null }
     bookingReadCacheRef.current.clear()
     calendarReadCacheRef.current.clear()
     employeeReadCacheRef.current.clear()

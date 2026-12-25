@@ -1,5 +1,6 @@
 'use client'
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
+import { pagedReadAppend, pagedReadPagination, refreshPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
 import { cacheAppointmentSettings, loadAppointmentsFromStorage as loadScopedAppointments, saveAppointmentsToStorage } from './showcaseViewModelUtils'
 import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
@@ -61,10 +62,10 @@ type ShowcaseBookingActionsContext = {
   setRescheduleDraft: Dispatch<SetStateAction<import('./useShowcaseBookingState').ShowcaseRescheduleDraft | null>>
   setRescheduleError: Dispatch<SetStateAction<string | null>>
   refreshReschedule: () => void
-  bookingReadCacheRef: { current: ShowcaseReadCache<CloudAppointmentRequest[]> }
+  bookingReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<CloudAppointmentRequest>> }
   appointmentCacheScope: string | null
   invalidateBookingReadCaches: () => void
-  bookingListRequestSeqRef: { current: { storeId: string; merchant: number; customer: number } }
+  bookingListRequestSeqRef: { current: { storeId: string; merchant: number; customer: number; merchantRefreshing: number | null; customerRefreshing: number | null; merchantMore: symbol | null; customerMore: symbol | null } }
   bookingMutationRef: { current: symbol | null }
   bookingMutationStoreRef: { current: string }
   isMountedRef: { current: boolean }
@@ -1510,161 +1511,131 @@ const {
     }
 
     async function refreshAdminAppointmentsFromCloud(
-    statusMessageOverride: string | null = null,
-    filtersInput: AppointmentCloudQueryFilters = currentAdminAppointmentCloudFilters()
-  ): Promise<void> {
-    const requests = bookingListRequestSeqRef.current
-    const seq = ++requests.merchant
-    const cache = bookingReadCacheRef.current
-    const cacheVersion = cache.version()
-    const cacheKey = showcaseReadKey(storeId, appointmentCacheScope, 'merchant', filtersInput)
-    const cached = appointmentCacheScope?.startsWith('merchant:') ? cache.get(cacheKey) : undefined
-    if (cached !== undefined) {
-      setAppointmentRequests(cached)
-      resetAdminAppointmentsPaginationForFirstPage(cached.length)
-    } else if (appointmentCacheScope?.startsWith('merchant:') && isAdminLoggedInRef.current) {
-      const local = cachedAppointmentsForFilters(appointmentCacheScope, filtersInput)
-      if (local.length) {
-        setAppointmentRequests(local)
-        setAdminAppointmentsPagination((current: ShowcasePaginationRuntimeState) => ({ ...current, hasMore: false, isLoadingMore: false }))
-      }
-    }
-    const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.merchant === seq
-    setAppointmentsRefreshing(true)
-    setAdminAppointmentsPagination(current => ({ ...current, isLoadingMore: false }))
-
-    try {
-      const validSession = await ensureValidMerchantSessionLoadedForCloud()
-      if (!isCurrent()) return
-      if (!validSession) {
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        setAdminAppointmentFilterRows([])
-        return
-      }
-
-      setStoreMerchantSessionFromAuthSession(validSession)
-      bindMerchantSessionToRepository(repository)
-
-      // Settings and filter choices must not delay rendering the appointment rows.
-      void repository.fetchAppointmentSettings(storeId).then(settings => {
-        if (isCurrent() && settings) applyCloudAppointmentSettings(settings)
-      }).catch(error => { if (isCurrent()) console.warn('Appointment settings refresh failed.', error) })
-      void repository.fetchAppointmentFilterRows({ storeId, merchant: true }).then(rows => {
-        if (isCurrent()) setAdminAppointmentFilterRows(rows)
-      }).catch(error => { if (isCurrent()) console.warn('Appointment filters refresh failed.', error) })
-
-      const items = await repository.fetchAppointmentRequests({
-        orderedForList: true,
-        storeId,
-        merchant: true,
-        preferredDate: filtersInput.preferredDate,
-        preferredDateGte: filtersInput.preferredDateGte,
-        preferredDateLt: filtersInput.preferredDateLt,
-        status: filtersInput.status,
-        cancelledBy: filtersInput.cancelledBy,
-        cancelledByNot: filtersInput.cancelledByNot,
-        serviceTitle: filtersInput.serviceTitle,
-        employee: filtersInput.employee,
-        limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
-        offset: 0,
-        onPageReady: rows => {
-          if (!isCurrent()) return
-          const firstPage = sortedAppointmentsForStorage(rows)
-          setAppointmentRequests(firstPage)
-          resetAdminAppointmentsPaginationForFirstPage(firstPage.length)
-          void hydrateAppointmentLinkedDishesFromRequests(firstPage)
+      statusMessageOverride: string | null = null,
+      filtersInput: AppointmentCloudQueryFilters = currentAdminAppointmentCloudFilters()
+    ): Promise<void> {
+      const requests = bookingListRequestSeqRef.current
+      const seq = ++requests.merchant
+      requests.merchantRefreshing = seq
+      requests.merchantMore = null
+      const cache = bookingReadCacheRef.current
+      const version = cache.version()
+      const key = showcaseReadKey(storeId, appointmentCacheScope, 'merchant', filtersInput)
+      const cached = appointmentCacheScope?.startsWith('merchant:') ? cache.get(key) : undefined
+      const local = !cached && appointmentCacheScope?.startsWith('merchant:') && isAdminLoggedInRef.current
+        ? cachedAppointmentsForFilters(appointmentCacheScope, filtersInput) : []
+      setAppointmentRequests(cached ? sortedAppointmentsForStorage(cached.rows) : local)
+      setAdminAppointmentsPagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
+        { nextOffset: 0, hasMore: false, isLoadingMore: false })
+      const current = () => bookingListRequestSeqRef.current === requests && requests.merchant === seq && cache.version() === version
+      setAppointmentsRefreshing(true)
+      try {
+        const validSession = await ensureValidMerchantSessionLoadedForCloud()
+        if (!current()) return
+        if (!validSession) {
+          setStatusMessage(merchantSessionEnsureFailureMessage())
+          setAdminAppointmentFilterRows([])
+          return
         }
-      })
-      if (!isCurrent()) return
-      const sortedItems = sortedAppointmentsForStorage(items)
-      cache.set(cacheKey, sortedItems, cacheVersion)
-      const byId = new Map(sortedItems.map(item => [item.id, item]))
-      // Deposit summaries can arrive after another page or a newer booking change.
-      setAppointmentRequests((current: CloudAppointmentRequest[]) => current.map(item => {
-        const refreshed = byId.get(item.id)
-        return refreshed && refreshed.updatedAt === item.updatedAt && refreshed.employeeId === item.employeeId
-          ? refreshed : item
-      }))
-      saveAppointmentsToStorage(storeId, sortedItems, 'merchant:' + validSession.authUserId)
-      void refreshAdminBookingBadge()
-      setStatusMessage(statusMessageOverride || 'Appointments refreshed.')
-    } catch (error) {
-      if (!isCurrent()) return
-      const message = error instanceof Error ? error.message : 'Appointments refresh failed.'
-      setStatusMessage(message)
-      showSnackbar(message)
-    } finally {
-      if (isCurrent()) setAppointmentsRefreshing(false)
+        setStoreMerchantSessionFromAuthSession(validSession)
+        bindMerchantSessionToRepository(repository)
+        void repository.fetchAppointmentSettings(storeId).then(settings => {
+          if (current() && settings) applyCloudAppointmentSettings(settings)
+        }).catch(error => { if (current()) console.warn('Appointment settings refresh failed.', error) })
+        void repository.fetchAppointmentFilterRows({ storeId, merchant: true }).then(rows => {
+          if (current()) setAdminAppointmentFilterRows(rows)
+        }).catch(error => { if (current()) console.warn('Appointment filters refresh failed.', error) })
+        const snapshot = await refreshPagedRead(offset => repository.fetchAppointmentRequests({
+          orderedForList: true, storeId, merchant: true,
+          preferredDate: filtersInput.preferredDate, preferredDateGte: filtersInput.preferredDateGte,
+          preferredDateLt: filtersInput.preferredDateLt, status: filtersInput.status,
+          cancelledBy: filtersInput.cancelledBy, cancelledByNot: filtersInput.cancelledByNot,
+          serviceTitle: filtersInput.serviceTitle, employee: filtersInput.employee,
+          limit: SHOWCASE_PAGE_SIZE.merchantAppointments, offset,
+          onPageReady: !cached && offset === 0 ? rows => {
+            if (!current()) return
+            const first = sortedAppointmentsForStorage(rows)
+            setAppointmentRequests(first)
+            void hydrateAppointmentLinkedDishesFromRequests(first)
+          } : undefined
+        }), SHOWCASE_PAGE_SIZE.merchantAppointments, cached, item => item.id, current)
+        if (!snapshot || !current()) return
+        cache.set(key, snapshot, version)
+        const rows = sortedAppointmentsForStorage(snapshot.rows)
+        setAppointmentRequests(rows)
+        setAdminAppointmentsPagination(pagedReadPagination(snapshot))
+        saveAppointmentsToStorage(storeId, rows, 'merchant:' + validSession.authUserId)
+        void hydrateAppointmentLinkedDishesFromRequests(rows)
+        void refreshAdminBookingBadge()
+        setStatusMessage(statusMessageOverride || 'Appointments refreshed.')
+      } catch (error) {
+        if (!current()) return
+        const message = error instanceof Error ? error.message : 'Appointments refresh failed.'
+        setStatusMessage(message)
+        showSnackbar(message)
+      } finally {
+        if (requests.merchantRefreshing === seq) requests.merchantRefreshing = null
+        if (current()) {
+          setAppointmentsRefreshing(false)
+          if (cached) setAdminAppointmentsPagination(pagedReadPagination(cache.get(key) ?? cached))
+        }
+      }
     }
-  }
 
     async function refreshCustomerAppointmentsFromCloud(
-    statusMessageOverride: string | null = null,
-    filtersInput: AppointmentCloudQueryFilters = currentCustomerAppointmentCloudFilters()
-  ): Promise<void> {
-    if (!clientId) return
-    const requests = bookingListRequestSeqRef.current
-    const seq = ++requests.customer
-    const cache = bookingReadCacheRef.current
-    const cacheVersion = cache.version()
-    const cacheKey = showcaseReadKey(storeId, 'client:' + clientId, 'customer', filtersInput)
-    const cached = cache.get(cacheKey)
-    if (cached !== undefined) {
-      setAppointmentRequests(cached)
-      resetCustomerAppointmentsPaginationForFirstPage(cached.length)
-    } else {
-      const local = cachedAppointmentsForFilters('client:' + clientId, filtersInput)
-      if (local.length) {
-        setAppointmentRequests(local)
-        setCustomerAppointmentsPagination((current: ShowcasePaginationRuntimeState) => ({ ...current, hasMore: false, isLoadingMore: false }))
+      statusMessageOverride: string | null = null,
+      filtersInput: AppointmentCloudQueryFilters = currentCustomerAppointmentCloudFilters()
+    ): Promise<void> {
+      if (!clientId) return
+      const requests = bookingListRequestSeqRef.current
+      const seq = ++requests.customer
+      requests.customerRefreshing = seq
+      requests.customerMore = null
+      const cache = bookingReadCacheRef.current
+      const version = cache.version()
+      const key = showcaseReadKey(storeId, 'client:' + clientId, 'customer', filtersInput)
+      const cached = cache.get(key)
+      const local = cached ? [] : cachedAppointmentsForFilters('client:' + clientId, filtersInput)
+      setAppointmentRequests(cached ? sortedAppointmentsForStorage(cached.rows) : local)
+      setCustomerAppointmentsPagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
+        { nextOffset: 0, hasMore: false, isLoadingMore: false })
+      const current = () => bookingListRequestSeqRef.current === requests && requests.customer === seq && cache.version() === version
+      setAppointmentsRefreshing(true)
+      try {
+        void repository.fetchAppointmentSettings(storeId).then(settings => {
+          if (current() && settings) applyCloudAppointmentSettings(settings)
+        }).catch(error => { if (current()) console.warn('Booking settings refresh failed.', error) })
+        void repository.fetchAppointmentFilterRows({ storeId, clientId, merchant: false }).then(rows => {
+          if (current()) setCustomerAppointmentFilterRows(rows)
+        }).catch(error => { if (current()) console.warn('Booking filters refresh failed.', error) })
+        const snapshot = await refreshPagedRead(offset => repository.fetchAppointmentRequests({
+          orderedForList: true, storeId, clientId, merchant: false,
+          preferredDate: filtersInput.preferredDate, preferredDateGte: filtersInput.preferredDateGte,
+          preferredDateLt: filtersInput.preferredDateLt, status: filtersInput.status,
+          cancelledBy: filtersInput.cancelledBy, cancelledByNot: filtersInput.cancelledByNot,
+          serviceTitle: filtersInput.serviceTitle, limit: SHOWCASE_PAGE_SIZE.clientAppointments, offset
+        }), SHOWCASE_PAGE_SIZE.clientAppointments, cached, item => item.id, current)
+        if (!snapshot || !current()) return
+        cache.set(key, snapshot, version)
+        const rows = sortedAppointmentsForStorage(snapshot.rows)
+        setAppointmentRequests(rows)
+        setCustomerAppointmentsPagination(pagedReadPagination(snapshot))
+        saveAppointmentsToStorage(storeId, rows, 'client:' + clientId)
+        void hydrateAppointmentLinkedDishesFromRequests(rows)
+        setStatusMessage(statusMessageOverride || 'Bookings refreshed.')
+      } catch (error) {
+        if (!current()) return
+        const message = error instanceof Error ? error.message : 'Appointments refresh failed.'
+        setStatusMessage(message)
+        showSnackbar(message)
+      } finally {
+        if (requests.customerRefreshing === seq) requests.customerRefreshing = null
+        if (current()) {
+          setAppointmentsRefreshing(false)
+          if (cached) setCustomerAppointmentsPagination(pagedReadPagination(cache.get(key) ?? cached))
+        }
       }
     }
-    const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.customer === seq
-    setAppointmentsRefreshing(true)
-    setCustomerAppointmentsPagination(current => ({ ...current, isLoadingMore: false }))
-
-    try {
-      // Settings and filter options refresh independently of the booking list.
-      void repository.fetchAppointmentSettings(storeId).then(settings => {
-        if (isCurrent() && settings) applyCloudAppointmentSettings(settings)
-      }).catch(error => { if (isCurrent()) console.warn('Booking settings refresh failed.', error) })
-      void repository.fetchAppointmentFilterRows({ storeId, clientId, merchant: false }).then(rows => {
-        if (isCurrent()) setCustomerAppointmentFilterRows(rows)
-      }).catch(error => { if (isCurrent()) console.warn('Booking filters refresh failed.', error) })
-
-      const items = await repository.fetchAppointmentRequests({
-        orderedForList: true,
-        storeId,
-        clientId,
-        merchant: false,
-        preferredDate: filtersInput.preferredDate,
-        preferredDateGte: filtersInput.preferredDateGte,
-        preferredDateLt: filtersInput.preferredDateLt,
-        status: filtersInput.status,
-        cancelledBy: filtersInput.cancelledBy,
-        cancelledByNot: filtersInput.cancelledByNot,
-        serviceTitle: filtersInput.serviceTitle,
-        limit: SHOWCASE_PAGE_SIZE.clientAppointments,
-        offset: 0
-      })
-      if (!isCurrent()) return
-      const sortedItems = sortedAppointmentsForStorage(items)
-
-      cache.set(cacheKey, sortedItems, cacheVersion)
-      setAppointmentRequests(sortedItems)
-      saveAppointmentsToStorage(storeId, sortedItems, 'client:' + clientId)
-      void hydrateAppointmentLinkedDishesFromRequests(sortedItems)
-      resetCustomerAppointmentsPaginationForFirstPage(sortedItems.length)
-      setStatusMessage(statusMessageOverride || 'Bookings refreshed.')
-    } catch (error) {
-      if (!isCurrent()) return
-      const message = error instanceof Error ? error.message : 'Appointments refresh failed.'
-      setStatusMessage(message)
-      showSnackbar(message)
-    } finally {
-      if (isCurrent()) setAppointmentsRefreshing(false)
-    }
-  }
 
     async function saveAppointmentSettingsToCloud(settingsInput?: CloudAppointmentSettings, options: { quietSuccess?: boolean } = {}): Promise<boolean> {
       if (!isWriteAllowed) {
@@ -1742,122 +1713,86 @@ const {
     async function loadMoreCustomerAppointments(): Promise<void> {
       const requests = bookingListRequestSeqRef.current
       const seq = requests.customer
-      const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.customer === seq
-      if (customerAppointmentsPagination.isLoadingMore || !customerAppointmentsPagination.hasMore) return
-
-      setCustomerAppointmentsPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: true
-      }))
-
+      if (requests.customerRefreshing !== null || requests.customerMore || customerAppointmentsPagination.isLoadingMore || !customerAppointmentsPagination.hasMore) return
+      const filters = currentCustomerAppointmentCloudFilters()
+      const cache = bookingReadCacheRef.current
+      const version = cache.version()
+      const key = showcaseReadKey(storeId, 'client:' + clientId, 'customer', filters)
+      const previous = cache.get(key)
+      if (!previous) return
+      const token = Symbol()
+      requests.customerMore = token
+      const current = () => bookingListRequestSeqRef.current === requests && requests.customer === seq &&
+        cache.version() === version && cache.get(key) === previous
+      setCustomerAppointmentsPagination({ ...pagedReadPagination(previous), isLoadingMore: true })
       try {
-        const filters = currentCustomerAppointmentCloudFilters()
-        const nextItems = await repository.fetchAppointmentRequests({
-          orderedForList: true,
-          storeId,
-          clientId,
-          merchant: false,
-          preferredDate: filters.preferredDate,
-          preferredDateGte: filters.preferredDateGte,
-          preferredDateLt: filters.preferredDateLt,
-          status: filters.status,
-          cancelledBy: filters.cancelledBy,
-          cancelledByNot: filters.cancelledByNot,
-          serviceTitle: filters.serviceTitle,
-          limit: SHOWCASE_PAGE_SIZE.clientAppointments,
-          offset: customerAppointmentsPagination.nextOffset
+        const next = await repository.fetchAppointmentRequests({
+          orderedForList: true, storeId, clientId, merchant: false,
+          preferredDate: filters.preferredDate, preferredDateGte: filters.preferredDateGte,
+          preferredDateLt: filters.preferredDateLt, status: filters.status,
+          cancelledBy: filters.cancelledBy, cancelledByNot: filters.cancelledByNot,
+          serviceTitle: filters.serviceTitle, limit: SHOWCASE_PAGE_SIZE.clientAppointments, offset: previous.nextOffset
         })
-        if (!isCurrent()) return
-        const merged = sortedAppointmentsForStorage(mergeUniqueById(appointmentRequests, nextItems))
-
-        setAppointmentRequests(merged)
-        if (nextItems.length) {
-          saveAppointmentsToStorage(storeId, merged, 'client:' + clientId)
-          // A filtered page cannot establish which alert keys are still valid.
-        }
-        void hydrateAppointmentLinkedDishesFromRequests(merged)
-
-        setCustomerAppointmentsPagination({
-          nextOffset: customerAppointmentsPagination.nextOffset + nextItems.length,
-          hasMore: nextItems.length >= SHOWCASE_PAGE_SIZE.clientAppointments,
-          isLoadingMore: false
-        })
+        if (!current()) return
+        const snapshot = pagedReadAppend(previous, next, SHOWCASE_PAGE_SIZE.clientAppointments, item => item.id)
+        cache.set(key, snapshot, version)
+        const rows = sortedAppointmentsForStorage(snapshot.rows)
+        setAppointmentRequests(rows)
+        setCustomerAppointmentsPagination(pagedReadPagination(snapshot))
+        saveAppointmentsToStorage(storeId, rows, 'client:' + clientId)
+        void hydrateAppointmentLinkedDishesFromRequests(rows)
       } catch (error) {
-        if (!isCurrent()) return
-        setCustomerAppointmentsPagination(current => ({
-          nextOffset: current.nextOffset,
-          hasMore: current.hasMore,
-          isLoadingMore: false
-        }))
+        if (!current()) return
+        setCustomerAppointmentsPagination(pagedReadPagination(previous))
         setStatusMessage(error instanceof Error ? error.message : 'Failed to load more bookings.')
+      } finally {
+        if (requests.customerMore === token) requests.customerMore = null
       }
     }
 
     async function loadMoreAdminAppointments(): Promise<void> {
       const requests = bookingListRequestSeqRef.current
       const seq = requests.merchant
-      const isCurrent = () => bookingListRequestSeqRef.current === requests && requests.merchant === seq
-      if (adminAppointmentsPagination.isLoadingMore || !adminAppointmentsPagination.hasMore) return
-
-      setAdminAppointmentsPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: true
-      }))
-
+      if (requests.merchantRefreshing !== null || requests.merchantMore || adminAppointmentsPagination.isLoadingMore || !adminAppointmentsPagination.hasMore) return
+      const filters = currentAdminAppointmentCloudFilters()
+      const cache = bookingReadCacheRef.current
+      const version = cache.version()
+      const key = showcaseReadKey(storeId, appointmentCacheScope, 'merchant', filters)
+      const previous = cache.get(key)
+      if (!previous) return
+      const token = Symbol()
+      requests.merchantMore = token
+      const current = () => bookingListRequestSeqRef.current === requests && requests.merchant === seq &&
+        cache.version() === version && cache.get(key) === previous
+      setAdminAppointmentsPagination({ ...pagedReadPagination(previous), isLoadingMore: true })
       try {
         const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-        if (!validSession) {
-          setStatusMessage(merchantSessionEnsureFailureMessage())
-          setAdminAppointmentsPagination(current => ({
-            nextOffset: current.nextOffset,
-            hasMore: current.hasMore,
-            isLoadingMore: false
-          }))
-          return
-        }
-
+        if (!current()) return
+        if (!validSession) throw new Error(merchantSessionEnsureFailureMessage())
         setStoreMerchantSessionFromAuthSession(validSession)
         bindMerchantSessionToRepository(repository)
-
-        const filters = currentAdminAppointmentCloudFilters()
-        const nextItems = await repository.fetchAppointmentRequests({
-          orderedForList: true,
-          storeId,
-          merchant: true,
-          preferredDate: filters.preferredDate,
-          preferredDateGte: filters.preferredDateGte,
-          preferredDateLt: filters.preferredDateLt,
-          status: filters.status,
-          cancelledBy: filters.cancelledBy,
-          cancelledByNot: filters.cancelledByNot,
-          serviceTitle: filters.serviceTitle,
-          employee: filters.employee,
-          limit: SHOWCASE_PAGE_SIZE.merchantAppointments,
-          offset: adminAppointmentsPagination.nextOffset
+        const next = await repository.fetchAppointmentRequests({
+          orderedForList: true, storeId, merchant: true,
+          preferredDate: filters.preferredDate, preferredDateGte: filters.preferredDateGte,
+          preferredDateLt: filters.preferredDateLt, status: filters.status,
+          cancelledBy: filters.cancelledBy, cancelledByNot: filters.cancelledByNot,
+          serviceTitle: filters.serviceTitle, employee: filters.employee,
+          limit: SHOWCASE_PAGE_SIZE.merchantAppointments, offset: previous.nextOffset
         })
-        if (!isCurrent()) return
-        const merged = sortedAppointmentsForStorage(mergeUniqueById(appointmentRequests, nextItems))
-
-        setAppointmentRequests(merged)
-        if (nextItems.length) saveAppointmentsToStorage(storeId, merged, appointmentCacheScope)
-        void hydrateAppointmentLinkedDishesFromRequests(merged)
-
-        setAdminAppointmentsPagination({
-          nextOffset: adminAppointmentsPagination.nextOffset + nextItems.length,
-          hasMore: nextItems.length >= SHOWCASE_PAGE_SIZE.merchantAppointments,
-          isLoadingMore: false
-        })
+        if (!current()) return
+        const snapshot = pagedReadAppend(previous, next, SHOWCASE_PAGE_SIZE.merchantAppointments, item => item.id)
+        cache.set(key, snapshot, version)
+        const rows = sortedAppointmentsForStorage(snapshot.rows)
+        setAppointmentRequests(rows)
+        setAdminAppointmentsPagination(pagedReadPagination(snapshot))
+        if (appointmentCacheScope) saveAppointmentsToStorage(storeId, rows, appointmentCacheScope)
+        void hydrateAppointmentLinkedDishesFromRequests(rows)
       } catch (error) {
-        if (!isCurrent()) return
-        setAdminAppointmentsPagination(current => ({
-          nextOffset: current.nextOffset,
-          hasMore: current.hasMore,
-          isLoadingMore: false
-        }))
-        setStatusMessage(error instanceof Error ? error.message : 'Failed to load more appointments.')
+        if (!current()) return
+        setAdminAppointmentsPagination(pagedReadPagination(previous))
+        setStatusMessage(error instanceof Error ? error.message : 'Failed to load more bookings.')
+      } finally {
+        if (requests.merchantMore === token) requests.merchantMore = null
       }
     }
 
