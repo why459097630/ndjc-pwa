@@ -1,6 +1,7 @@
 'use client'
 
 import { ShowcaseReadCache } from './showcaseReadCache'
+import type { ShowcasePagedRead } from './showcasePagedRead'
 
 import { type ShowcaseHomeUiState, type ShowcaseHomeDish, type ShowcaseStoreProfile, type ShowcaseDetailUiState, type ShowcaseFavoritesUiState, type ShowcaseFavoriteCard, type ShowcaseEditDishUiState } from '../showcaseUiContract'
 import { pageStateForUi, formatUsd } from './showcaseViewModelUtils'
@@ -282,7 +283,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
 
   const homeSearchDebounceTimerRef = useRef<number | null>(null)
 
-  const catalogReadCacheRef = useRef(new ShowcaseReadCache<DemoDish[]>())
+  const catalogReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<DemoDish>>())
   const homeSearchRequestSeqRef = useRef(0)
 
   const [homeCatalogResolved, setHomeCatalogResolved] = useState(false)

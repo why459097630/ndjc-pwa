@@ -1,4 +1,5 @@
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
+import { pagedReadAppend, pagedReadPagination, refreshPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
 import { defaultServiceDepositDraft, serviceDepositDraftFromItem, resolveServiceDeposit, serviceDepositPreview, type ServiceDepositDraft } from '../catalog/showcaseServiceDepositDomain'
 import type { DepositSettingsController, ServiceDepositMode } from '@/contracts/showcase-ui/bookingPayments'
 import { mergeImageVariantMap, imageVariantUrls } from '../showcaseImageVariantMap'
@@ -6,7 +7,7 @@ import { type ShowcaseBottomNavigationActions, type ShowcaseHomeActions, type Sh
 import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import { dishEditFingerprint } from '../catalog/showcaseDishEditFingerprint'
 import { buildPendingDishSyncOperations, type PendingSyncOperation } from '../sync/showcaseSyncDomain'
-import { buildCatalogFirstPagePaginationState, buildCatalogNextPagePaginationState, filterLocalAdminItems as filterCatalogLocalAdminItems, filterLocalHomeDishes as filterCatalogLocalHomeDishes, mergeCatalogItemsById, sortedHomeDishesForDisplay } from '../catalog/showcaseCatalogDomain'
+import { buildCatalogFirstPagePaginationState, filterLocalAdminItems as filterCatalogLocalAdminItems, filterLocalHomeDishes as filterCatalogLocalHomeDishes, mergeCatalogItemsById, sortedHomeDishesForDisplay } from '../catalog/showcaseCatalogDomain'
 import { SHOWCASE_PAGE_SIZE } from '../showcaseCloudConfig'
 import { ndjcTrace, ndjcTraceError, normalizeText, normalizeNullableText, normalizeNumber, createUuidLikeId, loadItemEditorDraftLocally, clearItemEditorDraftLocally, formatPlainNumber, manualCategoryNamesToCloudCategories } from './showcaseViewModelUtils'
 import { loadFavoritesFromStorage, loadManualCategoriesFromStorage, mergeUniqueById, normalizeDishBookingDurationMinutes, type DemoDish, type ShowcaseFavoriteSnapshot, type SyncState } from '../showcaseModels'
@@ -82,7 +83,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   storeId: string
   [key: string]: any
   adminItemsSearchDebounceTimerRef: MutableRefLike<number | null>
-  catalogReadCacheRef: MutableRefLike<ShowcaseReadCache<DemoDish[]>>
+  catalogReadCacheRef: MutableRefLike<ShowcaseReadCache<ShowcasePagedRead<DemoDish>>>
   adminItemsSearchRequestSeqRef: MutableRefLike<number>
   adminItemsCloudFiltersRef: MutableRefLike<DishCloudQueryFilters>
   homeSearchDebounceTimerRef: MutableRefLike<number | null>
@@ -961,78 +962,35 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const cacheVersion = cache.version()
     const cacheKey = showcaseReadKey(storeId, 'public', filtersInput)
     const cached = cache.get(cacheKey)
-    if (cached !== undefined) {
-      mergeDishEntities(cached)
-      setHomeDishIds(dishIdsFromItems(cached))
-      resetHomePaginationForFirstPage(cached.length)
-    } else {
-      // Local catalog storage may contain only part of the cloud catalog.
-      const local = filterLocalHomeDishes(loadDishesFromStorage(storeId), filtersInput)
-      if (local.length) {
-        mergeDishEntities(local)
-        setHomeDishIds(dishIdsFromItems(local))
-        setHomePagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
-      }
-    }
+    const local = cached ? [] : filterLocalHomeDishes(mergeCatalogItemsById(loadDishesFromStorage(storeId), dishesFromIds(homeDishIds)), filtersInput)
+    const visible = cached?.rows ?? local
+    mergeDishEntities(visible)
+    setHomeDishIds(dishIdsFromItems(visible))
+    setHomePagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
+      { nextOffset: 0, hasMore: false, isLoadingMore: false })
+    const isCurrent = () => requestSeq === homeSearchRequestSeqRef.current
     try {
-      const cloudLoadStartedAt = Date.now()
-      const localDishes = loadDishesFromStorage(storeId)
-      const localFallbackDishes = filterLocalHomeDishes(localDishes, filtersInput)
-
-      const items = await fetchHomeDishesFilteredPage(filtersInput, 0)
-
-      if (requestSeq !== homeSearchRequestSeqRef.current) return
-
-      setHomeCatalogResolved(true)
+      const snapshot = await refreshPagedRead(
+        offset => fetchHomeDishesFilteredPage(filtersInput, offset), SHOWCASE_PAGE_SIZE.homeDishes,
+        cached, item => item.id, isCurrent
+      )
+      if (!snapshot || !isCurrent()) return
+      cache.set(cacheKey, snapshot, cacheVersion)
       businessCloudAppliedRef.current = storeId
-      const browserOffline = isBrowserOfflineNow()
-      const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
-      const cloudUnavailable = browserOffline || cloudReadFailed
-      const shouldUseLocalDishCache = cloudUnavailable && !items.length && localFallbackDishes.length > 0
-      const sourceItems = shouldUseLocalDishCache ? localFallbackDishes : items
-      if (!cloudUnavailable) cache.set(cacheKey, items, cacheVersion)
-      const orderedHomeItems = filtersInput.sortMode === 'Default'
-        ? sortedHomeDishesForDisplay(sourceItems)
-        : sourceItems
-      const merged = sortedDishesForStorage(sourceItems)
-
+      setHomeCatalogResolved(true)
+      const ordered = filtersInput.sortMode === 'Default' ? sortedHomeDishesForDisplay(snapshot.rows) : snapshot.rows
+      const merged = sortedDishesForStorage(ordered)
       mergeDishEntities(merged)
-      setHomeDishIds(dishIdsFromItems(orderedHomeItems))
+      setHomeDishIds(dishIdsFromItems(ordered))
       setDishes(current => mergeCatalogItemsById(current, merged))
       refreshFavoritesList(merged)
       replaceDishPendingSyncOperations(merged)
-      resetHomePaginationForFirstPage(sourceItems.length)
-      setStatusMessage(
-        shouldUseLocalDishCache
-          ? 'Cloud unavailable, loaded from local cache.'
-          : items.length
-            ? 'Loaded from cloud.'
-            : 'No data.'
-      )
+      setHomePagination(pagedReadPagination(snapshot))
+      setStatusMessage(snapshot.rows.length ? 'Loaded from cloud.' : 'No data.')
     } catch (error) {
-      if (requestSeq !== homeSearchRequestSeqRef.current) return
-
+      if (!isCurrent()) return
       setHomeCatalogResolved(true)
-      const localDishes = loadDishesFromStorage(storeId)
-      const localFallbackDishes = filterLocalHomeDishes(localDishes, filtersInput)
-
-      if (isBrowserOfflineNow() && localFallbackDishes.length) {
-        const orderedHomeItems = filtersInput.sortMode === 'Default'
-          ? sortedHomeDishesForDisplay(localFallbackDishes)
-          : localFallbackDishes
-        const merged = sortedDishesForStorage(localFallbackDishes)
-
-        mergeDishEntities(merged)
-        setHomeDishIds(dishIdsFromItems(orderedHomeItems))
-        setDishes(current => mergeCatalogItemsById(current, merged))
-        refreshFavoritesList(merged)
-        replaceDishPendingSyncOperations(merged)
-        resetHomePaginationForFirstPage(localFallbackDishes.length)
-        setStatusMessage('Cloud unavailable, loaded from local cache.')
-        return
-      }
-
-      // A failed refresh must leave the last successful page and its cursor intact.
+      if (cached) setHomePagination(pagedReadPagination(cached))
       setStatusMessage(error instanceof Error ? error.message : 'Failed to refresh items.')
       showSnackbar('Unable to load items. Please refresh and retry.')
     }
@@ -1065,48 +1023,45 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const cacheVersion = cache.version()
     const cacheKey = showcaseReadKey(storeId, 'merchant', merchantSession?.authUserId ?? null, filtersInput)
     const cached = isAdminLoggedIn && merchantSession?.authUserId ? cache.get(cacheKey) : undefined
-    let hasCachedItems = cached !== undefined
-    if (cached !== undefined) {
-      mergeDishEntities(cached)
-      setAdminItemIds(dishIdsFromItems(cached))
-      resetAdminItemsPaginationForFirstPage(cached.length)
-    } else if (isAdminLoggedIn && merchantSession?.authUserId) {
-      const local = filterLocalAdminItems(loadDishesFromStorage(storeId), filtersInput)
-      if (local.length) {
-        hasCachedItems = true
-        mergeDishEntities(local)
-        setAdminItemIds(dishIdsFromItems(local))
-        setAdminItemsPagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
-      }
-    }
-    ctx.setAdminItemsLoading(!hasCachedItems)
+    const local = !cached && isAdminLoggedIn && merchantSession?.authUserId
+      ? filterLocalAdminItems(mergeCatalogItemsById(loadDishesFromStorage(storeId), dishesFromIds(adminItemIds)), filtersInput) : []
+    const visible = cached?.rows ?? local
+    mergeDishEntities(visible)
+    setAdminItemIds(dishIdsFromItems(visible))
+    setAdminItemsPagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
+      { nextOffset: 0, hasMore: false, isLoadingMore: false })
+    ctx.setAdminItemsLoading(!cached && !local.length)
+    const isCurrent = () => seq === adminItemsSearchRequestSeqRef.current
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      if (!isCurrent()) return
       if (!validSession) {
+        if (cached) setAdminItemsPagination(pagedReadPagination(cached))
         setStatusMessage(merchantSessionEnsureFailureMessage())
         showSnackbar(merchantSessionEnsureSnackbarMessage())
         return
       }
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-      const items = await fetchAdminItemsFilteredPage(filtersInput, 0)
-      if (seq !== adminItemsSearchRequestSeqRef.current) return
-      cache.set(showcaseReadKey(storeId, 'merchant', validSession.authUserId, filtersInput), items, cacheVersion)
-      mergeDishEntities(items)
-      setAdminItemIds(dishIdsFromItems(items))
-      setDishes(current => mergeCatalogItemsById(current, items))
-      refreshFavoritesList(items)
-      replaceDishPendingSyncOperations(items)
-      resetAdminItemsPaginationForFirstPage(items.length)
-      setStatusMessage(items.length ? 'Loaded from cloud.' : 'No data.')
+      const snapshot = await refreshPagedRead(offset => fetchAdminItemsFilteredPage(filtersInput, offset),
+        SHOWCASE_PAGE_SIZE.adminItems, cached, item => item.id, isCurrent)
+      if (!snapshot || !isCurrent()) return
+      cache.set(showcaseReadKey(storeId, 'merchant', validSession.authUserId, filtersInput), snapshot, cacheVersion)
+      mergeDishEntities(snapshot.rows)
+      setAdminItemIds(dishIdsFromItems(snapshot.rows))
+      setDishes(current => mergeCatalogItemsById(current, snapshot.rows))
+      refreshFavoritesList(snapshot.rows)
+      replaceDishPendingSyncOperations(snapshot.rows)
+      setAdminItemsPagination(pagedReadPagination(snapshot))
+      setStatusMessage(snapshot.rows.length ? 'Loaded from cloud.' : 'No data.')
     } catch (error) {
-      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      if (!isCurrent()) return
+      if (cached) setAdminItemsPagination(pagedReadPagination(cached))
       const message = error instanceof Error ? error.message : 'Failed to refresh items.'
       setStatusMessage(message)
       showSnackbar(message)
     } finally {
-      if (seq === adminItemsSearchRequestSeqRef.current) ctx.setAdminItemsLoading(false)
+      if (isCurrent()) ctx.setAdminItemsLoading(false)
     }
   }
 
@@ -1114,6 +1069,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const seq = homeSearchRequestSeqRef.current
     if (homePagination.isLoadingMore || !homePagination.hasMore || homeLoadMoreRequestRef.current === seq) return
     const pagination = homePagination
+    const cacheVersion = catalogReadCacheRef.current.version()
     const filters = currentHomeDishCloudFilters()
     homeLoadMoreRequestRef.current = seq
     setHomePagination(current => ({ ...current, isLoadingMore: true }))
@@ -1131,7 +1087,12 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setDishes(current => mergeCatalogItemsById(current, merged))
       refreshFavoritesList(merged)
       replaceDishPendingSyncOperations(merged)
-      setHomePagination(buildCatalogNextPagePaginationState(pagination, nextItems.length, SHOWCASE_PAGE_SIZE.homeDishes))
+      const cache = catalogReadCacheRef.current
+      const key = showcaseReadKey(storeId, 'public', filters)
+      const previous = cache.get(key) ?? { rows: currentItems, nextOffset: pagination.nextOffset, hasMore: true }
+      const snapshot = pagedReadAppend(previous, nextItems, SHOWCASE_PAGE_SIZE.homeDishes, item => item.id)
+      cache.set(key, snapshot, cacheVersion)
+      setHomePagination(pagedReadPagination(snapshot))
     } catch (error) {
       if (seq !== homeSearchRequestSeqRef.current) return
       setHomePagination(current => ({ ...current, isLoadingMore: false }))
@@ -1146,6 +1107,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const seq = adminItemsSearchRequestSeqRef.current
     const filters = currentAdminItemsCloudFilters()
     const pagination = adminItemsPagination
+    const cacheVersion = catalogReadCacheRef.current.version()
     setAdminItemsPagination(current => ({ ...current, isLoadingMore: true }))
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
@@ -1165,7 +1127,12 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setDishes(current => mergeCatalogItemsById(current, merged))
       refreshFavoritesList(merged)
       replaceDishPendingSyncOperations(merged)
-      setAdminItemsPagination(buildCatalogNextPagePaginationState(pagination, nextItems.length, SHOWCASE_PAGE_SIZE.adminItems))
+      const cache = catalogReadCacheRef.current
+      const key = showcaseReadKey(storeId, 'merchant', validSession.authUserId, filters)
+      const previous = cache.get(key) ?? { rows: dishesFromIds(adminItemIds), nextOffset: pagination.nextOffset, hasMore: true }
+      const snapshot = pagedReadAppend(previous, nextItems, SHOWCASE_PAGE_SIZE.adminItems, item => item.id)
+      cache.set(key, snapshot, cacheVersion)
+      setAdminItemsPagination(pagedReadPagination(snapshot))
     } catch (error) {
       if (seq !== adminItemsSearchRequestSeqRef.current) return
       setAdminItemsPagination(current => ({ ...current, isLoadingMore: false }))
