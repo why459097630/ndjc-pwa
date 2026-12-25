@@ -352,6 +352,7 @@ export function AppointmentFilterRow({
   selected,
   optionText,
   rowHeight,
+  pillHeight,
   onSelected
 }: {
   label: string
@@ -359,9 +360,11 @@ export function AppointmentFilterRow({
   selected: string
   optionText?: (value: string) => string
   rowHeight?: number
+  pillHeight?: number
   onSelected: (value: string) => void
 }) {
   const horizontalScroll = useNdjcHorizontalDragScroll()
+  const optionHeight = pillHeight ?? APK_CORE_UI.pillHeight
 
   if (!options.length) return null
 
@@ -404,8 +407,8 @@ export function AppointmentFilterRow({
           flex: '1 1 auto',
           minWidth: 0,
           maxWidth: '100%',
-          height: APK_CORE_UI.pillHeight + 4,
-          minHeight: APK_CORE_UI.pillHeight + 4,
+          height: optionHeight + 4,
+          minHeight: optionHeight + 4,
           display: 'block',
           overflowX: 'auto',
           overflowY: 'hidden',
@@ -428,8 +431,8 @@ export function AppointmentFilterRow({
           style={{
             width: 'max-content',
             minWidth: 'max-content',
-            height: APK_CORE_UI.pillHeight,
-            minHeight: APK_CORE_UI.pillHeight,
+            height: optionHeight,
+            minHeight: optionHeight,
             display: 'flex',
             alignItems: 'center',
             gap: 6
@@ -444,8 +447,8 @@ export function AppointmentFilterRow({
                 key={option}
                 style={{
                   flex: '0 0 auto',
-                  height: APK_CORE_UI.pillHeight,
-                  minHeight: APK_CORE_UI.pillHeight,
+                  height: optionHeight,
+                  minHeight: optionHeight,
                   display: 'inline-flex',
                   alignItems: 'center',
                   whiteSpace: 'nowrap'
@@ -453,6 +456,7 @@ export function AppointmentFilterRow({
               >
 <NdjcPillButton
   selected={isSelected}
+  height={pillHeight}
   onClick={() => {
     if (horizontalScroll.shouldSuppressClick()) return
     onSelected(option)

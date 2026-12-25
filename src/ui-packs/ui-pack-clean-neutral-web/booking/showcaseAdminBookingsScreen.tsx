@@ -757,7 +757,7 @@ export function ShowcaseAdminAppointmentManager({
                   employee={state.selectedEmployeeFilter} employees={employees} employeeLoadError={employeeLoadError}
                   state={state} actions={actions} historyPickerOpen={showHistoryDatePicker}
                   onHistoryPickerOpenChange={setShowHistoryDatePicker}
-                  collapsed={adminAppointmentsHeaderCollapsed} />
+                  />
               </section>
             </section>
         </NdjcAdminPullRefreshContainer>

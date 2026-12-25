@@ -45,9 +45,12 @@ test('预约工作区三种视图保持员工宽度和筛选行高，日历按�
   expect(dayCalendar.width).toBeCloseTo(listCalendar.width, 0)
   expect(listCalendar.x + listCalendar.width).toBeCloseTo(listStaff.x + listStaff.width, 0)
   for (const box of [viewRow, listStaff, dateRow, weekRow, statusRow, itemRow]) {
-    expect(box.height).toBeCloseTo(44, 0)
+    expect(box.height).toBeCloseTo(40, 0)
   }
   expect(weekRow.height).toBeCloseTo(dateRow.height, 0)
+  expect((await tabs.boundingBox())!.height).toBeCloseTo(32, 0)
+  expect(listCalendar.height).toBeCloseTo(40, 0)
+  expect((await row('Week').getByRole('button', { name: 'This week' }).boundingBox())!.height).toBeCloseTo(24, 0)
 })
 
 test('后台预约工作区联动员工、日期、状态和服务筛选，切换视图保留筛选 @BOOKADMIN-02', async ({ context, page }) => {

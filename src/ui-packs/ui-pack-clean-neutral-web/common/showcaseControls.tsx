@@ -922,7 +922,7 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
         }
       }}
       style={{ ...ndjcFieldControlStyle(open, false, disabled), display: 'flex', justifyContent: 'space-between',
-        ...(compact ? { height: 44, minHeight: 44, padding: '0 12px', border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
+        ...(compact ? { height: 40, minHeight: 40, padding: '0 12px', border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
         gap: 12, textAlign: 'left', fontFamily: 'inherit', fontSize: 16, fontWeight: 500,
         color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, cursor: disabled ? 'default' : 'pointer',
         opacity: disabled ? 0.72 : 1 }}>
@@ -1037,7 +1037,8 @@ export function NdjcPillButton({
   onClick,
   disabled,
   className,
-  variant = 'default'
+  variant = 'default',
+  height
 }: {
   children: React.ReactNode
   selected?: boolean
@@ -1045,6 +1046,7 @@ export function NdjcPillButton({
   disabled?: boolean
   className?: string
   variant?: 'default' | 'date'
+  height?: number
 }) {
   const dateVariant = variant === 'date'
 
@@ -1063,7 +1065,8 @@ export function NdjcPillButton({
               borderRadius: 16,
               opacity: disabled ? 0.42 : 1
             }
-          : null)
+          : null),
+        ...(height !== undefined ? { height, minHeight: height } : {})
       }}
       disabled={disabled}
       onClick={() => {

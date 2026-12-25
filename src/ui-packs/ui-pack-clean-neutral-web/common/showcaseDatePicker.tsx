@@ -158,8 +158,8 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
     {renderTrigger ? renderTrigger({ ref: trigger, open, show }) :
     <button ref={trigger} type="button" aria-label={label} aria-invalid={isError || undefined} aria-haspopup="dialog"
       aria-expanded={open} disabled={disabled} onClick={show} style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex',
-        ...(iconOnly ? { width: compact ? 44 : 48, height: compact ? 44 : 48, padding: 0, justifyContent: 'center', flexShrink: 0 } : {}),
-        ...(compact ? { minHeight: 44, border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
+        ...(iconOnly ? { width: compact ? 40 : 48, height: compact ? 40 : 48, padding: 0, justifyContent: 'center', flexShrink: 0 } : {}),
+        ...(compact ? { minHeight: 40, border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
         alignItems: 'center', justifyContent: iconOnly ? 'center' : 'space-between', gap: 8, fontFamily: 'inherit', fontSize: 16,
         color: value ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.body55, cursor: disabled ? 'not-allowed' : 'pointer' }}>
       {!iconOnly && <span>{value || 'YYYY-MM-DD'}</span>}<span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><CalendarIcon /></span>
