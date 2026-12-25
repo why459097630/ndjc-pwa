@@ -34,7 +34,8 @@ function CalendarIcon() {
   </svg>
 }
 
-export function NdjcDatePicker({ label, value, onChange, hideLabel = false, iconOnly = false, disabled = false, isError = false }: {
+export function NdjcDatePicker({ label, value, onChange, hideLabel = false, iconOnly = false, disabled = false, isError = false,
+  open: controlledOpen, onOpenChange, renderTrigger }: {
   label: string
   value: string
   onChange: (value: string) => void
@@ -42,8 +43,16 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
   iconOnly?: boolean
   disabled?: boolean
   isError?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  renderTrigger?: (props: { ref: React.RefObject<HTMLButtonElement | null>; open: boolean; show: () => void }) => React.ReactNode
 }) {
-  const [open, setOpen] = React.useState(false)
+  const [internalOpen, setInternalOpen] = React.useState(false)
+  const open = controlledOpen ?? internalOpen
+  const setOpen = React.useCallback((next: boolean) => {
+    setInternalOpen(next)
+    onOpenChange?.(next)
+  }, [onOpenChange])
   const [position, setPosition] = React.useState<ReturnType<typeof getPickerPopupPosition> | null>(null)
   const [month, setMonth] = React.useState(() => new Date())
   const [monthMode, setMonthMode] = React.useState(false)
@@ -57,14 +66,17 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
   const close = React.useCallback(() => {
     setOpen(false)
     window.requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
-  }, [])
+  }, [setOpen])
   function show() {
+    setOpen(true)
+  }
+  React.useLayoutEffect(() => {
+    if (!open) return
     setMonth(parseDate(value) ?? new Date())
     setMonthMode(false)
     setPosition(window.matchMedia('(min-width: 768px) and (pointer: fine)').matches && trigger.current
       ? getPickerPopupPosition(trigger.current, 288, 370) : null)
-    setOpen(true)
-  }
+  }, [open, value])
   function select(next: string) {
     onChange(next)
     close()
@@ -142,13 +154,14 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
   return <div style={{ display: 'grid', gap: 7, minWidth: 0 }}>
     {!hideLabel && <span style={{ color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
       fontSize: APK_EDIT_ITEM_UI.labelFontSize, fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</span>}
+    {renderTrigger ? renderTrigger({ ref: trigger, open, show }) :
     <button ref={trigger} type="button" aria-label={label} aria-invalid={isError || undefined} aria-haspopup="dialog"
       aria-expanded={open} disabled={disabled} onClick={show} style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex',
         ...(iconOnly ? { width: 48, height: 48, padding: 0, justifyContent: 'center', flexShrink: 0 } : {}),
         alignItems: 'center', justifyContent: iconOnly ? 'center' : 'space-between', gap: 8, fontFamily: 'inherit', fontSize: 16,
         color: value ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.body55, cursor: disabled ? 'not-allowed' : 'pointer' }}>
       {!iconOnly && <span>{value || 'YYYY-MM-DD'}</span>}<span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><CalendarIcon /></span>
-    </button>
+    </button>}
     <NdjcFilterBottomSheet open={open && !position} title="Select date" showHeaderAction={false}
       showHeaderDivider={false} showApplyButton={false} onClose={close}>{content}</NdjcFilterBottomSheet>
     {open && position && createPortal(<div onPointerDown={event => { if (event.target === event.currentTarget) close() }}

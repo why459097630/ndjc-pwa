@@ -52,14 +52,14 @@ test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN
   await page.getByRole('button', { name: /^Appointments/ }).click()
   await page.getByRole('button', { name: 'Open calendar filter' }).click()
   const sheet = page.getByRole('dialog', { name: 'Select date' })
-  if (day.getMonth() !== new Date().getMonth()) await sheet.getByRole('button', { name: /Prev/ }).click()
+  if (day.getMonth() !== new Date().getMonth()) await sheet.getByRole('button', { name: 'Previous month' }).click()
   const filteredResponse = page.waitForResponse(response => {
     const url = new URL(response.url())
     const body = response.request().postDataJSON()
     return url.pathname === '/rest/v1/rpc/ndjc_merchant_appointment_list_page' &&
       body?.p_date === date && body?.p_offset === 0
   })
-  await sheet.getByRole('button', { name: String(day.getDate()), exact: true }).click()
+  await sheet.getByRole('button', { name: date, exact: true }).click()
   await filteredResponse
   await expect(page.locator('.ndjc-admin-appointments-list-items').getByRole('button', { name: /Test Haircut/ }).first()).toBeVisible()
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)

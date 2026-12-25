@@ -51,7 +51,6 @@ import {
   NdjcAdminPullRefreshContainer,
   appointmentFilterDateLabel,
   appointmentHistoryDateLabel,
-  AppointmentHistoryDatePickerSheet,
   AppointmentContactCopyLine,
   EditItemSectionTitle,
   EditItemSectionCard
@@ -756,7 +755,8 @@ export function ShowcaseAdminAppointmentManager({
                 <AdminBookingWorkspace mode={calendarMode} onModeChange={setCalendarMode}
                   date={calendarDate} today={calendarToday(zone)} onDateChange={setCalendarDate}
                   employee={state.selectedEmployeeFilter} employees={employees} employeeLoadError={employeeLoadError}
-                  state={state} actions={actions} onOpenDatePicker={() => setShowHistoryDatePicker(true)}
+                  state={state} actions={actions} historyPickerOpen={showHistoryDatePicker}
+                  onHistoryPickerOpenChange={setShowHistoryDatePicker}
                   collapsed={adminAppointmentsHeaderCollapsed} />
               </section>
             </section>
@@ -782,17 +782,6 @@ export function ShowcaseAdminAppointmentManager({
           rescheduleState={state.reschedule}
           rescheduleActions={actions}
         />}
-        <AppointmentHistoryDatePickerSheet
-          open={showHistoryDatePicker}
-          selectedDate={calendarMode === 'day' ? calendarDate : state.historyDateFilter || ''}
-          onSelect={value => {
-            if (calendarMode === 'day') setCalendarDate(value)
-            else actions.onHistoryDateSelected(value)
-            setShowHistoryDatePicker(false)
-          }}
-          onClose={() => setShowHistoryDatePicker(false)}
-        />
-
 
       </section>
     </NdjcUnifiedBackground>

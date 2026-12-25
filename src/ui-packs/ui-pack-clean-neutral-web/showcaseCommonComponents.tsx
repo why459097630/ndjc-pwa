@@ -990,22 +990,29 @@ export function NdjcFilterIconButton({
   disabled = false,
   label = 'Open filters',
   icon,
-  onClick
+  onClick,
+  buttonRef,
+  expanded
 }: {
   active?: boolean
   disabled?: boolean
   label?: string
   icon?: React.ReactNode
   onClick: () => void
+  buttonRef?: React.Ref<HTMLButtonElement>
+  expanded?: boolean
 }) {
   const [pressed, setPressed] = React.useState(false)
   const isActive = Boolean(active)
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       aria-label={label}
       aria-pressed={isActive}
+      aria-haspopup={expanded === undefined ? undefined : 'dialog'}
+      aria-expanded={expanded}
       disabled={disabled}
       className={cx('ndjc-filter-icon-button', isActive && 'is-active')}
       onClick={() => {
@@ -1542,308 +1549,6 @@ export function AppointmentTimeSettingRow({
   onChange: (value: string) => void
 }) {
   return <NdjcTextField label={label} value={value} inputMode="numeric" onChange={onChange} />
-}
-
-export function AppointmentHistoryDatePickerSheet({
-  open,
-  selectedDate,
-  onSelect,
-  onClose
-}: {
-  open: boolean
-  selectedDate: string
-  onSelect: (value: string) => void
-  onClose: () => void
-}) {
-  const today = new Date()
-  const initialYear = selectedDate.match(/^\d{4}-\d{2}-\d{2}$/)
-    ? Number(selectedDate.slice(0, 4))
-    : today.getFullYear()
-  const initialMonth = selectedDate.match(/^\d{4}-\d{2}-\d{2}$/)
-    ? Number(selectedDate.slice(5, 7))
-    : today.getMonth() + 1
-
-  const [visibleYear, setVisibleYear] = React.useState(initialYear)
-  const [visibleMonth, setVisibleMonth] = React.useState(initialMonth)
-  const dragStateRef = React.useRef({
-    active: false,
-    startX: 0,
-    offsetX: 0
-  })
-
-  React.useEffect(() => {
-    if (!open) return
-
-    setVisibleYear(initialYear)
-    setVisibleMonth(initialMonth)
-  }, [open, initialYear, initialMonth])
-
-  if (!open) return null
-
-  const daysInMonth = new Date(visibleYear, visibleMonth, 0).getDate()
-  const firstDay = new Date(visibleYear, visibleMonth - 1, 1).getDay()
-  const calendarCells: Array<number | null> = []
-
-  for (let index = 0; index < firstDay; index += 1) {
-    calendarCells.push(null)
-  }
-
-  for (let day = 1; day <= daysInMonth; day += 1) {
-    calendarCells.push(day)
-  }
-
-  while (calendarCells.length < 42) {
-    calendarCells.push(null)
-  }
-
-  function moveMonth(delta: number): void {
-    const next = moveHistoryCalendarMonth(visibleYear, visibleMonth, delta)
-    setVisibleYear(next.year)
-    setVisibleMonth(next.month)
-  }
-
-  function handlePointerDown(event: React.PointerEvent<HTMLElement>): void {
-    if (event.pointerType === 'mouse' && event.button !== 0) return
-
-    dragStateRef.current = {
-      active: true,
-      startX: event.clientX,
-      offsetX: 0
-    }
-  }
-
-  function handlePointerMove(event: React.PointerEvent<HTMLElement>): void {
-    const dragState = dragStateRef.current
-    if (!dragState.active) return
-
-    dragState.offsetX = event.clientX - dragState.startX
-  }
-
-  function handlePointerUp(): void {
-    const dragState = dragStateRef.current
-
-    if (dragState.active) {
-      if (dragState.offsetX > 80) {
-        moveMonth(-1)
-      } else if (dragState.offsetX < -80) {
-        moveMonth(1)
-      }
-    }
-
-    dragStateRef.current = {
-      active: false,
-      startX: 0,
-      offsetX: 0
-    }
-  }
-
-  return (
-    <NdjcFilterBottomSheet
-      open={open}
-      title="Select date"
-      clearText=""
-      applyText="Done"
-      showPriceFields={false}
-      showHeaderAction={false}
-      showApplyButton={false}
-      onClose={onClose}
-      onClear={onClose}
-      onApply={onClose}
-    >
-      <section
-        className="ndjc-appointment-history-date-picker-sheet"
-        style={{
-          width: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8
-        }}
-      >
-<section
-  className="ndjc-appointment-history-date-picker-month-actions"
-  style={{
-    width: '100%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12
-  }}
->
-  <NdjcPillButton
-    selected={false}
-    onClick={() => moveMonth(-1)}
-  >
-    ◀ Prev
-  </NdjcPillButton>
-
-  <NdjcPillButton
-    selected={false}
-    onClick={() => moveMonth(1)}
-  >
-    Next ▶
-  </NdjcPillButton>
-</section>
-
-        <h3
-          style={{
-            width: '100%',
-            margin: 0,
-            color: APK_APPOINTMENT_UI.black,
-            fontSize: APK_APPOINTMENT_UI.titleSmallSize,
-            lineHeight: APK_APPOINTMENT_UI.titleSmallLineHeight,
-            fontWeight: APK_APPOINTMENT_UI.titleSmallWeight,
-            textAlign: 'center'
-          }}
-        >
-          {appointmentCalendarMonthTitle(visibleYear, visibleMonth)}
-        </h3>
-
-        <section
-          style={{
-            width: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            touchAction: 'pan-y'
-          }}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-        >
-          <section
-            style={{
-              width: '100%',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-              columnGap: 6
-            }}
-          >
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-              <span
-                key={day}
-                style={{
-                  color: APK_APPOINTMENT_UI.black55,
-                  fontSize: APK_APPOINTMENT_UI.labelSmallSize,
-                  lineHeight: APK_APPOINTMENT_UI.labelSmallLineHeight,
-                  fontWeight: 600,
-                  textAlign: 'center'
-                }}
-              >
-                {day}
-              </span>
-            ))}
-          </section>
-
-          <section
-            style={{
-              width: '100%',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-              columnGap: 6,
-              rowGap: 8
-            }}
-          >
-            {calendarCells.map((day, index) => {
-              if (day == null) {
-                return <span key={`blank-${index}`} style={{ height: APK_APPOINTMENT_UI.calendarDayHeight }} />
-              }
-
-              const value = appointmentCalendarDateValue(visibleYear, visibleMonth, day)
-              const selected = selectedDate === value
-
-              return (
-                <AppointmentCalendarMonthDayButton
-                  key={value}
-                  text={String(day)}
-                  active={selected}
-                  onClick={() => onSelect(value)}
-                />
-              )
-            })}
-          </section>
-        </section>
-      </section>
-    </NdjcFilterBottomSheet>
-  )
-}
-
-function AppointmentCalendarMonthDayButton({
-  text,
-  active,
-  onClick
-}: {
-  text: string
-  active: boolean
-  onClick: () => void
-}) {
-  const daySize = APK_APPOINTMENT_UI.calendarDayHeight
-
-  return (
-    <span
-      className={cx('ndjc-appointment-calendar-month-day-button', active && 'is-selected')}
-      style={{
-        width: '100%',
-        height: daySize,
-        minHeight: daySize,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}
-    >
-      <button
-        type="button"
-        className={cx('ndjc-appointment-calendar-month-day-inner-button', active && 'is-selected')}
-        style={{
-          width: daySize,
-          height: daySize,
-          minWidth: daySize,
-          maxWidth: daySize,
-          padding: 0,
-          border: `${active ? 0 : APK_CORE_UI.pillBorderWidth}px solid ${APK_CORE_UI.border}`,
-          borderRadius: 999,
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: active ? APK_CORE_UI.white : APK_CORE_UI.black,
-          background: active ? APK_CORE_UI.brand : APK_CORE_UI.chipUnselectedBg,
-          boxShadow: 'none',
-          fontSize: APK_CORE_UI.pillFontSize,
-          lineHeight: 1,
-          fontWeight: 500,
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          cursor: 'pointer',
-          boxSizing: 'border-box',
-          WebkitTapHighlightColor: 'transparent',
-          touchAction: 'manipulation',
-          userSelect: 'none',
-          ['--ndjc-pill-pressed-scale' as string]: String(APK_FILTER_UI.chipPressedScale)
-        } as React.CSSProperties}
-        onClick={onClick}
-        aria-pressed={active}
-      >
-        <span
-          style={{
-            width: '100%',
-            height: '100%',
-            minWidth: 0,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            lineHeight: 1,
-            transform: 'translateY(1px)',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          {text}
-        </span>
-      </button>
-    </span>
-  )
 }
 
 export function AppointmentDetailSectionTitle({ children }: { children: React.ReactNode }) {
