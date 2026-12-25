@@ -34,26 +34,26 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
   const listDates = Array.from(new Set(['All', ...state.dateFilterOptions, ...(state.historyDateFilter ? [state.historyDateFilter] : [])]))
   const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: 12, fontWeight: 600,
     color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }
-  return <section style={{ display: 'grid', gap: collapsed ? 2 : 4, minWidth: 0 }}>
-    <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 48px', alignItems: 'center',
-      gap: 6, width: '100%', maxWidth: 348, minHeight: 48 }}>
+  return <section style={{ display: 'grid', gap: collapsed ? 0 : 2, minWidth: 0 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 44px', alignItems: 'center',
+      gap: 6, width: '100%', minHeight: 44 }}>
       <span style={labelStyle}>View</span>
-      <div style={{ minWidth: 0 }}>
+      <div style={{ minWidth: 0, maxWidth: 240 }}>
         <SortRow columns={3} variant="segmented" ariaLabel="Appointment view">
           {(['list', 'day', 'week'] as const).map(value => <SortNavEqualItem key={value}
             text={value === 'list' ? 'List' : value === 'day' ? 'Day' : 'Week'}
             selected={mode === value} variant="segmented" compact onClick={() => onModeChange(value)} />)}
         </SortRow>
       </div>
-      {mode === 'day' && <NdjcDatePicker label="Go to date" hideLabel iconOnly value={date} onChange={onDateChange} />}
-      {mode === 'list' && <NdjcDatePicker label="Open calendar filter" hideLabel iconOnly value={state.historyDateFilter || ''}
+      {mode === 'day' && <NdjcDatePicker label="Go to date" hideLabel iconOnly compact value={date} onChange={onDateChange} />}
+      {mode === 'list' && <NdjcDatePicker label="Open calendar filter" hideLabel iconOnly compact value={state.historyDateFilter || ''}
         open={historyPickerOpen} onOpenChange={onHistoryPickerOpenChange}
         onChange={value => value ? actions.onHistoryDateSelected(value) : actions.onHistoryDateClear()} />}
     </div>
-    {state.employeeBookingEnabled && <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    {state.employeeBookingEnabled && <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
         <span style={labelStyle}>Staff</span>
         <div style={{ flex: '1 1 0', minWidth: 0 }}>
-          <NdjcSelectField label="Filter by staff" hideLabel value={employee} onChange={actions.onEmployeeFilterChange}
+          <NdjcSelectField label="Filter by staff" hideLabel compact value={employee} onChange={actions.onEmployeeFilterChange}
             disabled={mode === 'week' && !employees.length}>
             {mode !== 'week' && <option value="all">All staff</option>}
             {mode === 'list' && <option value="unassigned">Unassigned</option>}
@@ -64,17 +64,17 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
         </div>
         {employeeLoadError && <span role="alert">Unable to load employees.</span>}
     </div>}
-    {mode === 'list' ? <AppointmentFilterRow label="Date" options={listDates} selected={listDate}
+    {mode === 'list' ? <AppointmentFilterRow label="Date" rowHeight={44} options={listDates} selected={listDate}
       optionText={value => value === state.historyDateFilter ? appointmentHistoryDateLabel(value) : appointmentFilterDateLabel(value)}
       onSelected={value => value === state.historyDateFilter ? onHistoryPickerOpenChange(true) : actions.onDateFilterChange(value)} /> :
-      mode === 'day' ? <AppointmentFilterRow label="Date" options={dayOptions} selected={date}
+      mode === 'day' ? <AppointmentFilterRow label="Date" rowHeight={44} options={dayOptions} selected={date}
         optionText={appointmentFilterDateLabel} onSelected={onDateChange} /> :
-      <AppointmentFilterRow label="Week" options={['Last week', 'This week', 'Next week']}
+      <AppointmentFilterRow label="Week" rowHeight={44} options={['Last week', 'This week', 'Next week']}
         selected={weekStart === thisWeek ? 'This week' : ''}
         onSelected={value => onDateChange(value === 'This week' ? thisWeek : addCalendarDays(weekStart, value === 'Last week' ? -7 : 7))} />}
-    <AppointmentFilterRow label="Status" options={state.statusFilterOptions} selected={state.selectedStatusFilter}
+    <AppointmentFilterRow label="Status" rowHeight={44} options={state.statusFilterOptions} selected={state.selectedStatusFilter}
       onSelected={actions.onStatusFilterChange} />
-    <AppointmentFilterRow label="Item" options={state.serviceFilterOptions} selected={state.selectedServiceFilter}
+    <AppointmentFilterRow label="Item" rowHeight={44} options={state.serviceFilterOptions} selected={state.selectedServiceFilter}
       onSelected={actions.onServiceFilterChange} />
   </section>
 }

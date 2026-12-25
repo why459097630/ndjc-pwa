@@ -351,12 +351,14 @@ export function AppointmentFilterRow({
   options,
   selected,
   optionText,
+  rowHeight,
   onSelected
 }: {
   label: string
   options: string[]
   selected: string
   optionText?: (value: string) => string
+  rowHeight?: number
   onSelected: (value: string) => void
 }) {
   const horizontalScroll = useNdjcHorizontalDragScroll()
@@ -369,7 +371,7 @@ export function AppointmentFilterRow({
       style={{
         width: '100%',
         maxWidth: '100%',
-        minHeight: APK_CORE_UI.pillHeight + 4,
+        minHeight: rowHeight ?? APK_CORE_UI.pillHeight + 4,
         display: 'flex',
         alignItems: 'center',
         gap: 6,

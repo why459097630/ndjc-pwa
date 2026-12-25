@@ -765,12 +765,13 @@ export function NdjcTextField({
   )
 }
 
-export function NdjcSelectField({ label, hideLabel = false, value, onChange, disabled = false, children }: {
+export function NdjcSelectField({ label, hideLabel = false, value, onChange, disabled = false, compact = false, children }: {
   label: string
   hideLabel?: boolean
   value: string
   onChange: (value: string) => void
   disabled?: boolean
+  compact?: boolean
   children: React.ReactNode
 }) {
   const options: { value: string; disabled: boolean; content: React.ReactNode }[] = []
@@ -921,6 +922,7 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
         }
       }}
       style={{ ...ndjcFieldControlStyle(open, false, disabled), display: 'flex', justifyContent: 'space-between',
+        ...(compact ? { height: 44, minHeight: 44, padding: '0 12px', border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
         gap: 12, textAlign: 'left', fontFamily: 'inherit', fontSize: 16, fontWeight: 500,
         color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, cursor: disabled ? 'default' : 'pointer',
         opacity: disabled ? 0.72 : 1 }}>

@@ -25,6 +25,9 @@ test('预约工作区三种视图保持员工宽度和筛选行高，日历按�
   const listStaff = (await staff.boundingBox())!
   const listCalendar = (await page.getByRole('button', { name: 'Open calendar filter' }).boundingBox())!
   const dateRow = (await row('Date').boundingBox())!
+  const viewRow = (await tabs.locator('..').locator('..').boundingBox())!
+  const statusRow = (await row('Status').boundingBox())!
+  const itemRow = (await row('Item').boundingBox())!
   await tabs.getByRole('tab', { name: 'Day' }).click()
   const dayStaff = (await staff.boundingBox())!
   const dayCalendar = (await page.getByRole('button', { name: 'Go to date' }).boundingBox())!
@@ -40,6 +43,10 @@ test('预约工作区三种视图保持员工宽度和筛选行高，日历按�
   }
   expect(dayCalendar.x).toBeCloseTo(listCalendar.x, 0)
   expect(dayCalendar.width).toBeCloseTo(listCalendar.width, 0)
+  expect(listCalendar.x + listCalendar.width).toBeCloseTo(listStaff.x + listStaff.width, 0)
+  for (const box of [viewRow, listStaff, dateRow, weekRow, statusRow, itemRow]) {
+    expect(box.height).toBeCloseTo(44, 0)
+  }
   expect(weekRow.height).toBeCloseTo(dateRow.height, 0)
 })
 
