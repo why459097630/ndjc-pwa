@@ -95,6 +95,17 @@ export function upsertShowcasePushDevice(
   })
   writes.add(write)
   void write.finally(() => { writes.delete(write); if (!writes.size) pendingPushWrites.delete(input.storeId) }).catch(() => {})
+  void write.then(ok => {
+    if (!ok) return
+    if (!notificationDeviceAllowsPush(input.storeId)) {
+      updateNotificationDevicePreference(input.storeId, { cleanup: true })
+      queueMicrotask(() => { void retryShowcaseNotificationCleanup(input.storeId) })
+    } else if (input.audience === 'announcement_subscriber' &&
+        window.localStorage.getItem(announcementPreferenceKey(input.storeId)) === '0') {
+      updateNotificationDevicePreference(input.storeId, { announcementCleanup: true })
+      queueMicrotask(() => { void retryShowcaseNotificationCleanup(input.storeId) })
+    }
+  }).catch(() => {})
   return write
 }
 
@@ -309,10 +320,7 @@ export async function updateShowcaseAnnouncementSubscription(storeId: string, en
     const repository = createShowcaseCloudRepository(createShowcaseCloudRepositoryConfig(storeId))
     const deviceInstallId = getOrCreatePwaDeviceInstallId()
     if (!enabled) {
-      const ok = await repository.unregisterPushDevice({
-        storeId, audience: 'announcement_subscriber', conversationId: '__announcement__',
-        clientId: guest.user.id, deviceInstallId
-      })
+      const ok = await repository.disableGuestAnnouncementPush(storeId, guest.user.id, deviceInstallId)
       if (ok) saveAnnouncementNotificationPreference(storeId, false)
       return ok
     }

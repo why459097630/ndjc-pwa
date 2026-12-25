@@ -34,5 +34,21 @@ test('disable guest push only removes the caller and current store installation'
     assert.equal((await call()).rows[0].n, 0)
     await db.exec('reset role')
     assert.equal((await db.query('select count(*)::int as n from push_devices')).rows[0].n, 4)
+    const announcementFile = readdirSync('supabase/migrations').find(f => f.endsWith('_disable_guest_announcement_push.sql'))
+    await db.exec(readFileSync('supabase/migrations/' + announcementFile, 'utf8'))
+    await db.exec(`insert into push_devices values
+      ('a','00000000-0000-4000-8000-000000000001','announcement_subscriber','web_1'),
+      ('a','00000000-0000-4000-8000-000000000001','announcement_subscriber','guest:00000000-0000-4000-8000-000000000001:web_1'),
+      ('a','00000000-0000-4000-8000-000000000001','appointment_client','web_1'),
+      ('b','00000000-0000-4000-8000-000000000001','announcement_subscriber','web_1'),
+      ('a','00000000-0000-4000-8000-000000000002','announcement_subscriber','web_1');`)
+    const announcement = () => db.query('select ndjc_disable_guest_announcement_push($1,$2) as n', ['a','web_1'])
+    await db.exec('set role anon')
+    await assert.rejects(announcement(), /permission denied/)
+    await db.exec('reset role; set role authenticated')
+    assert.equal((await announcement()).rows[0].n, 2)
+    assert.equal((await announcement()).rows[0].n, 0)
+    await db.exec('reset role')
+    assert.equal((await db.query('select count(*)::int as n from push_devices')).rows[0].n, 7)
   } finally { await db.close() }
 })

@@ -68,7 +68,7 @@ export type AppRootBusinessLifecyclePort<
     source: AppRootPushRegistrationSource
   }) => Promise<AppRootPushRegistrationResult<TPermissionState, TRegistrationState, TMessageCode>>
   readNotificationSettings: (storeId: string) => { enabled: boolean; announcementEnabled: boolean; cleanupPending: boolean }
-  subscribeNotificationSettings: (storeId: string, update: () => void) => () => void
+  subscribeNotificationSettings: (storeId: string, update: (external?: boolean) => void) => () => void
   setNotificationsEnabled: (storeId: string, enabled: boolean, audience: 'customer' | 'merchant') => Promise<AppRootPushRegistrationResult<TPermissionState, TRegistrationState, TMessageCode>>
   setActivityNotificationsEnabled: (storeId: string, enabled: boolean) => Promise<boolean>
   retryNotificationCleanup: (storeId: string) => Promise<void>

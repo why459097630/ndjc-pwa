@@ -1,6 +1,6 @@
-import { clearNotificationMerchantRegistration } from '../push/showcasePushRegistrationService'
 'use client'
 
+import { clearNotificationMerchantRegistration } from '../push/showcasePushRegistrationService'
 import { hasPushOptIn, savePushOptIn } from '../push/pushOptInPreference'
 import { readAnnouncementNotificationPreference } from '../push/announcementNotificationPreference'
 

@@ -93,18 +93,34 @@ test('G-X26 G-X28 G-NEWS-04 活动通知定位展开查看后标记已读', asyn
   const updatesTab = page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Updates' })
   await expect(updatesTab.locator('.ndjc-bottom-tab-dot')).toHaveCount(0)
   await updates(page)
-  await expect(page.getByRole('button', { name: /activity notifications/i }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /activity notifications/i })).toHaveCount(0)
 })
 
-test('G-X27 活动通知关闭失败不改变本机订阅偏好', async ({ context, page }) => {
-  const f = await installBusinessFixture(context)
-  await page.addInitScript(store => localStorage.setItem('ndjc_announcement_notifications:' + store, '1'), fixtureStore)
+test('G-X27 活动通知关闭失败保留待同步状态并可重试', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  let fail = true
+  const unregisters: unknown[] = []
+  await context.route('https://ndjc-test.invalid/rest/v1/rpc/ndjc_disable_guest_announcement_push', async route => {
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST,OPTIONS' }
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers, body: '{}' })
+    unregisters.push(route.request().postDataJSON())
+    return route.fulfill({ status: fail ? 503 : 200, headers, contentType: 'application/json', body: fail ? '{"error":"offline"}' : '{"ok":true}' })
+  })
+  await page.addInitScript(store => {
+    localStorage.setItem('ndjc_notification_device:' + encodeURIComponent(store), JSON.stringify({ enabled: true }))
+    localStorage.setItem('ndjc_announcement_notifications:' + store, '1')
+  }, fixtureStore)
   await page.goto('/pwa/' + fixtureStore)
   await updates(page)
-  f.failNext('POST', '/functions/v1/send_push')
-  await page.getByRole('button', { name: 'Turn off activity notifications' }).click()
-  await expect.poll(() => f.requests.some(r => r.path === '/functions/v1/send_push' && (r.body as { action?: string })?.action === 'unregister_push_device')).toBeTruthy()
-  expect(await page.evaluate(store => localStorage.getItem('ndjc_announcement_notifications:' + store), fixtureStore)).toBe('1')
+  await page.getByRole('button', { name: 'Open app setup' }).click()
+  await page.getByRole('button', { name: 'Activity notifications' }).click()
+  await expect.poll(() => unregisters.length).toBe(1)
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
+  expect(await page.evaluate(store => localStorage.getItem('ndjc_announcement_notifications:' + store), fixtureStore)).toBe('0')
+  fail = false
+  await page.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
+  expect(unregisters).toHaveLength(2)
 })
 
 test('G-EDITNEWS-05 发布失败重试保持同一草稿身份', async ({ context, page }) => {

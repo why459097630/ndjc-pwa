@@ -34,7 +34,7 @@ test('拒绝后引导系统设置，权限恢复后可主动重新开启', async
   })
   await page.goto('/pwa/' + fixtureStore)
   await page.getByRole('button', { name: 'Open app setup' }).click()
-  await page.getByRole('button', { name: 'Enable', exact: true }).click()
+  await page.getByRole('button', { name: 'Push notifications', exact: true }).click()
   await expect(page.getByText('Blocked', { exact: true }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
   expect(registrations).toHaveLength(0)
@@ -42,7 +42,7 @@ test('拒绝后引导系统设置，权限恢复后可主动重新开启', async
     (window as unknown as { permissionForTest: NotificationPermission }).permissionForTest = 'default'
     window.dispatchEvent(new Event('focus'))
   })
-  await page.getByRole('button', { name: 'Enable', exact: true }).click()
+  await page.getByRole('button', { name: 'Push notifications', exact: true }).click()
   await expect.poll(() => registrations.filter(r => r.action === 'register_push_device').map(r => r.audience).sort())
     .toEqual(['announcement_subscriber', 'appointment_client'])
   expect(await page.evaluate(() => (window as unknown as { requestsForTest: number }).requestsForTest)).toBe(2)

@@ -23,9 +23,9 @@ export function updateNotificationDevicePreference(store: string, patch: Partial
   window.dispatchEvent(new CustomEvent(EVENT, { detail: store }))
 }
 
-export function subscribeNotificationDevicePreference(store: string, update: () => void): () => void {
-  const local = (e: Event) => { if ((e as CustomEvent<string>).detail === store) update() }
-  const storage = (e: StorageEvent) => { if (e.key === key(store)) update() }
+export function subscribeNotificationDevicePreference(store: string, update: (external?: boolean) => void): () => void {
+  const local = (e: Event) => { if ((e as CustomEvent<string>).detail === store) update(false) }
+  const storage = (e: StorageEvent) => { if (e.key === key(store)) update(true) }
   window.addEventListener(EVENT, local)
   window.addEventListener('storage', storage)
   return () => {

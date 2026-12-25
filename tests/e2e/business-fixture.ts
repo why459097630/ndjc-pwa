@@ -1103,6 +1103,10 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       data.appointment_requests.push(row)
       return reply(route, [row])
     }
+    if (['/rest/v1/rpc/ndjc_disable_guest_device_push', '/rest/v1/rpc/ndjc_disable_guest_announcement_push'].includes(path) && method === 'POST') {
+      if (!guest || body?.p_store_id !== fixtureStore || !body?.p_device_install_id) return reply(route, { message: 'Forbidden' }, 403)
+      return reply(route, 0)
+    }
     if (path.startsWith('/rest/v1/rpc/')) return route.fallback()
     if (!path.startsWith('/rest/v1/')) return route.fallback()
     const table = path.slice('/rest/v1/'.length)

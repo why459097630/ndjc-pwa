@@ -182,7 +182,19 @@ useEffect(() => {
   }
 
   useEffect(() => {
-    const update = () => setNotificationSettings(businessLifecycle.readNotificationSettings(runtimeStoreId))
+    const update = (external = false) => {
+      const settings = businessLifecycle.readNotificationSettings(runtimeStoreId)
+      setNotificationSettings(settings)
+      if (external) {
+        registrationAttempt.current += 1
+        setNotificationOptInBusy(false)
+        if (settings.enabled) void registerPushDeviceForCurrentStore('startup')
+        else {
+          setNotificationRegistered(false)
+          setNotificationRegistrationState(businessLifecycle.initialNotificationState.registrationState)
+        }
+      }
+    }
     update()
     return businessLifecycle.subscribeNotificationSettings(runtimeStoreId, update)
   }, [businessLifecycle, runtimeStoreId, notificationAudience])
@@ -227,7 +239,14 @@ useEffect(() => {
       await businessLifecycle.retryNotificationCleanup(runtimeStoreId)
       setNotificationSettings(businessLifecycle.readNotificationSettings(runtimeStoreId))
       setNotificationOptInBusy(false)
-      if (!businessLifecycle.readNotificationSettings(runtimeStoreId).cleanupPending) setNotificationSettingsError(null)
+      if (!businessLifecycle.readNotificationSettings(runtimeStoreId).cleanupPending) {
+        setNotificationSettingsError(null)
+        if (!businessLifecycle.readNotificationSettings(runtimeStoreId).enabled) {
+          setNotificationRegistered(false)
+          setNotificationRegistrationState(businessLifecycle.initialNotificationState.registrationState)
+          setNotificationOptInMessageCode(null)
+        }
+      }
     } else {
       await changeNotifications(true)
     }
