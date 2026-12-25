@@ -14,7 +14,7 @@ import { useCloudServiceStatusDisplay } from './view-model/useCloudServiceStatus
 import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
 import { useShowcaseAnnouncementImageAccess, resolveAnnouncementCardImages } from './view-model/useShowcaseAnnouncementImageAccess'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
-import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type CloudAppointmentRequest, type ShowcaseCloudRepository } from './showcaseCloudRepository';
+import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type CloudAppointmentRequest, type CloudAnnouncement, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
   SHOWCASE_PAGE_SIZE
 } from './showcaseCloudConfig'
@@ -954,6 +954,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatReadScopeRef,
     chatMessageLoadSeqRef,
     chatSearchLoadSeqRef,
+    chatSearchDebounceRef,
     chatMediaLoadSeqRef,
     chatPollingTimerRef,
     chatEntryPollingTimerRef,
@@ -990,6 +991,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   if (calendarRequestsRef.current.storeId !== storeId) {
     calendarRequestsRef.current = { storeId, rows: new Map() }
   }
+  const chatListReadCacheRef = useRef(new ShowcaseReadCache<ChatThreadSummary[]>())
+  const chatSearchReadCacheRef = useRef(new ShowcaseReadCache<ChatSearchResult[]>())
+  const announcementReadCacheRef = useRef(new ShowcaseReadCache<CloudAnnouncement[]>())
   const bookingReadCacheRef = useRef(new ShowcaseReadCache<CloudAppointmentRequest[]>())
   const calendarReadCacheRef = useRef(new ShowcaseReadCache<BookingCalendarData>())
   const employeeReadCacheRef = useRef(new ShowcaseReadCache<unknown>())
@@ -1000,6 +1004,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bookingReadCacheRef.current.clear()
     calendarReadCacheRef.current.clear()
     employeeReadCacheRef.current.clear()
+    chatListReadCacheRef.current.clear()
+    chatSearchReadCacheRef.current.clear()
+    announcementReadCacheRef.current.clear()
   }
   const invalidateBookingReadCaches = () => {
     bookingListRequestSeqRef.current.merchant += 1
@@ -1451,6 +1458,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatMediaActions,
     merchantChatListActions
   } = createShowcaseChatActionObjects({
+    chatListReadCacheRef,
+    chatSearchReadCacheRef,
+    chatSearchDebounceRef,
     currentScreenRef,
     chatReadScopeRef,
     chatPollingTimerRef,
@@ -3311,6 +3321,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshAnnouncements,
     hasUnsavedAdminAnnouncementDraft,
   } = createShowcaseAnnouncementActions({
+    announcementReadCacheRef,
+    merchantSession,
+    isAdminLoggedIn,
     notificationBadgeEpochRef,
     setPublicAnnouncementsLoading,
     clientId,

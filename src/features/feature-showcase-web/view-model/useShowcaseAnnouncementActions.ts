@@ -1,5 +1,6 @@
 'use client'
 
+import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
 import { prepareShowcaseImageVariants, rememberImageDraftSource, imageDraftSource } from './showcaseImageProcessing'
 
 import { type ShowcaseBottomNavigationActions, type ShowcaseAnnouncementsActions, type ShowcaseAnnouncementEditActions } from '../showcaseUiContract'
@@ -31,6 +32,9 @@ type ShowcasePaginationRuntimeStateLike = {
 type StateSetter<T> = (value: T | ((current: T) => T)) => void
 
 type ShowcaseAnnouncementActionsContext = {
+  announcementReadCacheRef: { current: ShowcaseReadCache<CloudAnnouncement[]> }
+  merchantSession: MerchantAuthSession | null
+  isAdminLoggedIn: boolean
   notificationBadgeEpochRef: { current: { announcement: number; booking: number } }
   setPublicAnnouncementsLoading: (loading: boolean) => void
   clientId: string
@@ -136,6 +140,7 @@ type ShowcaseAnnouncementUiActionsInput = {
 export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementActionsContext) {
   const {
     clientId,
+    announcementReadCacheRef, merchantSession, isAdminLoggedIn,
     notificationBadgeEpochRef,
     announcementsEntryPollingTimerRef,
     setPendingShowcasePushRoute,
@@ -680,6 +685,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         }
       }
 
+      announcementReadCacheRef.current.clear()
       if (existingEntity) {
         const retained = new Set(announcementImageUrls(uploadedCoverUrl, coverImageVariants))
         queueAnnouncementImageCleanup(storeId, announcementImageUrls(existingEntity.coverUrl, existingEntity.coverImageVariants).filter(url => !retained.has(url)))
@@ -812,6 +818,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         }
       }
 
+      announcementReadCacheRef.current.clear()
       queueAnnouncementImageCleanup(storeId, adminAnnouncementDraftItems
         .filter(item => selected.includes(item.id))
         .flatMap(item => announcementImageUrls(item.coverUrl, item.coverImageVariants)))
@@ -1100,7 +1107,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     return announcements.map(item => toAnnouncementCard(item, true))
   }
 
-  function rebuildAnnouncementsList(items: CloudAnnouncement[]): void {
+  function rebuildAnnouncementsList(items: CloudAnnouncement[], persist = true): void {
     const published = items
       .filter(item => item.status === 'published')
       .sort((left, right) => {
@@ -1127,7 +1134,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
     setAnnouncements(published)
     setAdminAnnouncementDraftItems(drafts)
-    persistPublishedAnnouncementsLocally(storeId, published)
+    if (persist) persistPublishedAnnouncementsLocally(storeId, published)
   }
 
   function beginAnnouncementListRefresh(): number {
@@ -1144,7 +1151,9 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
   async function syncPublicAnnouncementsFromCloud(_markViewedAfterSync = false): Promise<void> {
     const generation = beginAnnouncementListRefresh()
-    context.setPublicAnnouncementsLoading(true)
+    const cached = loadPublishedAnnouncementsLocally(storeId).map(toPublishedAnnouncementEntity)
+    if (!announcements.length && cached.length) setAnnouncements(cached)
+    context.setPublicAnnouncementsLoading(!announcements.length && !cached.length)
     setAnnouncementLoadError(null)
     try {
       const latest = await repository.fetchAnnouncements({
@@ -1173,6 +1182,11 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
   async function syncMerchantAnnouncementsFromCloud(): Promise<void> {
     const generation = beginAnnouncementListRefresh()
+    const cache = announcementReadCacheRef.current
+    const version = cache.version()
+    const key = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'merchant-announcements')
+    const cached = isAdminLoggedIn && merchantSession?.authUserId ? cache.get(key) : undefined
+    if (cached !== undefined) rebuildAnnouncementsList(cached, false)
     const validSession = await ensureValidMerchantSessionLoadedForCloud()
     if (!announcementListIsCurrent(generation)) return
     if (!validSession) {
@@ -1189,6 +1203,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         offset: 0, throwOnError: true
       })
       if (!announcementListIsCurrent(generation)) return
+      cache.set(showcaseReadKey(storeId, validSession.authUserId, 'merchant-announcements'), latest, version)
       rebuildAnnouncementsList(latest)
       setAdminAnnouncementsPagination({
         nextOffset: latest.length, hasMore: latest.length >= SHOWCASE_PAGE_SIZE.adminAnnouncements, isLoadingMore: false

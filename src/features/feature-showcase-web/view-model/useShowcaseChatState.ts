@@ -206,6 +206,7 @@ export function useShowcaseChatState(
   const chatMessageLoadSeqRef = useRef(0)
 
   const chatSearchLoadSeqRef = useRef(0)
+  const chatSearchDebounceRef = useRef<number | null>(null)
 
   const chatMediaLoadSeqRef = useRef(0)
 
@@ -394,6 +395,7 @@ export function useShowcaseChatState(
     chatReadScopeRef,
     chatMessageLoadSeqRef,
     chatSearchLoadSeqRef,
+    chatSearchDebounceRef,
     chatMediaLoadSeqRef,
     chatContextSnapshotRef
   }

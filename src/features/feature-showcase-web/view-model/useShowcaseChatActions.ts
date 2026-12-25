@@ -1,5 +1,6 @@
 'use client'
 
+import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
 import { prepareShowcaseImageVariants, rememberImageDraftSource, imageDraftSource } from './showcaseImageProcessing'
 
 import { setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
@@ -38,6 +39,9 @@ import type {
 type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
   'chatPollingTimerRef' | 'chatEntryPollingTimerRef' | 'merchantChatListPollingTimerRef' | 'merchantChatListPollingIntervalMsRef' | 'merchantChatListDbObserveAbortRef' | 'chatDbObserveAbortRef' | 'setChatPollingEnabled' | 'setChatEntryPollingEnabled' | 'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatReadScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
 > & {
+  chatListReadCacheRef: { current: ShowcaseReadCache<ChatThreadSummary[]> }
+  chatSearchReadCacheRef: { current: ShowcaseReadCache<import('../chat/showcaseChatModels').ChatSearchResult[]> }
+  chatSearchDebounceRef: { current: number | null }
   currentScreenRef: { current: ShowcaseScreenName }
   appointmentRequests: CloudAppointmentRequest[]
   appointmentCards: ShowcaseAppointmentCard[]
@@ -264,6 +268,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     chatBackTargetBeforeSearchRef,
     chatSearchBackTargetRef,
     chatSearchQueryBeforeOpenRef,
+    chatListReadCacheRef,
+    chatSearchReadCacheRef,
+    chatSearchDebounceRef,
     chatSearchLoadSeqRef,
     setChatMessages,
     setChatSelectedMessageIds,
@@ -1386,8 +1393,13 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     if (merchantChatListRefreshInFlightRef.current) return
 
     merchantChatListRefreshInFlightRef.current = true
+    const cache = chatListReadCacheRef.current
+    const version = cache.version()
+    const key = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'threads')
+    const cached = isAdminLoggedIn && merchantSession?.authUserId ? cache.get(key) : undefined
+    if (cached !== undefined) setMerchantChatThreads(cached)
 
-    if (showRefreshing) {
+    if (showRefreshing && cached === undefined) {
       setMerchantChatListRefreshing(true)
     }
 
@@ -1410,7 +1422,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         traceId
       )
 
-      await mergeLatestMerchantThreadsIntoState(traceId)
+      const latest = await mergeLatestMerchantThreadsIntoState(traceId)
+      cache.set(showcaseReadKey(storeId, validSession.authUserId, 'threads'), latest, version)
       setMerchantChatListPagination(current => current.error ? { ...current, error: null } : current)
       setStatusMessage(null)
     } catch (error) {
@@ -1508,6 +1521,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         storeId, conversationId, clientId: effectiveClientId, asMerchant: role === 'merchant'
       }).catch(() => false)
       if (read) {
+        chatListReadCacheRef.current.clear()
         if (currentScreenRef.current === ShowcaseScreens.Chat && document.visibilityState === 'visible' &&
             isStillActiveChatTarget(role, conversationId)) {
           chatReadScopeRef.current = readScope
@@ -1969,6 +1983,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   }
 
   async function sendChatMessage(): Promise<void> {
+    chatListReadCacheRef.current.clear()
+    chatSearchReadCacheRef.current.clear()
   if (chatIsSending || chatIsOpeningRef.current) return
 
   const rawBody = chatDraft.trim()
@@ -2144,6 +2160,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 }
 
   async function openMerchantThread(conversationIdInput: string, titleInput?: string): Promise<void> {
+    chatListReadCacheRef.current.clear()
     const conversationId = conversationIdInput.trim()
     if (!conversationId) return
 
@@ -2266,6 +2283,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     if (!conversationId) return
 
     await chatRepository.archiveThread(storeId, conversationId)
+    chatListReadCacheRef.current.clear()
+    chatSearchReadCacheRef.current.clear()
 
     setMerchantChatThreads(current => removeMerchantThread({
       threads: current,
@@ -2306,6 +2325,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const nextPinned = Boolean(pinned)
 
     await chatRepository.setThreadPinned(storeId, conversationId, nextPinned)
+    chatListReadCacheRef.current.clear()
 
     let shouldSyncActiveChat = false
     let nextChatPinned = nextPinned
@@ -2339,6 +2359,8 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     if (!conversationId || !title) return
 
     await chatRepository.setThreadAlias(storeId, conversationId, title)
+    chatListReadCacheRef.current.clear()
+    chatSearchReadCacheRef.current.clear()
 
     let shouldUpdateActiveConversation = false
     let nextActiveCustomerName = title
@@ -2670,7 +2692,12 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const queryLower = query.toLowerCase()
     const loadSeq = ++chatSearchLoadSeqRef.current
     const limit = SHOWCASE_PAGE_SIZE.chatSearchResults
-    setChatSearchResults([])
+    const cache = chatSearchReadCacheRef.current
+    const version = cache.version()
+    const key = showcaseReadKey(storeId, currentChatPerspectiveRole(), clientId,
+      merchantSession?.authUserId ?? null, chatSearchScopeRef.current, activeConversationId, queryLower)
+    const cached = cache.get(key)
+    setChatSearchResults(cached ?? [])
 
     if (!queryLower) {
       setChatSearchResults([])
@@ -2714,7 +2741,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
         if (chatSearchLoadSeqRef.current !== loadSeq) return
 
         const localUiResults = localResults.map(buildChatSearchResultFromEntity)
-        setChatSearchResults(localUiResults)
+        if (cached === undefined) setChatSearchResults(localUiResults)
 
         const effectiveRole = currentChatPerspectiveRole()
 
@@ -2758,7 +2785,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
         const cloudUiResults = cloudResults.map(buildChatSearchResultFromEntity)
 
-        setChatSearchResults(mergeChatSearchResults(localUiResults, cloudUiResults))
+        const results = mergeChatSearchResults(localUiResults, cloudUiResults)
+        cache.set(key, results, version)
+        setChatSearchResults(results)
         setChatSearchPagination({
           nextOffset: limit,
           hasMore: cloudResults.length >= limit,
@@ -2796,7 +2825,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       if (chatSearchLoadSeqRef.current !== loadSeq) return
 
       const localUiResults = localResults.map(buildChatSearchResultFromEntity)
-      setChatSearchResults(localUiResults)
+      if (cached === undefined) setChatSearchResults(localUiResults)
 
       const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
       const cloudResults = await chatRepository.searchCloudMessagesByStoreKeyword({
@@ -2813,7 +2842,9 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
       const cloudUiResults = cloudResults.map(buildChatSearchResultFromEntity)
 
-      setChatSearchResults(mergeChatSearchResults(localUiResults, cloudUiResults))
+      const results = mergeChatSearchResults(localUiResults, cloudUiResults)
+      cache.set(key, results, version)
+      setChatSearchResults(results)
       setChatSearchPagination({
         nextOffset: limit,
         hasMore: cloudResults.length >= limit,
@@ -2968,8 +2999,15 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const domainState = onFindQueryChangeInDomain(buildCurrentChatDomainState(), value)
     applyChatDomainInteractionState(domainState)
 
+    if (chatSearchDebounceRef.current !== null) window.clearTimeout(chatSearchDebounceRef.current)
     if (screen === ShowcaseScreens.ChatSearchResults) {
-      void rebuildChatSearchResultsForQuery(value)
+      chatSearchLoadSeqRef.current += 1
+      chatSearchDebounceRef.current = window.setTimeout(() => {
+        chatSearchDebounceRef.current = null
+        if (currentScreenRef.current === ShowcaseScreens.ChatSearchResults) {
+          void rebuildChatSearchResultsForQuery(value)
+        }
+      }, 200)
     }
   }
 
