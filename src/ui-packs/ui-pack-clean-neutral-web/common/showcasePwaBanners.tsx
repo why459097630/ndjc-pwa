@@ -680,8 +680,8 @@ export function NdjcNotificationOptInPanel({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '32px 1fr',
-                gap: 10,
+                gridTemplateColumns: '32px minmax(0, 1fr)',
+                gap: '8px 10px',
                 alignItems: 'start'
               }}
             >
@@ -742,13 +742,12 @@ export function NdjcNotificationOptInPanel({
 
               <div
                 style={{
-                  minWidth: 0,
-                  display: 'grid',
-                  gap: 8
+                  display: 'contents'
                 }}
               >
                 <div
                   style={{
+                    gridColumn: 2,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -806,6 +805,7 @@ export function NdjcNotificationOptInPanel({
 
                 <p
                   style={{
+                    gridColumn: '1 / -1',
                     margin: 0,
                     color: 'rgba(17, 24, 39, 0.66)',
                     fontSize: 12,
@@ -819,6 +819,7 @@ export function NdjcNotificationOptInPanel({
                 {installInstallable ? (
                   <div
                     style={{
+                      gridColumn: '1 / -1',
                       display: 'flex',
                       justifyContent: 'flex-end'
                     }}

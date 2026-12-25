@@ -98,6 +98,14 @@ test('Windows 安装提示一次使用，取消后显示菜单引导', async ({ 
   await page.goto('/pwa/' + fixtureStore)
   await page.getByRole('button', { name: 'Open app setup' }).click()
   await expect(page.getByText(/In Chrome, look for Install app/)).toBeVisible()
+  const installCard = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Install app' }) })
+  const icon = installCard.locator('[aria-hidden="true"]').first()
+  const description = installCard.getByText(/In Chrome, look for Install app/)
+  const iconBox = await icon.boundingBox()
+  const descriptionBox = await description.boundingBox()
+  expect(iconBox).not.toBeNull()
+  expect(descriptionBox).not.toBeNull()
+  expect(Math.abs(descriptionBox!.x - iconBox!.x)).toBeLessThanOrEqual(1)
   await page.evaluate(() => {
     const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
       prompt: async () => { (window as unknown as TestWindow).__installCalls++ },
