@@ -10,7 +10,7 @@ import {
 } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { matchesAppointmentStatusAndService } from '../../../features/feature-showcase-web/booking/showcaseBookingDomain'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton,
-  NdjcInlineEmptyState, NdjcListLoadingStatus, EditItemSectionTitle } from '../showcaseCommonComponents'
+  NdjcListLoadingStatus, EditItemSectionTitle } from '../showcaseCommonComponents'
 
 export type BookingCalendarMode = 'list' | 'day' | 'week'
 
@@ -33,7 +33,7 @@ const calendarGridStyles = `
     min-width: 100%;
   }
   @media (min-width: 768px) {
-    .ndjc-booking-calendar-week-grid { width: 100%; min-width: 678px; }
+    .ndjc-booking-calendar-week-grid { width: 100%; min-width: 1308px; }
   }
 `
 
@@ -287,7 +287,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
   }, [mode, date, start, hasData])
 
   return <section style={{ width: '100%', maxWidth: 1120,
-    margin: '0 auto', display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap, minWidth: 0 }}>
+    margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: APK_EDIT_ITEM_UI.sectionCardGap, minWidth: 0 }}>
     <style>{calendarGridStyles}</style>
     <span style={{ color: colors.textMuted, fontSize: 12 }}>Time zone · {zone}</span>
     {!data && !error && <NdjcListLoadingStatus text="Loading calendar…" />}
@@ -304,7 +304,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
         <span>Empty space may still be unavailable.</span>
       </div>
       <div role="region" aria-label="Scrollable booking calendar"
-        style={{ border: `1px solid ${colors.border}`, borderRadius: 16, background: colors.surface,
+        style={{ minWidth: 0, border: `1px solid ${colors.border}`, borderRadius: 16, background: colors.surface,
           boxShadow: '0 2px 8px rgba(15, 23, 42, 0.045)' }}>
         <div style={{ position: 'sticky', top: 0, zIndex: 2, borderRadius: '15px 15px 0 0',
           background: colors.surfaceSoft, boxShadow: '0 1px 0 rgba(15, 23, 42, 0.08)' }}>
@@ -333,10 +333,6 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                 <span style={{ color: colors.textMuted, fontSize: 11 }}>{c.title.split(',')[0]}</span>
                 <span style={{ fontWeight: 700 }}>{displayDate(c.date)}</span>
               </button> : <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-                {employeeBookingEnabled && c.key !== 'store' && <span aria-hidden style={{
-                  width: 24, height: 24, flex: '0 0 24px', borderRadius: '50%', display: 'grid', placeItems: 'center',
-                  background: colors.controlDisabledSurface, color: colors.textSoft, fontSize: 11, fontWeight: 700
-                }}>{c.title.trim().slice(0, 1).toUpperCase()}</span>}
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 14 }}>{c.title}</span>
               </div>}
             </div>)}
@@ -426,8 +422,6 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
         </div>
       </div>
       </div>
-      {!entries.length && !untimed.length && <NdjcInlineEmptyState title="No appointments in this period"
-        message="Appointments will appear here when received." verticalPadding={0} />}
       {untimed.length > 0 && <section style={{ display: 'grid', gap: 8 }}>
         <EditItemSectionTitle title="Time unavailable" subtitle="These older bookings have no reliable duration. Open their details to review." />
         {untimed.map(card => <NdjcPillButton key={card.id} onClick={() => onOpen(card)}>

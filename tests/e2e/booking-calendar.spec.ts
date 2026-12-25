@@ -2,6 +2,61 @@ import { test, expect } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
+test('日周排班表不显示空预约提示，日视图员工标题只显示姓名', async ({ context, page }) => {
+  const fixture = await installBusinessFixture(context)
+  fixture.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
+  fixture.data.store_employees.push({ id: 'emp-alex', store_id: fixtureStore, name: 'Alex', active: true })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  await page.getByRole('tab', { name: 'Day', exact: true }).click()
+  const calendar = page.getByRole('region', { name: 'Scrollable booking calendar' })
+  await expect(calendar).toBeVisible()
+  const header = calendar.locator('[data-booking-calendar-header]')
+  await expect(header.getByText('Alex', { exact: true })).toBeVisible()
+  await expect(header).toHaveText('TimeAlex')
+  await expect(page.getByText('No appointments in this period')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Week', exact: true }).click()
+  await expect(calendar).toBeVisible()
+  await expect(page.getByText('No appointments in this period')).toHaveCount(0)
+  await expect(page.getByText('Appointments will appear here when received.')).toHaveCount(0)
+})
+
+test('电脑端周表可用鼠标双向拖动且表头同步', async ({ context, page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Desktop mouse interaction')
+  await installBusinessFixture(context)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  await page.getByRole('tab', { name: 'Week', exact: true }).click()
+  const calendar = page.getByRole('region', { name: 'Scrollable booking calendar' })
+  const body = calendar.locator('[data-calendar-scroll]')
+  const header = calendar.locator('[data-calendar-header-scroll]')
+  await expect(calendar).toBeVisible()
+  await expect.poll(() => body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeGreaterThan(100)
+  await body.evaluate(el => { el.scrollLeft = 0 })
+  await expect.poll(() => header.evaluate(el => el.scrollLeft)).toBe(0)
+  const box = await header.boundingBox()
+  if (!box) throw new Error('Calendar header is not visible')
+  const x = box.x + box.width / 2, y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 140, y, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(() => body.evaluate(el => el.scrollLeft)).toBeGreaterThan(80)
+  await expect.poll(() => calendar.evaluate(el => Math.abs(
+    el.querySelector<HTMLElement>('[data-calendar-header-scroll]')!.scrollLeft -
+    el.querySelector<HTMLElement>('[data-calendar-scroll]')!.scrollLeft
+  ))).toBeLessThanOrEqual(1)
+  await page.mouse.move(x - 140, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(() => body.evaluate(el => el.scrollLeft)).toBeLessThanOrEqual(1)
+  await expect(page.getByRole('tab', { name: 'Week', exact: true })).toHaveAttribute('aria-selected', 'true')
+})
+
 test('预约日历横向滚动并在关闭详情后保留日期与周视图 @BOOKADMIN-02 @BOOKADMIN-05', async ({ context, page, browserName }, testInfo) => {
   const f = await installBusinessFixture(context)
   const date = new Date().toISOString().slice(0, 10)

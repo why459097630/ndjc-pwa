@@ -95,7 +95,7 @@ test('后台预约工作区联动员工、日期、状态和服务筛选，切�
   await expect(calendar.getByRole('button', { name: /Sam customer/ })).toHaveCount(0)
   await pick(page, 'Item', 'Test Haircut')
   await expect(calendar.getByRole('button', { name: /Care customer/ })).toHaveCount(0)
-  await expect(page.getByText('No appointments in this period')).toBeVisible()
+  await expect(page.getByText('No appointments in this period')).toHaveCount(0)
   await pick(page, 'Status', 'Pending')
   await expect(calendar.getByRole('button', { name: /Alex customer, Test Haircut/ })).toBeVisible()
   await chooseSelectValue(employee, 'all')
