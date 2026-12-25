@@ -138,3 +138,27 @@ test('an older pushed announcement remains focused across list refresh and is re
   await notify()
   await expect(page.getByText('Announcement unavailable', { exact: true })).toBeVisible()
 })
+
+for (const hasOlderDraft of [true, false]) {
+  test('merchant announcements ' + (hasOlderDraft ? 'find an older draft after published pages' : 'show empty state after all pages'), async ({ context, page }) => {
+    const f = await installBusinessFixture(context)
+    const template = f.data.announcements.find(row => row.id === 'ann-test')!
+    f.data.announcements = Array.from({ length: 26 }, (_, i) => ({
+      ...template, id: 'older-draft-' + i, title: 'Older announcement ' + i, body: 'Older announcement ' + i,
+      status: hasOlderDraft && i === 25 ? 'draft' : 'published',
+      updated_at: new Date(Date.UTC(2026, 0, 31 - i)).toISOString()
+    }))
+    await page.goto('/pwa/' + fixtureStore)
+    await signIn(page)
+    await page.getByRole('button', { name: /^Announcements/ }).click()
+    await expect(page.getByText('No drafts in loaded announcements')).toBeVisible()
+    await page.getByRole('button', { name: 'Load more' }).click()
+    if (hasOlderDraft) {
+      await expect(page.getByText('Older announcement 25', { exact: true })).toBeVisible()
+    } else {
+      await expect(page.getByText('No drafts yet')).toBeVisible()
+    }
+    expect(f.requests.some(r => r.path === '/rest/v1/announcements' &&
+      new URLSearchParams(r.query).get('offset') === '20' && !new URLSearchParams(r.query).has('status'))).toBeTruthy()
+  })
+}

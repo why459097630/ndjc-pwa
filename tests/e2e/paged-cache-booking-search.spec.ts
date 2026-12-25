@@ -27,8 +27,13 @@ for (const role of ['customer', 'merchant'] as const) {
     await page.goto('/pwa/' + fixtureStore)
     if (role === 'merchant') {
       await signIn(page)
-      await page.getByRole('button', { name: /^Appointments/ }).click()
-      await page.getByRole('tab', { name: 'List', exact: true }).click()
+      const entry = page.getByRole('button', { name: /^Appointments/ })
+      const listTab = page.getByRole('tab', { name: 'List', exact: true })
+      await expect(async () => {
+        if (await entry.isVisible()) await entry.click()
+        await expect(listTab).toBeVisible({ timeout: 3000 })
+      }).toPass({ timeout: 15000 })
+      await listTab.click()
     } else {
       await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
     }

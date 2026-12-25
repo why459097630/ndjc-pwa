@@ -396,9 +396,9 @@ export function ShowcaseAdminAnnouncementEdit({
             WebkitOverflowScrolling: 'touch',
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 1fr)',
-            gridTemplateRows: state.draftItems.length || state.isSubmitting ? undefined : 'minmax(0, 1fr)',
-            gridAutoRows: state.draftItems.length || state.isSubmitting ? 'max-content' : undefined,
-            alignContent: state.draftItems.length || state.isSubmitting ? 'start' : 'stretch',
+            gridTemplateRows: state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? undefined : 'minmax(0, 1fr)',
+            gridAutoRows: state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? 'max-content' : undefined,
+            alignContent: state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? 'start' : 'stretch',
             gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
           }}
           onScroll={event => ndjcHandleLoadMoreScroll(
@@ -407,8 +407,15 @@ export function ShowcaseAdminAnnouncementEdit({
             actions.onLoadMore
           )}
         >
-          {state.draftItems.length || state.isSubmitting ? (
+          {state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? (
             <>
+              {!state.draftItems.length && !state.isSubmitting && (
+                <NdjcInlineEmptyState
+                  title="No drafts in loaded announcements"
+                  message="Load more to check older announcements."
+                  verticalPadding={0}
+                />
+              )}
               {state.draftItems.map(item => (
                 <div
                   key={item.id}
