@@ -396,8 +396,8 @@ export function ShowcaseAdminAppointmentManager({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
-    collapsedHeaderBottomPadding: 8,
+    headerBottomPadding: 4,
+    collapsedHeaderBottomPadding: 4,
     // Calendar mode has a compact, two-row header with stable dimensions.
     // Keep the filter-dependent list header measured as before.
     expandedHeaderContentHeight: undefined,
