@@ -310,7 +310,6 @@ export function NdjcPwaUpdateBanner({
 }
 
 export function NdjcNotificationOptInPanel({
-  audience,
   open,
   busy,
   permissionState,
@@ -351,16 +350,13 @@ export function NdjcNotificationOptInPanel({
   const blocked = permissionState === 'denied'
   const failed = registrationState === 'failed'
   const title = 'Notifications'
-  const description = notificationsEnabled && registrationState === 'registered'
-    ? audience === 'merchant'
-      ? 'Store and guest notifications are registered for this store.'
-      : 'Notifications are registered for this store.'
-    : blocked
-      ? 'Allow notifications in browser settings to receive chat, booking, and announcement updates.'
-      : failed
-        ? 'Device registration failed. Retry to receive chat, booking, and announcement updates.'
-        : audience === 'merchant' ? 'Enable store and guest chat, booking, and announcement notifications on this device.'
-          : 'Enable notifications to receive chat, booking, and announcement updates.'
+  const description = 'Enable notifications to receive chat, booking, and announcement updates.'
+  const notificationMessage = messageCode === 'notifications-allowed-auto'
+    ? null
+    : notificationOptInMessageText(messageCode)
+  const notificationError = notificationMessage ||
+    (blocked ? 'Allow notifications in browser settings to receive chat, booking, and announcement updates.'
+      : failed ? 'Device registration failed. Retry to receive chat, booking, and announcement updates.' : null)
   const statusLabel = notificationsEnabled && registrationState === 'registered'
     ? 'On'
     : blocked
@@ -652,8 +648,14 @@ export function NdjcNotificationOptInPanel({
                     fontWeight: 600
                   }}
                 >
-                  {notificationOptInMessageText(messageCode) || description}
+                  {description}
                 </p>
+
+                {!busy && notificationError ? (
+                  <p role="status" style={{ margin: 0, fontSize: 12, lineHeight: 1.36, color: 'inherit' }}>
+                    {notificationError}
+                  </p>
+                ) : null}
 
                 <NdjcToggleRow label="Push notifications" checked={notificationsEnabled}
                   enabled={!busy && (notificationsEnabled || canEnable)}
