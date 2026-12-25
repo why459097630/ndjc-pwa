@@ -213,7 +213,7 @@ import {
   sortedAppointmentsForStorage
 } from './booking/showcaseBookingDomain'
 import { createShowcaseAnnouncementActions } from './view-model/useShowcaseAnnouncementActions'
-import { createShowcaseChatActionObjects } from './view-model/useShowcaseChatActions'
+import { createShowcaseChatActionObjects, type ShowcaseThreadPagedRead } from './view-model/useShowcaseChatActions'
 import { useShowcaseChatVisibilityEffects } from './view-model/useShowcaseChatState'
 import {
   catalogItemsFromIds,
@@ -1001,7 +1001,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   if (calendarRequestsRef.current.storeId !== storeId) {
     calendarRequestsRef.current = { storeId, rows: new Map() }
   }
-  const chatListReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<ChatThreadSummary>>())
+  const chatListReadCacheRef = useRef(new ShowcaseReadCache<ShowcaseThreadPagedRead>())
   const chatMediaReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<ChatMediaItem>>())
   const chatListPagingRef = useRef({ identity: '', listMore: false, searchMore: null as number | null, lastFullAt: 0 })
   if (chatListPagingRef.current.identity !== showcaseReadKey(storeId, merchantSession?.authUserId ?? null)) {
@@ -1426,7 +1426,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     const cached = isAdminLoggedIn && merchantSession?.authUserId
       ? chatListReadCacheRef.current.get(showcaseReadKey(storeId, merchantSession.authUserId, 'thread-search', normalizedQuery.toLowerCase()))
       : undefined
-    setMerchantChatListSearchThreads(cached?.rows ?? [])
+    setMerchantChatListSearchThreads(cached?.displayRows ?? [])
     setMerchantChatListSearchPagination(cached
       ? { nextOffset: cached.nextOffset, hasMore: cached.hasMore, isLoadingMore: true }
       : { nextOffset: 0, hasMore: false, isLoadingMore: true })

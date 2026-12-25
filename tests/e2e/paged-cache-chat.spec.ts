@@ -67,3 +67,28 @@ test('returning to a merchant search restores its expanded cache while refreshin
   } finally { release() }
   await expect(rows).toHaveCount(40)
 })
+
+test('archived server rows do not truncate the visible Messages or search pages', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  seedThreads(f.data)
+  for (const row of f.data.chat_thread_meta) {
+    if (Number(String(row.conversation_id).split('-').pop()) >= 36) {
+      row.merchant_archived = true
+      row.merchant_archived_at_ms = 0
+    }
+  }
+  await openList(page)
+  await expect(page.getByText('Audit customer 35', { exact: true })).toBeVisible()
+  await expect(page.getByText('Audit customer 60', { exact: true })).toHaveCount(0)
+  expect(f.requests.some(r => r.path === '/rest/v1/chat_thread_summaries' && r.query.includes('offset=20'))).toBeTruthy()
+  await more(page)
+  await expect(page.getByText('Audit customer 01', { exact: true })).toBeVisible()
+  const search = page.getByPlaceholder('Search customers')
+  await search.fill('Audit customer')
+  await expect(page.getByText('Audit customer 35', { exact: true })).toBeVisible()
+  await expect(page.getByText('Audit customer 60', { exact: true })).toHaveCount(0)
+  expect(f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_chat_thread_search_page' &&
+    (r.body as any)?.p_offset === 20)).toBeTruthy()
+  await more(page)
+  await expect(page.getByText('Audit customer 01', { exact: true })).toBeVisible()
+})

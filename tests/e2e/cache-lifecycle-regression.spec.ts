@@ -19,9 +19,12 @@ test('顾客预约先显示本身份缓存，云端返回后更新其他身份�
   }, { store: fixtureStore, client: defaultGuestId, date })
   await page.goto('/pwa/' + fixtureStore)
   await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
-  const release = fixture.holdNext('GET', '/rest/v1/appointment_requests')
+  const release = fixture.holdNext('POST', '/rest/v1/rpc/ndjc_appointment_list_page')
+  const before = fixture.requests.length
   try {
     await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
+    await expect.poll(() => fixture.requests.slice(before).some(request =>
+      request.path === '/rest/v1/rpc/ndjc_appointment_list_page')).toBeTruthy()
     await expect(page.getByText('Cached haircut', { exact: true })).toBeVisible()
     await expect(page.getByText('Private booking', { exact: true })).toHaveCount(0)
   } finally { release() }

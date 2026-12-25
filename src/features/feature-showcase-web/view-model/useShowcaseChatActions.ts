@@ -37,10 +37,12 @@ import type {
   ShowcaseMerchantChatListActions
 } from '../showcaseUiContract'
 
+export type ShowcaseThreadPagedRead = ShowcasePagedRead<ChatThreadSummary> & { displayRows: ChatThreadSummary[] }
+
 type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
   'chatPollingTimerRef' | 'chatEntryPollingTimerRef' | 'merchantChatListPollingTimerRef' | 'merchantChatListPollingIntervalMsRef' | 'merchantChatListDbObserveAbortRef' | 'chatDbObserveAbortRef' | 'setChatPollingEnabled' | 'setChatEntryPollingEnabled' | 'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatReadScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
 > & {
-  chatListReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<ChatThreadSummary>> }
+  chatListReadCacheRef: { current: ShowcaseReadCache<ShowcaseThreadPagedRead> }
   chatMediaReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<ChatMediaItem>> }
   chatListPagingRef: { current: { identity: string; listMore: boolean; searchMore: number | null; lastFullAt: number } }
   chatSearchReadCacheRef: { current: ShowcaseReadCache<import('../chat/showcaseChatModels').ChatSearchResult[]> }
@@ -1116,6 +1118,22 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     })
   }
 
+  async function prepareMerchantThreadWindow(
+    initial: ShowcasePagedRead<ChatThreadSummary>, read: (offset: number) => Promise<ChatThreadSummary[]>,
+    current: () => boolean, minimumVisible = 1
+  ): Promise<ShowcaseThreadPagedRead | null> {
+    let snapshot = initial
+    let displayRows = await buildMerchantThreadsWithLocalMeta(snapshot.rows)
+    // Archived conversations can still occur in the server view. Advance by server rows.
+    while (current() && snapshot.hasMore && displayRows.length < minimumVisible) {
+      const page = await read(snapshot.nextOffset)
+      if (!current()) return null
+      snapshot = pagedReadAppend(snapshot, page, SHOWCASE_PAGE_SIZE.chatThreads, row => row.conversationId)
+      displayRows = await buildMerchantThreadsWithLocalMeta(snapshot.rows)
+    }
+    return current() ? { ...snapshot, displayRows } : null
+  }
+
   async function fetchLatestMerchantThreadsForMerge(traceId: string): Promise<ChatThreadSummary[]> {
     const latestThreads = await fetchMerchantThreadsFromChatRepository(
       traceId,
@@ -1210,7 +1228,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     // Bootstrap can render the first page before the polling cache is populated.
     const previous = cache.get(key) ?? (merchantChatThreads.length ? {
       rows: merchantChatThreads, nextOffset: merchantChatListPagination.nextOffset,
-      hasMore: merchantChatListPagination.hasMore
+      hasMore: merchantChatListPagination.hasMore, displayRows: merchantChatThreads
     } : undefined)
     if (!previous) {
       await refreshMerchantChatListInternal(false)
@@ -1226,14 +1244,16 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       if (!validSession) throw new Error(merchantSessionEnsureFailureMessage())
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-      const threads = await fetchMerchantThreadsFromChatRepository(
-        `VM${Date.now()}_${storeId.slice(-4)}`, SHOWCASE_PAGE_SIZE.chatThreads, offset
-      )
-      const rows = await buildMerchantThreadsWithLocalMeta(threads)
-      if (chatListPagingRef.current !== paging || cache.version() !== version || cache.get(key) !== previous) return
-      const snapshot = pagedReadAppend(previous, rows, SHOWCASE_PAGE_SIZE.chatThreads, row => row.conversationId)
+      const current = () => chatListPagingRef.current === paging && cache.version() === version && cache.get(key) === previous
+      const read = (pageOffset: number) => fetchMerchantThreadsFromChatRepository(
+        `VM${Date.now()}_${storeId.slice(-4)}`, SHOWCASE_PAGE_SIZE.chatThreads, pageOffset)
+      const threads = await read(offset)
+      if (!current()) return
+      const appended = pagedReadAppend(previous, threads, SHOWCASE_PAGE_SIZE.chatThreads, row => row.conversationId)
+      const snapshot = await prepareMerchantThreadWindow(appended, read, current, previous.displayRows.length + 1)
+      if (!snapshot || !current()) return
       cache.set(key, snapshot, version)
-      setMerchantChatThreads(snapshot.rows)
+      setMerchantChatThreads(snapshot.displayRows)
       setMerchantChatListPagination(pagedReadPagination(snapshot))
     } catch (error) {
       if (chatListPagingRef.current === paging) {
@@ -1258,7 +1278,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const current = () => requestSeq === merchantChatListSearchRequestSeqRef.current &&
       chatListPagingRef.current === paging && cache.version() === version
     setMerchantChatListRefreshing(!cached)
-    setMerchantChatListSearchThreads(cached?.rows ?? [])
+    setMerchantChatListSearchThreads(cached?.displayRows ?? [])
     setMerchantChatListSearchPagination(cached
       ? { ...pagedReadPagination(cached), isLoadingMore: true }
       : { nextOffset: 0, hasMore: false, isLoadingMore: true })
@@ -1268,15 +1288,14 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       if (!validSession) throw new Error(merchantSessionEnsureFailureMessage())
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-      const snapshot = await refreshPagedRead(async offset => {
-        const rows = await searchMerchantThreadsFromChatRepository(
-          `VM${Date.now()}_${storeId.slice(-4)}`, query, SHOWCASE_PAGE_SIZE.chatThreads, offset
-        )
-        return buildMerchantThreadsWithLocalMeta(rows)
-      }, SHOWCASE_PAGE_SIZE.chatThreads, cached, row => row.conversationId, current)
+      const read = (offset: number) => searchMerchantThreadsFromChatRepository(
+        `VM${Date.now()}_${storeId.slice(-4)}`, query, SHOWCASE_PAGE_SIZE.chatThreads, offset)
+      const raw = await refreshPagedRead(read, SHOWCASE_PAGE_SIZE.chatThreads, cached, row => row.conversationId, current)
+      if (!raw || !current()) return
+      const snapshot = await prepareMerchantThreadWindow(raw, read, current)
       if (!snapshot || !current()) return
       cache.set(key, snapshot, version)
-      setMerchantChatListSearchThreads(snapshot.rows)
+      setMerchantChatListSearchThreads(snapshot.displayRows)
       setMerchantChatListSearchPagination(pagedReadPagination(snapshot))
       setStatusMessage(null)
     } catch (error) {
@@ -1316,14 +1335,15 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       if (!validSession) throw new Error(merchantSessionEnsureFailureMessage())
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-      const rows = await searchMerchantThreadsFromChatRepository(
-        `VM${Date.now()}_${storeId.slice(-4)}`, query, SHOWCASE_PAGE_SIZE.chatThreads, previous.nextOffset
-      )
-      const page = await buildMerchantThreadsWithLocalMeta(rows)
+      const read = (offset: number) => searchMerchantThreadsFromChatRepository(
+        `VM${Date.now()}_${storeId.slice(-4)}`, query, SHOWCASE_PAGE_SIZE.chatThreads, offset)
+      const page = await read(previous.nextOffset)
       if (!current()) return
-      const snapshot = pagedReadAppend(previous, page, SHOWCASE_PAGE_SIZE.chatThreads, row => row.conversationId)
+      const appended = pagedReadAppend(previous, page, SHOWCASE_PAGE_SIZE.chatThreads, row => row.conversationId)
+      const snapshot = await prepareMerchantThreadWindow(appended, read, current, previous.displayRows.length + 1)
+      if (!snapshot || !current()) return
       cache.set(key, snapshot, version)
-      setMerchantChatListSearchThreads(snapshot.rows)
+      setMerchantChatListSearchThreads(snapshot.displayRows)
       setMerchantChatListSearchPagination(pagedReadPagination(snapshot))
     } catch (error) {
       if (!current()) return
@@ -1345,7 +1365,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     const current = () => chatListPagingRef.current === paging && cache.version() === version &&
       !paging.listMore && cache.get(key) === cached
     if (cached) {
-      setMerchantChatThreads(cached.rows)
+      setMerchantChatThreads(cached.displayRows)
       setMerchantChatListPagination(pagedReadPagination(cached))
     }
     if (showRefreshing && !cached) setMerchantChatListRefreshing(true)
@@ -1358,14 +1378,14 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
       await chatRepository.syncMerchantThreadMetaFromCloud(storeId, traceId)
       const full = showRefreshing || Date.now() - paging.lastFullAt >= 30000
-      const snapshot = await refreshPagedHead(async offset => {
-        const rows = await fetchMerchantThreadsFromChatRepository(traceId, SHOWCASE_PAGE_SIZE.chatThreads, offset)
-        return buildMerchantThreadsWithLocalMeta(rows)
-      }, SHOWCASE_PAGE_SIZE.chatThreads, cached, row => row.conversationId, current, full)
+      const read = (offset: number) => fetchMerchantThreadsFromChatRepository(traceId, SHOWCASE_PAGE_SIZE.chatThreads, offset)
+      const raw = await refreshPagedHead(read, SHOWCASE_PAGE_SIZE.chatThreads, cached, row => row.conversationId, current, full)
+      if (!raw || !current()) return
+      const snapshot = await prepareMerchantThreadWindow(raw, read, current)
       if (!snapshot || !current()) return
       cache.set(key, snapshot, version)
       if (full || !cached) paging.lastFullAt = Date.now()
-      setMerchantChatThreads(snapshot.rows)
+      setMerchantChatThreads(snapshot.displayRows)
       setMerchantChatListPagination(pagedReadPagination(snapshot))
       setStatusMessage(null)
     } catch (error) {
