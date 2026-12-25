@@ -147,7 +147,7 @@ export function useShowcaseStoreProfileState(
   function shouldProtectStoreProfileDraftFromExternalHydration(): boolean {
     return currentScreenRef.current === ShowcaseScreens.StoreProfile &&
       isEditingStoreProfileRef.current &&
-      storeProfileDraftDirtyRef.current
+      (storeProfileDraftDirtyRef.current || storeProfileSaveInFlightRef.current)
   }
 
   function parseJsonStringArray(value: string | null | undefined): string[] {
@@ -246,7 +246,8 @@ export function useShowcaseStoreProfileState(
       )
     }
 
-    if (screen === ShowcaseScreens.StoreProfileView) {
+    const currentScreen = currentScreenRef.current
+    if (currentScreen === ShowcaseScreens.StoreProfileView) {
       setStoreProfileDraft(null)
       return
     }
@@ -254,9 +255,10 @@ export function useShowcaseStoreProfileState(
     if (shouldProtectDraft) return
 
     const persistedDraft = readPersistedStoreProfileDraft(storeId)
-    if (screen === ShowcaseScreens.StoreProfile && persistedDraft) {
+    if (currentScreen === ShowcaseScreens.StoreProfile && persistedDraft) {
       setStoreProfileDraft(persistedDraft)
-    } else if (screen === ShowcaseScreens.StoreProfile) {
+    } else if (currentScreen === ShowcaseScreens.StoreProfile) {
+      if (isEditingStoreProfileRef.current && profile) storeProfileEditVersionRef.current = profile.version || null
       setStoreProfileDraft(storeProfileDraftFromProfile(editingProfile))
     }
   }

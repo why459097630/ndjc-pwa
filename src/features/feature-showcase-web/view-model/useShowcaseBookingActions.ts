@@ -1,6 +1,6 @@
 'use client'
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
-import { loadAppointmentsFromStorage as loadScopedAppointments, saveAppointmentsToStorage } from './showcaseViewModelUtils'
+import { cacheAppointmentSettings, loadAppointmentsFromStorage as loadScopedAppointments, saveAppointmentsToStorage } from './showcaseViewModelUtils'
 import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
 
@@ -978,6 +978,7 @@ const {
 
     function applyCloudAppointmentSettings(settingsInput: CloudAppointmentSettings | null): void {
       const settings = settingsInput || defaultAppointmentSettings(storeId)
+      if (settingsInput) cacheAppointmentSettings(settingsInput)
 
       setAppointmentSettings(settings)
       setAppointmentsEnabled(settings.enabled)
@@ -1698,6 +1699,7 @@ const {
           }
         }
 
+        cacheAppointmentSettings(nextSettings)
         removePendingSync('appointment-settings-upsert')
         if (!options.quietSuccess) {
           setStatusMessage('Booking settings saved.')

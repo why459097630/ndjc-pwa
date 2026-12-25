@@ -32,6 +32,7 @@ type CachedStoreProfileLike = {
 }
 
 type ShowcaseStoreProfileActionsContext = {
+  storeProfileRefreshRef: { current: { storeId: string; sequence: number } }
   markStoreProfileDraftDirty: () => void
   bottomNavigationActions: ShowcaseBottomNavigationActions
   handleShowcaseBack: ShowcaseStoreProfileActions['onBack']
@@ -87,6 +88,7 @@ type ShowcaseStoreProfileActionsContext = {
 
 export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileActionsContext) {
   const {
+    storeProfileRefreshRef,
     markStoreProfileDraftDirty,
     bottomNavigationActions,
     handleShowcaseBack,
@@ -274,17 +276,22 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     setStoreProfileSaveError(null)
     setStoreProfileSaveSuccess(false)
     setScreen(ShowcaseScreens.StoreProfile)
+    void refreshStoreProfile()
   }
 
   async function refreshStoreProfileFromCloud(): Promise<void> {
     await refreshStoreProfile()
   }
   async function refreshStoreProfile(): Promise<void> {
+    const requests = storeProfileRefreshRef.current
+    const sequence = ++requests.sequence
+    const isCurrent = () => storeProfileRefreshRef.current === requests && requests.sequence === sequence
     setLastRetryOp(ShowcaseRetryOps.RefreshStoreProfile)
     setIsRefreshingStoreProfile(true)
 
     try {
       const profile = await repository.fetchStoreProfile(storeId)
+      if (!isCurrent()) return
 
       if (!profile) {
         if (isEditingStoreProfile) setStoreProfileSaveError('Profile refresh failed. Your draft is unchanged.')
@@ -302,19 +309,6 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
           })))
           setStoreProfileCoverUrl(cached.coverUrl || '')
           setStoreProfileLogoUrl(cached.logoUrl || '')
-          setDraftStoreProfileCoverUrl(cached.coverUrl || '')
-          setDraftStoreProfileLogoUrl(cached.logoUrl || '')
-          setDraftStoreProfileDescription(cached.description || '')
-          setDraftBusinessStatus(cached.businessStatus || '')
-          setDraftStoreProfileServices(cached.services)
-          setDraftStoreProfileExtraContacts(cached.extraContacts.map((item, index) => ({
-            id: `extra_contact_${index + 1}`,
-            name: item.name,
-            value: item.value
-          })))
-          setStoreProfileDraft(screen === ShowcaseScreens.StoreProfile
-            ? storeProfileDraftFromProfile(cachedForUi)
-            : null)
         }
 
         if (cached) {
@@ -352,12 +346,13 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       setStatusMessage('Profile refreshed.')
       setSyncErrorMessage(null)
     } catch {
+      if (!isCurrent()) return
       if (isEditingStoreProfile) setStoreProfileSaveError('Profile refresh failed. Your draft is unchanged.')
       setStatusMessage('Profile refresh failed.')
       setSyncErrorMessage('Profile refresh failed.')
       setLastRetryOp(ShowcaseRetryOps.RefreshStoreProfile)
     } finally {
-      setIsRefreshingStoreProfile(false)
+      if (isCurrent()) setIsRefreshingStoreProfile(false)
     }
   }
   async function saveStoreProfile(): Promise<void> {
@@ -609,6 +604,8 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       setDraftStoreProfileDescription(normalizedDescription)
       setDraftBusinessStatus(normalizedBusinessStatus)
       setStoreProfileDraft(storeProfileDraftFromProfile(storeProfileForEditing(savedPayload)))
+      storeProfileRefreshRef.current.sequence += 1
+      setIsRefreshingStoreProfile(false)
       storeProfileEditVersionRef.current = savedRow.updated_at as string
       resetStoreProfileDraftDirty()
       setIsEditingStoreProfile(true)

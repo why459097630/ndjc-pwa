@@ -344,6 +344,21 @@ export function writeJson<T>(key: string, value: T): void {
   }
 }
 
+export function loadCachedAppointmentSettings(storeId: string): CloudAppointmentSettings | null {
+  const normalized = normalizeStoreId(storeId)
+  const value = readJson<CloudAppointmentSettings | null>(`ndjc_appointment_settings_v1_${encodeURIComponent(normalized)}`, null)
+  if (!value || value.storeId !== normalized || typeof value.enabled !== 'boolean' ||
+      !Array.isArray(value.closedDays) || !Number.isFinite(value.bookingWindowDays) ||
+      !Number.isFinite(value.slotIntervalMinutes) || typeof value.availableStartTime !== 'string' ||
+      typeof value.availableEndTime !== 'string' || typeof value.minimumNotice !== 'string') return null
+  return value
+}
+
+export function cacheAppointmentSettings(settings: CloudAppointmentSettings): void {
+  const storeId = normalizeStoreId(settings.storeId)
+  if (storeId) writeJson(`ndjc_appointment_settings_v1_${encodeURIComponent(storeId)}`, { ...settings, storeId })
+}
+
 export function appointmentsStorageKey(storeId: string, scope: string): string {
   return `ndjc_scoped_appointments_v1_${encodeURIComponent(normalizeStoreId(storeId))}_${encodeURIComponent(scope)}`
 }

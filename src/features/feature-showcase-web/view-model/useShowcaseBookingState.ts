@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState
 } from 'react'
 import { getDishTitle, type DemoDish } from '../showcaseModels'
@@ -28,6 +29,7 @@ import {
   readJson,
   writeJson,
   loadAppointmentsFromStorage,
+  loadCachedAppointmentSettings,
   appointmentLocalDateKey,
   customerAppointmentTimeOptionsForDate,
   buildAppointmentDateOptions
@@ -106,9 +108,10 @@ export function useShowcaseBookingState(
   bookingScreenOpen: boolean,
   detailDishId: string | null
 ) {
-  const [appointmentSettings, setAppointmentSettings] = useState<CloudAppointmentSettings>(() => defaultAppointmentSettings(storeId))
-
-  const [appointmentsEnabled, setAppointmentsEnabled] = useState(() => defaultAppointmentSettings(storeId).enabled)
+  const [appointmentSettings, setAppointmentSettings] = useState<CloudAppointmentSettings>(
+    () => loadCachedAppointmentSettings(storeId) || defaultAppointmentSettings(storeId))
+  const settingsStoreRef = useRef(storeId)
+  const [appointmentsEnabled, setAppointmentsEnabled] = useState(() => appointmentSettings.enabled)
 
   const [appointmentRequests, setAppointmentRequests] = useState<CloudAppointmentRequest[]>([])
 
@@ -146,15 +149,28 @@ export function useShowcaseBookingState(
 
   const [appointmentSettingsSubmitting, setAppointmentSettingsSubmitting] = useState(false)
 
-  const [appointmentBookingWindowDays, setAppointmentBookingWindowDays] = useState(defaultUiState.appointmentBookingWindowDays)
+  const [appointmentBookingWindowDays, setAppointmentBookingWindowDays] = useState(appointmentSettings.bookingWindowDays)
 
-  const [appointmentAvailableHoursText, setAppointmentAvailableHoursText] = useState(defaultUiState.appointmentAvailableHoursText)
+  const [appointmentAvailableHoursText, setAppointmentAvailableHoursText] = useState(`${appointmentSettings.availableStartTime} - ${appointmentSettings.availableEndTime}`)
 
-  const [appointmentSlotIntervalMinutes, setAppointmentSlotIntervalMinutes] = useState(defaultUiState.appointmentSlotIntervalMinutes)
+  const [appointmentSlotIntervalMinutes, setAppointmentSlotIntervalMinutes] = useState(appointmentSettings.slotIntervalMinutes)
 
-  const [appointmentClosedDays, setAppointmentClosedDays] = useState<string[]>(defaultUiState.appointmentClosedDays)
+  const [appointmentClosedDays, setAppointmentClosedDays] = useState<string[]>(appointmentSettings.closedDays)
 
-  const [appointmentMinimumNotice, setAppointmentMinimumNotice] = useState(defaultUiState.appointmentMinimumNotice)
+  const [appointmentMinimumNotice, setAppointmentMinimumNotice] = useState(appointmentSettings.minimumNotice)
+
+  useEffect(() => {
+    if (settingsStoreRef.current === storeId) return
+    settingsStoreRef.current = storeId
+    const settings = loadCachedAppointmentSettings(storeId) || defaultAppointmentSettings(storeId)
+    setAppointmentSettings(settings)
+    setAppointmentsEnabled(settings.enabled)
+    setAppointmentBookingWindowDays(settings.bookingWindowDays)
+    setAppointmentAvailableHoursText(`${settings.availableStartTime} - ${settings.availableEndTime}`)
+    setAppointmentSlotIntervalMinutes(settings.slotIntervalMinutes)
+    setAppointmentClosedDays(settings.closedDays)
+    setAppointmentMinimumNotice(settings.minimumNotice)
+  }, [storeId])
 
   const [appointmentAdminDateFilter, setAppointmentAdminDateFilter] = useState(defaultUiState.appointmentAdminDateFilter)
 

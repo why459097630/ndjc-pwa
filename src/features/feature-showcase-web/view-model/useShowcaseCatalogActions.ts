@@ -1063,12 +1063,21 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const cacheVersion = cache.version()
     const cacheKey = showcaseReadKey(storeId, 'merchant', merchantSession?.authUserId ?? null, filtersInput)
     const cached = isAdminLoggedIn && merchantSession?.authUserId ? cache.get(cacheKey) : undefined
+    let hasCachedItems = cached !== undefined
     if (cached !== undefined) {
       mergeDishEntities(cached)
       setAdminItemIds(dishIdsFromItems(cached))
       resetAdminItemsPaginationForFirstPage(cached.length)
+    } else if (isAdminLoggedIn && merchantSession?.authUserId) {
+      const local = filterLocalAdminItems(loadDishesFromStorage(storeId), filtersInput)
+      if (local.length) {
+        hasCachedItems = true
+        mergeDishEntities(local)
+        setAdminItemIds(dishIdsFromItems(local))
+        setAdminItemsPagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
+      }
     }
-    ctx.setAdminItemsLoading(cached === undefined)
+    ctx.setAdminItemsLoading(!hasCachedItems)
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
       if (seq !== adminItemsSearchRequestSeqRef.current) return

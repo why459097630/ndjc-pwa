@@ -977,7 +977,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const homeMainRefreshInFlightRef = useRef(false)
 
   const homeBadgeRefreshInFlightRef = useRef(false)
-  const adminHomeRefreshInFlightRef = useRef(false)
+  const adminHomeRefreshInFlightRef = useRef<string | null>(null)
+  const adminHomeRefreshScopeRef = useRef('')
+  adminHomeRefreshScopeRef.current = showcaseReadKey(storeId, merchantSession?.authUserId ?? null)
+  const storeProfileRefreshRef = useRef({ storeId, sequence: 0 })
+  if (storeProfileRefreshRef.current.storeId !== storeId) {
+    storeProfileRefreshRef.current = { storeId, sequence: 0 }
+  }
   const detailBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const appointmentDetailBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const appointmentBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
@@ -2453,6 +2459,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     retryLast,
   } = useShowcaseBootstrapModule({
     adminHomeRefreshInFlightRef,
+    adminHomeRefreshScopeRef,
     applyAdminPendingAppointmentCount,
     applyAdminUnreadConversationCount,
     bindMerchantSessionToRepository,
@@ -3936,6 +3943,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     refreshStoreProfile,
     hasUnsavedStoreProfileDraft,
   } = createShowcaseStoreProfileActions({
+    storeProfileRefreshRef,
     markStoreProfileDraftDirty,
     bottomNavigationActions,
     handleShowcaseBack,

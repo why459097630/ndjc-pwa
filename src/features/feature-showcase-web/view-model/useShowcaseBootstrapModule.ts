@@ -197,7 +197,8 @@ export async function recoverShowcaseAfterLifecycleResume(
 }
 
 type ShowcaseBootstrapContext = {
-  adminHomeRefreshInFlightRef: { current: boolean }
+  adminHomeRefreshInFlightRef: { current: string | null }
+  adminHomeRefreshScopeRef: { current: string }
   applyAdminPendingAppointmentCount: (count: number) => void
   applyAdminUnreadConversationCount: (count: number) => void
   bindMerchantSessionToRepository: (repository: ShowcaseCloudRepository) => void
@@ -260,6 +261,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 }) {
   const {
     adminHomeRefreshInFlightRef,
+    adminHomeRefreshScopeRef,
     applyAdminPendingAppointmentCount,
     applyAdminUnreadConversationCount,
     bindMerchantSessionToRepository,
@@ -332,14 +334,16 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 
   async function refreshAdminHomeCloudState(showStatusMessage = false): Promise<void> {
     if (!isAdminLoggedIn && !isMerchantLoggedInInStoreSession()) return
-    if (adminHomeRefreshInFlightRef.current) return
-
-    adminHomeRefreshInFlightRef.current = true
+    const scope = adminHomeRefreshScopeRef.current
+    if (adminHomeRefreshInFlightRef.current === scope) return
+    adminHomeRefreshInFlightRef.current = scope
+    const isCurrent = () => adminHomeRefreshScopeRef.current === scope
     setSyncOverviewState(SyncOverviewStates.Syncing)
     setSyncErrorMessage(null)
 
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
+      if (!isCurrent()) return
       if (!validSession) {
         setSyncOverviewState(SyncOverviewStates.Failed)
         setSyncErrorMessage(merchantSessionEnsureFailureMessage())
@@ -348,74 +352,59 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
 
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-
       const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
 
-      const [
-        serviceStatus,
-        merchantAppointments,
-        merchantThreads,
-        bookingBadge,
-        chatBadge
-      ] = await Promise.all([
-        repository.fetchStoreServiceStatus(storeId),
-        repository.fetchAppointmentRequestsForMerchant(storeId),
+      // Each result updates its own section as soon as it arrives.
+      const results = await Promise.allSettled([
         (async () => {
-          try {
-            await chatRepository.syncMerchantThreadMetaFromCloud(storeId, traceId)
-            return fetchLatestMerchantThreadsForMerge(traceId)
-          } catch (chatError) {
-            console.warn('[AdminHome] chat thread refresh failed', chatError)
-            return merchantChatThreads
+          const status = await repository.fetchStoreServiceStatus(storeId)
+          const allowed = status ? status.isWriteAllowed : await repository.isStoreWriteAllowed(storeId)
+          if (isCurrent()) {
+            setCloudStatus(status)
+            setIsWriteAllowed(allowed)
           }
         })(),
-        repository.fetchBookingBadge({
-          storeId, merchant: true, today: appointmentLocalDateKey(new Date())
-        }).catch(() => null),
-        chatRepository.fetchMerchantUnreadConversationCount(storeId).catch(() => null)
+        (async () => {
+          const appointments = await repository.fetchAppointmentRequestsForMerchant(storeId)
+          if (!isCurrent()) return
+          if (lifecycle.currentScreenRef.current === ShowcaseScreens.Admin) {
+            setAppointmentRequests([...appointments].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)))
+          }
+        })(),
+        (async () => {
+          await chatRepository.syncMerchantThreadMetaFromCloud(storeId, traceId)
+          const threads = await fetchLatestMerchantThreadsForMerge(traceId)
+          if (isCurrent()) setMerchantChatThreads(current =>
+            mergeMerchantThreadSummariesByConversationId(current, threads))
+        })(),
+        (async () => {
+          const badge = await repository.fetchBookingBadge({
+            storeId, merchant: true, today: appointmentLocalDateKey(new Date())
+          })
+          if (isCurrent() && badge) applyAdminPendingAppointmentCount(badge.count)
+        })(),
+        (async () => {
+          const count = await chatRepository.fetchMerchantUnreadConversationCount(storeId)
+          if (isCurrent()) applyAdminUnreadConversationCount(count)
+        })()
       ])
-
-      const writeAllowed = serviceStatus
-        ? serviceStatus.isWriteAllowed
-        : await repository.isStoreWriteAllowed(storeId)
-
-      const sortedAppointments = [...merchantAppointments].sort((left, right) => {
-        return (right.createdAt || 0) - (left.createdAt || 0)
-      })
-
-      setCloudStatus(serviceStatus)
-      setIsWriteAllowed(writeAllowed)
-      if (bookingBadge) applyAdminPendingAppointmentCount(bookingBadge.count)
-      if (chatBadge !== null) applyAdminUnreadConversationCount(chatBadge)
-      if (lifecycle.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager &&
-          lifecycle.currentScreenRef.current !== ShowcaseScreens.AdminBookingDetails) {
-        setAppointmentRequests(sortedAppointments)
-      }
-      setMerchantChatThreads((current) => mergeMerchantThreadSummariesByConversationId(
-        current,
-        merchantThreads
-      ))
+      if (!isCurrent()) return
+      const failure = results.find(result => result.status === 'rejected')
+      if (failure?.status === 'rejected') throw failure.reason
       setLastSyncAt(nowMillis())
       setSyncOverviewState(SyncOverviewStates.Idle)
       setSyncErrorMessage(null)
-
-      if (showStatusMessage) {
-        setStatusMessage(null)
-      }
+      if (showStatusMessage) setStatusMessage(null)
     } catch (error) {
+      if (!isCurrent()) return
       const handled = await handleMerchantAuthExpiredIfNeeded(error)
-      if (handled) return
-
+      if (handled || !isCurrent()) return
       const message = error instanceof Error ? error.message : 'Admin refresh failed.'
-
       setSyncOverviewState(SyncOverviewStates.Failed)
       setSyncErrorMessage(message)
-
-      if (showStatusMessage) {
-        setStatusMessage(message)
-      }
+      if (showStatusMessage) setStatusMessage(message)
     } finally {
-      adminHomeRefreshInFlightRef.current = false
+      if (adminHomeRefreshInFlightRef.current === scope) adminHomeRefreshInFlightRef.current = null
     }
   }
 

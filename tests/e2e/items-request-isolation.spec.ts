@@ -31,7 +31,7 @@ test('Items ignores an older category response and clears selection on filter ch
   await expect(page.getByText('Test Facial', { exact: true })).toBeVisible()
 })
 
-test('Items keeps the previous list on a failed query and can retry', async ({ context, page }) => {
+test('Items keeps matching cached results on a failed query and can retry', async ({ context, page }) => {
   await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
@@ -47,7 +47,8 @@ test('Items keeps the previous list on a failed query and can retry', async ({ c
   })
   await page.getByRole('button', { name: 'Care', exact: true }).click()
   await expect(page.getByText('Unable to load merchant items. Please retry.')).toBeVisible()
-  await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
+  await expect(page.getByText('Test Facial', { exact: true })).toBeVisible()
+  await expect(page.getByText('Test Haircut', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'All', exact: true }).click()
   await page.getByRole('button', { name: 'Care', exact: true }).click()
   await expect(page.getByText('Test Facial', { exact: true })).toBeVisible()
