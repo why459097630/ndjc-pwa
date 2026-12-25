@@ -36,7 +36,12 @@ test('预约日历横向滚动并在关闭详情后保留日期与周视图 @BOO
     await page.mouse.move(x - 240, y, { steps: 8 })
     await page.mouse.up()
   }
-  await expect.poll(() => calendar.evaluate(el => el.scrollLeft)).toBeGreaterThan(0)
+  await expect.poll(() => calendar.locator('[data-calendar-scroll]').evaluate(el => el.scrollLeft)).toBeGreaterThan(0)
+  await expect.poll(() => calendar.evaluate(el => {
+    const header = el.querySelector('[data-calendar-header-scroll]') as HTMLElement
+    const body = el.querySelector('[data-calendar-scroll]') as HTMLElement
+    return Math.abs(header.scrollLeft - body.scrollLeft)
+  })).toBeLessThanOrEqual(1)
   await page.getByRole('button', { name: 'Next week' }).click()
   await expect(calendar.getByRole('button', { name: /Calendar Customer/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Last week' }).click()
@@ -48,6 +53,59 @@ test('预约日历横向滚动并在关闭详情后保留日期与周视图 @BOO
   await expect(page.getByRole('heading', { name: 'Appointment details' })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: 'Week', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'This week' })).toBeVisible()
+})
+
+test('日周排班表纵向滚动时保留列标题', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.setViewportSize({ width: 390, height: 650 })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  for (const mode of ['Day', 'Week']) {
+    await page.getByRole('tab', { name: mode, exact: true }).click()
+    const calendar = page.getByRole('region', { name: 'Scrollable booking calendar' })
+    await expect(calendar).toBeVisible()
+    const layer = page.locator('.ndjc-admin-appointments-list-layer')
+    await layer.evaluate(el => { el.scrollTop = 400 })
+    await expect.poll(() => calendar.evaluate(el => {
+      const heading = el.querySelector('[data-calendar-header-scroll]')!.parentElement!.getBoundingClientRect()
+      const toolbar = document.querySelector('.ndjc-admin-appointments-header-wrap')!.getBoundingClientRect()
+      return Math.abs(heading.top - toolbar.bottom)
+    })).toBeLessThanOrEqual(12)
+    await layer.evaluate(el => { el.scrollTop = 0 })
+    await expect(page.getByRole('tab', { name: mode, exact: true })).toBeVisible()
+  }
+})
+
+test('预约卡片按时长展示客户、服务和状态', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  const date = new Date().toISOString().slice(0, 10)
+  for (const [name, start, end, duration, status] of [
+    ['Short', '09:00', '09:15', 15, 'pending'],
+    ['Medium', '10:00', '10:30', 30, 'confirmed'],
+    ['Long', '11:00', '12:00', 60, 'completed']
+  ] as const) {
+    f.data.appointment_requests.push({
+      id: 'tile-' + name, store_id: fixtureStore, client_id: 'client-' + name,
+      source_dish_id: 'dish-hair', customer_name: name, service_title: 'Test Haircut',
+      preferred_date: date, preferred_time: start, booking_start_local: date + 'T' + start + ':00',
+      booking_end_local: date + 'T' + end + ':00', booking_duration_minutes: duration,
+      booking_time_zone: 'UTC', status, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    })
+  }
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  await page.getByRole('tab', { name: 'Day', exact: true }).click()
+  const calendar = page.getByRole('region', { name: 'Scrollable booking calendar' })
+  const short = calendar.getByRole('button', { name: /Short, Test Haircut/ })
+  const medium = calendar.getByRole('button', { name: /Medium, Test Haircut/ })
+  const long = calendar.getByRole('button', { name: /Long, Test Haircut/ })
+  await expect(short).toContainText('Short')
+  await expect(short).not.toContainText('Test Haircut')
+  await expect(medium).toContainText('Test Haircut')
+  await expect(long).toContainText('11:00')
+  await expect(long).toContainText(/completed/i)
 })
 
 test('日周日历显示日期、预约摘要并可切换到当天 @BOOKADMIN-02', async ({ context, page }, testInfo) => {

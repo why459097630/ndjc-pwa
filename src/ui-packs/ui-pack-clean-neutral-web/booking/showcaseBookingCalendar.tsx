@@ -191,6 +191,10 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
 }) {
   const mouseScroll = useCalendarMouseScroll()
   const scrollRef = React.useRef<HTMLDivElement>(null)
+  const headerScrollRef = React.useRef<HTMLDivElement>(null)
+  function syncHorizontal(source: HTMLDivElement, target: HTMLDivElement | null) {
+    if (target && Math.abs(target.scrollLeft - source.scrollLeft) > 1) target.scrollLeft = source.scrollLeft
+  }
   const zone = safeZone(timeZone)
   const [now, setNow] = React.useState(() => new Date())
   const [retry, setRetry] = React.useState(0)
@@ -263,6 +267,8 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
   const max = Math.min(1440, Math.ceil(Math.max(1080, ...ends) / 30) * 30)
   const height = (max - min) * minuteHeight
   const gridColumns = `${timeGutterWidth}px repeat(${columns.length}, minmax(0, 1fr))`
+  const gridClass = mode === 'week' ? 'ndjc-booking-calendar-week-grid' : undefined
+  const gridWidth = mode === 'day' ? { width: timeGutterWidth + columns.length * 160, minWidth: '100%' } : undefined
   const today = calendarToday(zone, now)
   const currentMinute = calendarMinuteNow(zone, now)
   const ticks = Array.from({ length: (max - min) / 30 + 1 }, (_, i) => min + i * 30)
@@ -272,7 +278,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
   React.useEffect(() => {
     const scroller = scrollRef.current
     if (mode !== 'week' || !hasData || !scroller || scroller.scrollWidth <= scroller.clientWidth) return
-    const target = scroller.querySelector<HTMLElement>(`[data-calendar-date="${date}"]`)
+    const target = headerScrollRef.current?.querySelector<HTMLElement>(`[data-calendar-date="${date}"]`)
     if (!target) return
     const viewport = scroller.getBoundingClientRect()
     const column = target.getBoundingClientRect()
@@ -297,14 +303,18 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
         </span>
         <span>Empty space may still be unavailable.</span>
       </div>
-      <div ref={scrollRef} role="region" aria-label="Scrollable booking calendar" tabIndex={0}
-        onPointerDown={mouseScroll.onPointerDown} onClickCapture={mouseScroll.onClickCapture}
-        onDragStart={event => event.preventDefault()}
-        style={{ overflowX: 'auto', overflowY: 'hidden', border: `1px solid ${colors.border}`, borderRadius: 16,
-          background: colors.surface, boxShadow: '0 2px 8px rgba(15, 23, 42, 0.045)',
-          cursor: mouseScroll.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}>
-        <div className={mode === 'week' ? 'ndjc-booking-calendar-week-grid' : undefined}
-          style={mode === 'day' ? { width: timeGutterWidth + columns.length * 160, minWidth: '100%' } : undefined}>
+      <div role="region" aria-label="Scrollable booking calendar"
+        style={{ border: `1px solid ${colors.border}`, borderRadius: 16, background: colors.surface,
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.045)' }}>
+        <div style={{ position: 'sticky', top: 0, zIndex: 2, borderRadius: '15px 15px 0 0',
+          background: colors.surfaceSoft, boxShadow: '0 1px 0 rgba(15, 23, 42, 0.08)' }}>
+          <div ref={headerScrollRef} data-calendar-header-scroll
+            onScroll={event => syncHorizontal(event.currentTarget, scrollRef.current)}
+            onPointerDown={mouseScroll.onPointerDown} onClickCapture={mouseScroll.onClickCapture}
+            onDragStart={event => event.preventDefault()}
+            style={{ overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', borderRadius: '15px 15px 0 0',
+              cursor: mouseScroll.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}>
+            <div className={gridClass} style={gridWidth}>
           <div data-booking-calendar-header style={{ display: 'grid', gridTemplateColumns: gridColumns, position: 'relative',
             zIndex: 3, background: colors.surfaceSoft, borderBottom: `1px solid ${colors.border}` }}>
             <span style={{ position: 'sticky', left: 0, zIndex: 4, background: colors.surfaceSoft,
@@ -331,6 +341,16 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
               </div>}
             </div>)}
           </div>
+            </div>
+          </div>
+        </div>
+        <div ref={scrollRef} data-calendar-scroll tabIndex={0} aria-label="Calendar time grid"
+          onScroll={event => syncHorizontal(event.currentTarget, headerScrollRef.current)}
+          onPointerDown={mouseScroll.onPointerDown} onClickCapture={mouseScroll.onClickCapture}
+          onDragStart={event => event.preventDefault()}
+          style={{ overflowX: 'auto', overflowY: 'hidden', borderRadius: '0 0 15px 15px',
+            cursor: mouseScroll.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}>
+          <div className={gridClass} style={gridWidth}>
           <div style={{ display: 'grid', gridTemplateColumns: gridColumns, height }}>
             <div style={{ position: 'sticky', left: 0, zIndex: 2, background: colors.surface,
               backgroundColor: colors.surfaceSoft, backgroundImage: gridLines,
@@ -365,6 +385,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                 }} />)}
                 {layoutCalendarEntries(c.entries).map(({ item, lane, laneCount }) => {
                   const palette = bookingColors(item.card.statusLabel)
+                  const duration = item.endMinute - item.startMinute
                   const cardHeight = (item.endMinute - item.startMinute) * minuteHeight - 2
                   const customer = item.card.customerName || 'Customer'
                   const time = calendarMinuteText(item.startMinute)
@@ -381,13 +402,17 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                       fontSize: 12, lineHeight: 1.15 }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, width: '100%' }}>
                       <strong style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer}</strong>
-                      {cardHeight >= 28 && <span aria-hidden title={item.card.statusLabel} style={{ marginLeft: 'auto',
+                      {cardHeight >= 14 && <span aria-hidden title={item.card.statusLabel} style={{ marginLeft: 'auto',
                         flex: '0 0 6px', width: 6, height: 6, borderRadius: '50%', background: palette.accent }} />}
                     </span>
-                    {cardHeight >= 28 && <span style={{ maxWidth: '100%', color: colors.textSecondary, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis',
+                    {duration >= 30 && <span style={{ maxWidth: '100%', color: colors.textSecondary, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap' }}>{item.card.serviceTitle}</span>}
-                    {cardHeight >= 45 && <span style={{ maxWidth: '100%', color: colors.textSecondary, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap' }}>{time} · {item.card.statusLabel}</span>}
+                    {duration >= 60 && <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0,
+                      maxWidth: '100%', color: colors.textSecondary, fontSize: 11, whiteSpace: 'nowrap' }}>
+                      <span>{time}</span>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', borderRadius: 4,
+                        padding: '1px 3px', color: palette.accent, border: `1px solid ${palette.accent}` }}>{item.card.statusLabel}</span>
+                    </span>}
                   </button>
                 })}
                 {c.date === today && currentMinute >= min && currentMinute < max && <div aria-hidden style={{
@@ -399,6 +424,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
             })}
           </div>
         </div>
+      </div>
       </div>
       {!entries.length && !untimed.length && <NdjcInlineEmptyState title="No appointments in this period"
         message="Appointments will appear here when received." verticalPadding={0} />}
