@@ -1,6 +1,7 @@
 'use client'
 
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
+import { pagedReadAppend, pagedReadPagination, refreshPagedHead, refreshPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
 import { prepareShowcaseImageVariants, rememberImageDraftSource, imageDraftSource } from './showcaseImageProcessing'
 
 import { setMerchantSessionFromAuthSession as setStoreMerchantSessionFromAuthSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
@@ -39,7 +40,8 @@ import type {
 type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatState>,
   'chatPollingTimerRef' | 'chatEntryPollingTimerRef' | 'merchantChatListPollingTimerRef' | 'merchantChatListPollingIntervalMsRef' | 'merchantChatListDbObserveAbortRef' | 'chatDbObserveAbortRef' | 'setChatPollingEnabled' | 'setChatEntryPollingEnabled' | 'chatContextSnapshotRef' | 'chatSyncScopeRef' | 'chatReadScopeRef' | 'chatFocusedMessageId' | 'setChatFindQuery' | 'setChatScrollToMessageId' | 'setChatScrollToMessageSignal' | 'setChatFlashMessageId' | 'setChatFlashSignal' | 'beginChatRestoreTask' | 'isCurrentChatRestoreTask' | 'isStillActiveChatTarget'
 > & {
-  chatListReadCacheRef: { current: ShowcaseReadCache<ChatThreadSummary[]> }
+  chatListReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<ChatThreadSummary>> }
+  chatListPagingRef: { current: { identity: string; listMore: boolean; searchMore: number | null; lastFullAt: number } }
   chatSearchReadCacheRef: { current: ShowcaseReadCache<import('../chat/showcaseChatModels').ChatSearchResult[]> }
   chatSearchDebounceRef: { current: number | null }
   currentScreenRef: { current: ShowcaseScreenName }
@@ -269,6 +271,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     chatSearchBackTargetRef,
     chatSearchQueryBeforeOpenRef,
     chatListReadCacheRef,
+    chatListPagingRef,
     chatSearchReadCacheRef,
     chatSearchDebounceRef,
     chatSearchLoadSeqRef,
@@ -1198,56 +1201,45 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     if (merchantChatListPagination.isLoadingMore || !merchantChatListPagination.hasMore) return
 
-    const offset = Math.max(0, merchantChatListPagination.nextOffset)
-
-    setMerchantChatListPagination(current => ({
-      nextOffset: current.nextOffset,
-      hasMore: current.hasMore,
-      isLoadingMore: true
-    }))
-
+    const paging = chatListPagingRef.current
+    if (paging.listMore || !isAdminLoggedIn || !merchantSession?.authUserId) return
+    const cache = chatListReadCacheRef.current
+    const key = showcaseReadKey(storeId, merchantSession.authUserId, 'threads')
+    // Bootstrap can render the first page before the polling cache is populated.
+    const previous = cache.get(key) ?? (merchantChatThreads.length ? {
+      rows: merchantChatThreads, nextOffset: merchantChatListPagination.nextOffset,
+      hasMore: merchantChatListPagination.hasMore
+    } : undefined)
+    if (!previous) {
+      await refreshMerchantChatListInternal(false)
+      return
+    }
+    const version = cache.version()
+    cache.set(key, previous, version)
+    const offset = previous.nextOffset
+    paging.listMore = true
+    setMerchantChatListPagination(current => ({ ...current, isLoadingMore: true }))
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        setMerchantChatListPagination(current => ({
-          nextOffset: current.nextOffset,
-          hasMore: current.hasMore,
-          isLoadingMore: false
-        }))
-        return
-      }
-
+      if (!validSession) throw new Error(merchantSessionEnsureFailureMessage())
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-
-      const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
       const threads = await fetchMerchantThreadsFromChatRepository(
-        traceId,
-        SHOWCASE_PAGE_SIZE.chatThreads,
-        offset
+        `VM${Date.now()}_${storeId.slice(-4)}`, SHOWCASE_PAGE_SIZE.chatThreads, offset
       )
-      const nextThreads = await buildMerchantThreadsWithLocalMeta(threads)
-      const nextOffset = offset + threads.length
-
-      setMerchantChatThreads(current => mergeMerchantThreadSummariesByConversationId(
-        current,
-        nextThreads
-      ))
-      setMerchantChatListPagination({
-        nextOffset,
-        hasMore: threads.length >= SHOWCASE_PAGE_SIZE.chatThreads,
-        isLoadingMore: false
-      })
+      const rows = await buildMerchantThreadsWithLocalMeta(threads)
+      if (chatListPagingRef.current !== paging || cache.version() !== version || cache.get(key) !== previous) return
+      const snapshot = pagedReadAppend(previous, rows, SHOWCASE_PAGE_SIZE.chatThreads, row => row.conversationId)
+      cache.set(key, snapshot, version)
+      setMerchantChatThreads(snapshot.rows)
+      setMerchantChatListPagination(pagedReadPagination(snapshot))
     } catch (error) {
-      setMerchantChatListPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false
-      }))
-      setStatusMessage(error instanceof Error ? error.message : 'Failed to load more conversations.')
+      if (chatListPagingRef.current === paging) {
+        setMerchantChatListPagination(pagedReadPagination(previous))
+        setStatusMessage(error instanceof Error ? error.message : 'Failed to load more conversations.')
+      }
+    } finally {
+      paging.listMore = false
     }
   }
 
@@ -1256,69 +1248,42 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     if (!query) return
 
-    setMerchantChatListRefreshing(true)
-    setMerchantChatListSearchThreads([])
-    setMerchantChatListSearchPagination({
-      nextOffset: 0,
-      hasMore: false,
-      isLoadingMore: true
-    })
-
+    const cache = chatListReadCacheRef.current
+    const version = cache.version()
+    const key = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'thread-search', query.toLowerCase())
+    const cached = isAdminLoggedIn && merchantSession?.authUserId ? cache.get(key) : undefined
+    const paging = chatListPagingRef.current
+    const current = () => requestSeq === merchantChatListSearchRequestSeqRef.current &&
+      chatListPagingRef.current === paging && cache.version() === version
+    setMerchantChatListRefreshing(!cached)
+    setMerchantChatListSearchThreads(cached?.rows ?? [])
+    setMerchantChatListSearchPagination(cached
+      ? { ...pagedReadPagination(cached), isLoadingMore: true }
+      : { nextOffset: 0, hasMore: false, isLoadingMore: true })
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
-
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        setMerchantChatListSearchThreads([])
-        setMerchantChatListSearchPagination({
-          nextOffset: 0,
-          hasMore: false,
-          isLoadingMore: false
-        })
-        return
-      }
-
+      if (!current()) return
+      if (!validSession) throw new Error(merchantSessionEnsureFailureMessage())
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-
-      const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-      const threads = await searchMerchantThreadsFromChatRepository(
-        traceId,
-        query,
-        SHOWCASE_PAGE_SIZE.chatThreads,
-        0
-      )
-
-      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
-
-      const nextThreads = await buildMerchantThreadsWithLocalMeta(threads)
-      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
-
-      setMerchantChatListSearchThreads(nextThreads)
-      setMerchantChatListSearchPagination({
-        nextOffset: threads.length,
-        hasMore: threads.length >= SHOWCASE_PAGE_SIZE.chatThreads,
-        isLoadingMore: false
-      })
+      const snapshot = await refreshPagedRead(async offset => {
+        const rows = await searchMerchantThreadsFromChatRepository(
+          `VM${Date.now()}_${storeId.slice(-4)}`, query, SHOWCASE_PAGE_SIZE.chatThreads, offset
+        )
+        return buildMerchantThreadsWithLocalMeta(rows)
+      }, SHOWCASE_PAGE_SIZE.chatThreads, cached, row => row.conversationId, current)
+      if (!snapshot || !current()) return
+      cache.set(key, snapshot, version)
+      setMerchantChatListSearchThreads(snapshot.rows)
+      setMerchantChatListSearchPagination(pagedReadPagination(snapshot))
       setStatusMessage(null)
     } catch (error) {
-      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
-
-      setMerchantChatListSearchThreads([])
-      setMerchantChatListSearchPagination({
-        nextOffset: 0,
-        hasMore: true,
-        isLoadingMore: false,
-        error: 'Failed to search conversations.'
-      })
+      if (!current()) return
+      setMerchantChatListSearchPagination(cached ? pagedReadPagination(cached) :
+        { nextOffset: 0, hasMore: true, isLoadingMore: false, error: 'Failed to search conversations.' })
       setStatusMessage(error instanceof Error ? error.message : 'Failed to search conversations.')
     } finally {
-      if (requestSeq === merchantChatListSearchRequestSeqRef.current) {
-        setMerchantChatListRefreshing(false)
-      }
+      if (current()) setMerchantChatListRefreshing(false)
     }
   }
 
@@ -1329,117 +1294,87 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     if (merchantChatListSearchPagination.isLoadingMore || !merchantChatListSearchPagination.hasMore) return
 
     const requestSeq = merchantChatListSearchRequestSeqRef.current
-    const offset = Math.max(0, merchantChatListSearchPagination.nextOffset)
-
-    setMerchantChatListSearchPagination(current => ({
-      nextOffset: current.nextOffset,
-      hasMore: current.hasMore,
-      isLoadingMore: true,
-      error: null
-    }))
-
+    const paging = chatListPagingRef.current
+    if (paging.searchMore === requestSeq || !merchantSession?.authUserId) return
+    const cache = chatListReadCacheRef.current
+    const version = cache.version()
+    const key = showcaseReadKey(storeId, merchantSession.authUserId, 'thread-search', query.toLowerCase())
+    const previous = cache.get(key)
+    if (!previous) {
+      await refreshMerchantChatListSearch(query, requestSeq)
+      return
+    }
+    paging.searchMore = requestSeq
+    const current = () => requestSeq === merchantChatListSearchRequestSeqRef.current &&
+      chatListPagingRef.current === paging && cache.version() === version && cache.get(key) === previous
+    setMerchantChatListSearchPagination(value => ({ ...value, isLoadingMore: true, error: null }))
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
-      if (!validSession) {
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        setMerchantChatListSearchPagination(current => ({
-          nextOffset: current.nextOffset,
-          hasMore: current.hasMore,
-          isLoadingMore: false
-        }))
-        return
-      }
-
+      if (!current()) return
+      if (!validSession) throw new Error(merchantSessionEnsureFailureMessage())
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-
-      const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-      const threads = await searchMerchantThreadsFromChatRepository(
-        traceId,
-        query,
-        SHOWCASE_PAGE_SIZE.chatThreads,
-        offset
+      const rows = await searchMerchantThreadsFromChatRepository(
+        `VM${Date.now()}_${storeId.slice(-4)}`, query, SHOWCASE_PAGE_SIZE.chatThreads, previous.nextOffset
       )
-      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
-      const nextThreads = await buildMerchantThreadsWithLocalMeta(threads)
-      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
-      const nextOffset = offset + threads.length
-
-      setMerchantChatListSearchThreads(current => mergeMerchantThreadSummariesByConversationId(
-        current,
-        nextThreads
-      ))
-      setMerchantChatListSearchPagination({
-        nextOffset,
-        hasMore: threads.length >= SHOWCASE_PAGE_SIZE.chatThreads,
-        isLoadingMore: false
-      })
+      const page = await buildMerchantThreadsWithLocalMeta(rows)
+      if (!current()) return
+      const snapshot = pagedReadAppend(previous, page, SHOWCASE_PAGE_SIZE.chatThreads, row => row.conversationId)
+      cache.set(key, snapshot, version)
+      setMerchantChatListSearchThreads(snapshot.rows)
+      setMerchantChatListSearchPagination(pagedReadPagination(snapshot))
     } catch (error) {
-      if (requestSeq !== merchantChatListSearchRequestSeqRef.current) return
-      setMerchantChatListSearchPagination(current => ({
-        nextOffset: current.nextOffset,
-        hasMore: current.hasMore,
-        isLoadingMore: false,
-        error: 'Failed to load more conversations.'
-      }))
+      if (!current()) return
+      setMerchantChatListSearchPagination({ ...pagedReadPagination(previous), error: 'Failed to load more conversations.' })
       setStatusMessage(error instanceof Error ? error.message : 'Failed to load more search results.')
+    } finally {
+      if (paging.searchMore === requestSeq) paging.searchMore = null
     }
   }
 
   async function refreshMerchantChatListInternal(showRefreshing: boolean): Promise<void> {
-    if (merchantChatListRefreshInFlightRef.current) return
-
+    const paging = chatListPagingRef.current
+    if (merchantChatListRefreshInFlightRef.current || paging.listMore) return
     merchantChatListRefreshInFlightRef.current = true
     const cache = chatListReadCacheRef.current
     const version = cache.version()
     const key = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'threads')
     const cached = isAdminLoggedIn && merchantSession?.authUserId ? cache.get(key) : undefined
-    if (cached !== undefined) setMerchantChatThreads(cached)
-
-    if (showRefreshing && cached === undefined) {
-      setMerchantChatListRefreshing(true)
+    const current = () => chatListPagingRef.current === paging && cache.version() === version &&
+      !paging.listMore && cache.get(key) === cached
+    if (cached) {
+      setMerchantChatThreads(cached.rows)
+      setMerchantChatListPagination(pagedReadPagination(cached))
     }
-
+    if (showRefreshing && !cached) setMerchantChatListRefreshing(true)
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-
-      if (!validSession) {
-        setStatusMessage(merchantSessionEnsureFailureMessage())
-        showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
-      }
-
+      if (!current()) return
+      if (!validSession) throw new Error(merchantSessionEnsureFailureMessage())
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-
       const traceId = `VM${Date.now()}_${storeId.slice(-4)}`
-
-      await chatRepository.syncMerchantThreadMetaFromCloud(
-        storeId,
-        traceId
-      )
-
-      const latest = await mergeLatestMerchantThreadsIntoState(traceId)
-      cache.set(showcaseReadKey(storeId, validSession.authUserId, 'threads'), latest, version)
-      setMerchantChatListPagination(current => current.error ? { ...current, error: null } : current)
+      await chatRepository.syncMerchantThreadMetaFromCloud(storeId, traceId)
+      const full = showRefreshing || Date.now() - paging.lastFullAt >= 30000
+      const snapshot = await refreshPagedHead(async offset => {
+        const rows = await fetchMerchantThreadsFromChatRepository(traceId, SHOWCASE_PAGE_SIZE.chatThreads, offset)
+        return buildMerchantThreadsWithLocalMeta(rows)
+      }, SHOWCASE_PAGE_SIZE.chatThreads, cached, row => row.conversationId, current, full)
+      if (!snapshot || !current()) return
+      cache.set(key, snapshot, version)
+      if (full || !cached) paging.lastFullAt = Date.now()
+      setMerchantChatThreads(snapshot.rows)
+      setMerchantChatListPagination(pagedReadPagination(snapshot))
       setStatusMessage(null)
     } catch (error) {
-      if (showRefreshing || !merchantChatThreads.length) {
-        setMerchantChatListPagination({
-          nextOffset: 0, hasMore: true, isLoadingMore: false,
-          error: 'Failed to load conversations.'
-        })
-      }
+      if (chatListPagingRef.current !== paging || cache.version() !== version) return
+      if (!cached && showRefreshing) setMerchantChatListPagination({
+        nextOffset: 0, hasMore: true, isLoadingMore: false, error: 'Failed to load conversations.'
+      })
       setStatusMessage(error instanceof Error ? error.message : 'refreshMerchantChatList failed')
     } finally {
       merchantChatListRefreshInFlightRef.current = false
-
-      if (showRefreshing) {
-        setMerchantChatListRefreshing(false)
-      }
+      if (showRefreshing) setMerchantChatListRefreshing(false)
     }
   }
 

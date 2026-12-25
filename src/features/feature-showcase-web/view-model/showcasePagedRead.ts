@@ -39,3 +39,18 @@ export async function refreshPagedRead<T>(
 export function pagedReadPagination<T>(snapshot: ShowcasePagedRead<T>): ShowcasePaginationRuntimeState {
   return { nextOffset: snapshot.nextOffset, hasMore: snapshot.hasMore, isLoadingMore: false }
 }
+
+export async function refreshPagedHead<T>(
+  read: (offset: number) => Promise<T[]>, pageSize: number, previous: ShowcasePagedRead<T> | undefined,
+  id: (row: T) => string, current: () => boolean, full: boolean
+): Promise<ShowcasePagedRead<T> | null> {
+  const first = await read(0)
+  if (!current()) return null
+  const sameHead = previous && first.length === Math.min(previous.nextOffset, pageSize) &&
+    first.every((row, index) => previous.rows[index] && id(row) === id(previous.rows[index]))
+  if (!full && sameHead && previous.nextOffset > pageSize) {
+    return { ...previous, rows: [...first, ...previous.rows.slice(pageSize)] }
+  }
+  return refreshPagedRead(offset => offset === 0 ? Promise.resolve(first) : read(offset),
+    pageSize, previous, id, current)
+}

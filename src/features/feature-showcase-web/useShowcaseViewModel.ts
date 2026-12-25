@@ -21,6 +21,7 @@ import {
 import { formatSyncNoticeLabel } from './sync/showcaseSyncDomain';
 import { addCalendarDays, buildCalendarEntries } from './booking/showcaseBookingCalendarDomain'
 import { ShowcaseReadCache, showcaseReadKey } from './view-model/showcaseReadCache'
+import type { ShowcasePagedRead } from './view-model/showcasePagedRead'
 import type { BookingCalendarData } from '../../contracts/showcase-ui/calendar'
 import type { BookingCalendarRange } from '../../contracts/showcase-ui/calendar'
 import {
@@ -999,7 +1000,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   if (calendarRequestsRef.current.storeId !== storeId) {
     calendarRequestsRef.current = { storeId, rows: new Map() }
   }
-  const chatListReadCacheRef = useRef(new ShowcaseReadCache<ChatThreadSummary[]>())
+  const chatListReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<ChatThreadSummary>>())
+  const chatListPagingRef = useRef({ identity: '', listMore: false, searchMore: null as number | null, lastFullAt: 0 })
+  if (chatListPagingRef.current.identity !== showcaseReadKey(storeId, merchantSession?.authUserId ?? null)) {
+    chatListPagingRef.current = { identity: showcaseReadKey(storeId, merchantSession?.authUserId ?? null),
+      listMore: false, searchMore: null, lastFullAt: 0 }
+  }
   const chatSearchReadCacheRef = useRef(new ShowcaseReadCache<ChatSearchResult[]>())
   const announcementReadCacheRef = useRef(new ShowcaseReadCache<CloudAnnouncement[]>())
   const bookingReadCacheRef = useRef(new ShowcaseReadCache<CloudAppointmentRequest[]>())
@@ -1399,11 +1405,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     if (!isBrowser()) return
 
-    setMerchantChatListSearchPagination({
-      nextOffset: 0,
-      hasMore: false,
-      isLoadingMore: true
-    })
+    const cached = isAdminLoggedIn && merchantSession?.authUserId
+      ? chatListReadCacheRef.current.get(showcaseReadKey(storeId, merchantSession.authUserId, 'thread-search', normalizedQuery.toLowerCase()))
+      : undefined
+    setMerchantChatListSearchThreads(cached?.rows ?? [])
+    setMerchantChatListSearchPagination(cached
+      ? { nextOffset: cached.nextOffset, hasMore: cached.hasMore, isLoadingMore: true }
+      : { nextOffset: 0, hasMore: false, isLoadingMore: true })
 
     merchantChatListSearchDebounceTimerRef.current = window.setTimeout(() => {
       void refreshMerchantChatListSearch(normalizedQuery, requestSeq)
@@ -1415,7 +1423,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
         merchantChatListSearchDebounceTimerRef.current = null
       }
     }
-  }, [merchantChatListSearchQuery, storeId])
+  }, [merchantChatListSearchQuery, storeId, isAdminLoggedIn, merchantSession?.authUserId])
 
   const selectedDishImages = resolveDishImages(selectedDish)
   const safeDetailImageIndex = clampIndex(detailImageIndex, selectedDishImages.length)
@@ -1467,6 +1475,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     merchantChatListActions
   } = createShowcaseChatActionObjects({
     chatListReadCacheRef,
+    chatListPagingRef,
     chatSearchReadCacheRef,
     chatSearchDebounceRef,
     currentScreenRef,
@@ -2330,10 +2339,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     parseExtraContacts,
     applyCloudAppointmentSettings,
     chatRepository,
-    fetchMerchantThreadsFromChatRepository,
+    refreshMerchantChatListInternal,
     setMerchantChatThreads,
-    buildMerchantThreadsWithLocalMeta,
-    setMerchantChatListPagination,
     setMerchantBindings,
     setActiveConversation,
     setActiveConversationId,

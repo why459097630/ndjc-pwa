@@ -632,10 +632,8 @@ export type ShowcaseCloudLifecycleContext = {
   parseExtraContacts: (value: string | null | undefined) => ExtraContact[]
   applyCloudAppointmentSettings: (settingsInput: CloudAppointmentSettings | null) => void
   chatRepository: ShowcaseChatRepository
-  fetchMerchantThreadsFromChatRepository: (traceId: string, limitInput?: number, offsetInput?: number) => Promise<ChatThreadSummary[]>
+  refreshMerchantChatListInternal: (showRefreshing: boolean) => Promise<void>
   setMerchantChatThreads: Dispatch<SetStateAction<ChatThreadSummary[]>>
-  buildMerchantThreadsWithLocalMeta: (cloudThreads: ChatThreadSummary[]) => Promise<ChatThreadSummary[]>
-  setMerchantChatListPagination: Dispatch<SetStateAction<ShowcasePaginationRuntimeState>>
   setMerchantBindings: Dispatch<SetStateAction<MerchantStoreMembership[]>>
   setActiveConversation: Dispatch<SetStateAction<ChatConversation | null>>
   setActiveConversationId: Dispatch<SetStateAction<string>>
@@ -960,10 +958,8 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
     setAppointmentRequests,
     setAnnouncements,
     chatRepository,
-    fetchMerchantThreadsFromChatRepository,
+    refreshMerchantChatListInternal,
     setMerchantChatThreads,
-    buildMerchantThreadsWithLocalMeta,
-    setMerchantChatListPagination,
     setMerchantBindings,
     setActiveConversation,
     setActiveConversationId,
@@ -1235,21 +1231,11 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
         storeId
       })
 
-      const threads = await fetchMerchantThreadsFromChatRepository(
-        `VM${Date.now()}_${storeId.slice(-4)}`,
-        SHOWCASE_PAGE_SIZE.chatThreads,
-        0
-      )
-      setMerchantChatThreads(await buildMerchantThreadsWithLocalMeta(threads))
-      setMerchantChatListPagination({
-        nextOffset: threads.length,
-        hasMore: threads.length >= SHOWCASE_PAGE_SIZE.chatThreads,
-        isLoadingMore: false
-      })
+      await refreshMerchantChatListInternal(false)
 
       ndjcTrace('loadFromCloud admin threads applied', {
         seq,
-        threadsCount: threads.length
+        threadsCount: 'updated through paginated cache'
       })
 
       const bindings = await repository.fetchMerchantStoreMemberships(merchantSession?.authUserId || null)
