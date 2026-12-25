@@ -797,8 +797,13 @@ async function refreshHomeSections(context: ShowcaseCloudLifecycleContext, inclu
   const current = () => loadingSeqRef.current === sequence && homeReadGenerations.get(loadingSeqRef) === generation
   let failed = false
   let itemCount = 0
-  let statusDeleted = false
-  let pwaMissing = false
+  let appliedDishes: ShowcaseCatalogItem[] = loadDishesFromStorage(storeId)
+  let statusDeleted: boolean | null = null
+  let pwaMissing: boolean | null = null
+  function applyStoreAvailability() {
+    if (statusDeleted || pwaMissing) context.setStoreUnavailable(true)
+    else if (statusDeleted === false && pwaMissing === false) context.setStoreUnavailable(false)
+  }
   let categoryNames: Map<string, string> | null = null
   let receivedDishes = false
   function resolveCategories(items: ShowcaseCatalogItem[]) {
@@ -821,12 +826,12 @@ async function refreshHomeSections(context: ShowcaseCloudLifecycleContext, inclu
       context.setCloudStatus(status)
       context.setIsWriteAllowed(status.isWriteAllowed)
       statusDeleted = status.serviceStatus === 'deleted'
-      context.setStoreUnavailable(statusDeleted || pwaMissing)
+      applyStoreAvailability()
     }),
     section(() => repository.fetchStorePwaProfile(storeId), profile => {
       context.setStorePwaProfileCloud(profile)
       pwaMissing = !profile
-      context.setStoreUnavailable(statusDeleted || pwaMissing)
+      applyStoreAvailability()
     }),
     section(() => repository.fetchCategories(storeId), categories => {
       context.setCategories(categories)
@@ -853,6 +858,7 @@ async function refreshHomeSections(context: ShowcaseCloudLifecycleContext, inclu
         ? dishes.length ? context.mergeRemoteAndLocal(dishes, local) : local.filter(hasUnsyncedDishChanges)
         : dishes.filter(item => !item.isHidden)
       const sorted = context.sortedDishesForStorage(visible)
+      appliedDishes = sorted
       itemCount = sorted.length
       context.mergeDishEntities(sorted)
       const completed = Boolean(context.completeInitialHomeCatalogPage?.(dishes.length))
@@ -897,7 +903,7 @@ async function refreshHomeSections(context: ShowcaseCloudLifecycleContext, inclu
           context.currentScreenRef.current !== ShowcaseScreens.AdminBookingDetails) context.setAppointmentRequests(appointments)
     })] : [])
   ])
-  return { current: current(), failed, itemCount }
+  return { current: current(), failed, itemCount, dishes: appliedDishes }
 }
 
 export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleContext, reason: ShowcaseRetryOp = ShowcaseRetryOps.LoadFromCloud): Promise<void> {
@@ -1036,7 +1042,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       localAppointments
     })
 
-    let homeSummary: { current: boolean; failed: boolean; itemCount: number } | null = null
+    let homeSummary: Awaited<ReturnType<typeof refreshHomeSections>> | null = null
     let summaryItemCount = 0
     let summaryUnavailable = false
     let summaryDishes: ShowcaseCatalogItem[] = []
@@ -1044,6 +1050,7 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       homeSummary = await refreshHomeSections(context, true)
       if (!homeSummary.current || loadingSeqRef.current !== seq) return
       summaryItemCount = homeSummary.itemCount
+      summaryDishes = homeSummary.dishes
       summaryUnavailable = homeSummary.failed
       if (!homeSummary.failed) context.businessCloudAppliedRef.current = storeId
     } else {
@@ -1388,7 +1395,7 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     if (!result.current) return
     if (!result.failed) context.businessCloudAppliedRef.current = context.storeId
     context.setLastSyncAt(nowMillis())
-    context.setSyncOverviewState(result.failed ? SyncOverviewStates.Failed : dishSyncOverviewState([], context.pendingSyncOperations.length))
+    context.setSyncOverviewState(result.failed ? SyncOverviewStates.Failed : dishSyncOverviewState(result.dishes, context.pendingSyncOperations.length))
     context.setSyncErrorMessage(result.failed ? 'Some cloud data could not be refreshed.' : null)
     context.setStatusMessage(result.failed ? 'Some cached data could not be refreshed.' : result.itemCount ? 'Loaded from cloud.' : 'No data.')
   } finally {

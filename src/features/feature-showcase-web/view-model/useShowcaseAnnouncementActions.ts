@@ -331,17 +331,30 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setPendingShowcasePushRoute({ type: 'announcement', announcementId: id })
     setPreviousScreen(ShowcaseScreens.Home)
     setScreen(ShowcaseScreens.Announcements)
+    const cached = announcements.find(item => item.id === id && item.storeId === storeId && item.status === 'published')
+      || loadPublishedAnnouncementsLocally(storeId).find(item => item.id === id && item.storeId === storeId && item.status === 'published')
+    if (cached) {
+      setAnnouncements(current => sortedAnnouncementsForStorage(mergeUniqueById(current, [cached])))
+      setFocusedAnnouncementId(id)
+      void trackAnnouncementClickOnce(id)
+    }
     try {
       const item = await repository.fetchPublishedAnnouncementById(storeId, id)
       if (!isCurrent()) return
       if (!item) {
         setAnnouncements(current => current.filter(item => item.id !== id))
+        persistPublishedAnnouncementsLocally(storeId, loadPublishedAnnouncementsLocally(storeId).filter(item => item.id !== id))
+        setFocusedAnnouncementId(null)
         setUnavailableAnnouncementId(id)
         return
       }
       setAnnouncements(current => sortedAnnouncementsForStorage(mergeUniqueById(current, [item])))
-      setFocusedAnnouncementId(id)
-      void trackAnnouncementClickOnce(id)
+      const stored = loadPublishedAnnouncementsLocally(storeId)
+      persistPublishedAnnouncementsLocally(storeId, sortedAnnouncementsForStorage(mergeUniqueById(stored, [item])))
+      if (!cached) {
+        setFocusedAnnouncementId(id)
+        void trackAnnouncementClickOnce(id)
+      }
     } catch {
       if (!isCurrent()) return
       announcementRetryTargetRef.current = id
