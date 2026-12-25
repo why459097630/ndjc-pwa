@@ -968,7 +968,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setHomeDishIds(dishIdsFromItems(visible))
     setHomePagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
       { nextOffset: 0, hasMore: false, isLoadingMore: false })
-    const isCurrent = () => requestSeq === homeSearchRequestSeqRef.current
+    const isCurrent = () => requestSeq === homeSearchRequestSeqRef.current && cache.version() === cacheVersion
     try {
       const snapshot = await refreshPagedRead(
         offset => fetchHomeDishesFilteredPage(filtersInput, offset), SHOWCASE_PAGE_SIZE.homeDishes,
@@ -1031,7 +1031,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsPagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
       { nextOffset: 0, hasMore: false, isLoadingMore: false })
     ctx.setAdminItemsLoading(!cached && !local.length)
-    const isCurrent = () => seq === adminItemsSearchRequestSeqRef.current
+    const isCurrent = () => seq === adminItemsSearchRequestSeqRef.current && cache.version() === cacheVersion
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
       if (!isCurrent()) return
@@ -1061,7 +1061,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setStatusMessage(message)
       showSnackbar(message)
     } finally {
-      if (isCurrent()) ctx.setAdminItemsLoading(false)
+      if (seq === adminItemsSearchRequestSeqRef.current) ctx.setAdminItemsLoading(false)
     }
   }
 
@@ -1076,7 +1076,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
     try {
       const nextItems = await fetchHomeDishesFilteredPage(filters, pagination.nextOffset)
-      if (seq !== homeSearchRequestSeqRef.current) return
+      if (seq !== homeSearchRequestSeqRef.current || cacheVersion !== catalogReadCacheRef.current.version()) return
       const currentItems = dishesFromIds(homeDishIds)
       const merged = filters.sortMode === 'Default'
         ? sortedHomeDishesForDisplay(mergeUniqueById(currentItems, nextItems))
@@ -1094,11 +1094,13 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       cache.set(key, snapshot, cacheVersion)
       setHomePagination(pagedReadPagination(snapshot))
     } catch (error) {
-      if (seq !== homeSearchRequestSeqRef.current) return
+      if (seq !== homeSearchRequestSeqRef.current || cacheVersion !== catalogReadCacheRef.current.version()) return
       setHomePagination(current => ({ ...current, isLoadingMore: false }))
       setStatusMessage(error instanceof Error ? error.message : 'Failed to load more items.')
     } finally {
-      if (homeLoadMoreRequestRef.current === seq) homeLoadMoreRequestRef.current = null
+      if (homeLoadMoreRequestRef.current === seq && cacheVersion === catalogReadCacheRef.current.version()) {
+        homeLoadMoreRequestRef.current = null
+      }
     }
   }
 
@@ -1111,7 +1113,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setAdminItemsPagination(current => ({ ...current, isLoadingMore: true }))
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
-      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      if (seq !== adminItemsSearchRequestSeqRef.current || cacheVersion !== catalogReadCacheRef.current.version()) return
       if (!validSession) {
         setAdminItemsPagination(current => ({ ...current, isLoadingMore: false }))
         showSnackbar(merchantSessionEnsureSnackbarMessage())
@@ -1120,7 +1122,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
       const nextItems = await fetchAdminItemsFilteredPage(filters, pagination.nextOffset)
-      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      if (seq !== adminItemsSearchRequestSeqRef.current || cacheVersion !== catalogReadCacheRef.current.version()) return
       const merged = mergeUniqueById(dishesFromIds(adminItemIds), nextItems)
       mergeDishEntities(nextItems)
       setAdminItemIds(dishIdsFromItems(merged))
@@ -1134,7 +1136,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       cache.set(key, snapshot, cacheVersion)
       setAdminItemsPagination(pagedReadPagination(snapshot))
     } catch (error) {
-      if (seq !== adminItemsSearchRequestSeqRef.current) return
+      if (seq !== adminItemsSearchRequestSeqRef.current || cacheVersion !== catalogReadCacheRef.current.version()) return
       setAdminItemsPagination(current => ({ ...current, isLoadingMore: false }))
       showSnackbar(error instanceof Error ? error.message : 'Failed to load more items.')
     }
@@ -1809,7 +1811,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setAdminItemIds((current: any) => removeDishIdFromList(current, dish.id))
       setHomeDishIds((current: any) => removeDishIdFromList(current, dish.id))
       setDishes(finalDishes)
-      catalogReadCacheRef.current.clear()
+      invalidateCatalogReadsAfterDelete()
       persistDishesLocally(storeId, finalDishes)
       refreshFavoritesList(finalDishes)
       removePendingSync(`dish-delete:${dish.id}`)
@@ -1874,6 +1876,14 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
       return [...normalized, dishId]
     })
+  }
+
+  function invalidateCatalogReadsAfterDelete(): void {
+    catalogReadCacheRef.current.clear()
+    homeLoadMoreRequestRef.current = null
+    setHomePagination(current => ({ ...current, isLoadingMore: false }))
+    setAdminItemsPagination(current => ({ ...current, isLoadingMore: false }))
+    ctx.setAdminItemsLoading(false)
   }
 
   async function deleteSelectedDishes(): Promise<void> {
@@ -1954,7 +1964,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setAdminItemIds((current: any) => current.filter((id: string) => !deletingIds.has(id)))
       setHomeDishIds((current: any) => current.filter((id: string) => !deletingIds.has(id)))
       setDishes(finalDishes)
-      catalogReadCacheRef.current.clear()
+      invalidateCatalogReadsAfterDelete()
       persistDishesLocally(storeId, finalDishes)
       refreshFavoritesList(finalDishes)
 
