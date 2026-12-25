@@ -1190,6 +1190,7 @@ export function NdjcToggleRow({
   onChange,
   onCheckedChange,
   enabled = true,
+  wrapLabel = false,
   labelColor
 }: {
   label: string
@@ -1199,6 +1200,7 @@ export function NdjcToggleRow({
   onChange?: (value: boolean) => void
   onCheckedChange?: (value: boolean) => void
   enabled?: boolean
+  wrapLabel?: boolean
   labelColor?: string
 }) {
   const nextChecked = !checked
@@ -1239,9 +1241,10 @@ export function NdjcToggleRow({
               fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.fontSize,
               lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.lineHeight,
               fontWeight: 500,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
+              overflow: wrapLabel ? 'visible' : 'hidden',
+              textOverflow: wrapLabel ? 'clip' : 'ellipsis',
+              whiteSpace: wrapLabel ? 'normal' : 'nowrap',
+              overflowWrap: wrapLabel ? 'anywhere' : undefined
             }}
           >
             {label}
@@ -1273,6 +1276,7 @@ export function NdjcToggleRow({
           position: 'relative',
           width: APK_CORE_UI.toggleWidth,
           minWidth: APK_CORE_UI.toggleWidth,
+          flexShrink: wrapLabel ? 0 : undefined,
           height: APK_CORE_UI.toggleHeight,
           border: 0,
           borderRadius: 999,

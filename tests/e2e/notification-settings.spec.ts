@@ -232,3 +232,27 @@ test('刷新后未完成的公告注销仍可重试同步', async ({ context, pa
   await expect(activity(page)).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
 })
+
+test('窄屏通知卡片使用完整宽度且开关文字不截断', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await setup(page)
+  const panel = page.getByRole('heading', { name: 'Notifications', exact: true })
+    .locator('xpath=ancestor::section[1]')
+  for (const width of [280, 320, 390]) {
+    await page.setViewportSize({ width, height: 740 })
+    for (const [label, toggle] of [
+      ['Push notifications', master(page)],
+      ['Update notifications', activity(page)]
+    ] as const) {
+      const text = panel.getByText(label, { exact: true })
+      await expect(text).toBeVisible()
+      const textBox = (await text.boundingBox())!
+      const toggleBox = (await toggle.boundingBox())!
+      const panelBox = (await panel.boundingBox())!
+      expect(textBox.x).toBeGreaterThan(panelBox.x)
+      expect(textBox.x + textBox.width).toBeLessThanOrEqual(toggleBox.x)
+      expect(toggleBox.x + toggleBox.width).toBeLessThan(panelBox.x + panelBox.width)
+      expect(await text.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
+  }
+})

@@ -502,77 +502,69 @@ export function NdjcNotificationOptInPanel({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '32px 1fr',
-                gap: 10,
-                alignItems: 'start'
+                gap: 8,
+                minWidth: 0
               }}
             >
-              <div
-                aria-hidden="true"
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: 'linear-gradient(135deg, rgba(248, 250, 252, 0.98), rgba(241, 245, 249, 0.92))',
-                  color: '#2A2F35',
-                  boxShadow: 'inset 0 0 0 1px rgba(17, 24, 39, 0.08), 0 6px 14px rgba(15, 23, 42, 0.08)',
-                  flexShrink: 0,
-                  position: 'relative',
-                  marginTop: 1
-                }}
-              >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <div
                   aria-hidden="true"
-                  focusable="false"
                   style={{
-                    display: 'block'
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'linear-gradient(135deg, rgba(248, 250, 252, 0.98), rgba(241, 245, 249, 0.92))',
+                    color: '#2A2F35',
+                    boxShadow: 'inset 0 0 0 1px rgba(17, 24, 39, 0.08), 0 6px 14px rgba(15, 23, 42, 0.08)',
+                    flexShrink: 0,
+                    position: 'relative'
                   }}
                 >
-                  <path
-                    d="M12 3.75c-3.05 0-5.45 2.45-5.45 5.55v2.3c0 1.28-.45 2.52-1.28 3.49L4.35 16.2c-.54.64-.08 1.62.76 1.62h13.78c.84 0 1.3-.98.76-1.62l-.92-1.11a5.37 5.37 0 0 1-1.28-3.49V9.3c0-3.1-2.4-5.55-5.45-5.55Z"
-                    stroke="currentColor"
-                    strokeWidth="2.15"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M9.7 19.25c.42.75 1.22 1.25 2.3 1.25s1.88-.5 2.3-1.25"
-                    stroke="currentColor"
-                    strokeWidth="2.15"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M15.75 6.05c.72.62 1.18 1.52 1.25 2.55"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    opacity="0.55"
-                  />
-                </svg>
-              </div>
-
-              <div
-                style={{
-                  minWidth: 0,
-                  display: 'grid',
-                  gap: 8
-                }}
-              >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                    focusable="false"
+                    style={{
+                      display: 'block'
+                    }}
+                  >
+                    <path
+                      d="M12 3.75c-3.05 0-5.45 2.45-5.45 5.55v2.3c0 1.28-.45 2.52-1.28 3.49L4.35 16.2c-.54.64-.08 1.62.76 1.62h13.78c.84 0 1.3-.98.76-1.62l-.92-1.11a5.37 5.37 0 0 1-1.28-3.49V9.3c0-3.1-2.4-5.55-5.45-5.55Z"
+                      stroke="currentColor"
+                      strokeWidth="2.15"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M9.7 19.25c.42.75 1.22 1.25 2.3 1.25s1.88-.5 2.3-1.25"
+                      stroke="currentColor"
+                      strokeWidth="2.15"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M15.75 6.05c.72.62 1.18 1.52 1.25 2.55"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      opacity="0.55"
+                    />
+                  </svg>
+                </div>
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: 8,
-                    minWidth: 0
+                    minWidth: 0,
+                    flex: 1
                   }}
                 >
                   <h2
@@ -638,40 +630,40 @@ export function NdjcNotificationOptInPanel({
                     {statusLabel}
                   </span>
                 </div>
-
-                <p
-                  style={{
-                    margin: 0,
-                    color: 'rgba(17, 24, 39, 0.66)',
-                    fontSize: 12,
-                    lineHeight: 1.36,
-                    fontWeight: 600
-                  }}
-                >
-                  {description}
-                </p>
-
-                {!busy && notificationError ? (
-                  <p role="status" style={{ margin: 0, fontSize: 12, lineHeight: 1.36, color: 'inherit' }}>
-                    {notificationError}
-                  </p>
-                ) : null}
-
-                <NdjcToggleRow label="Push notifications" checked={notificationsEnabled}
-                  enabled={!busy && (notificationsEnabled || canEnable)}
-                  onChange={onSetNotifications} />
-                <NdjcToggleRow label="Update notifications" checked={activityNotificationsEnabled}
-                  enabled={!busy && notificationsEnabled}
-                  onChange={onSetActivityNotifications} />
-                {!busy && (!blocked || cleanupPending) && (settingsError || (cleanupPending && failed)) ? (
-                  <p role="status" style={{ margin: 0, fontSize: 12, color: 'inherit' }}>
-                    {settingsError || 'Notification changes could not be synced. Please retry.'}
-                  </p>
-                ) : null}
-                {!busy && (!blocked || cleanupPending) && (Boolean(settingsError) || (cleanupPending && failed) || (failed && notificationsEnabled)) ? (
-                  <NdjcControlPillButton tone="adminAction" onClick={onRetry}>Retry</NdjcControlPillButton>
-                ) : null}
               </div>
+
+              <p
+                style={{
+                  margin: 0,
+                  color: 'rgba(17, 24, 39, 0.66)',
+                  fontSize: 12,
+                  lineHeight: 1.36,
+                  fontWeight: 600
+                }}
+              >
+                {description}
+              </p>
+
+              {!busy && notificationError ? (
+                <p role="status" style={{ margin: 0, fontSize: 12, lineHeight: 1.36, color: 'inherit' }}>
+                  {notificationError}
+                </p>
+              ) : null}
+
+              <NdjcToggleRow label="Push notifications" wrapLabel checked={notificationsEnabled}
+                enabled={!busy && (notificationsEnabled || canEnable)}
+                onChange={onSetNotifications} />
+              <NdjcToggleRow label="Update notifications" wrapLabel checked={activityNotificationsEnabled}
+                enabled={!busy && notificationsEnabled}
+                onChange={onSetActivityNotifications} />
+              {!busy && (!blocked || cleanupPending) && (settingsError || (cleanupPending && failed)) ? (
+                <p role="status" style={{ margin: 0, fontSize: 12, color: 'inherit' }}>
+                  {settingsError || 'Notification changes could not be synced. Please retry.'}
+                </p>
+              ) : null}
+              {!busy && (!blocked || cleanupPending) && (Boolean(settingsError) || (cleanupPending && failed) || (failed && notificationsEnabled)) ? (
+                <NdjcControlPillButton tone="adminAction" onClick={onRetry}>Retry</NdjcControlPillButton>
+              ) : null}
             </div>
           </section>
 
