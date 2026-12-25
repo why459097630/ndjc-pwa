@@ -8,7 +8,7 @@ import { AppointmentFilterRow } from '../common/showcaseBooking'
 import { type BookingCalendarMode } from './showcaseBookingCalendar'
 import {
   NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField, NdjcDatePicker,
-  NdjcFilterIconButton, apkPillButtonStyle, appointmentFilterDateLabel, appointmentHistoryDateLabel
+  appointmentFilterDateLabel, appointmentHistoryDateLabel
 } from '../showcaseCommonComponents'
 
 export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateChange, employee,
@@ -34,19 +34,23 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
   const listDates = Array.from(new Set(['All', ...state.dateFilterOptions, ...(state.historyDateFilter ? [state.historyDateFilter] : [])]))
   const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: 12, fontWeight: 600,
     color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }
-  const weekButtonStyle = (selected: boolean): React.CSSProperties => ({ ...apkPillButtonStyle(selected), padding: '0 6px' })
   return <section style={{ display: 'grid', gap: collapsed ? 2 : 4, minWidth: 0 }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <div style={{ width: 168, maxWidth: '100%' }}>
-        <SortRow columns={3} variant="segmented" ariaLabel="Appointment view" compact>
+    <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 48px', alignItems: 'center',
+      gap: 6, width: '100%', maxWidth: 348, minHeight: 48 }}>
+      <span style={labelStyle}>View</span>
+      <div style={{ minWidth: 0 }}>
+        <SortRow columns={3} variant="segmented" ariaLabel="Appointment view">
           {(['list', 'day', 'week'] as const).map(value => <SortNavEqualItem key={value}
             text={value === 'list' ? 'List' : value === 'day' ? 'Day' : 'Week'}
             selected={mode === value} variant="segmented" compact onClick={() => onModeChange(value)} />)}
         </SortRow>
       </div>
+      {mode === 'day' && <NdjcDatePicker label="Go to date" hideLabel iconOnly value={date} onChange={onDateChange} />}
+      {mode === 'list' && <NdjcDatePicker label="Open calendar filter" hideLabel iconOnly value={state.historyDateFilter || ''}
+        open={historyPickerOpen} onOpenChange={onHistoryPickerOpenChange}
+        onChange={value => value ? actions.onHistoryDateSelected(value) : actions.onHistoryDateClear()} />}
     </div>
-    {(state.employeeBookingEnabled || mode !== 'week') && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      {state.employeeBookingEnabled && <>
+    {state.employeeBookingEnabled && <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <span style={labelStyle}>Staff</span>
         <div style={{ flex: '1 1 0', minWidth: 0 }}>
           <NdjcSelectField label="Filter by staff" hideLabel value={employee} onChange={actions.onEmployeeFilterChange}
@@ -59,32 +63,15 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
           </NdjcSelectField>
         </div>
         {employeeLoadError && <span role="alert">Unable to load employees.</span>}
-      </>}
-      {mode === 'day' && <NdjcDatePicker label="Go to date" hideLabel iconOnly value={date} onChange={onDateChange} />}
-      {mode === 'list' && <NdjcDatePicker label="Open calendar filter" hideLabel iconOnly value={state.historyDateFilter || ''}
-        open={historyPickerOpen} onOpenChange={onHistoryPickerOpenChange}
-        onChange={value => value ? actions.onHistoryDateSelected(value) : actions.onHistoryDateClear()}
-        renderTrigger={({ ref, open, show }) => <NdjcFilterIconButton buttonRef={ref} expanded={open} active={Boolean(state.historyDateFilter)}
-        label={state.historyDateFilter ? 'Clear date filter' : 'Open calendar filter'}
-        onClick={() => state.historyDateFilter ? actions.onHistoryDateClear() : show()}
-        icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {mode === 'list' && state.historyDateFilter ? <path d="m7 7 10 10M17 7 7 17" /> :
-            <><rect x="4" y="6" width="16" height="15" rx="2" /><path d="M8 3v5m8-5v5M4 10h16" /></>}
-        </svg>} />} />}
     </div>}
     {mode === 'list' ? <AppointmentFilterRow label="Date" options={listDates} selected={listDate}
       optionText={value => value === state.historyDateFilter ? appointmentHistoryDateLabel(value) : appointmentFilterDateLabel(value)}
       onSelected={value => value === state.historyDateFilter ? onHistoryPickerOpenChange(true) : actions.onDateFilterChange(value)} /> :
       mode === 'day' ? <AppointmentFilterRow label="Date" options={dayOptions} selected={date}
         optionText={appointmentFilterDateLabel} onSelected={onDateChange} /> :
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none' }}>
-        <span style={labelStyle}>Week</span>
-        <button type="button" style={weekButtonStyle(false)} onClick={() => onDateChange(addCalendarDays(weekStart, -7))}>Last week</button>
-        <button type="button" aria-pressed={weekStart === thisWeek} style={weekButtonStyle(weekStart === thisWeek)}
-          onClick={() => onDateChange(thisWeek)}>This week</button>
-        <button type="button" style={weekButtonStyle(false)} onClick={() => onDateChange(addCalendarDays(weekStart, 7))}>Next week</button>
-      </div>}
+      <AppointmentFilterRow label="Week" options={['Last week', 'This week', 'Next week']}
+        selected={weekStart === thisWeek ? 'This week' : ''}
+        onSelected={value => onDateChange(value === 'This week' ? thisWeek : addCalendarDays(weekStart, value === 'Last week' ? -7 : 7))} />}
     <AppointmentFilterRow label="Status" options={state.statusFilterOptions} selected={state.selectedStatusFilter}
       onSelected={actions.onStatusFilterChange} />
     <AppointmentFilterRow label="Item" options={state.serviceFilterOptions} selected={state.selectedServiceFilter}

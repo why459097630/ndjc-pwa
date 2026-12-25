@@ -9,6 +9,40 @@ async function pick(page: Page, row: string, option: string) {
   }).getByRole('button', { name: option, exact: true }).click()
 }
 
+test('预约工作区三种视图保持员工宽度和筛选行高，日历按钮位于 View 行', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
+  f.data.store_employees.push({ id: 'emp-alex', store_id: fixtureStore, name: 'Alex', active: true, service_ids: ['dish-hair'] })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  const staff = page.getByLabel('Filter by staff')
+  const tabs = page.getByRole('tablist', { name: 'Appointment view' })
+  const row = (label: string) => page.locator('.ndjc-appointment-filter-row').filter({
+    has: page.locator('.ndjc-appointment-filter-label', { hasText: new RegExp('^' + label + '$') })
+  })
+  await tabs.getByRole('tab', { name: 'List' }).click()
+  const listStaff = (await staff.boundingBox())!
+  const listCalendar = (await page.getByRole('button', { name: 'Open calendar filter' }).boundingBox())!
+  const dateRow = (await row('Date').boundingBox())!
+  await tabs.getByRole('tab', { name: 'Day' }).click()
+  const dayStaff = (await staff.boundingBox())!
+  const dayCalendar = (await page.getByRole('button', { name: 'Go to date' }).boundingBox())!
+  await tabs.getByRole('tab', { name: 'Week' }).click()
+  const weekStaff = (await staff.boundingBox())!
+  const weekRow = (await row('Week').boundingBox())!
+  await expect(page.getByRole('button', { name: 'Go to date' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Open calendar filter' })).toHaveCount(0)
+  for (const box of [dayStaff, weekStaff]) {
+    expect(box.x).toBeCloseTo(listStaff.x, 0)
+    expect(box.width).toBeCloseTo(listStaff.width, 0)
+    expect(box.height).toBeCloseTo(listStaff.height, 0)
+  }
+  expect(dayCalendar.x).toBeCloseTo(listCalendar.x, 0)
+  expect(dayCalendar.width).toBeCloseTo(listCalendar.width, 0)
+  expect(weekRow.height).toBeCloseTo(dateRow.height, 0)
+})
+
 test('后台预约工作区联动员工、日期、状态和服务筛选，切换视图保留筛选 @BOOKADMIN-02', async ({ context, page }) => {
   test.setTimeout(120000)
   const f = await installBusinessFixture(context)
