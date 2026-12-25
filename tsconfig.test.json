@@ -20,6 +20,7 @@
   },
   "include": [
     "tests/unit/storeProfileDomain.test.ts",
+    "tests/unit/push/notificationDevicePreference.test.ts",
     "tests/unit/text/utf8.test.ts",
     "tests/unit/catalog/showcaseCatalogDomain.test.ts",
     "tests/unit/favorites/showcaseFavoritesDomain.test.ts",

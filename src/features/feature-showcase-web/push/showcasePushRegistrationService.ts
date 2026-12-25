@@ -1,3 +1,6 @@
+import {
+  notificationDeviceAllowsPush, readNotificationDevicePreference, updateNotificationDevicePreference
+} from './notificationDevicePreference'
 import { hasPushOptIn, savePushOptIn, type PushAudience } from './pushOptInPreference'
 import { currentMerchantSession, bindMerchantSessionToRepository } from '../auth/showcaseStoreSession'
 import { announcementPreferenceKey, readAnnouncementNotificationPreference, saveAnnouncementNotificationPreference } from './announcementNotificationPreference'
@@ -65,18 +68,34 @@ export function getOrCreatePwaDeviceInstallId(): string {
   return created
 }
 
+const pendingPushWrites = new Map<string, Set<Promise<boolean>>>()
+
+async function settlePushWrites(storeId: string): Promise<void> {
+  while (pendingPushWrites.get(storeId)?.size) {
+    await Promise.allSettled([...pendingPushWrites.get(storeId)!])
+  }
+}
+
 export function upsertShowcasePushDevice(
   repository: Pick<ShowcaseCloudRepository, 'upsertPushDevice'>,
   registrationToken: NdjcPushRegistrationTokenResult,
   input: Omit<PushDeviceUpsert, 'token' | 'platform' | 'appVersion'>
 ): Promise<boolean> {
-  return repository.upsertPushDevice({
+  if (!notificationDeviceAllowsPush(input.storeId) ||
+      (input.audience === 'announcement_subscriber' &&
+        window.localStorage.getItem(announcementPreferenceKey(input.storeId)) === '0')) return Promise.resolve(false)
+  const writes = pendingPushWrites.get(input.storeId) || new Set<Promise<boolean>>()
+  pendingPushWrites.set(input.storeId, writes)
+  const write = repository.upsertPushDevice({
     ...input,
     token: registrationToken.token,
     platform: registrationToken.platform,
     appVersion: registrationToken.appVersion,
     deviceInstallId: input.deviceInstallId || getOrCreatePwaDeviceInstallId()
   })
+  writes.add(write)
+  void write.finally(() => { writes.delete(write); if (!writes.size) pendingPushWrites.delete(input.storeId) }).catch(() => {})
+  return write
 }
 
 export async function unregisterShowcaseMerchantPushDevices(
@@ -97,7 +116,7 @@ export async function unregisterShowcaseMerchantPushDevices(
     deviceInstallId
   })
 
-  return chatUnregistered || appointmentUnregistered
+  return chatUnregistered && appointmentUnregistered
 }
 
 function createPushTokenFingerprint(token: string): string {
@@ -180,6 +199,108 @@ export function inspectShowcaseNotificationPermission(): {
   }
 }
 
+export function readShowcaseNotificationSettings(storeId: string) {
+  const device = readNotificationDevicePreference(storeId)
+  const merchant = currentMerchantSession()
+  const legacyEnabled = hasPushOptIn(storeId, 'customer') ||
+    Boolean(merchant?.storeId === storeId && hasPushOptIn(storeId, 'merchant', merchant.authUserId)) ||
+    readAnnouncementNotificationPreference(storeId) === true
+  return {
+    enabled: device.enabled ?? legacyEnabled,
+    announcementEnabled: readAnnouncementNotificationPreference(storeId) !== false,
+    cleanupPending: Boolean(device.cleanup || device.announcementCleanup)
+  }
+}
+
+export function clearNotificationMerchantRegistration(storeId: string): void {
+  if (readNotificationDevicePreference(storeId).merchantId) {
+    updateNotificationDevicePreference(storeId, { merchantId: undefined })
+  }
+}
+
+async function cleanupShowcaseDevicePush(storeId: string): Promise<boolean> {
+  if (typeof window === 'undefined' || !navigator.onLine) return false
+  await settlePushWrites(storeId)
+  try {
+    const guest = await ensureShowcaseGuestSession()
+    const repository = createShowcaseCloudRepository(createShowcaseCloudRepositoryConfig(storeId))
+    const deviceInstallId = getOrCreatePwaDeviceInstallId()
+    const guestOk = await repository.disableGuestDevicePush(storeId, guest.user.id, deviceInstallId)
+    const merchant = currentMerchantSession()
+    let merchantOk = true
+    if (merchant?.storeId === storeId) {
+      bindMerchantSessionToRepository(repository)
+      merchantOk = await unregisterShowcaseMerchantPushDevices(repository, { storeId, deviceInstallId })
+    } else if (readNotificationDevicePreference(storeId).merchantId) {
+      merchantOk = false
+    }
+    if (guestOk && merchantOk) {
+      updateNotificationDevicePreference(storeId, { cleanup: false, announcementCleanup: false, merchantId: undefined })
+      return true
+    }
+  } catch { /* Retain pending cleanup for the next online attempt. */ }
+  return false
+}
+
+export async function setShowcaseNotificationsEnabled(storeId: string, enabled: boolean, audience: PushAudience): Promise<ShowcasePushRegistrationResult> {
+  const idle = (success: boolean): ShowcasePushRegistrationResult => ({
+    success, permissionState: resolveBrowserNotificationPermission(),
+    registrationState: success ? 'idle' : 'failed', registered: false,
+    messageCode: success ? null : 'notifications-cleanup-pending'
+  })
+  if (!enabled) {
+    updateNotificationDevicePreference(storeId, { enabled: false, cleanup: true })
+    return idle(await cleanupShowcaseDevicePush(storeId))
+  }
+  if (readNotificationDevicePreference(storeId).cleanup && !await cleanupShowcaseDevicePush(storeId)) return idle(false)
+  updateNotificationDevicePreference(storeId, { enabled: true })
+  if (window.localStorage.getItem(announcementPreferenceKey(storeId)) == null) {
+    saveAnnouncementNotificationPreference(storeId, true)
+  }
+  const merchant = currentMerchantSession()
+  const result = await registerShowcasePushDeviceForCurrentStore({
+    runtimeStoreId: storeId, source: 'manual',
+    audience: merchant?.storeId === storeId ? 'merchant' : audience
+  })
+  if (!result.registered && !result.success) {
+    updateNotificationDevicePreference(storeId, { enabled: false, cleanup: true })
+    await cleanupShowcaseDevicePush(storeId)
+  }
+  return result
+}
+
+export async function setShowcaseActivityNotificationsEnabled(storeId: string, enabled: boolean): Promise<boolean> {
+  if (!readShowcaseNotificationSettings(storeId).enabled) return false
+  if (!enabled) {
+    saveAnnouncementNotificationPreference(storeId, false)
+    updateNotificationDevicePreference(storeId, { announcementCleanup: true })
+    await settlePushWrites(storeId)
+    const ok = await updateShowcaseAnnouncementSubscription(storeId, false)
+    if (ok) updateNotificationDevicePreference(storeId, { announcementCleanup: false })
+    return ok
+  }
+  if (readNotificationDevicePreference(storeId).announcementCleanup) {
+    await settlePushWrites(storeId)
+    if (!await updateShowcaseAnnouncementSubscription(storeId, false)) return false
+    updateNotificationDevicePreference(storeId, { announcementCleanup: false })
+  }
+  saveAnnouncementNotificationPreference(storeId, true)
+  const ok = await updateShowcaseAnnouncementSubscription(storeId, true)
+  if (!ok) saveAnnouncementNotificationPreference(storeId, false)
+  return ok
+}
+
+export async function retryShowcaseNotificationCleanup(storeId: string): Promise<void> {
+  const preference = readNotificationDevicePreference(storeId)
+  if (preference.cleanup) { await cleanupShowcaseDevicePush(storeId); return }
+  if (preference.announcementCleanup && navigator.onLine) {
+    await settlePushWrites(storeId)
+    if (await updateShowcaseAnnouncementSubscription(storeId, false)) {
+      updateNotificationDevicePreference(storeId, { announcementCleanup: false })
+    }
+  }
+}
+
 export async function updateShowcaseAnnouncementSubscription(storeId: string, enabled: boolean): Promise<boolean> {
   if (typeof window === 'undefined' || !navigator.onLine) return false
   try {
@@ -216,6 +337,15 @@ export async function registerShowcasePushDeviceForCurrentStore({
   source: ShowcasePushRegistrationSource
   audience?: PushAudience
 }): Promise<ShowcasePushRegistrationResult> {
+  if (source === 'startup') await retryShowcaseNotificationCleanup(runtimeStoreId)
+  if (source === 'startup' && !notificationDeviceAllowsPush(runtimeStoreId)) {
+    await retryShowcaseNotificationCleanup(runtimeStoreId)
+    const pending = readNotificationDevicePreference(runtimeStoreId).cleanup
+    return { success: !pending, permissionState: resolveBrowserNotificationPermission(),
+      registrationState: pending ? 'failed' : 'idle', registered: false,
+      messageCode: pending ? 'notifications-cleanup-pending' : null }
+  }
+
   if (typeof window === 'undefined') {
     return {
       success: false,
@@ -337,6 +467,7 @@ export async function registerShowcasePushDeviceForCurrentStore({
         storeId: runtimeStoreId, audience: 'appointment_merchant', conversationId: '__appointment_merchant__',
         merchantId: merchant.authUserId, deviceInstallId
       })
+      if (chat || booking) updateNotificationDevicePreference(runtimeStoreId, { merchantId: merchant.authUserId })
       if (chat && booking) savePushOptIn(runtimeStoreId, 'merchant', merchant.authUserId)
       let guestBooking = false
       let guestChat = true
@@ -387,6 +518,14 @@ export async function registerShowcasePushDeviceForCurrentStore({
       storeId: runtimeStoreId, audience: 'appointment_client', conversationId: '__appointment_client__',
       clientId: showcaseClientId, deviceInstallId
     })
+    let registeredChat = true
+    if (registeredAppointments) {
+      const conversation = await repository.findChatConversation({ storeId: runtimeStoreId, clientId: showcaseClientId })
+      if (conversation) registeredChat = await upsertShowcasePushDevice(repository, registrationToken, {
+        storeId: runtimeStoreId, audience: 'chat_client', conversationId: conversation.id,
+        clientId: showcaseClientId, deviceInstallId
+      })
+    }
     const registered = registeredAnnouncements || registeredAppointments
     if (registered && !registerAppointments && source === 'startup') {
       return { success: true, permissionState: 'granted', registrationState: 'idle',
@@ -404,7 +543,7 @@ export async function registerShowcasePushDeviceForCurrentStore({
     if (registeredAppointments) window.localStorage.setItem(NDJC_NOTIFICATION_OPT_IN_ENABLED_STORAGE_KEY, '1')
     window.localStorage.removeItem(NDJC_NOTIFICATION_OPT_IN_DISMISSED_STORAGE_KEY)
 
-    const partial = (enableAnnouncements && !registeredAnnouncements) ||
+    const partial = !registeredChat || (enableAnnouncements && !registeredAnnouncements) ||
       (registerAppointments && !registeredAppointments)
     return {
       success: !partial,

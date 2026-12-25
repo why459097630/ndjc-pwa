@@ -1218,6 +1218,14 @@ async cancelAppointmentByCustomer(input: {
     return this.chatRepository.uploadChatImageBytes(input)
   }
 
+  async disableGuestDevicePush(storeId: string, clientId: string, deviceInstallId: string): Promise<boolean> {
+    const result = await this.request(this.restUrl('rpc/ndjc_disable_guest_device_push'), {
+      method: 'POST', scopeStoreId: storeId, scopeClientId: clientId,
+      body: { p_store_id: storeId, p_device_install_id: deviceInstallId }
+    })
+    return result.code >= 200 && result.code < 300
+  }
+
   async upsertPushDevice(input: PushDeviceUpsert): Promise<boolean> {
     return this.pushDeviceRepository.upsertPushDevice(input)
   }

@@ -1,3 +1,4 @@
+import { clearNotificationMerchantRegistration } from '../push/showcasePushRegistrationService'
 'use client'
 
 import { hasPushOptIn, savePushOptIn } from '../push/pushOptInPreference'
@@ -2991,6 +2992,8 @@ export function useShowcasePushRegistration(input: ShowcasePushRegistrationInput
       storeId,
       deviceInstallId
     })
+
+    if (unregistered) clearNotificationMerchantRegistration(storeId)
 
     const merchantKeyPrefix = [
       storeId,
