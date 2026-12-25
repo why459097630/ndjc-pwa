@@ -6,6 +6,7 @@ import { registerModuleRenderer, type ModuleUiRenderer } from '@/core/runtime/mo
 import { createPwaUpdateController } from '@/pwa/pwaUpdateController'
 import { createPwaInstallController } from '@/pwa/pwaInstallController'
 import { requestShowcasePersistentStorage } from '@/pwa/persistentStorage'
+import { markShowcaseBoot } from '@/pwa/showcaseBootDiagnostics'
 import {
   dispatchShowcaseAppLifecycleEvent,
   recordShowcaseOnlineState
@@ -31,6 +32,9 @@ import type {
   AppRootRuntimePort,
   AppRootUiPresentationPort
 } from '@/core/runtime/appRootPorts'
+
+// This mark follows evaluation of the composition's static imports.
+markShowcaseBoot('composition-module-evaluated')
 
 const showcaseModuleRenderer: ModuleUiRenderer = {
   Render: ({ routeId, navigator, assembly }) => showcaseFeatureAssembly.AppRoot({

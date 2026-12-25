@@ -1,6 +1,6 @@
 // Marks contain fixed phase names only. No store, URL, account or business data is recorded.
 export type BootPhase =
-  | 'shell-hydrated' | 'react-ready' | 'controls-ready' | 'first-input'
+  | 'composition-module-evaluated' | 'shell-hydrated' | 'react-ready' | 'controls-ready' | 'first-input'
   | 'local-cache-start' | 'local-cache-ready' | 'local-cache-empty'
   | 'indexed-cache-start' | 'indexed-cache-ready' | 'indexed-cache-failed'
   | 'home-cloud-start' | 'home-cloud-applied' | 'home-cloud-failed' | 'home-cloud-finished'
@@ -22,6 +22,49 @@ export function markShowcaseBoot(phase: BootPhase): void {
   }
 }
 
+type EarlyBootState = {
+  events: Array<{ name: string; time: number }>
+  scriptErrors: number
+}
+
+const earlyEventNames = new Set([
+  'html-script', 'initial-visible', 'initial-hidden', 'visible', 'hidden',
+  'pageshow', 'pageshow-restored', 'pagehide'
+])
+
+function appendEarlyBootDetails(lines: string[]): void {
+  // Resource timing measures fetches, including cache hits. It cannot measure JS execution.
+  const scripts = performance.getEntriesByType('resource').filter(entry => {
+    try {
+      const url = new URL(entry.name)
+      return url.pathname.startsWith('/_next/static/') && /\.m?js$/.test(url.pathname)
+    } catch {
+      return false
+    }
+  }) as PerformanceResourceTiming[]
+  if (scripts.length) {
+    lines.push('Next JS resources: ' + scripts.length)
+    lines.push('Next JS last response end: ' + Math.round(Math.max(...scripts.map(entry => entry.responseEnd))))
+    lines.push('Next JS longest fetch: ' + Math.round(Math.max(...scripts.map(entry => entry.duration))))
+    lines.push('Next JS transfer bytes: ' + scripts.reduce((total, entry) => total + (entry.transferSize || 0), 0))
+  } else {
+    lines.push('Next JS resources: unavailable')
+  }
+
+  const state = typeof window === 'undefined' ? undefined :
+    (window as Window & { __ndjcBootEarly?: EarlyBootState }).__ndjcBootEarly
+  if (!state) {
+    lines.push('Early lifecycle: unavailable (enable diagnostics before reopening)')
+    return
+  }
+  lines.push('Script load errors: ' + state.scriptErrors)
+  for (const event of state.events) {
+    if (earlyEventNames.has(event.name) && Number.isFinite(event.time)) {
+      lines.push('Early ' + event.name + ': ' + Math.round(event.time))
+    }
+  }
+}
+
 export function formatShowcaseBootReport(longTasks: readonly number[] = []): string {
   if (typeof performance === 'undefined') return 'Startup timing unavailable.'
   const lines: string[] = ['NDJC startup timings (ms from navigation start)']
@@ -34,6 +77,7 @@ export function formatShowcaseBootReport(longTasks: readonly number[] = []): str
   for (const entry of performance.getEntriesByType('paint')) {
     lines.push(entry.name + ': ' + Math.round(entry.startTime))
   }
+  appendEarlyBootDetails(lines)
   const marks = performance.getEntriesByType('mark')
     .filter(entry => entry.name.startsWith(BOOT_MARK_PREFIX))
     .sort((a, b) => a.startTime - b.startTime)

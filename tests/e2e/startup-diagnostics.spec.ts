@@ -53,3 +53,27 @@ test('installed-style launch keeps diagnostics on this device without a URL flag
   await page.goto(base)
   await expect(page.getByRole('complementary', { name: 'Startup diagnostics' })).toHaveCount(0)
 })
+
+test('startup diagnostics capture delayed Next scripts before React mounts', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/_next/static/**', async route => {
+    if (route.request().resourceType() === 'script') await gate
+    await route.continue()
+  })
+  try {
+    await page.goto('/pwa/' + fixtureStore + '?ndjc_boot_debug=1', { waitUntil: 'commit' })
+    await page.waitForFunction(() => Boolean((window as Window & { __ndjcBootEarly?: unknown }).__ndjcBootEarly))
+    const before = await page.evaluate(() => performance.getEntriesByName('ndjc.boot.shell-hydrated').length)
+    expect(before).toBe(0)
+  } finally {
+    release()
+  }
+  await page.getByRole('button', { name: 'Startup diagnostics' }).click()
+  const report = page.getByRole('textbox', { name: 'Startup timing report' })
+  await expect(report).toHaveValue(/Early html-script:/)
+  await expect(report).toHaveValue(/composition-module-evaluated:/)
+  await expect(report).toHaveValue(/Next JS resources: [1-9]/)
+  expect(await report.inputValue()).not.toContain(fixtureStore)
+})

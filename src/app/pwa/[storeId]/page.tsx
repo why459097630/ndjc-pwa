@@ -2,9 +2,7 @@ import { loadAssemblyFromPublic, mergeAssemblyRuntimeValues } from '@/core/assem
 import { ShowcasePwaComposition } from '@/app/pwa/ShowcasePwaComposition'
 import { PwaHeadLinks } from './PwaHeadLinks'
 import { ShowcaseBootDiagnostics } from '@/pwa/ShowcaseBootDiagnosticsPanel'
-
-// Record when the browser reaches the PWA HTML, before React hydration.
-const bootHtmlMark = "try{performance.mark('ndjc.boot.html-parsed')}catch(e){}"
+import { showcaseBootEarlyScript } from '@/pwa/showcaseBootEarlyScript'
 
 export default async function StorePwaPage({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params
@@ -16,7 +14,7 @@ export default async function StorePwaPage({ params }: { params: Promise<{ store
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: bootHtmlMark }} />
+      <script dangerouslySetInnerHTML={{ __html: showcaseBootEarlyScript }} />
       <PwaHeadLinks storeId={storeId} />
       <ShowcaseBootDiagnostics storeId={storeId} />
       <ShowcasePwaComposition assembly={runtimeAssembly} />

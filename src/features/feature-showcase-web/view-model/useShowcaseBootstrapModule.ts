@@ -1364,10 +1364,12 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
 export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifecycleContext): Promise<void> {
   if (context.homeMainRefreshInFlightRef.current) return
   context.homeMainRefreshInFlightRef.current = true
+  markShowcaseBoot('home-cloud-start')
   try {
     const validSession = context.isAdminLoggedIn || isMerchantLoggedInInStoreSession()
       ? await context.ensureValidMerchantSessionLoadedForCloud() : context.merchantSession
     if ((context.isAdminLoggedIn || isMerchantLoggedInInStoreSession()) && !validSession) {
+      markShowcaseBoot('home-cloud-failed')
       context.setSyncOverviewState(SyncOverviewStates.Failed)
       context.setSyncErrorMessage(context.merchantSessionEnsureFailureMessage())
       return
@@ -1383,12 +1385,17 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
     })
     const result = await refreshHomeSections(context, false)
     if (!result.current) return
+    markShowcaseBoot(result.failed ? 'home-cloud-failed' : 'home-cloud-applied')
     if (!result.failed) context.businessCloudAppliedRef.current = context.storeId
     context.setLastSyncAt(nowMillis())
     context.setSyncOverviewState(result.failed ? SyncOverviewStates.Failed : dishSyncOverviewState(result.dishes, context.pendingSyncOperations.length))
     context.setSyncErrorMessage(result.failed ? 'Some cloud data could not be refreshed.' : null)
     context.setStatusMessage(result.failed ? 'Some cached data could not be refreshed.' : result.itemCount ? 'Loaded from cloud.' : 'No data.')
+  } catch (error) {
+    markShowcaseBoot('home-cloud-failed')
+    throw error
   } finally {
+    markShowcaseBoot('home-cloud-finished')
     context.homeMainRefreshInFlightRef.current = false
   }
 }
