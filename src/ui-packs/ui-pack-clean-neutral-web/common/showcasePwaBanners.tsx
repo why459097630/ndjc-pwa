@@ -356,7 +356,7 @@ export function NdjcNotificationOptInPanel({
     : notificationOptInMessageText(messageCode)
   const notificationError = notificationMessage ||
     (blocked ? 'Allow notifications in browser settings to receive chat, booking, and announcement updates.'
-      : failed ? 'Device registration failed. Retry to receive chat, booking, and announcement updates.' : null)
+      : failed && !cleanupPending ? 'Device registration failed. Retry to receive chat, booking, and announcement updates.' : null)
   const statusLabel = notificationsEnabled && registrationState === 'registered'
     ? 'On'
     : blocked
@@ -660,15 +660,15 @@ export function NdjcNotificationOptInPanel({
                 <NdjcToggleRow label="Push notifications" checked={notificationsEnabled}
                   enabled={!busy && (notificationsEnabled || canEnable)}
                   onChange={onSetNotifications} />
-                <NdjcToggleRow label="Activity notifications" checked={activityNotificationsEnabled}
+                <NdjcToggleRow label="Update notifications" checked={activityNotificationsEnabled}
                   enabled={!busy && notificationsEnabled}
                   onChange={onSetActivityNotifications} />
-                {settingsError || cleanupPending ? (
+                {!busy && (!blocked || cleanupPending) && (settingsError || (cleanupPending && failed)) ? (
                   <p role="status" style={{ margin: 0, fontSize: 12, color: 'inherit' }}>
-                    {settingsError || 'Notification changes are waiting to sync.'}
+                    {settingsError || 'Notification changes could not be synced. Please retry.'}
                   </p>
                 ) : null}
-                {(cleanupPending || (failed && notificationsEnabled)) && !busy ? (
+                {!busy && (!blocked || cleanupPending) && (Boolean(settingsError) || (cleanupPending && failed) || (failed && notificationsEnabled)) ? (
                   <NdjcControlPillButton tone="adminAction" onClick={onRetry}>Retry</NdjcControlPillButton>
                 ) : null}
               </div>

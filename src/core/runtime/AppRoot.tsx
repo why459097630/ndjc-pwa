@@ -74,6 +74,7 @@ export function AppRoot<
   const registrationAttempt = useRef(0)
   const [notificationSettings, setNotificationSettings] = useState({ enabled: false, announcementEnabled: true, cleanupPending: false })
   const [notificationSettingsError, setNotificationSettingsError] = useState<string | null>(null)
+  const [activityRetryValue, setActivityRetryValue] = useState<boolean | null>(null)
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -203,6 +204,7 @@ useEffect(() => {
     const attempt = ++registrationAttempt.current
     setNotificationOptInBusy(true)
     setNotificationSettingsError(null)
+    setActivityRetryValue(null)
     try {
       const result = await businessLifecycle.setNotificationsEnabled(runtimeStoreId, enabled, notificationAudience)
       if (attempt !== registrationAttempt.current) return
@@ -222,12 +224,15 @@ useEffect(() => {
   async function changeActivityNotifications(enabled: boolean): Promise<void> {
     setNotificationOptInBusy(true)
     setNotificationSettingsError(null)
+    setActivityRetryValue(null)
     try {
       if (!await businessLifecycle.setActivityNotificationsEnabled(runtimeStoreId, enabled)) {
-        setNotificationSettingsError('Activity notification settings could not be updated. Please retry.')
+        setActivityRetryValue(enabled)
+        setNotificationSettingsError('Update notification settings could not be updated. Please retry.')
       }
     } catch {
-      setNotificationSettingsError('Activity notification settings could not be updated. Please retry.')
+      setActivityRetryValue(enabled)
+      setNotificationSettingsError('Update notification settings could not be updated. Please retry.')
     } finally {
       setNotificationOptInBusy(false)
     }
@@ -241,12 +246,17 @@ useEffect(() => {
       setNotificationOptInBusy(false)
       if (!businessLifecycle.readNotificationSettings(runtimeStoreId).cleanupPending) {
         setNotificationSettingsError(null)
+        setActivityRetryValue(null)
         if (!businessLifecycle.readNotificationSettings(runtimeStoreId).enabled) {
           setNotificationRegistered(false)
           setNotificationRegistrationState(businessLifecycle.initialNotificationState.registrationState)
           setNotificationOptInMessageCode(null)
+        } else if (!notificationRegistered) {
+          await changeNotifications(true)
         }
       }
+    } else if (activityRetryValue !== null) {
+      await changeActivityNotifications(activityRetryValue)
     } else {
       await changeNotifications(true)
     }

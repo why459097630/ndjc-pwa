@@ -347,6 +347,11 @@ export async function registerShowcasePushDeviceForCurrentStore({
 }): Promise<ShowcasePushRegistrationResult> {
   if (source === 'startup') {
     await retryShowcaseNotificationCleanup(runtimeStoreId)
+    const pending = readNotificationDevicePreference(runtimeStoreId)
+    if (pending.cleanup || pending.announcementCleanup) {
+      return { success: false, permissionState: resolveBrowserNotificationPermission(),
+        registrationState: 'failed', registered: false, messageCode: 'notifications-cleanup-pending' }
+    }
     if (typeof window !== 'undefined' && readNotificationDevicePreference(runtimeStoreId).enabled === undefined &&
         readShowcaseNotificationSettings(runtimeStoreId).enabled) {
       updateNotificationDevicePreference(runtimeStoreId, { enabled: true })

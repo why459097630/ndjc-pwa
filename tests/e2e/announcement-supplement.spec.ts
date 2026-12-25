@@ -113,14 +113,14 @@ test('G-X27 活动通知关闭失败保留待同步状态并可重试', async ({
   await page.goto('/pwa/' + fixtureStore)
   await updates(page)
   await page.getByRole('button', { name: 'Open app setup' }).click()
-  await page.getByRole('button', { name: 'Activity notifications' }).click()
+  await page.getByRole('button', { name: 'Update notifications' }).click()
   await expect.poll(() => unregisters.length).toBe(1)
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
   expect(await page.evaluate(store => localStorage.getItem('ndjc_announcement_notifications:' + store), fixtureStore)).toBe('0')
   fail = false
   await page.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect.poll(() => unregisters.length).toBe(2)
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
-  expect(unregisters).toHaveLength(2)
 })
 
 test('G-EDITNEWS-05 发布失败重试保持同一草稿身份', async ({ context, page }) => {

@@ -55,7 +55,7 @@ async function mockPush(context: BrowserContext) {
 }
 
 const master = (page: Page) => page.getByRole('button', { name: 'Push notifications', exact: true })
-const activity = (page: Page) => page.getByRole('button', { name: 'Activity notifications', exact: true })
+const activity = (page: Page) => page.getByRole('button', { name: 'Update notifications', exact: true })
 const setup = async (page: Page) => {
   await page.goto('/pwa/' + fixtureStore)
   await expect(page.getByText('Test Haircut', { exact: true }).first()).toBeVisible()
@@ -142,4 +142,93 @@ test('同源页面同步总通知和公告偏好', async ({ context, page }) => 
   await expect(master(page)).toHaveAttribute('aria-pressed', 'false')
   await expect.poll(() => push.registered.size).toBe(0)
   await other.close()
+})
+
+test('正常同步期间通知容器不显示提示或改变高度', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await mockPush(context)
+  await setup(page)
+  await master(page).click()
+  await expect(activity(page)).toBeEnabled()
+  const panel = page.getByRole('heading', { name: 'Notifications', exact: true })
+    .locator('xpath=ancestor::section[1]')
+  const height = (await panel.boundingBox())!.height
+
+  for (const [rpc, toggle] of [
+    ['ndjc_disable_guest_announcement_push', activity(page)],
+    ['ndjc_disable_guest_device_push', master(page)]
+  ] as const) {
+    let release!: () => void
+    let started!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const requestStarted = new Promise<void>(resolve => { started = resolve })
+    await context.route('https://ndjc-test.invalid/rest/v1/rpc/' + rpc, async route => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers, body: '{}' })
+      started()
+      await gate
+      return route.fulfill({ status: 200, headers, contentType: 'application/json', body: '1' })
+    })
+    await toggle.click()
+    await requestStarted
+    try {
+      await expect(panel.getByRole('status')).toHaveCount(0)
+      await expect(panel.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
+      expect((await panel.boundingBox())!.height).toBe(height)
+    } finally {
+      release()
+    }
+    await expect(toggle).toBeEnabled()
+    expect((await panel.boundingBox())!.height).toBe(height)
+  }
+})
+
+test('更新通知开启失败后重试对应开关', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await mockPush(context)
+  await setup(page)
+  await master(page).click()
+  await expect(activity(page)).toBeEnabled()
+  await activity(page).click()
+  await expect(activity(page)).toHaveAttribute('aria-pressed', 'false')
+  let attempts = 0
+  await context.route('https://ndjc-test.invalid/functions/v1/send_push', async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers, body: '{}' })
+    const body = route.request().postDataJSON() as { audience: string; action: string }
+    if (body.audience === 'announcement_subscriber' && body.action === 'register_push_device') {
+      attempts++
+      return route.fulfill({ status: attempts === 1 ? 503 : 200, headers, contentType: 'application/json', body: '{"ok":true}' })
+    }
+    return route.fallback()
+  })
+  await activity(page).click()
+  await expect(page.getByText('Update notification settings could not be updated. Please retry.')).toBeVisible()
+  await expect(activity(page)).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(activity(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
+  expect(attempts).toBe(2)
+})
+
+test('刷新后未完成的公告注销仍可重试同步', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await mockPush(context)
+  await setup(page)
+  await master(page).click()
+  await expect(activity(page)).toBeEnabled()
+  let fail = true
+  await context.route('https://ndjc-test.invalid/rest/v1/rpc/ndjc_disable_guest_announcement_push', async route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers, body: '{}' })
+    return route.fulfill({ status: fail ? 503 : 200, headers, contentType: 'application/json', body: '1' })
+  })
+  await activity(page).click()
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Open app setup' }).click()
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible()
+  await expect(page.getByText('Notification changes could not be synced. Please retry.')).toBeVisible()
+  fail = false
+  await page.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(master(page)).toBeEnabled()
+  await expect(activity(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
 })
