@@ -3902,16 +3902,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   const statusFilterOptions = ['All', 'Pending', 'Confirmed', 'Cancelled', 'Cancelled by customer', 'Completed', 'No-show']
 
-  const selectedAdminHistoryDateForServiceOptions = appointmentAdminHistoryDateFilter?.trim() || ''
-  const selectedAdminDateForServiceOptions = selectedAdminHistoryDateForServiceOptions || appointmentAdminDateFilter.trim() || 'All'
-  const selectedAdminStatusForServiceOptions = appointmentAdminStatusFilter.trim() || 'All'
 
-  const adminServiceFilterOptions = appointmentFilterRowsToServiceOptions(
-    adminAppointmentFilterRows,
-    selectedAdminDateForServiceOptions,
-    selectedAdminStatusForServiceOptions,
-    selectedAdminHistoryDateForServiceOptions || null
-  )
+  const adminServiceFilterOptions = ['All', ...Array.from(new Set([
+    ...adminAppointmentFilterRows.map(row => row.serviceTitle.trim() || 'General appointment'),
+    ...(appointmentAdminServiceFilter !== 'All' ? [appointmentAdminServiceFilter] : [])
+  ])).sort((a, b) => a.localeCompare(b))]
 
   const selectedCustomerDateForServiceOptions = appointmentCustomerDateFilter.trim() || 'All'
   const selectedCustomerStatusForServiceOptions = appointmentCustomerStatusFilter.trim() || 'All'

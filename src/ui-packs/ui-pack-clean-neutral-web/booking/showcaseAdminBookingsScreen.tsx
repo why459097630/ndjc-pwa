@@ -12,7 +12,9 @@ import {
 } from '../common/showcaseBooking'
 import React from 'react'
 import { ShowcaseReschedulePanel } from './showcaseRescheduleDialog'
-import { ShowcaseBookingCalendar, type BookingCalendarMode } from './showcaseBookingCalendar'
+import { ShowcaseBookingCalendar, safeZone, type BookingCalendarMode } from './showcaseBookingCalendar'
+import { AdminBookingWorkspace } from './showcaseAdminBookingWorkspace'
+import { calendarToday } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 import type {
@@ -359,6 +361,9 @@ export function ShowcaseAdminAppointmentManager({
   actions: ShowcaseAdminAppointmentsActions
 }) {
   const [calendarMode, setCalendarMode] = React.useState<BookingCalendarMode>('list')
+  const zone = safeZone(state.storeTimeZone || undefined)
+  const [calendarDate, setCalendarDate] = React.useState(() => calendarToday(zone))
+  React.useEffect(() => { setCalendarDate(calendarToday(zone)) }, [zone])
   const listScrollRef = React.useRef<HTMLElement | null>(null)
   const listScrollTop = React.useRef(0)
   React.useLayoutEffect(() => {
@@ -395,8 +400,8 @@ export function ShowcaseAdminAppointmentManager({
     collapsedHeaderBottomPadding: 8,
     // Calendar mode has a compact, two-row header with stable dimensions.
     // Keep the filter-dependent list header measured as before.
-    expandedHeaderContentHeight: calendarMode === 'list' ? undefined : 125,
-    collapsedHeaderContentHeight: calendarMode === 'list' ? undefined : 63,
+    expandedHeaderContentHeight: undefined,
+    collapsedHeaderContentHeight: undefined,
     measureKey: [
       calendarMode,
       Boolean(state.detailItem),
@@ -432,6 +437,19 @@ export function ShowcaseAdminAppointmentManager({
     state.focusedAdminAppointmentId,
     state.items
   ])
+
+  React.useEffect(() => {
+    if (!state.employeeBookingEnabled || calendarMode === 'list') return
+    const selected = state.selectedEmployeeFilter
+    if (selected === 'unassigned') {
+      actions.onEmployeeFilterChange('all')
+      return
+    }
+    if (calendarMode === 'week' && (selected === 'all' || !employees.some(e => e.id === selected))) {
+      const first = employees.find(e => e.active && !e.archived)
+      if (first) actions.onEmployeeFilterChange(first.id)
+    }
+  }, [calendarMode, state.employeeBookingEnabled, state.selectedEmployeeFilter, employees, actions])
 
   const calendarActions: ShowcaseAdminAppointmentsActions = {
     ...actions,
@@ -502,8 +520,13 @@ export function ShowcaseAdminAppointmentManager({
             }}
           >
             {calendarMode !== 'list' ? (
-              actions.onLoadCalendar ? <ShowcaseBookingCalendar mode={calendarMode} onModeChange={setCalendarMode}
+              calendarMode === 'week' && state.employeeBookingEnabled && !employees.some(e => e.id === state.selectedEmployeeFilter)
+                ? <NdjcInlineEmptyState title={employeeLoadError ? "Unable to load employees" : "Select an employee"}
+                    message="Select an employee to view the week." verticalPadding={0} />
+                : actions.onLoadCalendar ? <ShowcaseBookingCalendar mode={calendarMode} onModeChange={setCalendarMode}
                 timeZone={state.storeTimeZone} employeeBookingEnabled={state.employeeBookingEnabled}
+                date={calendarDate} onDateChange={setCalendarDate} employee={state.selectedEmployeeFilter}
+                statusFilter={state.selectedStatusFilter} serviceFilter={state.selectedServiceFilter}
                 availableHours={state.availableHoursText} closedDays={state.closedDays}
                 breakStart={state.breakStartTime} breakEnd={state.breakEndTime}
                 load={actions.onLoadCalendar} readCached={actions.readCachedCalendar} onOpen={actions.onOpenBookingDetails} revision={calendarRevision} />
@@ -729,186 +752,11 @@ export function ShowcaseAdminAppointmentManager({
                 </p>
               </section>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {(['list', 'day', 'week'] as const).map(mode => <NdjcPillButton key={mode}
-                    selected={calendarMode === mode} onClick={() => setCalendarMode(mode)}>
-                    {mode === 'list' ? 'List' : mode === 'day' ? 'Day' : 'Week'}
-                  </NdjcPillButton>)}
-                </div>
-                {calendarMode === 'list' && <>
-                <section
-                  className="ndjc-admin-appointments-filter-title-row"
-                  style={{
-                    width: '100%',
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) 48px',
-                    gap: adminAppointmentsHeaderCollapsed ? 8 : APK_EDIT_ITEM_UI.fieldGap,
-                    alignItems: 'center',
-                    transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
-                  }}
-                >
-                  <section
-                    style={{
-                      minWidth: 0,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: adminAppointmentsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
-                      transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
-                    }}
-                  >
-                    <span
-                      style={{
-                        color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-                        fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                        lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                        fontWeight: 600,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      Filters
-                    </span>
-
-                    <span
-                      style={{
-                        height: adminAppointmentsHeaderCollapsed ? 0 : 17,
-                        color: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
-                        fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                        lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                        fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight,
-                        opacity: adminAppointmentsHeaderCollapsed ? 0 : 1,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        transform: adminAppointmentsHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                        willChange: 'opacity, transform',
-                        transition: 'height 180ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
-                      }}
-                    >
-                      Filter past bookings by date.
-                    </span>
-                  </section>
-
-                  <NdjcFilterIconButton
-                    active={Boolean(state.historyDateFilter)}
-                    label={state.historyDateFilter ? 'Clear date filter' : 'Open calendar filter'}
-                    onClick={() => {
-                      if (state.historyDateFilter) {
-                        actions.onHistoryDateClear()
-                        return
-                      }
-
-                      setShowHistoryDatePicker(true)
-                    }}
-                    icon={state.historyDateFilter ? (
-                      <svg
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d="M7.2 7.2 16.8 16.8"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M16.8 7.2 7.2 16.8"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    ) : (
-                      <svg
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d="M7 4.8v2.4"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M17 4.8v2.4"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M5.8 8.6h12.4"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M6.8 6.2h10.4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6.8a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinejoin="round"
-                        />
-                        <path
-                          d="M8.4 12.2h.1M12 12.2h.1M15.6 12.2h.1M8.4 15.4h.1M12 15.4h.1"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    )}
-                  />
-                </section>
-                </>}
-                {calendarMode === 'list' && <section
-                  className="ndjc-admin-appointments-filter-column"
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: adminAppointmentsHeaderCollapsed ? 2 : 6,
-                    transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
-                  }}
-                >
-{state.historyDateFilter ? (
-  <AppointmentFilterRow
-    label="Date"
-    options={[state.historyDateFilter]}
-    selected={state.historyDateFilter}
-    optionText={appointmentHistoryDateLabel}
-    onSelected={() => setShowHistoryDatePicker(true)}
-  />
-) : (
-  <AppointmentFilterRow
-    label="Date"
-    options={state.dateFilterOptions}
-    selected={state.selectedDateFilter}
-    optionText={appointmentFilterDateLabel}
-    onSelected={actions.onDateFilterChange}
-  />
-)}
-
-                  <AppointmentFilterRow
-                    label="Status"
-                    options={state.statusFilterOptions}
-                    selected={state.selectedStatusFilter}
-                    onSelected={actions.onStatusFilterChange}
-                  />
-
-                  <AppointmentFilterRow
-                    label="Item"
-                    options={state.serviceFilterOptions}
-                    selected={state.selectedServiceFilter}
-                    onSelected={actions.onServiceFilterChange}
-                  />
-                </section>}
+                <AdminBookingWorkspace mode={calendarMode} onModeChange={setCalendarMode}
+                  date={calendarDate} today={calendarToday(zone)} onDateChange={setCalendarDate}
+                  employee={state.selectedEmployeeFilter} employees={employees} employeeLoadError={employeeLoadError}
+                  state={state} actions={actions} onOpenDatePicker={() => setShowHistoryDatePicker(true)}
+                  collapsed={adminAppointmentsHeaderCollapsed} />
               </section>
             </section>
         </NdjcAdminPullRefreshContainer>
@@ -935,9 +783,10 @@ export function ShowcaseAdminAppointmentManager({
         />}
         <AppointmentHistoryDatePickerSheet
           open={showHistoryDatePicker}
-          selectedDate={state.historyDateFilter || ''}
+          selectedDate={calendarMode === 'day' ? calendarDate : state.historyDateFilter || ''}
           onSelect={value => {
-            actions.onHistoryDateSelected(value)
+            if (calendarMode === 'day') setCalendarDate(value)
+            else actions.onHistoryDateSelected(value)
             setShowHistoryDatePicker(false)
           }}
           onClose={() => setShowHistoryDatePicker(false)}

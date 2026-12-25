@@ -8,7 +8,8 @@ import {
   calendarMinuteText, calendarStoreIntervals, calendarToday, calendarWeekStart,
   intersectCalendarIntervals, layoutCalendarEntries
 } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
-import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton, NdjcDatePicker, NdjcSelectField,
+import { matchesAppointmentStatusAndService } from '../../../features/feature-showcase-web/booking/showcaseBookingDomain'
+import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton,
   NdjcInlineEmptyState, NdjcListLoadingStatus, EditItemSectionTitle } from '../showcaseCommonComponents'
 
 export type BookingCalendarMode = 'list' | 'day' | 'week'
@@ -35,14 +36,14 @@ function displayDate(date: string, weekday = false): string {
   }).format(new Date(value))
 }
 
-function displayFullDate(date: string): string {
+export function displayFullDate(date: string): string {
   const value = calendarDateValue(date)
   return value === null ? date : new Intl.DateTimeFormat('en', {
     timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
   }).format(new Date(value))
 }
 
-function displayWeekRange(start: string, end: string): string {
+export function displayWeekRange(start: string, end: string): string {
   const firstYear = new Date(calendarDateValue(start)!).getUTCFullYear()
   const lastYear = new Date(calendarDateValue(end)!).getUTCFullYear()
   return firstYear === lastYear
@@ -59,7 +60,7 @@ function bookingColors(status: string): { accent: string; background: string } {
   }
 }
 
-function safeZone(zone?: string): string {
+export function safeZone(zone?: string): string {
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone || 'UTC' }).format()
     return zone || 'UTC'
@@ -151,9 +152,14 @@ type Column = {
   work: { start: number; end: number }[] | null
 }
 
-export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employeeBookingEnabled, readCached,
+export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange, employee, statusFilter, serviceFilter, timeZone, employeeBookingEnabled, readCached,
   availableHours, closedDays, breakStart, breakEnd, load, onOpen, revision }: {
   mode: 'day' | 'week'
+  date: string
+  onDateChange: (date: string) => void
+  employee: string
+  statusFilter: string
+  serviceFilter: string
   onModeChange: (mode: BookingCalendarMode) => void
   timeZone?: string
   employeeBookingEnabled?: boolean
@@ -169,19 +175,12 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
   const mouseScroll = useCalendarMouseScroll()
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const zone = safeZone(timeZone)
-  const [date, setDate] = React.useState(() => calendarToday(zone))
-  const [employee, setEmployee] = React.useState('all')
   const [now, setNow] = React.useState(() => new Date())
   const [retry, setRetry] = React.useState(0)
   const [result, setResult] = React.useState<{ key: string; loader: typeof load; data?: BookingCalendarData; error?: boolean } | null>(null)
   const start = mode === 'week' ? calendarWeekStart(date) : date
   const end = addCalendarDays(start, mode === 'week' ? 7 : 1)
   const key = [start, end, revision, retry].join('|')
-
-  React.useEffect(() => {
-    setDate(calendarToday(zone))
-    setEmployee('all')
-  }, [zone])
 
   React.useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
@@ -200,7 +199,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
     readCached?.({ startDate: start, endDate: end })
   const error = result?.key === key && result.loader === load && result.error
   const employees = data?.employees || []
-  const selectedEmployee = employees.some(e => e.id === employee) ? employee : 'all'
+  const selectedEmployee = employee
   const dates = Array.from({ length: mode === 'week' ? 7 : 1 }, (_, i) => addCalendarDays(start, i))
   const storeWork = (day: string) => calendarStoreIntervals(day, availableHours, closedDays, breakStart, breakEnd)
   const employeeWork = (id: string, day: string) => {
@@ -210,8 +209,10 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
     const shift = calendarEmployeeIntervals(person, day)
     return store && shift ? intersectCalendarIntervals(store, shift) : null
   }
-  const entries = (data?.entries || []).filter(e => !employeeBookingEnabled ||
-    selectedEmployee === 'all' || e.card.employeeId === selectedEmployee)
+  const matches = (card: ShowcaseAppointmentCard) =>
+    (!employeeBookingEnabled || selectedEmployee === 'all' || card.employeeId === selectedEmployee) &&
+    matchesAppointmentStatusAndService(card, statusFilter, serviceFilter)
+  const entries = (data?.entries || []).filter(e => matches(e.card))
   let columns: Column[]
   if (mode === 'week') {
     columns = dates.map(day => ({
@@ -248,8 +249,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
   const today = calendarToday(zone, now)
   const currentMinute = calendarMinuteNow(zone, now)
   const ticks = Array.from({ length: (max - min) / 30 + 1 }, (_, i) => min + i * 30)
-  const untimed = (data?.untimed || []).filter(card => !employeeBookingEnabled ||
-    selectedEmployee === 'all' || card.employeeId === selectedEmployee)
+  const untimed = (data?.untimed || []).filter(matches)
 
   const hasData = Boolean(data)
   React.useEffect(() => {
@@ -263,34 +263,9 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
     scroller.scrollLeft += column.left - viewport.left - timeGutterWidth - (available - column.width) / 2
   }, [mode, date, start, hasData])
 
-  function move(direction: number) {
-    setDate(current => addCalendarDays(current, direction * (mode === 'week' ? 7 : 1)))
-  }
-
   return <section style={{ width: '100%', maxWidth: 1120,
     margin: '0 auto', display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap, minWidth: 0 }}>
     <style>{calendarGridStyles}</style>
-    <div style={{ display: 'grid', gap: 8 }}>
-      <strong style={{ color: colors.textStrong, fontSize: 20 }}>
-        {mode === 'week' ? displayWeekRange(start, addCalendarDays(end, -1)) : displayFullDate(date)}
-      </strong>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-        <NdjcPillButton onClick={() => move(-1)}>Prev</NdjcPillButton>
-        <NdjcPillButton onClick={() => setDate(calendarToday(zone))}>Today</NdjcPillButton>
-        <NdjcPillButton onClick={() => move(1)}>Next</NdjcPillButton>
-      </div>
-    </div>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-      <NdjcDatePicker label="Go to date" hideLabel value={date} onChange={next => {
-        if (calendarDateValue(next) !== null) setDate(next)
-      }} />
-      {employeeBookingEnabled && data && <NdjcSelectField label="Filter by employee" hideLabel value={selectedEmployee}
-        onChange={setEmployee}>
-        <option value="all">All employees</option>
-        {employees.filter(e => !e.archived || (data.entries || []).some(entry => entry.card.employeeId === e.id))
-          .map(e => <option key={e.id} value={e.id}>{e.name}{e.archived ? ' (archived)' : e.active ? '' : ' (inactive)'}</option>)}
-      </NdjcSelectField>}
-    </div>
     <span style={{ color: colors.textMuted, fontSize: 12 }}>Time zone · {zone}</span>
     {!data && !error && <NdjcListLoadingStatus text="Loading calendar…" />}
     {error && <div role="alert"><p>Unable to load the calendar.</p>
@@ -313,7 +288,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
               borderLeft: `1px solid ${colors.border}`, color: colors.textStrong, fontWeight: 600 }}>
               {mode === 'week' ? <button type="button" aria-label={c.title}
                 aria-current={c.date === today ? 'date' : undefined} onClick={() => {
-                  setDate(c.date); onModeChange('day')
+                  onDateChange(c.date); onModeChange('day')
                 }} style={{ display: 'grid', gap: 2, width: '100%', border: 0, borderRadius: 8,
                   padding: '5px 2px', background: c.date === today ? colors.controlDisabledSurface : 'transparent',
                   color: colors.textStrong, cursor: 'pointer', textAlign: 'center', fontSize: 12 }}>
