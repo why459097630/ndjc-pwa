@@ -151,7 +151,7 @@ type Column = {
   work: { start: number; end: number }[] | null
 }
 
-export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employeeBookingEnabled,
+export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employeeBookingEnabled, readCached,
   availableHours, closedDays, breakStart, breakEnd, load, onOpen, revision }: {
   mode: 'day' | 'week'
   onModeChange: (mode: BookingCalendarMode) => void
@@ -162,6 +162,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
   breakStart?: string | null
   breakEnd?: string | null
   load: (range: BookingCalendarRange) => Promise<BookingCalendarData>
+  readCached?: (range: BookingCalendarRange) => BookingCalendarData | undefined
   onOpen: (card: ShowcaseAppointmentCard) => void
   revision: number
 }) {
@@ -195,7 +196,8 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, timeZone, employee
     return () => { active = false }
   }, [load, start, end, key])
 
-  const data = result?.key === key && result.loader === load ? result.data : undefined
+  const data = (result?.key === key && result.loader === load ? result.data : undefined) ??
+    readCached?.({ startDate: start, endDate: end })
   const error = result?.key === key && result.loader === load && result.error
   const employees = data?.employees || []
   const selectedEmployee = employees.some(e => e.id === employee) ? employee : 'all'

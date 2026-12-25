@@ -21,6 +21,8 @@ export type ShowcaseEmployee = {
 }
 
 export type ShowcaseEmployeeManagement = {
+  readCached?: () => ShowcaseEmployee[] | undefined
+  readCachedServices?: () => EmployeeOption[] | undefined
   load: () => Promise<ShowcaseEmployee[]>
   loadForBookings: () => Promise<ShowcaseEmployee[]>
   loadServices: () => Promise<EmployeeOption[]>

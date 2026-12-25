@@ -244,7 +244,10 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
 
   React.useEffect(() => {
     let active = true
-    setBusy(true)
+    const cached = management.readCached?.()
+    setEmployees(cached ?? [])
+    setLoaded(cached !== undefined)
+    setBusy(cached === undefined)
     setLoadFailed(false)
     void management.load().then(rows => { if (active) { setEmployees(rows); setLoaded(true) } })
       .catch(() => { if (active) setLoadFailed(true) })
@@ -254,8 +257,10 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
 
   React.useEffect(() => {
     let active = true
+    const cached = management.readCachedServices?.()
+    setServices(cached ?? [])
     setServicesFailed(false)
-    setServicesLoaded(false)
+    setServicesLoaded(cached !== undefined)
     void management.loadServices().then(rows => {
       if (active) { setServices(rows); setServicesLoaded(true) }
     }).catch(() => { if (active) setServicesFailed(true) })

@@ -20,6 +20,8 @@ import {
 } from './showcaseCloudConfig'
 import { formatSyncNoticeLabel } from './sync/showcaseSyncDomain';
 import { addCalendarDays, buildCalendarEntries } from './booking/showcaseBookingCalendarDomain'
+import { ShowcaseReadCache, showcaseReadKey } from './view-model/showcaseReadCache'
+import type { BookingCalendarData } from '../../contracts/showcase-ui/calendar'
 import type { BookingCalendarRange } from '../../contracts/showcase-ui/calendar'
 import {
   bindMerchantSessionToRepository,
@@ -988,9 +990,22 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   if (calendarRequestsRef.current.storeId !== storeId) {
     calendarRequestsRef.current = { storeId, rows: new Map() }
   }
-  const bookingListRequestSeqRef = useRef({ storeId, merchant: 0, customer: 0 })
-  if (bookingListRequestSeqRef.current.storeId !== storeId) {
-    bookingListRequestSeqRef.current = { storeId, merchant: 0, customer: 0 }
+  const bookingReadCacheRef = useRef(new ShowcaseReadCache<CloudAppointmentRequest[]>())
+  const calendarReadCacheRef = useRef(new ShowcaseReadCache<BookingCalendarData>())
+  const employeeReadCacheRef = useRef(new ShowcaseReadCache<unknown>())
+  const bookingIdentity = showcaseReadKey(storeId, appointmentCacheScope, clientId)
+  const bookingListRequestSeqRef = useRef({ storeId, identity: bookingIdentity, merchant: 0, customer: 0 })
+  if (bookingListRequestSeqRef.current.identity !== bookingIdentity) {
+    bookingListRequestSeqRef.current = { storeId, identity: bookingIdentity, merchant: 0, customer: 0 }
+    bookingReadCacheRef.current.clear()
+    calendarReadCacheRef.current.clear()
+    employeeReadCacheRef.current.clear()
+  }
+  const invalidateBookingReadCaches = () => {
+    bookingListRequestSeqRef.current.merchant += 1
+    bookingListRequestSeqRef.current.customer += 1
+    bookingReadCacheRef.current.clear()
+    calendarReadCacheRef.current.clear()
   }
   const bookingMutationRef = useRef<symbol | null>(null)
   const bookingMutationStoreRef = useRef(storeId)
@@ -3107,6 +3122,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     retryDepositQuote: bookingDeposit.retry,
     calendarRequestsRef,
     bookingListRequestSeqRef,
+    bookingReadCacheRef,
+    appointmentCacheScope,
+    invalidateBookingReadCaches,
     bookingMutationRef,
     bookingMutationStoreRef,
     isMountedRef,
@@ -4752,27 +4770,48 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     openChatFromAppointment,
   })
 
+  const employeeCacheKey = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'employees')
+  const serviceCacheKey = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'services')
   const employeeManagement = useMemo(() => ({
-    load: () => repository.loadEmployees(storeId),
+    readCached: () => employeeReadCacheRef.current.get(employeeCacheKey) as import('@/contracts/showcase-ui/employees').ShowcaseEmployee[] | undefined,
+    readCachedServices: () => employeeReadCacheRef.current.get(serviceCacheKey) as { id: string; name: string }[] | undefined,
+    load: async () => {
+      const cache = employeeReadCacheRef.current
+      const version = cache.version()
+      const rows = await repository.loadEmployees(storeId)
+      cache.set(employeeCacheKey, rows, version)
+      return rows
+    },
     loadForBookings: () => repository.loadBookingEmployees(storeId),
     validate: employeeScheduleFieldErrors,
     loadServices: async () => {
+      const cache = employeeReadCacheRef.current
+      const version = cache.version()
       const services: { id: string; name: string }[] = []
       for (let offset = 0; ; offset += 200) {
         const page = await repository.fetchDishesPaged({ storeId, limit: 200, offset })
         services.push(...page.map(dish => ({ id: dish.id, name: dish.title || dish.name })))
-        if (page.length < 200) return services
+        if (page.length < 200) {
+          cache.set(serviceCacheKey, services, version)
+          return services
+        }
       }
     },
-    save: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
-      if (!isWriteAllowed) return Promise.reject(new Error('This store is read-only.'))
-      return repository.saveEmployee(storeId, employee)
+    save: async (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
+      if (!isWriteAllowed) throw new Error('This store is read-only.')
+      const result = await repository.saveEmployee(storeId, employee)
+      employeeReadCacheRef.current.clear()
+      calendarReadCacheRef.current.clear()
+      return result
     },
-    remove: (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
-      if (!isWriteAllowed) return Promise.reject(new Error('This store is read-only.'))
-      return repository.removeEmployee(storeId, employee)
+    remove: async (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
+      if (!isWriteAllowed) throw new Error('This store is read-only.')
+      const result = await repository.removeEmployee(storeId, employee)
+      employeeReadCacheRef.current.clear()
+      calendarReadCacheRef.current.clear()
+      return result
     }
-  }), [repository, storeId, isWriteAllowed])
+  }), [repository, storeId, isWriteAllowed, employeeCacheKey, serviceCacheKey])
   const paymentReturnHandled = useRef('')
   useEffect(() => {
     if (typeof window === 'undefined' || !clientId) return
@@ -4834,6 +4873,9 @@ const editDishState = { ...buildShowcaseEditDishUiState({
   }
   const loadBookingCalendar = useCallback(async (range: BookingCalendarRange) => {
     if (!isAdminLoggedIn) throw new Error('Merchant login required.')
+    const cache = calendarReadCacheRef.current
+    const version = cache.version()
+    const key = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, range, appointmentSettings.employeeBookingEnabled)
     const [requests, employees] = await Promise.all([
       repository.fetchMerchantCalendarRequests(storeId, addCalendarDays(range.startDate, -1), range.endDate),
       appointmentSettings.employeeBookingEnabled ? repository.loadBookingEmployees(storeId) : Promise.resolve([])
@@ -4843,8 +4885,14 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     const calendar = buildCalendarEntries(requests, range, request => appointmentToCard(
       request, request.sourceDishId ? dishEntitiesById[request.sourceDishId] || null : null
     ))
-    return { ...calendar, employees }
-  }, [isAdminLoggedIn, repository, storeId, appointmentSettings.employeeBookingEnabled, dishEntitiesById])
+    const result = { ...calendar, employees }
+    cache.set(key, result, version)
+    return result
+  }, [isAdminLoggedIn, repository, storeId, merchantSession?.authUserId, appointmentSettings.employeeBookingEnabled, dishEntitiesById])
+  const readCachedBookingCalendar = useCallback((range: BookingCalendarRange) => {
+    if (!isAdminLoggedIn || !merchantSession?.authUserId) return undefined
+    return calendarReadCacheRef.current.get(showcaseReadKey(storeId, merchantSession.authUserId, range, appointmentSettings.employeeBookingEnabled))
+  }, [isAdminLoggedIn, merchantSession?.authUserId, storeId, appointmentSettings.employeeBookingEnabled])
   useEffect(() => {
     if (!adminDetailItem) {
       bookingEditorStartedRef.current = ''
@@ -4857,7 +4905,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
 
   const adminAppointmentsActions = {
     paymentAction, depositSettings,
-    ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar,
+    ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar, readCachedCalendar: readCachedBookingCalendar,
     onBookingStatusDraftChange: merchantBookingEditor.changeStatus,
     onBookingEmployeeDraftChange: merchantBookingEditor.changeEmployee,
     onSaveBookingEditor: () => merchantBookingEditor.save(bookingAdminActions.onSaveBookingChanges),
