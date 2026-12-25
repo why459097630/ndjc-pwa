@@ -19,6 +19,7 @@
     "plugins": []
   },
   "include": [
+    "tests/unit/showcaseReadCache.test.ts",
     "tests/unit/storeProfileDomain.test.ts",
     "tests/unit/push/notificationDevicePreference.test.ts",
     "tests/unit/text/utf8.test.ts",

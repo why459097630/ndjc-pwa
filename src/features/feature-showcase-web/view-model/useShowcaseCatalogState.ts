@@ -1,5 +1,7 @@
 'use client'
 
+import { ShowcaseReadCache } from './showcaseReadCache'
+
 import { type ShowcaseHomeUiState, type ShowcaseHomeDish, type ShowcaseStoreProfile, type ShowcaseDetailUiState, type ShowcaseFavoritesUiState, type ShowcaseFavoriteCard, type ShowcaseEditDishUiState } from '../showcaseUiContract'
 import { pageStateForUi, formatUsd } from './showcaseViewModelUtils'
 import { getDishTitle } from '../showcaseModels'
@@ -280,6 +282,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
 
   const homeSearchDebounceTimerRef = useRef<number | null>(null)
 
+  const catalogReadCacheRef = useRef(new ShowcaseReadCache<DemoDish[]>())
   const homeSearchRequestSeqRef = useRef(0)
 
   const [homeCatalogResolved, setHomeCatalogResolved] = useState(false)
@@ -570,6 +573,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     adminItemsPagination,
     setAdminItemsPagination,
     homeSearchDebounceTimerRef,
+    catalogReadCacheRef,
     homeSearchRequestSeqRef,
     homeCatalogResolved,
     setHomeCatalogResolved,

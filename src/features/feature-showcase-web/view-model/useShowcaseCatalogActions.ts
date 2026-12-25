@@ -1,3 +1,4 @@
+import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
 import { defaultServiceDepositDraft, serviceDepositDraftFromItem, resolveServiceDeposit, serviceDepositPreview, type ServiceDepositDraft } from '../catalog/showcaseServiceDepositDomain'
 import type { DepositSettingsController, ServiceDepositMode } from '@/contracts/showcase-ui/bookingPayments'
 import { mergeImageVariantMap, imageVariantUrls } from '../showcaseImageVariantMap'
@@ -81,6 +82,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   storeId: string
   [key: string]: any
   adminItemsSearchDebounceTimerRef: MutableRefLike<number | null>
+  catalogReadCacheRef: MutableRefLike<ShowcaseReadCache<DemoDish[]>>
   adminItemsSearchRequestSeqRef: MutableRefLike<number>
   adminItemsCloudFiltersRef: MutableRefLike<DishCloudQueryFilters>
   homeSearchDebounceTimerRef: MutableRefLike<number | null>
@@ -273,6 +275,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     adminItemsPriceMaxDraft,
     adminItemsPriceMinDraft,
     adminItemsSearchDebounceTimerRef,
+    catalogReadCacheRef,
     adminItemsSearchRequestSeqRef,
     adminItemsCloudFiltersRef,
     adminPendingDeleteCategory,
@@ -799,6 +802,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setPreviousScreen(screen)
     setScreen('AdminCategories')
 
+    const local = loadManualCategoriesFromStorage(storeId)
+    if (local.length) setCategories(manualCategoryNamesToCloudCategories(local))
     void refreshAdminCategoriesData()
   }
 
@@ -950,6 +955,23 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     if (requestSeq !== homeSearchRequestSeqRef.current) return
     setHomePagination(current => ({ ...current, isLoadingMore: false }))
     refreshHomeFilterMetadata(refreshMetadata)
+    const cache = catalogReadCacheRef.current
+    const cacheVersion = cache.version()
+    const cacheKey = showcaseReadKey(storeId, 'public', filtersInput)
+    const cached = cache.get(cacheKey)
+    if (cached !== undefined) {
+      mergeDishEntities(cached)
+      setHomeDishIds(dishIdsFromItems(cached))
+      resetHomePaginationForFirstPage(cached.length)
+    } else {
+      // Local catalog storage may contain only part of the cloud catalog.
+      const local = filterLocalHomeDishes(loadDishesFromStorage(storeId), filtersInput)
+      if (local.length) {
+        mergeDishEntities(local)
+        setHomeDishIds(dishIdsFromItems(local))
+        setHomePagination(current => ({ ...current, hasMore: false, isLoadingMore: false }))
+      }
+    }
     try {
       const cloudLoadStartedAt = Date.now()
       const localDishes = loadDishesFromStorage(storeId)
@@ -966,6 +988,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       const cloudUnavailable = browserOffline || cloudReadFailed
       const shouldUseLocalDishCache = cloudUnavailable && !items.length && localFallbackDishes.length > 0
       const sourceItems = shouldUseLocalDishCache ? localFallbackDishes : items
+      if (!cloudUnavailable) cache.set(cacheKey, items, cacheVersion)
       const orderedHomeItems = filtersInput.sortMode === 'Default'
         ? sortedHomeDishesForDisplay(sourceItems)
         : sourceItems
@@ -1036,7 +1059,16 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   ): Promise<void> {
     const seq = requestSeq ?? invalidateAdminItemsRequests()
     if (seq !== adminItemsSearchRequestSeqRef.current) return
-    ctx.setAdminItemsLoading(true)
+    const cache = catalogReadCacheRef.current
+    const cacheVersion = cache.version()
+    const cacheKey = showcaseReadKey(storeId, 'merchant', merchantSession?.authUserId ?? null, filtersInput)
+    const cached = isAdminLoggedIn && merchantSession?.authUserId ? cache.get(cacheKey) : undefined
+    if (cached !== undefined) {
+      mergeDishEntities(cached)
+      setAdminItemIds(dishIdsFromItems(cached))
+      resetAdminItemsPaginationForFirstPage(cached.length)
+    }
+    ctx.setAdminItemsLoading(cached === undefined)
     try {
       const validSession = await ensureValidMerchantSessionLoadedForCloud()
       if (seq !== adminItemsSearchRequestSeqRef.current) return
@@ -1049,6 +1081,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       bindMerchantSessionToRepository(repository)
       const items = await fetchAdminItemsFilteredPage(filtersInput, 0)
       if (seq !== adminItemsSearchRequestSeqRef.current) return
+      cache.set(showcaseReadKey(storeId, 'merchant', validSession.authUserId, filtersInput), items, cacheVersion)
       mergeDishEntities(items)
       setAdminItemIds(dishIdsFromItems(items))
       setDishes(current => mergeCatalogItemsById(current, items))
@@ -1292,6 +1325,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   function refreshCatalogViewsAfterCategoryChange(): void {
+    catalogReadCacheRef.current.clear()
     homeFilterMetadataRef.current = null
     const homeSeq = invalidateHomeFilterRequests()
     void refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters(), homeSeq)
@@ -1663,6 +1697,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         ...dishes.filter((item: any) => item.id !== selected.id)
       ])
 
+      catalogReadCacheRef.current.clear()
       persistDishesLocally(storeId, finalDishes)
       mergeDishEntities(finalDishes)
       setDishes(finalDishes)
@@ -1796,6 +1831,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setAdminItemIds((current: any) => removeDishIdFromList(current, dish.id))
       setHomeDishIds((current: any) => removeDishIdFromList(current, dish.id))
       setDishes(finalDishes)
+      catalogReadCacheRef.current.clear()
       persistDishesLocally(storeId, finalDishes)
       refreshFavoritesList(finalDishes)
       removePendingSync(`dish-delete:${dish.id}`)
@@ -1940,6 +1976,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setAdminItemIds((current: any) => current.filter((id: string) => !deletingIds.has(id)))
       setHomeDishIds((current: any) => current.filter((id: string) => !deletingIds.has(id)))
       setDishes(finalDishes)
+      catalogReadCacheRef.current.clear()
       persistDishesLocally(storeId, finalDishes)
       refreshFavoritesList(finalDishes)
 

@@ -571,6 +571,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminItemsPagination,
     setAdminItemsPagination,
     homeSearchDebounceTimerRef,
+    catalogReadCacheRef,
     homeSearchRequestSeqRef,
     homeCatalogResolved,
     setHomeCatalogResolved,
@@ -1798,6 +1799,16 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     if (cachedDish) {
       openResolvedDetail(cachedDish)
+      // Refresh the displayed item without delaying navigation or replacing local edits.
+      void repository.fetchDishesByIds(storeId, [id]).then(items => {
+        const latest = items[0]
+        if (!latest || latest.isHidden) return
+        setDishEntitiesById(current => {
+          const existing = current[id]
+          if (!existing || existing.dirty || Number(existing.updatedAt || 0) > Number(latest.updatedAt || 0)) return current
+          return { ...current, [id]: { ...latest, clickCount: Math.max(existing.clickCount || 0, latest.clickCount || 0) } }
+        })
+      }).catch(() => {})
       return
     }
 
@@ -2628,6 +2639,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     closeFavorites,
     startNewDish,
   } = createShowcaseCatalogActions({
+    catalogReadCacheRef,
     setAdminItemsLoading,
     setAdminCategoriesLoading,
     adminCategoriesRefreshInFlightRef,
