@@ -7,7 +7,7 @@ import { addCalendarDays, calendarWeekStart } from '../../../features/feature-sh
 import { AppointmentFilterRow } from '../common/showcaseBooking'
 import { displayFullDate, displayWeekRange, type BookingCalendarMode } from './showcaseBookingCalendar'
 import {
-  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField,
+  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField, NdjcDatePicker,
   NdjcFilterIconButton, apkPillButtonStyle, appointmentFilterDateLabel, appointmentHistoryDateLabel
 } from '../showcaseCommonComponents'
 
@@ -60,13 +60,14 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
             {mode !== 'week' && <option value="all">All employees</option>}
             {mode === 'list' && <option value="unassigned">Unassigned</option>}
             {mode === 'week' && !employees.some(e => e.id === employee) && <option value="">Select employee</option>}
-            {employees.filter(e => e.active || e.id === employee || !e.archived).map(e =>
+            {employees.map(e =>
               <option key={e.id} value={e.id}>{e.name}{e.archived ? ' (archived)' : e.active ? '' : ' (inactive)'}</option>)}
           </NdjcSelectField>
         </div>
         {employeeLoadError && <span role="alert">Unable to load employees.</span>}
       </>}
-      {mode !== 'week' && <NdjcFilterIconButton active={mode === 'list' && Boolean(state.historyDateFilter)}
+      {mode === 'day' && <NdjcDatePicker label="Go to date" hideLabel iconOnly value={date} onChange={onDateChange} />}
+      {mode === 'list' && <NdjcFilterIconButton active={mode === 'list' && Boolean(state.historyDateFilter)}
         label={mode === 'list' && state.historyDateFilter ? 'Clear date filter' : 'Open calendar filter'}
         onClick={() => mode === 'list' && state.historyDateFilter ? actions.onHistoryDateClear() : onOpenDatePicker()}
         icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"

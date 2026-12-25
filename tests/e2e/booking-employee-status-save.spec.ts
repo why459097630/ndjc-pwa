@@ -65,8 +65,11 @@ test('列表详情一次保存员工和状态并防止重复提交 @BOOKADMIN-03
 
 test('周表员工冲突时保留草稿并可改选重试 @BOOKADMIN-03', async ({ context, page }) => {
   const { f, date } = await setup(context, page)
-  await page.getByRole('button', { name: 'Week', exact: true }).click()
+  f.data.appointment_requests[0].employee_id = 'hair-b'
+  await page.getByRole('tab', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
+  await chooseSelectValue(page.getByLabel('Filter by employee'), 'hair-b')
+  await page.getByRole('tab', { name: 'Week', exact: true }).click()
   await page.getByRole('button', { name: /Unified guest, Test Haircut/ }).click()
   const field = page.getByLabel('Assign employee')
   await chooseSelectValue(field, 'hair-a')
@@ -78,17 +81,17 @@ test('周表员工冲突时保留草稿并可改选重试 @BOOKADMIN-03', async 
   await expect(page.locator('.ndjc-booking-details-page').getByRole('alert')).toContainText('Unable to save')
   await expect(field).toHaveAttribute('data-value', 'hair-a')
   expect(f.data.appointment_requests[0].status).toBe('pending')
-  expect(f.data.appointment_requests[0].employee_id).toBeUndefined()
+  expect(f.data.appointment_requests[0].employee_id).toBe('hair-b')
   await chooseSelectValue(field, 'hair-b')
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
   await expect.poll(() => f.data.appointment_requests[0].employee_id).toBe('hair-b')
-  expect(f.data.appointment_requests[0].status).toBe('confirmed')
+  await expect.poll(() => f.data.appointment_requests[0].status).toBe('confirmed')
 })
 
 test('日表仅改状态保留员工，终态不允许改分配 @BOOKADMIN-03', async ({ context, page }) => {
   const { f, date } = await setup(context, page)
   f.data.appointment_requests[0].employee_id = 'hair-a'
-  await page.getByRole('button', { name: 'Day', exact: true }).click()
+  await page.getByRole('tab', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
   await page.getByRole('button', { name: /Unified guest, Test Haircut/ }).click()
   await page.locator('.ndjc-booking-details-page').getByRole('button', { name: 'Completed', exact: true }).click()

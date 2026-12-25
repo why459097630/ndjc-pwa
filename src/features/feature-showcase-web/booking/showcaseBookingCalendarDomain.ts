@@ -62,7 +62,8 @@ function localMinute(value?: string | null): number | null {
 
 export function buildCalendarEntries(
   requests: CloudAppointmentRequest[], range: BookingCalendarRange,
-  toCard: (request: CloudAppointmentRequest) => ShowcaseAppointmentCard = appointmentToCard
+  toCard: (request: CloudAppointmentRequest) => ShowcaseAppointmentCard = appointmentToCard,
+  includeCancelled = false
 ) {
   const entries: BookingCalendarEntry[] = []
   const untimed: ReturnType<typeof appointmentToCard>[] = []
@@ -70,7 +71,7 @@ export function buildCalendarEntries(
   const last = calendarDateValue(range.endDate)
   if (first === null || last === null || last <= first || last - first > 7 * dayMs) throw new Error('Invalid calendar range.')
   for (const request of requests) {
-    if (['cancelled', 'canceled'].includes(request.status.toLowerCase())) continue
+    if (!includeCancelled && ['cancelled', 'canceled'].includes(request.status.toLowerCase())) continue
     const card = toCard(request)
     let start = localMinute(request.bookingStartLocal)
     let end = localMinute(request.bookingEndLocal)

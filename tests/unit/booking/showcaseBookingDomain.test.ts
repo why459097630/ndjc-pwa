@@ -55,6 +55,7 @@ import {
   hydrateChatAppointmentShareFromCard,
   indexAppointmentCards,
   mergeAppointmentLinkedDishes,
+  matchesAppointmentStatusAndService,
   missingAppointmentDishIds,
   pendingAppointmentCount,
   sortedAppointmentsForStorage,
@@ -483,4 +484,13 @@ test('refund deadlines use PostgreSQL timezone rules across daylight saving tran
   })
   assert.equal(start('2025-11-02', '01:30'), Date.parse('2025-11-02T06:30:00Z'))
   assert.equal(start('2025-03-09', '02:30'), Date.parse('2025-03-09T07:30:00Z'))
+})
+
+test('appointment status and service filters intersect and distinguish customer cancellations', () => {
+  const card = { statusLabel: 'Cancelled', cancelledBy: 'customer', serviceTitle: 'Haircut' }
+  assert.equal(matchesAppointmentStatusAndService(card, 'Cancelled by customer', 'Haircut'), true)
+  assert.equal(matchesAppointmentStatusAndService(card, 'Cancelled', 'Haircut'), false)
+  assert.equal(matchesAppointmentStatusAndService({ ...card, cancelledBy: 'merchant' }, 'Cancelled', 'Haircut'), true)
+  assert.equal(matchesAppointmentStatusAndService(card, 'All', 'Facial'), false)
+  assert.equal(matchesAppointmentStatusAndService({ ...card, statusLabel: 'Pending' }, 'Confirmed', 'All'), false)
 })

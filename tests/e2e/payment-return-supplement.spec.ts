@@ -51,7 +51,7 @@ for (const outcome of ['success', 'cancel'] as const) {
         await merchant.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
         await signIn(merchant)
         await merchant.getByRole('button', { name: /^Appointments/ }).click()
-        await merchant.getByRole('button', { name: 'List', exact: true }).click()
+        await merchant.getByRole('tab', { name: 'List', exact: true }).click()
         await merchant.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true }).first().click()
         await expect(merchant.getByText(/15.00 USD · Paid/)).toBeVisible()
         await expect(merchant.getByText('Full refund with at least 24h notice.')).toBeVisible()

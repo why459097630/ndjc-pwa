@@ -38,6 +38,9 @@ test('calendar splits overnight entries, hides cancellations and flags missing d
   const result = buildCalendarEntries([base, { ...base, id: 'b', status: 'cancelled' },
     { ...base, id: 'c', bookingStartLocal: null, bookingEndLocal: null }], { startDate: '2026-12-21', endDate: '2026-12-22' }, card)
   assert.deepEqual(result.entries.map(e => [e.date, e.startMinute, e.endMinute]), [['2026-12-21', 0, 30]])
+  const cancelled = buildCalendarEntries([{ ...base, status: 'cancelled' }],
+    { startDate: '2026-12-20', endDate: '2026-12-21' }, card, true)
+  assert.equal(cancelled.entries[0].card.id, 'a')
   const missing = buildCalendarEntries([{ ...base, bookingStartLocal: null, bookingEndLocal: null }],
     { startDate: '2026-12-20', endDate: '2026-12-21' }, card)
   assert.equal(missing.untimed.length, 1)

@@ -87,7 +87,7 @@ test('归档员工保留预约姓名且不能再次分配', async ({ context, pa
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Appointments/ }).click()
-  await page.getByRole('button', { name: 'Day', exact: true }).click()
+  await page.getByRole('tab', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
   const filterOptions = await openSelectOptions(page.getByLabel('Filter by employee'))
   await expect(filterOptions.getByRole('option', { name: 'Archived worker (archived)' })).toHaveCount(1)

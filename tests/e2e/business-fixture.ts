@@ -478,8 +478,8 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, { count: keys.filter(key => !(body.p_seen_keys || []).includes(key)).length,
         keys: body.p_include_keys ? keys : [] })
     }
-    if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_merchant_appointment_list_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
-      const merchant = body.p_merchant || path.endsWith('/ndjc_merchant_appointment_list_page')
+    if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_merchant_appointment_list_page', '/rest/v1/rpc/ndjc_merchant_appointment_employee_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
+      const merchant = body.p_merchant || path.endsWith('/ndjc_merchant_appointment_list_page') || path.endsWith('/ndjc_merchant_appointment_employee_page')
       if (merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
         return reply(route, { message: 'Forbidden' }, 403)
       let rows = data.appointment_requests.filter(r => (bookingSubmitted(r) || (!merchant && ownActiveHold(r, guest))) && r.store_id === body.p_store_id &&
@@ -500,6 +500,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         if (body.p_date_gte) rows = rows.filter(r => String(r.preferred_date) >= body.p_date_gte)
         if (body.p_date_lt) rows = rows.filter(r => String(r.preferred_date) < body.p_date_lt)
         if (body.p_service) rows = rows.filter(r => r.service_title === body.p_service)
+        if (body.p_employee) rows = rows.filter(r => body.p_employee === 'unassigned' ? !r.employee_id : r.employee_id === body.p_employee)
         rows.sort((a, b) => {
           if (!body.p_history_order && (a.status === 'pending') !== (b.status === 'pending')) return a.status === 'pending' ? -1 : 1
           const date = String(a.preferred_date).localeCompare(String(b.preferred_date)) ||
@@ -510,7 +511,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       }
       const offset = Number(body.p_offset || 0)
       const page = rows.slice(offset, offset + Number(body.p_limit || 20))
-      if (path.endsWith('/ndjc_merchant_appointment_list_page')) return reply(route, page.map(row => ({
+      if (path.endsWith('/ndjc_merchant_appointment_list_page') || path.endsWith('/ndjc_merchant_appointment_employee_page')) return reply(route, page.map(row => ({
         ...row, employee_name: data.store_employees.find(e => e.id === row.employee_id && e.store_id === row.store_id)?.name || null
       })))
       return reply(route, path.endsWith('with_deposits') ? page.map(dish => {

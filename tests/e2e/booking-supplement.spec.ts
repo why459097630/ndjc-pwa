@@ -20,7 +20,7 @@ async function calendar(page: Page) {
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Appointments/ }).click()
-  await page.getByRole('button', { name: 'Day', exact: true }).click()
+  await page.getByRole('tab', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), tomorrow)
 }
 
@@ -46,7 +46,7 @@ test('G-APPT-01 新预约在顾客列表和商家日历回读', async ({ browser
     await page.goto('/pwa/' + fixtureStore)
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
-    await page.getByRole('button', { name: 'Day', exact: true }).click()
+    await page.getByRole('tab', { name: 'Day', exact: true }).click()
     await selectDate(page, page.getByLabel('Go to date'), date)
     await expect(page.getByRole('button', { name: /New Guest/ })).toBeVisible()
   } finally { await gc.close() }

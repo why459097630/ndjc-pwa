@@ -46,7 +46,7 @@ test('@APPT-03 游客普通预约自动分配，商家可改派且无可用员�
     await page.goto('/pwa/' + fixtureStore)
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
-    await page.getByRole('button', { name: 'List', exact: true }).click()
+    await page.getByRole('tab', { name: 'List', exact: true }).click()
     await page.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true }).first().click()
     await chooseSelectValue(page.getByLabel('Assign employee'), 'c-hair')
     await page.getByRole('button', { name: 'Save changes', exact: true }).click()

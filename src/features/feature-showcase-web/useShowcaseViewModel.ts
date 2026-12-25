@@ -4905,7 +4905,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     for (const request of requests) calendarRequestsRef.current.rows.set(request.id, request)
     const calendar = buildCalendarEntries(requests, range, request => appointmentToCard(
       request, request.sourceDishId ? dishEntitiesById[request.sourceDishId] || null : null
-    ))
+    ), true)
     const result = { ...calendar, employees }
     cache.set(key, result, version)
     return result

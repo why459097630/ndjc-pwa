@@ -666,7 +666,7 @@ export function ShowcaseAdminAppointmentManager({
               borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
               boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
               padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${adminAppointmentsHeaderBottomPadding}px`,
-              overflow: 'hidden',
+              overflow: 'clip',
               transition: calendarMode === 'list'
                 ? 'height 180ms cubic-bezier(0.2, 0, 0, 1), padding-bottom 180ms cubic-bezier(0.2, 0, 0, 1)'
                 : 'none'

@@ -34,11 +34,12 @@ function CalendarIcon() {
   </svg>
 }
 
-export function NdjcDatePicker({ label, value, onChange, hideLabel = false, disabled = false, isError = false }: {
+export function NdjcDatePicker({ label, value, onChange, hideLabel = false, iconOnly = false, disabled = false, isError = false }: {
   label: string
   value: string
   onChange: (value: string) => void
   hideLabel?: boolean
+  iconOnly?: boolean
   disabled?: boolean
   isError?: boolean
 }) {
@@ -143,9 +144,10 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, disa
       fontSize: APK_EDIT_ITEM_UI.labelFontSize, fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</span>}
     <button ref={trigger} type="button" aria-label={label} aria-invalid={isError || undefined} aria-haspopup="dialog"
       aria-expanded={open} disabled={disabled} onClick={show} style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex',
-        alignItems: 'center', justifyContent: 'space-between', gap: 8, fontFamily: 'inherit', fontSize: 16,
+        ...(iconOnly ? { width: 48, height: 48, padding: 0, justifyContent: 'center', flexShrink: 0 } : {}),
+        alignItems: 'center', justifyContent: iconOnly ? 'center' : 'space-between', gap: 8, fontFamily: 'inherit', fontSize: 16,
         color: value ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.body55, cursor: disabled ? 'not-allowed' : 'pointer' }}>
-      <span>{value || 'YYYY-MM-DD'}</span><span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><CalendarIcon /></span>
+      {!iconOnly && <span>{value || 'YYYY-MM-DD'}</span>}<span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><CalendarIcon /></span>
     </button>
     <NdjcFilterBottomSheet open={open && !position} title="Select date" showHeaderAction={false}
       showHeaderDivider={false} showApplyButton={false} onClose={close}>{content}</NdjcFilterBottomSheet>

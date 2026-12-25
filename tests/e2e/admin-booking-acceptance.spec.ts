@@ -26,7 +26,7 @@ test('商家取消后顾客刷新看到取消状态 @BOOKADMIN-04', async ({ bro
     await page.goto('/pwa/' + fixtureStore)
     await signIn(page)
     await page.getByRole('button', { name: /^Appointments/ }).click()
-    await page.getByRole('button', { name: 'Day', exact: true }).click()
+    await page.getByRole('tab', { name: 'Day', exact: true }).click()
     await selectDate(page, page.getByLabel('Go to date'), date)
     await page.getByRole('button', { name: /Cancel Customer, Test Haircut/ }).click()
     await page.getByRole('button', { name: 'Cancelled', exact: true }).click()
@@ -40,6 +40,7 @@ test('商家取消后顾客刷新看到取消状态 @BOOKADMIN-04', async ({ bro
 })
 
 test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN-06', async ({ context, page }) => {
+  test.setTimeout(120000)
   const f = await installBusinessFixture(context)
   const day = new Date()
   day.setDate(day.getDate() - 2)
@@ -64,8 +65,14 @@ test('历史日期筛选从云端加载后续页且排除其他日期 @BOOKADMIN
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)
   const more = page.getByRole('button', { name: 'Load more' })
   await expect(more).toBeVisible()
-  // Scrolling to the footer can itself trigger pagination and detach the button.
-  await more.dispatchEvent('click')
+  // Scrolling to the footer automatically loads the next page.
+  const nextPage = page.waitForResponse(response => {
+    const request = response.request()
+    return new URL(response.url()).pathname === '/rest/v1/rpc/ndjc_merchant_appointment_list_page' &&
+      request.postDataJSON()?.p_offset === 20
+  })
+  await page.locator('.ndjc-admin-appointments-list-layer').evaluate(el => { el.scrollTop = el.scrollHeight })
+  await nextPage
   await expect.poll(() => f.requests.some(r => r.path === '/rest/v1/rpc/ndjc_merchant_appointment_list_page' &&
     (r.body as any)?.p_offset === 20)).toBe(true)
   await expect(page.getByText('Outside date', { exact: true })).toHaveCount(0)

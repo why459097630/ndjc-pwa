@@ -1,0 +1,83 @@
+import { test, expect, type Page } from '@playwright/test'
+import { fixtureStore, defaultGuestId } from './cloud-fixture'
+import { installBusinessFixture, signIn } from './business-fixture'
+import { chooseSelectValue, openSelectOptions } from './select-field-helper'
+
+async function pick(page: Page, row: string, option: string) {
+  await page.locator('.ndjc-appointment-filter-row').filter({
+    has: page.locator('.ndjc-appointment-filter-label', { hasText: new RegExp('^' + row + '$') })
+  }).getByRole('button', { name: option, exact: true }).click()
+}
+
+test('后台预约工作区联动员工、日期、状态和服务筛选，切换视图保留筛选 @BOOKADMIN-02', async ({ context, page }) => {
+  test.setTimeout(120000)
+  const f = await installBusinessFixture(context)
+  const date = new Date().toISOString().slice(0, 10)
+  f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
+  f.data.store_employees.push(
+    { id: 'emp-alex', store_id: fixtureStore, name: 'Alex', active: true, service_ids: ['dish-hair', 'dish-care'] },
+    { id: 'emp-sam', store_id: fixtureStore, name: 'Sam', active: true, service_ids: ['dish-hair', 'dish-care'] }
+  )
+  const base = { store_id: fixtureStore, client_id: defaultGuestId, preferred_date: date, preferred_time: '10:00',
+    booking_start_local: date + 'T10:00:00', booking_end_local: date + 'T10:30:00',
+    booking_duration_minutes: 30, booking_time_zone: 'UTC', created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(), source_dish_id: 'dish-hair', service_title: 'Test Haircut', status: 'pending' }
+  f.data.appointment_requests.push(
+    { ...base, id: 'ws-a', customer_name: 'Alex customer', employee_id: 'emp-alex' },
+    { ...base, id: 'ws-b', customer_name: 'Sam customer', employee_id: 'emp-sam', status: 'confirmed' },
+    { ...base, id: 'ws-u', customer_name: 'Unassigned customer' },
+    { ...base, id: 'ws-c', customer_name: 'Care customer', employee_id: 'emp-alex',
+      source_dish_id: 'dish-care', service_title: 'Test Facial', status: 'confirmed' },
+    { ...base, id: 'ws-x', customer_name: 'Cancelled customer', employee_id: 'emp-alex', status: 'cancelled' }
+  )
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  const employee = page.getByLabel('Filter by employee')
+  const calendar = page.getByRole('region', { name: 'Scrollable booking calendar' })
+  await page.getByRole('tab', { name: 'List', exact: true }).click()
+  await chooseSelectValue(employee, 'unassigned')
+  await expect.poll(() => f.requests.some(r => r.path.endsWith('/ndjc_merchant_appointment_employee_page') &&
+    (r.body as any)?.p_employee === 'unassigned')).toBeTruthy()
+  await expect(page.locator('.ndjc-admin-appointments-list-items')).toContainText('Unassigned')
+  await chooseSelectValue(employee, 'emp-alex')
+  await pick(page, 'Status', 'Confirmed')
+  await pick(page, 'Item', 'Test Facial')
+  await page.getByRole('tab', { name: 'Day', exact: true }).click()
+  await expect(calendar.getByRole('button', { name: /Care customer, Test Facial/ })).toBeVisible()
+  await expect(calendar.getByRole('button', { name: /Sam customer/ })).toHaveCount(0)
+  await pick(page, 'Item', 'Test Haircut')
+  await expect(calendar.getByRole('button', { name: /Care customer/ })).toHaveCount(0)
+  await expect(page.getByText('No appointments in this period')).toBeVisible()
+  await pick(page, 'Status', 'Pending')
+  await expect(calendar.getByRole('button', { name: /Alex customer, Test Haircut/ })).toBeVisible()
+  await chooseSelectValue(employee, 'all')
+  await pick(page, 'Status', 'All')
+  await pick(page, 'Item', 'All')
+  await expect(calendar.getByRole('button', { name: /Sam customer/ })).toBeVisible()
+  await expect(calendar.getByRole('button', { name: /Cancelled customer/ })).toBeVisible()
+  await page.getByRole('tab', { name: 'Week', exact: true }).click()
+  await expect(employee).toHaveAttribute('data-value', 'emp-alex')
+  const options = await openSelectOptions(employee)
+  await expect(options.getByRole('option', { name: 'All employees' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('Go to date')).toHaveCount(0)
+  await chooseSelectValue(employee, 'emp-sam')
+  await expect(calendar.getByRole('button', { name: /Sam customer/ })).toBeVisible()
+  await expect(calendar.getByRole('button', { name: /Alex customer/ })).toHaveCount(0)
+  await pick(page, 'Status', 'Pending')
+  await expect(calendar.getByRole('button', { name: /Sam customer/ })).toHaveCount(0)
+  await pick(page, 'Status', 'Confirmed')
+  await pick(page, 'Item', 'Test Haircut')
+  await calendar.getByRole('button', { name: /Sam customer/ }).click()
+  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
+  await expect(calendar.getByRole('button', { name: /Sam customer/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Following week' }).click()
+  await expect(calendar.getByRole('button', { name: /Sam customer/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'This week' }).click()
+  await expect(calendar.getByRole('button', { name: /Sam customer/ })).toBeVisible()
+  await chooseSelectValue(employee, 'emp-alex')
+  await pick(page, 'Item', 'All')
+  await pick(page, 'Status', 'Cancelled')
+  await expect(calendar.getByRole('button', { name: /Cancelled customer/ })).toBeVisible()
+})

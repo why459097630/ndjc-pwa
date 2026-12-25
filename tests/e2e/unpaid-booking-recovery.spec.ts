@@ -44,7 +44,7 @@ test('退出付款后可继续原会话，取消释放占位且商家看不到�
     await merchant.goto('http://127.0.0.1:3100' + base)
     await signIn(merchant)
     await merchant.getByRole('button', { name: /^Appointments/ }).click()
-    await merchant.getByRole('button', { name: 'List', exact: true }).click()
+    await merchant.getByRole('tab', { name: 'List', exact: true }).click()
     await expect(merchant.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true })).toHaveCount(0)
   } finally { await mc.close() }
   await page.getByRole('button', { name: 'Continue payment' }).click()
