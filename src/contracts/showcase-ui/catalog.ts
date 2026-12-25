@@ -25,6 +25,7 @@ export type ShowcaseCatalogItem = {
   title?: string | null
   description?: string | null
   category?: string | null
+  categoryId?: string | null
   originalPrice: number
   discountPrice?: number | null
   bookingDurationMinutes?: number | null

@@ -140,6 +140,7 @@ export class CatalogRepository {
       name: dish.name || 'Untitled item',
       description: dish.description || '',
       category,
+      categoryId: dish.categoryId,
       originalPrice: dish.price,
       discountPrice: dish.discountPrice,
       bookingDurationMinutes: dish.bookingDurationMinutes,
@@ -358,11 +359,13 @@ export class CatalogRepository {
     storeId?: string | null
     limit?: number
     offset?: number
+    deferCategoryLookup?: boolean
+    requireSuccess?: boolean
   } = {}): Promise<DemoDish[]> {
     const storeId = this.context.requireStoreId(input.storeId)
     const limit = Math.max(1, Math.min(Number(input.limit || SHOWCASE_PAGE_SIZE.homeDishes), 200))
     const offset = Math.max(0, Number(input.offset || 0))
-    const categoriesById = await this.fetchCategoryMap(storeId)
+    const categoriesById = input.deferCategoryLookup ? new Map<string, CloudCategory>() : await this.fetchCategoryMap(storeId)
 
 const query = [
   'select=*',
@@ -374,11 +377,15 @@ const query = [
 
     const url = this.context.buildSelectUrl(this.context.dishesTable(), query)
 
-    return this.context.executeOnce('fetchDishesPaged', async () => {
+    const load = async () => {
       const [code, body] = await this.context.httpGet(url, storeId)
-      if (code < 200 || code > 299) return []
+      if (code < 200 || code > 299 || body == null) {
+        if (input.requireSuccess) throw new Error('Unable to load items. Please retry.')
+        return []
+      }
       return this.parseDishesArray(storeId, body, categoriesById)
-    }, [])
+    }
+    return input.requireSuccess ? load() : this.context.executeOnce('fetchDishesPaged', load, [])
   }
 
   async fetchDishesByIds(
@@ -475,9 +482,10 @@ const orQuery = [
     sortMode?: string | null
     limit?: number
     offset?: number
+    deferCategoryLookup?: boolean
   } = {}): Promise<DemoDish[]> {
     const storeId = this.context.requireStoreId(input.storeId)
-    const categoriesById = await this.fetchCategoryMap(storeId, Boolean(input.includeHidden))
+    const categoriesById = input.deferCategoryLookup ? new Map<string, CloudCategory>() : await this.fetchCategoryMap(storeId, Boolean(input.includeHidden))
     if (input.includeHidden) {
       const [code, body] = await this.context.httpAuthPost(
         this.context.restUrl(input.depositOnly ? 'rpc/ndjc_admin_deposit_catalog_page' : 'rpc/ndjc_admin_catalog_page'),

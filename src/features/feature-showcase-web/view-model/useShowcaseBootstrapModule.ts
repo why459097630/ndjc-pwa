@@ -572,6 +572,7 @@ export type ShowcaseCloudLifecycleContext = {
   sortedDishesForStorage: (items: ShowcaseCatalogItem[]) => ShowcaseCatalogItem[]
   sortedHomeDishesForDisplay: (items: ShowcaseCatalogItem[]) => ShowcaseCatalogItem[]
   mergeDishEntities: (itemsInput: ShowcaseCatalogItem[]) => void
+  setDishEntitiesById: Dispatch<SetStateAction<Record<string, ShowcaseCatalogItem>>>
   setHomeDishIds: Dispatch<SetStateAction<string[]>>
   dishIdsFromItems: (itemsInput: ShowcaseCatalogItem[]) => string[]
   setAdminItemIds: Dispatch<SetStateAction<string[]>>
@@ -785,6 +786,120 @@ function applyCachedFirstScreenData(context: ShowcaseCloudLifecycleContext, inpu
   }
 }
 
+// Each section applies as soon as its own read completes. A failed section keeps its cache.
+const homeReadGenerations = new WeakMap<object, number>()
+
+async function refreshHomeSections(context: ShowcaseCloudLifecycleContext, includeAppointments: boolean) {
+  const { repository, storeId, isAdminLoggedIn, loadingSeqRef } = context
+  const sequence = loadingSeqRef.current
+  const generation = (homeReadGenerations.get(loadingSeqRef) || 0) + 1
+  homeReadGenerations.set(loadingSeqRef, generation)
+  const current = () => loadingSeqRef.current === sequence && homeReadGenerations.get(loadingSeqRef) === generation
+  let failed = false
+  let itemCount = 0
+  let statusDeleted = false
+  let pwaMissing = false
+  let categoryNames: Map<string, string> | null = null
+  let receivedDishes = false
+  function resolveCategories(items: ShowcaseCatalogItem[]) {
+    if (!categoryNames) return items
+    const names = categoryNames
+    return items.map(item => item.categoryId && names.has(item.categoryId) && !hasUnsyncedDishChanges(item)
+      ? { ...item, category: names.get(item.categoryId)! } : item)
+  }
+  async function section<T>(read: () => Promise<T>, apply: (value: T) => void | Promise<void>) {
+    try {
+      const value = await read()
+      if (current()) await apply(value)
+    } catch {
+      if (current()) failed = true
+    }
+  }
+  await Promise.all([
+    section(() => repository.fetchStoreServiceStatus(storeId), status => {
+      if (!status) { failed = true; return }
+      context.setCloudStatus(status)
+      context.setIsWriteAllowed(status.isWriteAllowed)
+      statusDeleted = status.serviceStatus === 'deleted'
+      context.setStoreUnavailable(statusDeleted || pwaMissing)
+    }),
+    section(() => repository.fetchStorePwaProfile(storeId), profile => {
+      context.setStorePwaProfileCloud(profile)
+      pwaMissing = !profile
+      context.setStoreUnavailable(statusDeleted || pwaMissing)
+    }),
+    section(() => repository.fetchCategories(storeId), categories => {
+      context.setCategories(categories)
+      const names = cloudCategoriesToManualCategoryNames(categories)
+      categoryNames = new Map(categories.map(category => [category.id, category.name]))
+      if (receivedDishes) {
+        context.setDishEntitiesById(current => Object.fromEntries(
+          resolveCategories(Object.values(current)).map(item => [item.id, item])
+        ))
+        context.setDishes(current => resolveCategories(current))
+        persistDishesLocally(storeId, resolveCategories(loadDishesFromStorage(storeId)))
+      }
+      saveManualCategoriesToStorage(storeId, names)
+      if (context.selectedCategory && !names.includes(context.selectedCategory)) context.setSelectedCategory(null)
+    }),
+    section(() => context.fetchInitialHomeCatalogPage ? context.fetchInitialHomeCatalogPage() : repository.fetchDishesPaged({
+      storeId, limit: isAdminLoggedIn ? SHOWCASE_PAGE_SIZE.adminItems : SHOWCASE_PAGE_SIZE.homeDishes,
+      offset: 0, requireSuccess: true, deferCategoryLookup: true
+    }), dishes => {
+      const local = loadDishesFromStorage(storeId)
+      receivedDishes = true
+      dishes = resolveCategories(dishes)
+      const visible = isAdminLoggedIn
+        ? dishes.length ? context.mergeRemoteAndLocal(dishes, local) : local.filter(hasUnsyncedDishChanges)
+        : dishes.filter(item => !item.isHidden)
+      const sorted = context.sortedDishesForStorage(visible)
+      itemCount = sorted.length
+      context.mergeDishEntities(sorted)
+      const completed = Boolean(context.completeInitialHomeCatalogPage?.(dishes.length))
+      if (!context.completeInitialHomeCatalogPage || completed) {
+        context.setHomeDishIds(context.dishIdsFromItems(context.sortedHomeDishesForDisplay(sorted.filter(item => !item.isHidden))))
+      }
+      if (isAdminLoggedIn) context.setAdminItemIds(context.dishIdsFromItems(sorted))
+      context.setDishes(sorted)
+      context.refreshFavoritesList(sorted)
+      context.replaceDishPendingSyncOperations(sorted)
+      persistDishesLocally(storeId, sorted)
+    }),
+    section(() => repository.fetchStoreProfile(storeId), profile => {
+      if (!profile) { failed = true; return }
+      context.applyCloudStoreProfile(profile)
+      persistStoreProfileLocally(storeId, {
+        title: profile.title || 'Showcase Store',
+        subtitle: profile.subtitle || 'Browse items, book services, and contact the store.',
+        description: profile.description || '',
+        services: context.parseJsonStringArray(profile.servicesJson),
+        address: profile.address || '', hours: profile.hours || '', mapUrl: profile.mapUrl || '',
+        extraContacts: context.parseExtraContacts(profile.extraContactsJson).map(({ name, value }) => ({ name, value })),
+        coverUrl: profile.coverUrl || '', logoUrl: profile.logoUrl || '', businessStatus: profile.businessStatus || ''
+      })
+    }),
+    section(() => repository.fetchAppointmentSettings(storeId), settings => {
+      if (settings) context.applyCloudAppointmentSettings(settings)
+      else failed = true
+    }),
+    section(() => repository.fetchAnnouncements({
+      storeId, includeDrafts: false, limit: SHOWCASE_PAGE_SIZE.publicAnnouncements, offset: 0, throwOnError: true
+    }), announcements => {
+      const published = announcements.filter(item => item.status === 'published').map(context.toPublishedAnnouncementEntity)
+      context.announcementCloudLoadedStoreRef.current = storeId
+      context.setAnnouncements(published)
+      persistPublishedAnnouncementsLocally(storeId, published)
+    }),
+    ...(includeAppointments ? [section(() => isAdminLoggedIn
+      ? repository.fetchAppointmentRequestsForMerchant(storeId)
+      : repository.fetchAppointmentRequestsForClient(storeId, context.clientId), appointments => {
+      if (context.currentScreenRef.current !== ShowcaseScreens.AdminAppointmentManager &&
+          context.currentScreenRef.current !== ShowcaseScreens.AdminBookingDetails) context.setAppointmentRequests(appointments)
+    })] : [])
+  ])
+  return { current: current(), failed, itemCount }
+}
+
 export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleContext, reason: ShowcaseRetryOp = ShowcaseRetryOps.LoadFromCloud): Promise<void> {
   const {
     loadingSeqRef,
@@ -921,6 +1036,17 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       localAppointments
     })
 
+    let homeSummary: { current: boolean; failed: boolean; itemCount: number } | null = null
+    let summaryItemCount = 0
+    let summaryUnavailable = false
+    let summaryDishes: ShowcaseCatalogItem[] = []
+    if (screen === ShowcaseScreens.Home) {
+      homeSummary = await refreshHomeSections(context, true)
+      if (!homeSummary.current || loadingSeqRef.current !== seq) return
+      summaryItemCount = homeSummary.itemCount
+      summaryUnavailable = homeSummary.failed
+      if (!homeSummary.failed) context.businessCloudAppliedRef.current = storeId
+    } else {
     const cloudLoadStartedAt = Date.now()
 
     const [
@@ -1080,6 +1206,11 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       persistPublishedAnnouncementsLocally(storeId, effectiveAnnouncements)
     }
 
+    summaryItemCount = publicCloudDishes.length
+    summaryDishes = sortedEffectiveDishes
+    summaryUnavailable = cloudUnavailable
+    }
+
     if (isAdminLoggedIn) {
       ndjcTrace('loadFromCloud admin branch start', {
         seq,
@@ -1147,18 +1278,14 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
       }
     }
 
-    const nextSyncOverviewState = dishSyncOverviewState(effectiveDishes, pendingSyncOperations.length)
+    const nextSyncOverviewState = dishSyncOverviewState(summaryDishes, pendingSyncOperations.length)
 
     setLastSyncAt(nowMillis())
     setSyncOverviewState(nextSyncOverviewState)
-    setSyncErrorMessage(null)
-    setStatusMessage(
-      cloudUnavailable && effectiveDishes.length
-        ? 'Cloud unavailable, loaded from local cache.'
-        : publicCloudDishes.length
-          ? 'Loaded from cloud.'
-          : 'No data.'
-    )
+    setSyncErrorMessage(summaryUnavailable ? 'Some cloud data could not be refreshed.' : null)
+    setStatusMessage(summaryUnavailable ? 'Some cached data could not be refreshed.' :
+      summaryItemCount ? 'Loaded from cloud.' : 'No data.')
+
   } catch (error) {
     setStoreUnavailable(false)
 
@@ -1238,331 +1365,34 @@ export async function runShowcaseLoadFromCloud(context: ShowcaseCloudLifecycleCo
 }
 
 export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifecycleContext): Promise<void> {
-  const {
-    homeMainRefreshInFlightRef,
-    screen,
-    isAdminLoggedIn,
-    merchantSession,
-    storeId,
-    ensureValidMerchantSessionLoadedForCloud,
-    setSyncOverviewState,
-    setSyncErrorMessage,
-    merchantSessionEnsureFailureMessage,
-    repository,
-    isBrowserOfflineNow,
-    setStoreUnavailable,
-    mergeRemoteAndLocal,
-    toPublishedAnnouncementEntity,
-    sortedDishesForStorage,
-    setCloudStatus,
-    setStorePwaProfileCloud,
-    setIsWriteAllowed,
-    setCategories,
-    mergeDishEntities,
-    setHomeDishIds,
-    dishIdsFromItems,
-    sortedHomeDishesForDisplay,
-    setAdminItemIds,
-    setDishes,
-    refreshFavoritesList,
-    replaceDishPendingSyncOperations,
-    selectedDishId,
-    getDishEntityById,
-    ensureDishEntityLoaded,
-    setScreen,
-    setSelectedDishId,
-    selectedCategory,
-    setSelectedCategory,
-    applyCloudStoreProfile,
-    parseJsonStringArray,
-    parseExtraContacts,
-    setStoreProfile,
-    setStoreProfileDraft,
-    applyCloudAppointmentSettings,
-    setAnnouncements,
-    pendingSyncOperations,
-    setLastSyncAt,
-    setStatusMessage,
-    setLastRetryOp,
-  } = context
-
-  if (homeMainRefreshInFlightRef.current) return
-
-  homeMainRefreshInFlightRef.current = true
-
-  ndjcTrace('ENTER refreshHomeMainData', {
-    screen,
-    isAdminLoggedIn,
-    hasMerchantSession: Boolean(merchantSession?.accessToken),
-    storeId
-  })
-
+  if (context.homeMainRefreshInFlightRef.current) return
+  context.homeMainRefreshInFlightRef.current = true
   try {
-    const validSession = isAdminLoggedIn || isMerchantLoggedInInStoreSession()
-      ? await ensureValidMerchantSessionLoadedForCloud()
-      : merchantSession
-
-    if ((isAdminLoggedIn || isMerchantLoggedInInStoreSession()) && !validSession) {
-      setSyncOverviewState(SyncOverviewStates.Failed)
-      setSyncErrorMessage(merchantSessionEnsureFailureMessage())
+    const validSession = context.isAdminLoggedIn || isMerchantLoggedInInStoreSession()
+      ? await context.ensureValidMerchantSessionLoadedForCloud() : context.merchantSession
+    if ((context.isAdminLoggedIn || isMerchantLoggedInInStoreSession()) && !validSession) {
+      context.setSyncOverviewState(SyncOverviewStates.Failed)
+      context.setSyncErrorMessage(context.merchantSessionEnsureFailureMessage())
       return
     }
-
     setStoreMerchantSessionFromAuthSession(validSession)
-    bindMerchantSessionToRepository(repository)
-
-    const localDishes = loadDishesFromStorage(storeId)
-    const localManualCategories = loadManualCategoriesFromStorage(storeId)
-    const localStoreProfile = loadStoreProfileFromStorage(storeId)
-    const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-    const localAppointments = loadAppointmentsFromStorage(storeId, context.appointmentCacheScope).filter(item =>
-    item.storeId === storeId && (isAdminLoggedIn || Boolean(context.clientId) && item.clientId === context.clientId)
-  )
-
+    bindMerchantSessionToRepository(context.repository)
+    const localDishes = loadDishesFromStorage(context.storeId)
     applyCachedFirstScreenData(context, {
-      localDishes,
-      localManualCategories,
-      localStoreProfile,
-      localAnnouncements,
-      localAppointments
+      localDishes, localManualCategories: loadManualCategoriesFromStorage(context.storeId),
+      localStoreProfile: loadStoreProfileFromStorage(context.storeId),
+      localAnnouncements: loadPublishedAnnouncementsLocally(context.storeId),
+      localAppointments: []
     })
-
-    markShowcaseBoot('home-cloud-start')
-    const cloudLoadStartedAt = Date.now()
-
-    const [
-      serviceStatus,
-      cloudCategories,
-      cloudDishes,
-      cloudStoreProfile,
-      cloudStorePwaProfile,
-      cloudAppointmentSettings,
-      publishedAnnouncements
-    ] = await Promise.all([
-      repository.fetchStoreServiceStatus(storeId),
-      repository.fetchCategories(storeId),
-      context.fetchInitialHomeCatalogPage ? context.fetchInitialHomeCatalogPage() : repository.fetchDishesPaged({
-        storeId,
-        limit: isAdminLoggedIn ? SHOWCASE_PAGE_SIZE.adminItems : SHOWCASE_PAGE_SIZE.homeDishes,
-        offset: 0
-      }),
-      repository.fetchStoreProfile(storeId),
-      repository.fetchStorePwaProfile(storeId),
-      repository.fetchAppointmentSettings(storeId),
-      repository.fetchAnnouncements({
-        storeId,
-        includeDrafts: false,
-        limit: SHOWCASE_PAGE_SIZE.publicAnnouncements,
-        offset: 0,
-        throwOnError: true
-      }).catch(() => null)
-    ])
-
-    const cloudManualCategories = cloudCategories
-      .map(item => item.name.trim())
-      .filter(Boolean)
-
-    const publicCloudDishes = isAdminLoggedIn
-      ? cloudDishes
-      : cloudDishes.filter(item => !item.isHidden)
-
-    const browserOffline = isBrowserOfflineNow()
-    const cloudReadFailed = repository.lastReadFailureAt >= cloudLoadStartedAt
-    const cloudUnavailable = browserOffline || cloudReadFailed
-    if (!cloudUnavailable) context.businessCloudAppliedRef.current = storeId
-    const cloudServiceStatus = String(serviceStatus?.serviceStatus || '').trim().toLowerCase()
-    const storeMissingInCloud = !cloudStorePwaProfile && !cloudUnavailable
-    const storeDeletedInCloud = cloudServiceStatus === 'deleted'
-
-    setStoreUnavailable(storeMissingInCloud || storeDeletedInCloud)
-
-    const localVisibleDishes = localDishes.filter(item => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
-
-    const protectedLocalDishes = localDishes.filter(hasUnsyncedDishChanges)
-
-    const shouldUseLocalDishCache = cloudUnavailable && !publicCloudDishes.length && localVisibleDishes.length > 0
-
-    const effectiveDishes = shouldUseLocalDishCache
-      ? localVisibleDishes
-      : isAdminLoggedIn
-        ? publicCloudDishes.length
-          ? mergeRemoteAndLocal(publicCloudDishes, localDishes)
-          : protectedLocalDishes
-        : publicCloudDishes
-
-    const effectiveManualCategories = cloudManualCategories.length
-      ? cloudManualCategories
-      : localManualCategories
-
-    const effectiveAnnouncements = (publishedAnnouncements ?? localAnnouncements)
-      .filter(item => item.status === 'published')
-      .sort((left, right) => {
-        return (right.updatedAt || right.createdAt || 0) - (left.updatedAt || left.createdAt || 0)
-      })
-      .map(toPublishedAnnouncementEntity)
-
-    const sortedEffectiveDishes = sortedDishesForStorage(effectiveDishes)
-
-    setCloudStatus(serviceStatus)
-    setStorePwaProfileCloud(cloudStorePwaProfile)
-    setIsWriteAllowed(serviceStatus ? serviceStatus.isWriteAllowed : await repository.isStoreWriteAllowed(storeId))
-    setCategories(cloudCategories.length ? cloudCategories : manualCategoryNamesToCloudCategories(effectiveManualCategories))
-    mergeDishEntities(sortedEffectiveDishes)
-    const completedInitialPage = !cloudUnavailable && Boolean(context.completeInitialHomeCatalogPage?.(cloudDishes.length))
-    if (!context.completeInitialHomeCatalogPage || completedInitialPage) {
-      setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveDishes.filter(item => !item.isHidden))))
-    }
-    if (isAdminLoggedIn) {
-      setAdminItemIds(dishIdsFromItems(sortedEffectiveDishes))
-    }
-    setDishes(sortedEffectiveDishes)
-    refreshFavoritesList(sortedEffectiveDishes)
-    replaceDishPendingSyncOperations(sortedEffectiveDishes)
-
-    if (selectedDishId && screen === 'Detail') {
-      const reboundSelectedDish = getDishEntityById(selectedDishId)
-
-      if (!reboundSelectedDish) {
-        void ensureDishEntityLoaded(selectedDishId).then(item => {
-          if (!item && screen === 'Detail') {
-            setScreen('Home')
-            setSelectedDishId(null)
-          }
-        })
-      }
-    }
-
-    const effectiveCategoryNames = cloudCategories.length
-      ? cloudCategoriesToManualCategoryNames(cloudCategories)
-      : effectiveManualCategories
-
-    if (selectedCategory && !effectiveCategoryNames.includes(selectedCategory)) {
-      setSelectedCategory(null)
-    }
-
-    if (cloudStoreProfile) {
-      applyCloudStoreProfile(cloudStoreProfile)
-      persistStoreProfileLocally(storeId, {
-        title: cloudStoreProfile.title || 'Showcase Store',
-        subtitle: cloudStoreProfile.subtitle || 'Browse items, book services, and contact the store.',
-        description: cloudStoreProfile.description || '',
-        services: parseJsonStringArray(cloudStoreProfile.servicesJson),
-        address: cloudStoreProfile.address || '',
-        hours: cloudStoreProfile.hours || '',
-        mapUrl: cloudStoreProfile.mapUrl || '',
-        extraContacts: parseExtraContacts(cloudStoreProfile.extraContactsJson).map(item => ({
-          name: item.name,
-          value: item.value
-        })),
-        coverUrl: cloudStoreProfile.coverUrl || '',
-        logoUrl: cloudStoreProfile.logoUrl || '',
-        businessStatus: cloudStoreProfile.businessStatus || ''
-      })
-    } else if (localStoreProfile) {
-      const localProfileForUi = storeProfileFromCachedProfile(localStoreProfile)
-      setStoreProfile(localProfileForUi)
-      setStoreProfileDraft(current => current || storeProfileDraftFromProfile(localProfileForUi))
-    } else {
-      applyCloudStoreProfile(null)
-    }
-
-    if (cloudAppointmentSettings) applyCloudAppointmentSettings(cloudAppointmentSettings)
-    if (publishedAnnouncements !== null) context.announcementCloudLoadedStoreRef.current = storeId
-    setAnnouncements(effectiveAnnouncements)
-
-    if (!cloudUnavailable || effectiveDishes.length) {
-      persistDishesLocally(storeId, effectiveDishes)
-    }
-
-    if (effectiveManualCategories.length) {
-      saveManualCategoriesToStorage(storeId, effectiveManualCategories)
-    }
-
-    if (publishedAnnouncements !== null) {
-      persistPublishedAnnouncementsLocally(storeId, effectiveAnnouncements)
-    }
-
-    const nextSyncOverviewState = dishSyncOverviewState(effectiveDishes, pendingSyncOperations.length)
-
-    markShowcaseBoot(cloudUnavailable ? 'home-cloud-failed' : 'home-cloud-applied')
-    setLastSyncAt(nowMillis())
-    setSyncOverviewState(nextSyncOverviewState)
-    setSyncErrorMessage(null)
-    setStatusMessage(
-      cloudUnavailable && effectiveDishes.length
-        ? 'Cloud unavailable, loaded from local cache.'
-        : publicCloudDishes.length
-          ? 'Loaded from cloud.'
-          : 'No data.'
-    )
-  } catch (error) {
-    markShowcaseBoot('home-cloud-failed')
-    setStoreUnavailable(false)
-
-    ndjcTraceError('ERROR refreshHomeMainData', error, {
-      screen,
-      isAdminLoggedIn,
-      hasMerchantSession: Boolean(merchantSession?.accessToken),
-      storeId
-    })
-
-    const localDishes = loadDishesFromStorage(storeId)
-    const localManualCategories = loadManualCategoriesFromStorage(storeId)
-    const localStoreProfile = loadStoreProfileFromStorage(storeId)
-    const localAnnouncements = loadPublishedAnnouncementsLocally(storeId)
-    const message = error instanceof Error ? error.message : String(error || 'Cloud load failed.')
-    const effectiveLocalDishes = localDishes.filter(item => isAdminLoggedIn || (!item.isHidden && !hasUnsyncedDishChanges(item)))
-
-    const sortedEffectiveLocalDishes = sortedDishesForStorage(effectiveLocalDishes)
-
-    mergeDishEntities(sortedEffectiveLocalDishes)
-    setHomeDishIds(dishIdsFromItems(sortedHomeDishesForDisplay(sortedEffectiveLocalDishes.filter(item => !item.isHidden))))
-
-    if (isAdminLoggedIn) {
-      setAdminItemIds(dishIdsFromItems(sortedEffectiveLocalDishes))
-    }
-
-    setDishes(sortedEffectiveLocalDishes)
-    refreshFavoritesList(sortedEffectiveLocalDishes)
-    setCategories(manualCategoryNamesToCloudCategories(localManualCategories))
-    replaceDishPendingSyncOperations(sortedEffectiveLocalDishes)
-
-    const effectiveLocalCategoryNames = Array.from(
-      new Set([
-        ...localManualCategories,
-        ...effectiveLocalDishes
-          .map(item => item.category?.trim() || '')
-          .filter(Boolean)
-      ])
-    )
-
-    if (selectedCategory && !effectiveLocalCategoryNames.includes(selectedCategory)) {
-      setSelectedCategory(null)
-    }
-
-    if (localStoreProfile) {
-      const localProfileForUi = storeProfileFromCachedProfile(localStoreProfile)
-      setStoreProfile(localProfileForUi)
-      setStoreProfileDraft(current => current || storeProfileDraftFromProfile(localProfileForUi))
-    }
-
-    if (localAnnouncements.length) {
-      setAnnouncements(localAnnouncements)
-    }
-
-    setSyncErrorMessage('Failed to load home data from cloud.')
-    setSyncOverviewState(SyncOverviewStates.Failed)
-    setStatusMessage(effectiveLocalDishes.length ? 'Cloud unavailable, loaded from local cache.' : message)
-    setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
+    const result = await refreshHomeSections(context, false)
+    if (!result.current) return
+    if (!result.failed) context.businessCloudAppliedRef.current = context.storeId
+    context.setLastSyncAt(nowMillis())
+    context.setSyncOverviewState(result.failed ? SyncOverviewStates.Failed : dishSyncOverviewState([], context.pendingSyncOperations.length))
+    context.setSyncErrorMessage(result.failed ? 'Some cloud data could not be refreshed.' : null)
+    context.setStatusMessage(result.failed ? 'Some cached data could not be refreshed.' : result.itemCount ? 'Loaded from cloud.' : 'No data.')
   } finally {
-    markShowcaseBoot('home-cloud-finished')
-    ndjcTrace('EXIT refreshHomeMainData', {
-      screen,
-      isAdminLoggedIn,
-      storeId
-    })
-
-    homeMainRefreshInFlightRef.current = false
+    context.homeMainRefreshInFlightRef.current = false
   }
 }
 

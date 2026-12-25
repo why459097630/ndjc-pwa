@@ -714,6 +714,8 @@ async fetchDishes(storeIdInput?: string | null): Promise<DemoDish[]> {
     storeId?: string | null
     limit?: number
     offset?: number
+    deferCategoryLookup?: boolean
+    requireSuccess?: boolean
   } = {}): Promise<DemoDish[]> {
     return this.catalogRepository.fetchDishesPaged(input)
   }
@@ -749,6 +751,7 @@ async fetchDishes(storeIdInput?: string | null): Promise<DemoDish[]> {
     sortMode?: string | null
     limit?: number
     offset?: number
+    deferCategoryLookup?: boolean
   } = {}): Promise<DemoDish[]> {
     return this.catalogRepository.fetchDishesFilteredPage(input)
   }

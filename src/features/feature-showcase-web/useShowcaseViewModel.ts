@@ -2269,6 +2269,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     sortedDishesForStorage,
     sortedHomeDishesForDisplay,
     mergeDishEntities,
+    setDishEntitiesById,
     setHomeDishIds,
     dishIdsFromItems,
     setAdminItemIds,
@@ -2390,7 +2391,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     await runShowcaseRefreshHomeMainData({
       ...getShowcaseCloudLifecycleContext(),
       fetchInitialHomeCatalogPage: canReuseHomePage
-        ? () => fetchHomeDishesFilteredPage(currentHomeDishCloudFilters(), 0)
+        ? () => fetchHomeDishesFilteredPage(currentHomeDishCloudFilters(), 0, true)
         : undefined,
       completeInitialHomeCatalogPage: (itemCount: number) => {
         if (!canReuseHomePage || sequence !== homeSearchRequestSeqRef.current || currentScreenRef.current !== 'Home') return false

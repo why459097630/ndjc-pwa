@@ -872,7 +872,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
   async function fetchHomeDishesFilteredPage(
     filters: DishCloudQueryFilters,
-    offset: number
+    offset: number,
+    deferCategoryLookup = false
   ): Promise<DemoDish[]> {
     const items = await repository.fetchDishesFilteredPage({
       storeId,
@@ -887,7 +888,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       hiddenOnly: false,
       sortMode: filters.sortMode,
       limit: SHOWCASE_PAGE_SIZE.homeDishes,
-      offset
+      offset,
+      deferCategoryLookup
     })
 
     return items
