@@ -47,6 +47,7 @@ import {
 } from '../booking/showcaseBookingDomain'
 import { bookingAvailabilityDateOptions } from '../showcaseDateTime'
 import { useShowcaseBookingAvailability } from './useShowcaseBookingAvailability'
+import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
 import type { ShowcaseUiState } from '../ui-wiring/showcaseUiState'
 import type { ShowcaseRescheduleUiState } from '../showcaseUiContract'
 
@@ -211,36 +212,44 @@ export function useShowcaseBookingState(
   const [rescheduleDraft, setRescheduleDraft] = useState<ShowcaseRescheduleDraft | null>(null)
   const [rescheduleError, setRescheduleError] = useState<string | null>(null)
   const [rescheduleRevision, setRescheduleRevision] = useState(0)
+  const rescheduleCache = useRef(new ShowcaseReadCache<CloudBookingAvailability>(24))
   const [rescheduleResult, setRescheduleResult] = useState<{
     key: string
-    revision: number
     data: CloudBookingAvailability | null
+    failed: boolean
   } | null>(null)
   const activeReschedule = rescheduleDraft?.storeId === storeId &&
     rescheduleDraft.clientId === clientId ? rescheduleDraft : null
   useEffect(() => {
+    rescheduleCache.current.clear()
+    setRescheduleResult(null)
     setRescheduleDraft(null)
     setRescheduleError(null)
   }, [storeId, clientId])
   const rescheduleKey = activeReschedule
-    ? JSON.stringify([storeId, clientId, activeReschedule.bookingId, activeReschedule.employeeId]) : ''
+    ? showcaseReadKey(storeId, clientId, activeReschedule.bookingId, activeReschedule.employeeId, activeReschedule.expectedUpdatedAt) : ''
   const rescheduleId = activeReschedule?.bookingId
   const rescheduleEmployeeId = activeReschedule?.employeeId
   const refreshReschedule = useCallback(() => setRescheduleRevision(value => value + 1), [])
   useEffect(() => {
-    if (!rescheduleId) {
-      setRescheduleResult(null)
-      return
-    }
+    if (!rescheduleId || !rescheduleKey) return
     let active = true
-    setRescheduleResult(null)
+    const cache = rescheduleCache.current
+    const version = cache.version()
+    const cached = cache.get(rescheduleKey) ?? null
+    setRescheduleResult({ key: rescheduleKey, data: cached, failed: false })
     void repository.fetchRescheduleSlots({ storeId, bookingId: rescheduleId, employeeId: rescheduleEmployeeId })
-      .then(data => { if (active) setRescheduleResult({ key: rescheduleKey, revision: rescheduleRevision, data }) })
-      .catch(() => { if (active) setRescheduleResult({ key: rescheduleKey, revision: rescheduleRevision, data: null }) })
+      .then(data => {
+        if (!active) return
+        if (data) cache.set(rescheduleKey, data, version)
+        setRescheduleResult({ key: rescheduleKey, data: data ?? cached, failed: !data })
+      })
+      .catch(() => {
+        if (active) setRescheduleResult({ key: rescheduleKey, data: cached, failed: true })
+      })
     return () => { active = false }
   }, [repository, storeId, clientId, rescheduleId, rescheduleEmployeeId, rescheduleKey, rescheduleRevision])
-  const rescheduleAvailability = rescheduleResult?.key === rescheduleKey &&
-    rescheduleResult.revision === rescheduleRevision ? rescheduleResult : null
+  const rescheduleAvailability = rescheduleResult?.key === rescheduleKey ? rescheduleResult : null
   const rescheduleRefund = activeReschedule && rescheduleAvailability?.data
     ? bookingRescheduleRefundPreview(activeReschedule.date, activeReschedule.time,
       rescheduleAvailability.data.timeZone, activeReschedule.cancelNoticeHours) : null
@@ -255,8 +264,8 @@ export function useShowcaseBookingState(
     refundDeadlinePreview: rescheduleRefund?.text ?? null,
     refundDeadlinePassed: rescheduleRefund?.passed ?? false,
     message: rescheduleError || (!rescheduleAvailability ? 'Loading available times…' :
-      !rescheduleAvailability.data ? 'Unable to load available times. Please retry.' : null),
-    failed: Boolean(rescheduleAvailability && !rescheduleAvailability.data),
+      rescheduleAvailability.failed ? 'Unable to refresh available times. Please retry.' : null),
+    failed: Boolean(rescheduleAvailability?.failed),
     submitting: appointmentStatusSubmittingId === activeReschedule.bookingId
   } : null
 

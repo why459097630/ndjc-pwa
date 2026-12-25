@@ -342,7 +342,7 @@ function BookingEmployeeField({ item, employees, loadError, selected, disabled, 
   return <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
     <EditItemSectionTitle title="Assigned employee" subtitle="Choose an employee who can provide this service." />
     {selected && !eligible.some(e => e.id === selected) && <span>{employees.find(e => e.id === selected)?.name || 'Employee unavailable'}</span>}
-    {loadError ? <span role="status">Unable to load employees.</span> : item.canReschedule ? <>
+    {loadError && !employees.length ? <span role="status">Unable to load employees.</span> : item.canReschedule ? <>
       <NdjcSelectField label="Assign employee" hideLabel value={value} disabled={disabled || !eligible.length}
         onChange={value => { if (value) onChange(value) }}>
         <option value="" disabled={Boolean(item.employeeId)}>Select employee</option>
@@ -375,14 +375,15 @@ export function ShowcaseAdminAppointmentManager({
   }, [calendarMode])
   const [calendarRevision, setCalendarRevision] = React.useState(0)
   const refreshCalendar = React.useCallback(() => setCalendarRevision(n => n + 1), [])
-  const [employees, setEmployees] = React.useState<ShowcaseEmployee[]>([])
+  const [employeeResult, setEmployeeResult] = React.useState<{ owner: typeof actions.employeeManagement; rows: ShowcaseEmployee[] } | null>(null)
   const [employeeLoadError, setEmployeeLoadError] = React.useState(false)
   const management = actions.employeeManagement
+  const employees = employeeResult && employeeResult.owner === management ? employeeResult.rows : management?.readCachedForBookings?.() ?? []
   React.useEffect(() => {
     if (!state.employeeBookingEnabled || !management) return
     let active = true
     setEmployeeLoadError(false)
-    void management.loadForBookings().then(rows => { if (active) setEmployees(rows) })
+    void management.loadForBookings().then(rows => { if (active) setEmployeeResult({ owner: management, rows }) })
       .catch(() => { if (active) setEmployeeLoadError(true) })
     return () => { active = false }
   }, [state.employeeBookingEnabled, management])
