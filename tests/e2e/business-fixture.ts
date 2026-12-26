@@ -80,7 +80,7 @@ function fixtureAvailableEmployees(data: Record<string, Row[]>, store: unknown, 
   const start = Date.parse(date + 'T' + time + ':00Z')
   const end = start + 30 * 60000
   return data.store_employees.filter(employee => {
-    if (employee.store_id !== store || !employee.active ||
+    if (employee.store_id !== store || !employee.active || employee.is_archived ||
         (Array.isArray(employee.service_ids) && !employee.service_ids.includes(dish))) return false
     const exception = Array.isArray(employee.date_exceptions)
       ? employee.date_exceptions.find((e: Row) => e.date === date) : undefined
@@ -990,7 +990,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, action)
     }
     if (path === '/rest/v1/rpc/ndjc_booking_employees' && method === 'POST') {
-      const rows = (data.store_employees || []).filter(r => r.store_id === body?.p_store_id && r.active &&
+      const rows = (data.store_employees || []).filter(r => r.store_id === body?.p_store_id && r.active && !r.is_archived &&
         (r.service_ids == null || (Array.isArray(r.service_ids) && r.service_ids.includes(body?.p_dish_id))))
       return reply(route, rows.map(r => ({ id: r.id, name: r.name })))
     }

@@ -90,7 +90,7 @@ test('归档员工保留预约姓名且不能再次分配', async ({ context, pa
   await page.getByRole('tab', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
   const filterOptions = await openSelectOptions(page.getByLabel('Filter by staff'))
-  await expect(filterOptions.getByRole('option', { name: 'Archived worker (archived)' })).toHaveCount(1)
+  await expect(filterOptions.getByRole('option', { name: /Archived worker/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /History guest/ }).click()
   const assignment = page.getByLabel('Assign employee')

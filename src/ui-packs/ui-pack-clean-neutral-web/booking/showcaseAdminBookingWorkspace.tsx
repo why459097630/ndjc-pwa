@@ -63,8 +63,8 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
             {mode !== 'week' && <option value="all">All staff</option>}
             {mode === 'list' && <option value="unassigned">Unassigned</option>}
             {mode === 'week' && !employees.some(e => e.id === employee) && <option value="">Select staff</option>}
-            {employees.map(e =>
-              <option key={e.id} value={e.id}>{e.name}{e.archived ? ' (archived)' : e.active ? '' : ' (inactive)'}</option>)}
+            {employees.filter(e => !e.archived).map(e =>
+              <option key={e.id} value={e.id}>{e.name}{e.active ? '' : ' (inactive)'}</option>)}
           </NdjcSelectField>
         </div>
         {employeeLoadError && <span role="alert">Unable to load employees.</span>}

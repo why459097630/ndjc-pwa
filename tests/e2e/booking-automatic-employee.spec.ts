@@ -27,7 +27,8 @@ function addEmployees(data: Record<string, Record<string, unknown>[]>) {
   data.store_employees.push(
     { id: 'a-care', store_id: fixtureStore, name: 'Care', active: true, service_ids: ['dish-care'], weekly_schedule: shifts },
     { id: 'b-hair', store_id: fixtureStore, name: 'Alex', active: true, service_ids: ['dish-hair'], weekly_schedule: shifts },
-    { id: 'c-hair', store_id: fixtureStore, name: 'Sam', active: true, service_ids: ['dish-hair'], weekly_schedule: shifts })
+    { id: 'c-hair', store_id: fixtureStore, name: 'Sam', active: true, service_ids: ['dish-hair'], weekly_schedule: shifts },
+    { id: 'a-archived', store_id: fixtureStore, name: 'Archived', active: false, is_archived: true, weekly_schedule: shifts })
 }
 
 test('@APPT-03 游客普通预约自动分配，商家可改派且无可用员工时不可预约', async ({ browser, context, page }) => {

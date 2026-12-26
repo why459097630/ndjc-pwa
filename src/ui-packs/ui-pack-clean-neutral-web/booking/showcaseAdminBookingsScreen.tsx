@@ -460,13 +460,18 @@ export function ShowcaseAdminAppointmentManager({
   ])
 
   React.useEffect(() => {
-    if (!state.employeeBookingEnabled || calendarMode === 'list') return
+    if (!state.employeeBookingEnabled) return
     const selected = state.selectedEmployeeFilter
+    if (employees.some(e => e.id === selected && e.archived)) {
+      actions.onEmployeeFilterChange('all')
+      return
+    }
+    if (calendarMode === 'list') return
     if (selected === 'unassigned') {
       actions.onEmployeeFilterChange('all')
       return
     }
-    if (calendarMode === 'week' && (selected === 'all' || !employees.some(e => e.id === selected))) {
+    if (calendarMode === 'week' && (selected === 'all' || !employees.some(e => e.id === selected && !e.archived))) {
       const first = employees.find(e => e.active && !e.archived)
       if (first) actions.onEmployeeFilterChange(first.id)
     }
@@ -541,7 +546,7 @@ export function ShowcaseAdminAppointmentManager({
             }}
           >
             {calendarMode !== 'list' ? (
-              calendarMode === 'week' && state.employeeBookingEnabled && !employees.some(e => e.id === state.selectedEmployeeFilter)
+              calendarMode === 'week' && state.employeeBookingEnabled && !employees.some(e => e.id === state.selectedEmployeeFilter && !e.archived)
                 ? <NdjcInlineEmptyState title={employeeLoadError ? "Unable to load employees" : "Select an employee"}
                     message="Select an employee to view the week." verticalPadding={0} />
                 : actions.onLoadCalendar ? <ShowcaseBookingCalendar mode={calendarMode} onModeChange={changeCalendarMode}

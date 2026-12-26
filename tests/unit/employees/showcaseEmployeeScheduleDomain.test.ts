@@ -24,6 +24,7 @@ test('employee assignment respects active status and service restrictions @APPT-
   assert.equal(canAssignEmployeeToService({ active: true, serviceIds: ['massage'] }, 'cut'), false)
   assert.equal(canAssignEmployeeToService({ active: true, serviceIds: [] }, 'cut'), false)
   assert.equal(canAssignEmployeeToService({ active: false, serviceIds: null }, 'cut'), false)
+  assert.equal(canAssignEmployeeToService({ active: true, archived: true, serviceIds: null }, 'cut'), false)
   assert.equal(canAssignEmployeeToService({ active: true, serviceIds: ['cut'] }, null), false)
   assert.equal(canAssignEmployeeToService({ active: true, serviceIds: null }, null), true)
 })
