@@ -18,7 +18,7 @@ test('员工删除确认、取消和重新进入后列表保持一致', async ({
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'Delete employee?' })
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('Existing bookings will keep their employee assignment.')
+  await expect(dialog).toContainText('This employee has no linked appointments.')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   expect(fixture.data.store_employees[0].is_archived).toBe(false)
   await remove.click()
@@ -26,8 +26,8 @@ test('员工删除确认、取消和重新进入后列表保持一致', async ({
   await expect(dialog).toHaveCount(0)
   await expect(remove).toHaveCount(0)
   await expect(page.getByText('1 employee', { exact: true })).toBeVisible()
-  expect(fixture.data.store_employees[0]).toMatchObject({ active: false, is_archived: true })
-  expect(fixture.data.store_employees[1].is_archived).toBe(false)
+  expect(fixture.data.store_employees).toHaveLength(1)
+  expect(fixture.data.store_employees[0].id).toBe('employee-2')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('button', { name: /^Employees/ }).click()
   await expect(page.getByRole('button', { name: 'Delete Rose', exact: true })).toHaveCount(0)
@@ -44,7 +44,7 @@ test('员工删除失败保留卡片并可重试', async ({ context, page }) => 
   await page.getByRole('button', { name: /^Employees/ }).click()
   await page.getByRole('button', { name: 'Delete Rose', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete employee?' })
-  fixture.failNext('PATCH', '/rest/v1/store_employees')
+  fixture.failNext('POST', '/rest/v1/rpc/ndjc_remove_employee')
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog).toContainText('Unable to delete employee.')
   expect(fixture.data.store_employees[0].is_archived).toBe(false)
@@ -112,4 +112,54 @@ test('只读商家不能删除员工', async ({ context, page }) => {
   await expect(page.getByText('Rose', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Delete Rose', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Add employee' })).toBeDisabled()
+})
+
+test('有未来预约禁止删除，只有历史预约时归档并保留姓名', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.store_employees.push(
+    { id: 'employee-future', store_id: fixtureStore, name: 'Future worker', active: true },
+    { id: 'employee-past', store_id: fixtureStore, name: 'Past worker', active: true }
+  )
+  for (const [id, employee, offset] of [['future', 'employee-future', 2], ['past', 'employee-past', -2]] as const) {
+    const date = new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
+    f.data.appointment_requests.push({
+      id, store_id: fixtureStore, client_id: defaultGuestId, employee_id: employee,
+      source_dish_id: 'dish-hair', service_title: 'Test Haircut', customer_name: id,
+      preferred_date: date, preferred_time: '10:00', booking_end_local: date + 'T10:30:00',
+      booking_time_zone: 'UTC', status: 'confirmed', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    })
+  }
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Employees/ }).click()
+  await page.getByRole('button', { name: 'Delete Future worker', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete employee?' })
+  await expect(dialog).toContainText('Please reassign or cancel')
+  await expect(dialog.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Delete Past worker', exact: true }).click()
+  await expect(dialog).toContainText('Their name will remain on past appointments.')
+  await dialog.getByRole('button', { name: 'Archive' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(f.data.store_employees.find(e => e.id === 'employee-past')).toMatchObject({ active: false, is_archived: true, name: 'Past worker' })
+  expect(f.data.appointment_requests.find(b => b.id === 'past')?.employee_id).toBe('employee-past')
+})
+
+test('确认删除前新增预约时后台重新检查并阻止删除', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.store_employees.push({ id: 'employee-race', store_id: fixtureStore, name: 'Race worker', active: true })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Employees/ }).click()
+  await page.getByRole('button', { name: 'Delete Race worker', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete employee?' })
+  await expect(dialog).toContainText('no linked appointments')
+  f.data.appointment_requests.push({
+    id: 'new-booking', store_id: fixtureStore, employee_id: 'employee-race',
+    status: 'confirmed', preferred_date: '2099-01-01', booking_end_local: '2099-01-01T10:30:00'
+  })
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(dialog).toContainText('upcoming appointments')
+  await expect(dialog.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled()
+  expect(f.data.store_employees).toHaveLength(1)
 })

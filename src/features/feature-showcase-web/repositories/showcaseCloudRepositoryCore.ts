@@ -891,6 +891,9 @@ async renameCategoryById(input: {
   async saveEmployee(storeId: string, employee: ShowcaseEmployee): Promise<boolean> {
     return this.employeeRepository.save(storeId, employee)
   }
+  async employeeRemovalPlan(storeId: string, employee: ShowcaseEmployee) {
+    return this.employeeRepository.removalPlan(storeId, employee)
+  }
   async removeEmployee(storeId: string, employee: ShowcaseEmployee): Promise<void> {
     return this.employeeRepository.remove(storeId, employee)
   }

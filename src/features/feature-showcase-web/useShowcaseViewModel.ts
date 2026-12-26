@@ -4892,6 +4892,10 @@ const editDishState = { ...buildShowcaseEditDishUiState({
       refreshBookingAvailability()
       return result
     },
+    removalPlan: async (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
+      if (!isWriteAllowed) throw new Error('This store is read-only.')
+      return repository.employeeRemovalPlan(storeId, employee)
+    },
     remove: async (employee: import('@/contracts/showcase-ui/employees').ShowcaseEmployee) => {
       if (!isWriteAllowed) throw new Error('This store is read-only.')
       const result = await repository.removeEmployee(storeId, employee)

@@ -972,6 +972,23 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           b.id === r.booking_id && b.client_id === guest && b.store_id === body.p_store_id))))
       return reply(route, rows)
     }
+    if (method === 'POST' && ['/rest/v1/rpc/ndjc_employee_removal_plan', '/rest/v1/rpc/ndjc_remove_employee'].includes(path)) {
+      if (!actor || actor.store !== body?.p_store_id) return reply(route, { message: 'Employee access denied' }, 403)
+      const store = data.stores.find(s => s.store_id === actor.store)
+      if (store?.is_write_allowed === false || store?.service_status === 'read_only') return reply(route, { message: 'Employee access denied' }, 403)
+      const employee = data.store_employees.find(e => e.store_id === actor.store && e.id === body.p_employee_id && !e.is_archived)
+      if (!employee || employee.updated_at !== body.p_expected_updated_at) return reply(route, { message: 'Employee has changed' }, 409)
+      const bookings = data.appointment_requests.filter(b => b.store_id === actor.store && b.employee_id === employee.id)
+      const blocked = bookings.some(b => ['pending', 'confirmed'].includes(String(b.status)) &&
+        (b.booking_end_local ? Date.parse(String(b.booking_end_local) + 'Z') > Date.now()
+          : !b.preferred_date || String(b.preferred_date) >= new Date().toISOString().slice(0, 10)))
+      const action = blocked ? 'blocked' : bookings.length ? 'archive' : 'delete'
+      if (path.endsWith('/ndjc_employee_removal_plan')) return reply(route, action)
+      if (blocked) return reply(route, { message: 'Employee has upcoming appointments' }, 400)
+      if (action === 'archive') Object.assign(employee, { active: false, is_archived: true, updated_at: new Date().toISOString() })
+      else data.store_employees.splice(data.store_employees.indexOf(employee), 1)
+      return reply(route, action)
+    }
     if (path === '/rest/v1/rpc/ndjc_booking_employees' && method === 'POST') {
       const rows = (data.store_employees || []).filter(r => r.store_id === body?.p_store_id && r.active &&
         (r.service_ids == null || (Array.isArray(r.service_ids) && r.service_ids.includes(body?.p_dish_id))))

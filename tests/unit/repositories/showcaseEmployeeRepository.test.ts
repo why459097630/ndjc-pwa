@@ -8,31 +8,30 @@ const employee: ShowcaseEmployee = {
   weeklySchedule: [], dateExceptions: []
 }
 
-test('employee archive is scoped to store, id and version and handles conflicts', async () => {
+test('employee removal uses versioned RPCs and reports conflicts and blocked bookings', async () => {
   const requests: { url: string; body: string; store: string; prefer: string }[] = []
-  let response: [number, string | null] = [200, '[{"id":"employee-1"}]']
+  let response: [number, string | null] = [200, '"archive"']
   const repository = new EmployeeRepository({
     requireStoreId: id => id, restUrl: path => 'https://example.invalid/' + path, encodeEq: value => 'eq.' + encodeURIComponent(value),
-    httpAuthGet: async () => [200, '[]'], httpAuthPost: async () => [200, '[]'],
-    httpAuthPatch: async (url, body, prefer, store) => { requests.push({ url, body, prefer, store }); return response },
-    parseObjectArray: body => body ? JSON.parse(body) : []
+    httpAuthGet: async () => [200, '[]'],
+    httpAuthPost: async (url, body, prefer, store) => { requests.push({ url, body, prefer, store }); return response },
+    httpAuthPatch: async () => [500, null], parseObjectArray: body => body ? JSON.parse(body) : []
   })
+  assert.equal(await repository.removalPlan('store-1', employee), 'archive')
   await repository.remove('store-1', employee)
-  const request = requests[0]
-  const url = new URL(request.url)
-  assert.equal(url.searchParams.get('store_id'), 'eq.store-1')
-  assert.equal(url.searchParams.get('id'), 'eq.employee-1')
-  assert.equal(url.searchParams.get('updated_at'), 'eq.' + employee.version)
-  assert.equal(url.searchParams.get('is_archived'), 'eq.false')
-  assert.deepEqual(JSON.parse(request.body), { active: false, is_archived: true })
-  assert.equal(request.store, 'store-1')
-  assert.equal(request.prefer, 'return=representation')
-  response = [200, '[]']
+  assert.equal(requests[0].url, 'https://example.invalid/rpc/ndjc_employee_removal_plan')
+  assert.equal(requests[1].url, 'https://example.invalid/rpc/ndjc_remove_employee')
+  assert.deepEqual(JSON.parse(requests[1].body), {
+    p_store_id: 'store-1', p_employee_id: employee.id, p_expected_updated_at: employee.version
+  })
+  assert.equal(requests[1].store, 'store-1')
+  response = [409, '{"message":"Employee has changed"}']
   await assert.rejects(repository.remove('store-1', employee), /another device/)
+  response = [400, '{"message":"Employee has upcoming appointments"}']
+  await assert.rejects(repository.remove('store-1', employee), /upcoming appointments/)
   response = [500, null]
   await assert.rejects(repository.remove('store-1', employee), /Unable to delete/)
   await assert.rejects(repository.remove('store-1', { ...employee, version: null }), /another device/)
-  assert.equal(requests.length, 3)
 })
 
 test('employee list excludes archived records while retaining inactive employees', async () => {

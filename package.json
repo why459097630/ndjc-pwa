@@ -15,7 +15,7 @@
     "test:guest-identity": "node scripts/compile-test-typescript.mjs && node --test tests/integration/guestIdentity.test.cjs",
     "test:booking-reminders": "node --test tests/integration/bookingReminders.test.cjs",
     "test:calendar": "node scripts/compile-test-typescript.mjs && node --test .cache/ndjc-catalog-tests/tests/unit/booking/showcaseBookingCalendarDomain.test.js tests/integration/bookingCalendar.test.cjs",
-    "test:employees": "node scripts/compile-test-typescript.mjs && node --test .cache/ndjc-catalog-tests/tests/unit/employees/showcaseEmployeeScheduleDomain.test.js tests/integration/employeeSchedules.test.cjs tests/integration/employeeArchive.test.cjs .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseEmployeeRepository.test.js",
+    "test:employees": "node scripts/compile-test-typescript.mjs && node --test .cache/ndjc-catalog-tests/tests/unit/employees/showcaseEmployeeScheduleDomain.test.js tests/integration/employeeSchedules.test.cjs tests/integration/employeeArchive.test.cjs tests/integration/employeeRemovalRules.test.cjs .cache/ndjc-catalog-tests/tests/unit/repositories/showcaseEmployeeRepository.test.js",
     "test:employee-booking": "node --test tests/integration/employeeBooking.test.cjs",
     "acceptance:generate": "node scripts/acceptance-catalog.mjs --write",
     "acceptance:check": "node scripts/acceptance-catalog.mjs",

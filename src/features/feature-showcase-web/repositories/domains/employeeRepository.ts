@@ -1,4 +1,4 @@
-import type { ShowcaseEmployee } from '../../../../contracts/showcase-ui/employees'
+import type { EmployeeRemovalPlan, ShowcaseEmployee } from '../../../../contracts/showcase-ui/employees'
 import { validEmployeeSchedule } from '../../employees/showcaseEmployeeScheduleDomain'
 
 type Context = {
@@ -46,15 +46,30 @@ export class EmployeeRepository {
     return code >= 200 && code < 300
   }
 
-  async remove(storeIdInput: string, employee: ShowcaseEmployee): Promise<void> {
+  private async removalRpc(storeIdInput: string, employee: ShowcaseEmployee, execute: boolean): Promise<EmployeeRemovalPlan> {
     const storeId = this.context.requireStoreId(storeIdInput)
     if (!employee.version) throw new Error('Employee changed on another device. Refresh and review your changes.')
-    const url = this.context.restUrl('store_employees') + '?store_id=' + this.context.encodeEq(storeId) +
-      '&id=' + this.context.encodeEq(employee.id) + '&updated_at=' + this.context.encodeEq(employee.version) + '&is_archived=eq.false'
-    const [code, body] = await this.context.httpAuthPatch(url, JSON.stringify({ active: false, is_archived: true }),
-      'return=representation', storeId)
-    if (code === 409 || (code >= 200 && code < 300 && !this.context.parseObjectArray(body).length))
+    const url = this.context.restUrl('rpc/' + (execute ? 'ndjc_remove_employee' : 'ndjc_employee_removal_plan'))
+    const [code, body] = await this.context.httpAuthPost(url, JSON.stringify({
+      p_store_id: storeId, p_employee_id: employee.id, p_expected_updated_at: employee.version
+    }), 'return=representation', storeId)
+    if (code === 409 || (body && body.includes('Employee has changed')))
       throw new Error('Employee changed on another device. Refresh and review your changes.')
+    if (body && body.includes('Employee has upcoming appointments'))
+      throw new Error('This employee has upcoming appointments. Please reassign or cancel them before deleting this employee.')
     if (code < 200 || code >= 300) throw new Error('Unable to delete employee. Please try again.')
+    let result: unknown
+    try { result = JSON.parse(body || 'null') } catch { result = null }
+    if (result !== 'blocked' && result !== 'archive' && result !== 'delete') throw new Error('Unable to delete employee. Please try again.')
+    return result
+  }
+
+  async removalPlan(storeId: string, employee: ShowcaseEmployee): Promise<EmployeeRemovalPlan> {
+    return this.removalRpc(storeId, employee, false)
+  }
+
+  async remove(storeId: string, employee: ShowcaseEmployee): Promise<void> {
+    const result = await this.removalRpc(storeId, employee, true)
+    if (result === 'blocked') throw new Error('This employee has upcoming appointments. Please reassign or cancel them before deleting this employee.')
   }
 }

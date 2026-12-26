@@ -2,6 +2,7 @@
 
 import React from 'react'
 import type {
+  EmployeeRemovalPlan,
   EmployeeOption,
   EmployeeShift,
   ShowcaseEmployee,
@@ -216,6 +217,8 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
   const [pendingDelete, setPendingDelete] = React.useState<ShowcaseEmployee | null>(null)
   const [deleting, setDeleting] = React.useState(false)
   const [deleteError, setDeleteError] = React.useState('')
+  const [removalPlan, setRemovalPlan] = React.useState<EmployeeRemovalPlan | null>(null)
+  const deleteRequest = React.useRef(0)
   const [validationAttempt, setValidationAttempt] = React.useState(0)
   const formRef = React.useRef<HTMLElement | null>(null)
   const initial = React.useRef('')
@@ -289,8 +292,20 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
     }
   }
 
+  function requestEmployeeRemoval(employee: ShowcaseEmployee) {
+    const request = ++deleteRequest.current
+    setDeleteError('')
+    setRemovalPlan(null)
+    setPendingDelete(employee)
+    void management.removalPlan(employee).then(plan => {
+      if (request === deleteRequest.current) setRemovalPlan(plan)
+    }).catch(error => {
+      if (request === deleteRequest.current) setDeleteError(error instanceof Error ? error.message : 'Unable to check employee appointments.')
+    })
+  }
+
   async function deleteEmployee() {
-    if (!pendingDelete || deleting || actions.readOnly) return
+    if (!pendingDelete || !removalPlan || removalPlan === 'blocked' || deleting || actions.readOnly) return
     setDeleting(true)
     setDeleteError('')
     try {
@@ -298,7 +313,9 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
       setEmployees(rows => rows.filter(row => row.id !== pendingDelete.id))
       setPendingDelete(null)
     } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : 'Unable to delete employee. Please try again.')
+      const message = error instanceof Error ? error.message : 'Unable to delete employee. Please try again.'
+      setDeleteError(message)
+      if (message.includes('upcoming appointments')) setRemovalPlan('blocked')
     } finally {
       setDeleting(false)
     }
@@ -324,7 +341,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
         <EmployeeList employees={employees} busy={busy} loaded={loaded} loadFailed={loadFailed}
           readOnly={actions.readOnly} onAdd={() => startDraft(newEmployee())}
           onOpen={employee => startDraft(structuredClone(employee))}
-          onDelete={employee => { setDeleteError(''); setPendingDelete(employee) }}
+          onDelete={requestEmployeeRemoval}
           onRetry={() => { setMessage(''); setReload(n => n + 1) }} />
       ) : (
       <section ref={formRef} style={{ width: '100%', height: '100%', minHeight: 0, overflowY: 'auto',
@@ -457,10 +474,14 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
         confirmText="Discard" dismissText="Stay" destructiveConfirm
         onConfirmClick={discard} onDismissClick={() => setExitTarget(null)} onDismissRequest={() => setExitTarget(null)} />}
       {pendingDelete && <DeleteConfirmDialog title="Delete employee?"
-        message={`Delete ${pendingDelete.name} from Employees? Existing bookings will keep their employee assignment.${deleteError ? ' ' + deleteError : ''}`}
-        confirmText={deleting ? 'Deleting…' : 'Delete'} confirmEnabled={!deleting && !actions.readOnly}
+        message={deleteError || (removalPlan === null ? 'Checking appointments…'
+          : removalPlan === 'blocked' ? 'This employee has upcoming appointments. Please reassign or cancel them before deleting this employee.'
+          : removalPlan === 'archive' ? `Archive ${pendingDelete.name}? Their name will remain on past appointments.`
+          : `Delete ${pendingDelete.name}? This employee has no linked appointments.`)}
+        confirmText={deleting ? 'Deleting…' : removalPlan === 'archive' ? 'Archive' : 'Delete'}
+        confirmEnabled={Boolean(removalPlan && removalPlan !== 'blocked' && !deleting && !actions.readOnly)}
         onConfirm={() => void deleteEmployee()}
-        onCancel={() => { if (!deleting) { setPendingDelete(null); setDeleteError('') } }} />}
+        onCancel={() => { if (!deleting) { ++deleteRequest.current; setPendingDelete(null); setDeleteError(''); setRemovalPlan(null) } }} />}
     </NdjcUnifiedBackground>
   )
 }

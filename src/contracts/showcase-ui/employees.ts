@@ -20,6 +20,8 @@ export type ShowcaseEmployee = {
   dateExceptions: EmployeeException[]
 }
 
+export type EmployeeRemovalPlan = 'blocked' | 'archive' | 'delete'
+
 export type ShowcaseEmployeeManagement = {
   readCached?: () => ShowcaseEmployee[] | undefined
   readCachedServices?: () => EmployeeOption[] | undefined
@@ -28,6 +30,7 @@ export type ShowcaseEmployeeManagement = {
   loadForBookings: () => Promise<ShowcaseEmployee[]>
   loadServices: () => Promise<EmployeeOption[]>
   save: (employee: ShowcaseEmployee) => Promise<boolean>
+  removalPlan: (employee: ShowcaseEmployee) => Promise<EmployeeRemovalPlan>
   remove: (employee: ShowcaseEmployee) => Promise<void>
   validate: (employee: ShowcaseEmployee) => Record<string, string>
 }
