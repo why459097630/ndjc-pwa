@@ -48,8 +48,13 @@ function BookingSettingsContent({ state, actions, editor }: {
   issueRef.current = issue
   React.useEffect(() => {
     if (!editor.validationAttempt || !issueRef.current) return
-    const target = contentRef.current?.querySelector<HTMLElement>('[data-booking-field="' + issueRef.current.field + '"]')
-    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const scroller = contentRef.current
+    const target = scroller?.querySelector<HTMLElement>('[data-booking-field="' + issueRef.current.field + '"]')
+    if (!scroller || !target) return
+    const bounds = scroller.getBoundingClientRect()
+    const field = target.getBoundingClientRect()
+    const top = scroller.scrollTop + field.top - bounds.top - (scroller.clientHeight - field.height) / 2
+    scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
   }, [editor.validationAttempt])
   const timeZoneOptions = React.useMemo(
     () => bookingTimeZoneOptions(bookingSettingsDraft.storeTimeZone, state.deviceBookingTimeZone),

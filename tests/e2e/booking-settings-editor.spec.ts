@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 import { selectTime } from './time-picker-helper'
+import { chooseSelectValue } from './select-field-helper'
 
 test.use({ timezoneId: 'Asia/Tokyo' })
 test.setTimeout(60000)
@@ -145,4 +146,51 @@ test('无效店铺时区提示必填错误，使用设备时区后可保存', as
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect.poll(() => fixture.data.appointment_settings[0]?.store_time_zone).toBe('Asia/Tokyo')
   await expect(page.getByText('Settings saved.')).toBeVisible()
+})
+
+test('订金校验只滚动表单，顶部导航保持可用且可继续上下滚动', async ({ context, page }) => {
+  const fixture = await installBusinessFixture(context)
+  fixture.data.appointment_settings.push(savedSettings())
+  fixture.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
+  await openSettings(page)
+  await expect(page.getByLabel('Default deposit amount')).toBeVisible()
+  await chooseSelectValue(page.getByRole('combobox', { name: 'Default deposit method' }), 'percent')
+  const percentage = page.getByLabel('Default percentage')
+  await percentage.fill('')
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  await expect(percentage).toHaveAttribute('aria-invalid', 'true')
+  const scrollState = () => percentage.evaluate(input => {
+    const surface = input.closest<HTMLElement>('.ndjc-unified-background')!
+    let scroller = input.parentElement!
+    while (scroller && getComputedStyle(scroller).overflowY !== 'auto') scroller = scroller.parentElement!
+    const field = input.closest('[data-booking-field]')!.getBoundingClientRect()
+    const bounds = scroller.getBoundingClientRect()
+    const nav = surface.querySelector('nav')!.getBoundingClientRect()
+    const button = surface.querySelector<HTMLElement>('button[aria-label="Back"]')!
+    const rect = button.getBoundingClientRect()
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+    const centeredTop = scroller.scrollTop + field.top - bounds.top - (scroller.clientHeight - field.height) / 2
+    const reachableTop = Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, centeredTop))
+    return { outer: surface.scrollTop, inner: scroller.scrollTop, navTop: nav.top,
+      alignmentDistance: Math.abs(scroller.scrollTop - reachableTop),
+      backUsable: Boolean(hit && button.contains(hit)) }
+  })
+  await expect.poll(async () => (await scrollState()).alignmentDistance).toBeLessThan(3)
+  await expect(percentage).toBeInViewport()
+  expect(await scrollState()).toMatchObject({ outer: 0, navTop: 0, backUsable: true })
+  const innerBefore = (await scrollState()).inner
+  const viewport = page.viewportSize()!
+  await page.mouse.move(viewport.width / 2, viewport.height / 2)
+  await page.mouse.wheel(0, -400)
+  await expect.poll(async () => (await scrollState()).inner).toBeLessThan(innerBefore)
+  const afterUp = (await scrollState()).inner
+  await page.mouse.wheel(0, 400)
+  await expect.poll(async () => (await scrollState()).inner).toBeGreaterThan(afterUp)
+  await page.mouse.wheel(0, -4000)
+  await expect.poll(async () => (await scrollState()).inner).toBe(0)
+  await back(page).click()
+  await expect(dialog(page)).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Stay' }).click()
+  await expect(percentage).toBeInViewport()
+  expect(await scrollState()).toMatchObject({ outer: 0, navTop: 0, backUsable: true })
 })
