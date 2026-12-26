@@ -1,15 +1,16 @@
 'use client'
 
 import React from 'react'
+import { BookingSettingsField } from './showcaseBookingSettingsField'
 import { BookingDepositSettings } from './showcaseBookingDepositSettings'
-import { bookingTimeZoneLabel, bookingTimeZoneOptions, initialBookingTimeZone } from '@/features/feature-showcase-web/booking/showcaseBookingTimeZoneDomain'
+import { bookingTimeZoneLabel, bookingTimeZoneOptions } from '@/features/feature-showcase-web/booking/showcaseBookingTimeZoneDomain'
 import { bookingReminderHourModes, isBookingReminderMode } from '@/features/feature-showcase-web/booking/showcaseBookingReminderDomain'
-import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
+import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState, ShowcaseBookingSettingsEditor } from '@/contracts/showcase-ui'
 import {
   APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS,
   NdjcUnifiedBackground, NdjcSnackbarHost, NdjcTimePicker, NdjcSelectField, NdjcToggleRow,
   NdjcPillButton, NdjcControlPillButton, EditItemSectionTitle, EditItemSectionCard, EditItemBodySmallText, EditItemHeaderText,
-  normalizeAppointmentTimeText, splitAppointmentAvailableHours
+  NdjcBaseDialog, normalizeAppointmentTimeText, splitAppointmentAvailableHours
 } from '../showcaseCommonComponents'
 
 function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }) {
@@ -30,77 +31,34 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
   state: ShowcaseAdminAppointmentsUiState
   actions: ShowcaseAdminAppointmentsActions
 }) {
-  const [saving, setSaving] = React.useState(false)
-  const savingRef = React.useRef(false)
+  if (!actions.bookingSettingsEditor) return null
+  return <BookingSettingsContent state={state} actions={actions} editor={actions.bookingSettingsEditor} />
+}
+
+function BookingSettingsContent({ state, actions, editor }: {
+  state: ShowcaseAdminAppointmentsUiState
+  actions: ShowcaseAdminAppointmentsActions
+  editor: ShowcaseBookingSettingsEditor
+}) {
+  const { draft: bookingSettingsDraft, update: updateBookingSettingsDraft, saving } = editor
   const settingsLocked = Boolean(saving || state.settingsSubmitting || state.settingsReadOnly)
-  const initialDraft = () => ({
-    enabled: state.enabled,
-    bookingWindowDays: state.bookingWindowDays,
-    availableHoursText: state.availableHoursText,
-    breakEnabled: Boolean(state.breakStartTime && state.breakEndTime),
-    breakStartTime: state.breakStartTime || '12:00',
-    breakEndTime: state.breakEndTime || '13:00',
-    slotIntervalMinutes: state.slotIntervalMinutes,
-    closedDays: state.closedDays,
-    minimumNotice: state.minimumNotice,
-    defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
-    storeTimeZone: initialBookingTimeZone(state.storeTimeZone, state.deviceBookingTimeZone),
-    employeeBookingEnabled: state.employeeBookingEnabled ?? false,
-    reminderMode: state.reminderMode ?? 'off' as const
-  })
-  const [bookingSettingsDraft, setBookingSettingsDraft] = React.useState(initialDraft)
-  const dirty = React.useRef(false)
-  const zoneEdited = React.useRef(false)
+  const issue = editor.validationAttempt ? editor.issue : null
+  const contentRef = React.useRef<HTMLElement>(null)
+  const issueRef = React.useRef(issue)
+  issueRef.current = issue
+  React.useEffect(() => {
+    if (!editor.validationAttempt || !issueRef.current) return
+    const target = contentRef.current?.querySelector<HTMLElement>('[data-booking-field="' + issueRef.current.field + '"]')
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [editor.validationAttempt])
   const timeZoneOptions = React.useMemo(
     () => bookingTimeZoneOptions(bookingSettingsDraft.storeTimeZone, state.deviceBookingTimeZone),
     [bookingSettingsDraft.storeTimeZone, state.deviceBookingTimeZone]
   )
-  React.useEffect(() => {
-    if (!dirty.current) setBookingSettingsDraft(initialDraft())
-  }, [state.enabled, state.bookingWindowDays, state.availableHoursText, state.slotIntervalMinutes,
-    state.breakStartTime, state.breakEndTime, state.closedDays.join(','), state.minimumNotice, state.defaultDurationMinutes, state.storeTimeZone,
-    state.employeeBookingEnabled, state.reminderMode, state.deviceBookingTimeZone])
-  React.useEffect(() => {
-    if (!zoneEdited.current) {
-      setBookingSettingsDraft(current => ({ ...current, storeTimeZone: initialBookingTimeZone(state.storeTimeZone, state.deviceBookingTimeZone) }))
-    }
-  }, [state.storeTimeZone, state.deviceBookingTimeZone])
-
-  function updateBookingSettingsDraft(patch: Partial<typeof bookingSettingsDraft>) {
-    dirty.current = true
-    if (patch.storeTimeZone !== undefined) zoneEdited.current = true
-    setBookingSettingsDraft(current => ({ ...current, ...patch }))
-  }
-  function toggleBookingClosedDayDraft(day: string) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-    const selected = bookingSettingsDraft.closedDays
-    updateBookingSettingsDraft({ closedDays: days.filter(d =>
-      d === day ? !selected.includes(d) : selected.includes(d)) })
-  }
   const [availableHoursStart, availableHoursEnd] = splitAppointmentAvailableHours(bookingSettingsDraft.availableHoursText)
-  async function saveSettings() {
-    if (settingsLocked || savingRef.current) return
-    savingRef.current = true
-    setSaving(true)
-    try {
-      const { breakEnabled, ...draft } = bookingSettingsDraft
-      const input = { ...draft, breakStartTime: breakEnabled ? draft.breakStartTime : null,
-        breakEndTime: breakEnabled ? draft.breakEndTime : null }
-      if (actions.onSaveAllBookingSettings) {
-        const result = await actions.onSaveAllBookingSettings(input, dirty.current || !state.storeTimeZone)
-        if (result.bookingSaved) { dirty.current = false; zoneEdited.current = false }
-      } else {
-        const saved = await actions.onSettingsSave(input)
-        if (saved !== false) { dirty.current = false; zoneEdited.current = false }
-      }
-    } finally {
-      savingRef.current = false
-      setSaving(false)
-    }
-  }
 
   return <NdjcUnifiedBackground topNav={{ onBack: actions.onBack, onHome: actions.onBackToHome }}>
-    <section style={{ height: '100%', minHeight: 0, overflowY: 'auto', boxSizing: 'border-box',
+    <section ref={contentRef} style={{ height: '100%', minHeight: 0, overflowY: 'auto', boxSizing: 'border-box',
       padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${APK_EDIT_ITEM_UI.screenPadding}px + env(safe-area-inset-bottom))` }}>
       <section style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
         margin: '0 auto', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection }}>
@@ -142,18 +100,19 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   className="ndjc-admin-booking-settings-section"
                   style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
                 >
-                  <NdjcSelectField label="Store time zone" value={bookingSettingsDraft.storeTimeZone}
+                  <BookingSettingsField field="zone" issue={issue}>
+                  <NdjcSelectField label="Store time zone" required isError={issue?.field === 'zone'} value={bookingSettingsDraft.storeTimeZone}
                     disabled={settingsLocked} onChange={storeTimeZone => {
                       if (storeTimeZone) updateBookingSettingsDraft({ storeTimeZone })
                     }}>
                     {!bookingSettingsDraft.storeTimeZone && <option value="">Select a time zone</option>}
                     {timeZoneOptions.map(zone => <option key={zone} value={zone}>{bookingTimeZoneLabel(zone)}</option>)}
                   </NdjcSelectField>
-                  <div style={{ display: 'flex' }}>
-                    <NdjcPillButton disabled={settingsLocked || !state.deviceBookingTimeZone} onClick={() => {
+                  </BookingSettingsField>
+                  <NdjcControlPillButton tone="adminSecondary" fullWidth
+                    disabled={settingsLocked || !state.deviceBookingTimeZone} onClick={() => {
                       if (state.deviceBookingTimeZone) updateBookingSettingsDraft({ storeTimeZone: state.deviceBookingTimeZone })
-                    }}>Use device time zone</NdjcPillButton>
-                  </div>
+                    }}>Use device time zone</NdjcControlPillButton>
                 </section>
 
                 <section
@@ -174,16 +133,20 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                       gap: 12
                     }}
                   >
-                    <NdjcTimePicker label="Start" disabled={settingsLocked}
+                    <BookingSettingsField field="hoursStart" issue={issue}>
+                    <NdjcTimePicker label="Start" required isError={issue?.field === 'hoursStart'} disabled={settingsLocked}
                       value={normalizeAppointmentTimeText(availableHoursStart)}
                       onChange={start => updateBookingSettingsDraft({
                         availableHoursText: `${start} - ${normalizeAppointmentTimeText(availableHoursEnd)}`
                       })} />
-                    <NdjcTimePicker label="End" disabled={settingsLocked}
+                    </BookingSettingsField>
+                    <BookingSettingsField field="hoursEnd" issue={issue}>
+                    <NdjcTimePicker label="End" required isError={issue?.field === 'hoursEnd'} disabled={settingsLocked}
                       value={normalizeAppointmentTimeText(availableHoursEnd)}
                       onChange={end => updateBookingSettingsDraft({
                         availableHoursText: `${normalizeAppointmentTimeText(availableHoursStart)} - ${end}`
                       })} />
+                    </BookingSettingsField>
                   </section>
                 </section>
 
@@ -193,10 +156,14 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     enabled={!settingsLocked} onCheckedChange={breakEnabled => updateBookingSettingsDraft({ breakEnabled })} />
                   {bookingSettingsDraft.breakEnabled && <>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(140px, 100%), 1fr))', gap: 12 }}>
-                      <NdjcTimePicker label="Break starts" disabled={settingsLocked} value={bookingSettingsDraft.breakStartTime}
+                      <BookingSettingsField field="breakStart" issue={issue}>
+                      <NdjcTimePicker label="Break starts" required isError={issue?.field === 'breakStart'} disabled={settingsLocked} value={bookingSettingsDraft.breakStartTime}
                         onChange={breakStartTime => updateBookingSettingsDraft({ breakStartTime })} />
-                      <NdjcTimePicker label="Break ends" disabled={settingsLocked} value={bookingSettingsDraft.breakEndTime}
+                      </BookingSettingsField>
+                      <BookingSettingsField field="breakEnd" issue={issue}>
+                      <NdjcTimePicker label="Break ends" required isError={issue?.field === 'breakEnd'} disabled={settingsLocked} value={bookingSettingsDraft.breakEndTime}
                         onChange={breakEndTime => updateBookingSettingsDraft({ breakEndTime })} />
+                      </BookingSettingsField>
                     </div>
                     <EditItemBodySmallText>Bookings cannot overlap this break for any employee.</EditItemBodySmallText>
                   </>}
@@ -228,7 +195,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                         disabled={settingsLocked}
                         onClick={() => {
                           if (settingsLocked) return
-                          toggleBookingClosedDayDraft(day)
+                          editor.toggleClosedDay(day)
                         }}
                       >
                         {day}
@@ -339,14 +306,15 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                 </section>
 
           </SettingsGroup>
-          {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={settingsLocked} bookingEnabled={bookingSettingsDraft.enabled} />}
+          {actions.depositSettings && <BookingDepositSettings settings={actions.depositSettings} readOnly={settingsLocked}
+            bookingEnabled={bookingSettingsDraft.enabled} issue={issue} />}
                 <NdjcControlPillButton
                   disabled={settingsLocked}
                   isLoading={saving || state.settingsSubmitting}
                   active={!settingsLocked}
                   tone="adminAction"
                   fullWidth
-                  onClick={() => void saveSettings()}
+                  onClick={() => void editor.save()}
                 >
                   {saving || state.settingsSubmitting ? 'Saving...' : 'Save settings'}
                 </NdjcControlPillButton>
@@ -355,5 +323,10 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
       </section>
     </section>
     <NdjcSnackbarHost message={state.statusMessage} />
+    {editor.pendingExit && <NdjcBaseDialog title="Discard unsaved changes?"
+      message="You have unsaved booking settings. Leave this page and discard them?"
+      confirmText="Discard" dismissText="Stay" destructiveConfirm
+      onConfirmClick={actions.onConfirmBookingSettingsExit} onDismissClick={editor.cancelExit}
+      onDismissRequest={editor.cancelExit} />}
   </NdjcUnifiedBackground>
 }

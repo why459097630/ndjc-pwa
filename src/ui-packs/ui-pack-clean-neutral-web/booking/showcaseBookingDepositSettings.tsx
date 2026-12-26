@@ -1,13 +1,15 @@
 'use client'
 
 import React from 'react'
+import type { BookingSettingsIssue } from '@/contracts/showcase-ui/booking'
+import { BookingSettingsField } from './showcaseBookingSettingsField'
 import type { BookingPaymentCurrency, DepositSettingsController, DepositMode } from '@/contracts/showcase-ui/bookingPayments'
 import { NDJC_GLOBAL_UI_TOKENS, NdjcToggleRow, NdjcPillButton, NdjcTextField, NdjcSelectField,
   EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText } from '../showcaseCommonComponents'
 
 const currencies: BookingPaymentCurrency[] = ['usd','eur','gbp','jpy','cad','aud']
 
-export function BookingDepositSettings({ settings, readOnly = false, bookingEnabled }: { settings: DepositSettingsController; readOnly?: boolean; bookingEnabled: boolean }) {
+export function BookingDepositSettings({ settings, readOnly = false, bookingEnabled, issue = null }: { settings: DepositSettingsController; readOnly?: boolean; bookingEnabled: boolean; issue?: BookingSettingsIssue | null }) {
   const { status, ready, busy, message } = settings
   return <EditItemSectionCard>
     <section style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
@@ -24,7 +26,7 @@ export function BookingDepositSettings({ settings, readOnly = false, bookingEnab
           {!ready ? <EditItemBodySmallText>Connect a verified Stripe account in Payment settings to enable deposits.</EditItemBodySmallText>
             : <EditItemBodySmallText>{bookingEnabled ? 'Apply deposits to services marked in the item editor.' : 'Enable appointment booking first.'}</EditItemBodySmallText>}
         </div>
-        {(settings.enabled || !/^\d+$/.test(settings.hours) || Number(settings.hours) > 168) && <>
+        {(settings.enabled || Boolean(settings.validationIssue)) && <>
         <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
           <NdjcSelectField label="Currency" value={settings.currency} disabled={busy || readOnly}
             onChange={value => settings.setCurrency(value as BookingPaymentCurrency)}>
@@ -36,12 +38,16 @@ export function BookingDepositSettings({ settings, readOnly = false, bookingEnab
           <option value="fixed">Fixed amount</option>
           <option value="percent">Percentage of service price</option>
         </NdjcSelectField>
-        <NdjcTextField label={settings.mode === 'percent' ? 'Default percentage' : 'Default deposit amount'}
+        <BookingSettingsField field="depositValue" issue={issue}>
+        <NdjcTextField required isError={issue?.field === 'depositValue'} label={settings.mode === 'percent' ? 'Default percentage' : 'Default deposit amount'}
           value={settings.value} inputMode={settings.mode === 'percent' ? 'numeric' : 'decimal'}
           disabled={busy || readOnly} onChange={settings.setValue} />
+        </BookingSettingsField>
         <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
-          <NdjcTextField label="Full refund notice (hours)" type="number" min="0" max="168" value={settings.hours}
+          <BookingSettingsField field="depositHours" issue={issue}>
+          <NdjcTextField required isError={issue?.field === 'depositHours'} label="Full refund notice (hours)" type="number" min="0" max="168" value={settings.hours}
             disabled={busy || readOnly} onChange={settings.setHours} />
+          </BookingSettingsField>
           <EditItemBodySmallText>How many hours before the appointment customers must cancel to receive a full deposit refund.</EditItemBodySmallText>
         </div>
         <EditItemBodySmallText>Services can use this default or a custom rule. Clear custom fixed amounts before changing currency.</EditItemBodySmallText>

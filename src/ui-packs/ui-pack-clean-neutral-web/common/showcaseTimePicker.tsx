@@ -47,12 +47,13 @@ function TimeColumn({ label, values, selected, onSelect }: {
   </div>
 }
 
-export function NdjcTimePicker({ label, value, onChange, disabled = false, isError = false }: {
+export function NdjcTimePicker({ label, value, onChange, disabled = false, isError = false, required = false }: {
   label: string
   value: string
   onChange: (value: string) => void
   disabled?: boolean
   isError?: boolean
+  required?: boolean
 }) {
   const [open, setOpen] = React.useState(false)
   const [position, setPosition] = React.useState<{ top: number; left: number; width: number } | null>(null)
@@ -114,7 +115,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
   return <div style={{ display: 'grid', gap: 7, minWidth: 0 }}>
     <span style={{ color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
       fontSize: APK_EDIT_ITEM_UI.labelFontSize, lineHeight: APK_EDIT_ITEM_UI.labelLineHeight,
-      fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</span>
+      fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}{required && <span aria-hidden="true"> *</span>}</span>
     <button ref={trigger} type="button" disabled={disabled} aria-label={label}
       aria-invalid={isError || undefined} aria-haspopup="dialog" aria-expanded={open}
       onClick={show} style={{

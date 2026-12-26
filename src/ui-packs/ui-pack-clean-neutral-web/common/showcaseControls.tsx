@@ -563,6 +563,7 @@ export function NdjcTextField({
   multiline = false,
   disabled = false,
   isError = false,
+  required = false,
   className,
   leadingIcon,
   trailingIcon,
@@ -584,6 +585,7 @@ export function NdjcTextField({
   multiline?: boolean
   disabled?: boolean
   isError?: boolean
+  required?: boolean
   className?: string
   leadingIcon?: React.ReactNode
   trailingIcon?: React.ReactNode
@@ -707,7 +709,7 @@ export function NdjcTextField({
           position: 'absolute', width: 1, height: 1, padding: 0, margin: -1,
           overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap'
         } : labelStyle}>
-          {cleanLabel}
+          {cleanLabel}{required && <span aria-hidden="true"> *</span>}
         </span>
       ) : null}
 
@@ -726,6 +728,7 @@ export function NdjcTextField({
             value={value}
             placeholder={placeholder}
             disabled={disabled}
+            required={required}
             aria-invalid={isError}
             autoComplete={autoComplete}
             maxLength={maxLength}
@@ -743,6 +746,7 @@ export function NdjcTextField({
             inputMode={inputMode}
             placeholder={placeholder}
             disabled={disabled}
+            required={required}
             aria-invalid={isError}
             autoComplete={autoComplete}
             maxLength={maxLength}
@@ -765,13 +769,15 @@ export function NdjcTextField({
   )
 }
 
-export function NdjcSelectField({ label, hideLabel = false, value, onChange, disabled = false, compact = false, children }: {
+export function NdjcSelectField({ label, hideLabel = false, value, onChange, disabled = false, compact = false, isError = false, required = false, children }: {
   label: string
   hideLabel?: boolean
   value: string
   onChange: (value: string) => void
   disabled?: boolean
   compact?: boolean
+  isError?: boolean
+  required?: boolean
   children: React.ReactNode
 }) {
   const options: { value: string; disabled: boolean; content: React.ReactNode }[] = []
@@ -898,9 +904,9 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
   return <div style={{ width: '100%', minWidth: 0, display: 'grid', gap: hideLabel ? 0 : 7 }}>
     {!hideLabel && <label htmlFor={id} style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
       fontSize: APK_EDIT_ITEM_UI.labelFontSize, lineHeight: APK_EDIT_ITEM_UI.labelLineHeight,
-      fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}</label>}
+      fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}{required && <span aria-hidden="true"> *</span>}</label>}
     <button id={id} ref={trigger} type="button" role="combobox" aria-label={label} aria-expanded={open}
-      data-value={value} aria-controls={open ? id + '-list' : undefined} aria-haspopup="listbox"
+      data-value={value} aria-invalid={isError || undefined} aria-required={required || undefined} aria-controls={open ? id + '-list' : undefined} aria-haspopup="listbox"
       aria-activedescendant={open ? id + '-option-' + active : undefined} disabled={disabled}
       onClick={() => open ? close() : show()}
       onKeyDown={event => {
@@ -921,7 +927,7 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
           else show()
         }
       }}
-      style={{ ...ndjcFieldControlStyle(open, false, disabled), display: 'flex', justifyContent: 'space-between',
+      style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex', justifyContent: 'space-between',
         ...(compact ? { height: 40, minHeight: 40, padding: '0 12px', border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
         gap: 12, textAlign: 'left', fontFamily: 'inherit', fontSize: 16, fontWeight: 500,
         color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, cursor: disabled ? 'default' : 'pointer',
