@@ -92,7 +92,7 @@ export function useShowcaseBookingSettingsEditor(
     savingRef.current = true
     setSaving(true)
     try {
-      const result = await saveAll(saveInput(draft), changed || !state.storeTimeZone)
+      const result = await saveAll(saveInput(draft), changed || (!state.storeTimeZone && !deposit.hasUnsavedChanges))
       if (result.bookingSaved) {
         failedDraft.current = null
         baselineRef.current = draft

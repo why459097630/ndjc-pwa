@@ -5007,7 +5007,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
   async function saveAllBookingSettings(value: import('@/contracts/showcase-ui/booking').ShowcaseAppointmentSettingsSaveInput, bookingChanged: boolean) {
       setStatusMessage(null)
       if (!isWriteAllowed || !depositSettings.validateGlobals()) return { bookingSaved: false, complete: false }
-      const bookingSaved = bookingChanged && await saveAppointmentSettings(value, { quietSuccess: true })
+      const bookingSaved = bookingChanged && await saveAppointmentSettings(value, { quietSuccess: true, deferLocalUntilSaved: true })
       if (bookingChanged && !bookingSaved) return { bookingSaved: false, complete: false }
       const depositSaved = await depositSettings.saveGlobals({ quiet: true })
       if (!depositSaved) {

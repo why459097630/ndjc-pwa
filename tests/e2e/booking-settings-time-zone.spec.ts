@@ -108,7 +108,7 @@ test('时区保存失败时保留选择并允许重试', async ({ context, page 
   await page.getByRole('button', { name: 'Use device time zone' }).click()
   fixture.failNext('PATCH', '/rest/v1/appointment_settings')
   await page.getByRole('button', { name: 'Save settings' }).click()
-  await expect(page.getByText('Booking settings saved locally, but cloud sync failed.')).toBeVisible()
+  await expect(page.getByText('Unable to save booking settings. Please retry.')).toBeVisible()
   await expect(page.getByText(/Tokyo \(/)).toBeVisible()
   expect(fixture.data.appointment_settings[0].store_time_zone).toBe('America/New_York')
   await page.getByRole('button', { name: 'Save settings' }).click()

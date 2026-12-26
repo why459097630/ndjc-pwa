@@ -711,7 +711,7 @@ const {
     }
 
     async function saveAppointmentSettings(
-      value?: ShowcaseAppointmentSettingsSaveInput, options: { quietSuccess?: boolean } = {}
+      value?: ShowcaseAppointmentSettingsSaveInput, options: { quietSuccess?: boolean; deferLocalUntilSaved?: boolean } = {}
     ): Promise<boolean> {
       if (guardOfflineWriteOperation()) return false
       if (!value) return saveAppointmentSettingsToCloud()
@@ -1633,7 +1633,7 @@ const {
       }
     }
 
-    async function saveAppointmentSettingsToCloud(settingsInput?: CloudAppointmentSettings, options: { quietSuccess?: boolean } = {}): Promise<boolean> {
+    async function saveAppointmentSettingsToCloud(settingsInput?: CloudAppointmentSettings, options: { quietSuccess?: boolean; deferLocalUntilSaved?: boolean } = {}): Promise<boolean> {
       if (!isWriteAllowed) {
         showSnackbar('This store is read-only.')
         return false
@@ -1641,7 +1641,7 @@ const {
       const nextSettings = settingsInput || currentAppointmentSettingsForCloud()
 
       setAppointmentSettingsSubmitting(true)
-      applyAppointmentSettingsLocally(nextSettings)
+      if (!options.deferLocalUntilSaved) applyAppointmentSettingsLocally(nextSettings)
 
       try {
         const validSession = await ensureValidMerchantSessionLoadedForCloud()
@@ -1678,6 +1678,7 @@ const {
           }
         }
 
+        if (options.deferLocalUntilSaved) applyAppointmentSettingsLocally(nextSettings)
         cacheAppointmentSettings(nextSettings)
         invalidateBookingCalendarCache()
         refreshBookingAvailability()
@@ -1692,6 +1693,11 @@ const {
           removePendingSync('appointment-settings-upsert')
           setStatusMessage(error.message)
           showSnackbar(error.message)
+          return false
+        }
+        if (options.deferLocalUntilSaved) {
+          setStatusMessage('Unable to save booking settings. Please retry.')
+          showSnackbar('Unable to save booking settings. Please retry.')
           return false
         }
         pushPendingSync({
