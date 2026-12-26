@@ -196,6 +196,7 @@ import { createShowcaseStoreProfileActions } from './view-model/useShowcaseStore
 import { createShowcaseCatalogActions } from './view-model/useShowcaseCatalogActions'
 import { createShowcaseBookingActions } from './view-model/useShowcaseBookingActions'
 import { useShowcaseBookingDeposit } from './view-model/useShowcaseBookingDeposit'
+import { useShowcaseBookingSettingsEditor } from './view-model/useShowcaseBookingSettingsEditor'
 import { useShowcaseDepositConfiguration } from './view-model/useShowcaseDepositConfiguration'
 import { useShowcaseStripeAccountSettings } from './view-model/useShowcaseStripeAccountSettings'
 import { stripeAccountStatusScope } from './storage/showcaseStripeAccountStatusCache'
@@ -1921,6 +1922,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function closeToHome(): void {
+    if (screen === ShowcaseScreens.AdminBookingSettings && bookingSettingsEditor.requestExit('home')) return
     if (screen === ShowcaseScreens.ChangePassword && isChangingPassword) return
     if (screen === ShowcaseScreens.AdminBookingDetails && merchantBookingEditor.requestExit({ kind: 'home' })) return
     if (screen === ShowcaseScreens.AdminBookingDetails) {
@@ -2095,6 +2097,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   function handleShowcaseBack(): boolean {
+    if (screen === ShowcaseScreens.AdminBookingSettings && bookingSettingsEditor.requestExit('back')) return true
     if (screen === ShowcaseScreens.AdminBookingDetails && merchantBookingEditor.requestExit({ kind: 'back' })) return true
     if (screen === ShowcaseScreens.CustomerBookingDetails || screen === ShowcaseScreens.AdminBookingDetails) {
       setScreen(screen === ShowcaseScreens.CustomerBookingDetails
@@ -5001,6 +5004,27 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     bookingAdminActions.onStartReschedule(adminDetailItem.id)
   }, [adminDetailItem?.id, adminDetailItem?.canReschedule, isWriteAllowed])
 
+  async function saveAllBookingSettings(value: import('@/contracts/showcase-ui/booking').ShowcaseAppointmentSettingsSaveInput, bookingChanged: boolean) {
+      setStatusMessage(null)
+      if (!isWriteAllowed || !depositSettings.validateGlobals()) return { bookingSaved: false, complete: false }
+      const bookingSaved = bookingChanged && await saveAppointmentSettings(value, { quietSuccess: true })
+      if (bookingChanged && !bookingSaved) return { bookingSaved: false, complete: false }
+      const depositSaved = await depositSettings.saveGlobals({ quiet: true })
+      if (!depositSaved) {
+        if (bookingSaved) {
+          setStatusMessage('Booking settings saved. Deposit settings were not saved.')
+          showSnackbar('Booking settings saved. Deposit settings were not saved.')
+        }
+        return { bookingSaved, complete: false }
+      }
+      setStatusMessage('Settings saved.')
+      showSnackbar('Settings saved.')
+      return { bookingSaved, complete: true }
+    }
+
+  const bookingSettingsEditor = useShowcaseBookingSettingsEditor(adminAppointmentsState,
+    screen === ShowcaseScreens.AdminBookingSettings, depositSettings, saveAllBookingSettings)
+
   const adminAppointmentsActions = {
     paymentAction, depositSettings,
     ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar, readCachedCalendar: readCachedBookingCalendar,
@@ -5019,22 +5043,12 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     onOpenAppointmentProductDetail: (id: string) => {
       if (!merchantBookingEditor.requestExit({ kind: 'product', id })) openBookingProduct(id)
     },
-    onSaveAllBookingSettings: async (value: import('@/contracts/showcase-ui/booking').ShowcaseAppointmentSettingsSaveInput, bookingChanged: boolean) => {
-      setStatusMessage(null)
-      if (!isWriteAllowed || !depositSettings.validateGlobals()) return { bookingSaved: false, complete: false }
-      const bookingSaved = bookingChanged && await saveAppointmentSettings(value, { quietSuccess: true })
-      if (bookingChanged && !bookingSaved) return { bookingSaved: false, complete: false }
-      const depositSaved = await depositSettings.saveGlobals({ quiet: true })
-      if (!depositSaved) {
-        if (bookingSaved) {
-          setStatusMessage('Booking settings saved. Deposit settings were not saved.')
-          showSnackbar('Booking settings saved. Deposit settings were not saved.')
-        }
-        return { bookingSaved, complete: false }
-      }
-      setStatusMessage('Settings saved.')
-      showSnackbar('Settings saved.')
-      return { bookingSaved, complete: true }
+    bookingSettingsEditor,
+    onSaveAllBookingSettings: saveAllBookingSettings,
+    onConfirmBookingSettingsExit: () => {
+      const target = bookingSettingsEditor.takeExitTarget()
+      if (target === 'home') backToHome()
+      else if (target === 'back') backFromAdminAppointmentManager()
     },
     onAssignEmployee: async (id: string, employeeId: string, updatedAt: string) => {
       if (!isWriteAllowed) return false

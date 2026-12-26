@@ -54,6 +54,8 @@ export type DepositSettingsController = {
   value: string
   setMode: (value: DepositMode) => void
   setValue: (value: string) => void
+  hasUnsavedChanges: boolean
+  validationIssue: { field: 'depositValue' | 'depositHours'; message: string } | null
   validateGlobals: () => boolean
   saveGlobals: (options?: { quiet?: boolean }) => Promise<boolean>
   reload: () => void

@@ -1,4 +1,5 @@
 'use client'
+import { validateBookingSettings } from '../booking/showcaseBookingSettingsValidation'
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
 import { pagedReadAppend, pagedReadPagination, refreshPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
 import { refreshCustomerBookingWindow } from './showcaseCustomerBookingRefresh'
@@ -6,7 +7,6 @@ import { customerBookingCacheRevision, loadCustomerBookingSnapshot, saveCustomer
 import { cacheAppointmentSettings, loadAppointmentsFromStorage as loadScopedAppointments, saveAppointmentsToStorage } from './showcaseViewModelUtils'
 import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
-import { isBookingReminderMode } from '../booking/showcaseBookingReminderDomain'
 
 import { type ShowcaseAppointmentsActions, type ShowcaseBottomNavigationActions, type ShowcaseCustomerBookingsActions, type ShowcaseAdminAppointmentsActions } from '../showcaseUiContract'
 import { type Dispatch, type SetStateAction } from 'react'
@@ -716,39 +716,15 @@ const {
       if (guardOfflineWriteOperation()) return false
       if (!value) return saveAppointmentSettingsToCloud()
 
-      if (value.reminderMode !== undefined && !isBookingReminderMode(value.reminderMode)) {
-        showSnackbar('Select a valid booking reminder setting.')
+      const issue = validateBookingSettings(value)
+      if (issue) {
+        showSnackbar(issue.message)
         return false
       }
-
       const zone = value.storeTimeZone?.trim()
       const duration = value.defaultDurationMinutes
-      if ((duration !== undefined && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) ||
-          (value.storeTimeZone !== undefined && !zone)) {
-        showSnackbar('Enter a valid service duration and time zone.')
-        return false
-      }
-      if (zone) {
-        try {
-          new Intl.DateTimeFormat('en-US', { timeZone: zone }).format()
-        } catch {
-          showSnackbar('Enter a valid IANA time zone, such as America/New_York.')
-          return false
-        }
-      }
-      const hours = value.availableHoursText.trim().replace(/–/g, '-').split('-').map(part => part.trim())
-      const validTime = (time: string) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)
-      if (hours.length !== 2 || !hours.every(validTime) || hours[1] <= hours[0]) {
-        showSnackbar('End time must be after start time.')
-        return false
-      }
       const breakStart = value.breakStartTime
       const breakEnd = value.breakEndTime
-      if ((breakStart || breakEnd) && (!breakStart || !breakEnd || !validTime(breakStart) || !validTime(breakEnd) ||
-          breakStart < hours[0] || breakStart >= breakEnd || breakEnd > hours[1])) {
-        showSnackbar('Break must be within available hours, with the end after the start.')
-        return false
-      }
       const normalizedHours = normalizeAppointmentAvailableHoursText(value.availableHoursText)
       const nextSettings = currentAppointmentSettingsForCloud({
         enabled: value.enabled,

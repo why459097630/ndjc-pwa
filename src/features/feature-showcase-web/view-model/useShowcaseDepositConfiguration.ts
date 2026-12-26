@@ -126,13 +126,17 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
       : formatDepositAmount(status?.settings?.default_value ?? (status?.settings?.currency === 'jpy' ? 20 : 2000), status?.settings?.currency ?? 'usd'))
   ))
 
+  const validationIssue: DepositSettingsController['validationIssue'] = !globalsDirty ? null
+    : parseDepositRuleValue(value, mode, currency) === null
+      ? { field: 'depositValue', message: 'Enter a valid default deposit amount or percentage.' }
+      : !/^\d+$/.test(hours) || Number(hours) > 168
+        ? { field: 'depositHours', message: 'Enter a refund notice from 0 to 168 hours.' } : null
+
   function validateGlobals(): boolean {
     if (!globalsDirty) return true
     if (!status || busy || !scope) { setMessage('Deposit settings are unavailable. Please retry.'); return false }
     if (enabled && !canEnable) { setMessage('Verify the Stripe account before enabling deposits.'); return false }
-    if (parseDepositRuleValue(value, mode, currency) === null) { setMessage('Enter a valid default deposit amount or percentage.'); return false }
-    const notice = Number(hours)
-    if (!/^\d+$/.test(hours) || notice > 168) { setMessage('Enter a refund notice from 0 to 168 hours.'); return false }
+    if (validationIssue) { setMessage(validationIssue.message); return false }
     return true
   }
 
@@ -164,6 +168,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   }
 
   return { status, ready, canEnable, busy, message, enabled, currency, hours, mode, value,
+    hasUnsavedChanges: globalsDirty, validationIssue,
     setMode: next => updateDraft({ mode: next, value: next === 'percent' ? '20' : formatDepositAmount(currency === 'jpy' ? 20 : 2000, currency) }),
     setValue: value => updateDraft({ value }),
     setEnabled: value => updateDraft({ enabled: value }), setCurrency: next => updateDraft({ currency: next, value: mode === 'fixed' && Number.isFinite(Number(value)) ? String(Number(value)) : value }),

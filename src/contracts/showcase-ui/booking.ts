@@ -195,6 +195,41 @@ export type ShowcaseAppointmentSettingsSaveInput = {
   reminderMode?: ShowcaseBookingReminderMode
 }
 
+export type ShowcaseBookingSettingsDraft = {
+  enabled: boolean
+  bookingWindowDays: number
+  availableHoursText: string
+  breakEnabled: boolean
+  breakStartTime: string
+  breakEndTime: string
+  slotIntervalMinutes: number
+  closedDays: string[]
+  minimumNotice: string
+  defaultDurationMinutes: number
+  storeTimeZone: string
+  employeeBookingEnabled: boolean
+  reminderMode: ShowcaseBookingReminderMode
+}
+
+export type BookingSettingsIssue = {
+  field: 'zone' | 'hoursStart' | 'hoursEnd' | 'breakStart' | 'breakEnd' | 'duration' | 'reminder' | 'depositValue' | 'depositHours'
+  message: string
+}
+
+export type ShowcaseBookingSettingsEditor = {
+  draft: ShowcaseBookingSettingsDraft
+  update: (patch: Partial<ShowcaseBookingSettingsDraft>) => void
+  toggleClosedDay: (day: string) => void
+  saving: boolean
+  validationAttempt: number
+  issue: BookingSettingsIssue | null
+  pendingExit: 'back' | 'home' | null
+  requestExit: (target: 'back' | 'home') => boolean
+  cancelExit: () => void
+  takeExitTarget: () => 'back' | 'home' | null
+  save: () => Promise<void>
+}
+
 export type ShowcaseCustomerBookingsUiState = {
   detailItem?: ShowcaseAppointmentCard | null
   initialListLoading?: boolean
@@ -225,6 +260,8 @@ export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   onConfirmBookingExit: () => void
   onDismissBookingExit: () => void
   onOpenBookingDetails: (item: ShowcaseAppointmentCard) => void
+  onConfirmBookingSettingsExit?: () => void
+  bookingSettingsEditor?: ShowcaseBookingSettingsEditor
   depositSettings?: import('./bookingPayments').DepositSettingsController
   paymentAction?: import('./bookingPayments').BookingPaymentAction
   employeeManagement?: ShowcaseEmployeeManagement
