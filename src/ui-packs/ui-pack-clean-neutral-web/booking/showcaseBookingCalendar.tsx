@@ -9,7 +9,6 @@ import {
   intersectCalendarIntervals, layoutCalendarEntries, isCalendarBookingStatus
 } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { matchesAppointmentStatusAndService } from '../../../features/feature-showcase-web/booking/showcaseBookingDomain'
-import { bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton,
   NdjcListLoadingStatus, EditItemSectionTitle } from '../showcaseCommonComponents'
 
@@ -18,16 +17,17 @@ export type BookingCalendarMode = 'list' | 'day' | 'week'
 const colors = NDJC_GLOBAL_UI_TOKENS.colors
 const minuteHeight = 1.25
 const timeGutterWidth = 48
+const calendarStatusFills: Record<string, string> = {
+  pending: '#F8E5BD',
+  confirmed: '#D8E8FA',
+  completed: '#D5EBDD'
+}
 
 const calendarGridStyles = `
   .ndjc-booking-calendar-card:focus-visible,
   .ndjc-booking-calendar-day-heading:focus-visible {
     outline: 2px solid ${colors.controlEmphasis};
     outline-offset: -2px;
-  }
-  .ndjc-booking-calendar-card:hover {
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
-    filter: saturate(1.12);
   }
   .ndjc-booking-calendar-week-grid {
     width: max(636px, calc(233.333% - 64px));
@@ -374,7 +374,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                   backgroundImage: offPattern, pointerEvents: 'none'
                 }} />)}
                 {layoutCalendarEntries(c.entries).map(({ item, lane, laneCount }) => {
-                  const palette = bookingStatusStyle(item.card.statusLabel)
+                  const background = calendarStatusFills[item.card.statusLabel.trim().toLowerCase()] ?? '#F1F3F5'
                   const cardHeight = (item.endMinute - item.startMinute) * minuteHeight - 2
                   const customer = item.card.customerName || 'Customer'
                   const time = calendarMinuteText(item.startMinute)
@@ -384,8 +384,8 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                     style={{ position: 'absolute', top: (item.startMinute - min) * minuteHeight + 1,
                       height: Math.max(2, cardHeight), left: `calc(${lane * 100 / laneCount}% + 2px)`,
                       width: `calc(${100 / laneCount}% - 4px)`, boxSizing: 'border-box', overflow: 'hidden',
-                      textAlign: 'left', borderRadius: 8, border: `1px solid ${palette.text}`,
-                      borderLeftWidth: 3, background: palette.background, color: colors.textStrong,
+                      textAlign: 'left', borderRadius: 6, border: 0,
+                      backgroundColor: background, color: colors.textStrong,
                       padding: cardHeight < 26 ? '0 3px' : '2px 6px', cursor: 'pointer',
                       display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
                       fontSize: 12, lineHeight: 1.15 }}>
