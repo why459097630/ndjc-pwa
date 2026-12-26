@@ -446,7 +446,7 @@ export class BookingRepository {
         : await this.context.httpPost(url, payload, 'return=representation', storeId, clientId)
       if (code < 200 || code > 299 || body == null) throw new Error('Unable to refresh appointments. Please retry.')
       const rows = this.context.parseObjectArray(body).map(row => this.parseAppointmentRequest(row, storeId))
-      if (merchant) input.onPageReady?.(rows.map(row => ({ ...row, depositStatusUnavailable: true })))
+      input.onPageReady?.(rows.map(row => ({ ...row, depositStatusUnavailable: true })))
       return this.attachDepositSummaries(rows, storeId, merchant, clientId)
     }
 

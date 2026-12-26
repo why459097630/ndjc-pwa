@@ -1617,7 +1617,13 @@ const {
           preferredDate: filtersInput.preferredDate, preferredDateGte: filtersInput.preferredDateGte,
           preferredDateLt: filtersInput.preferredDateLt, status: filtersInput.status,
           cancelledBy: filtersInput.cancelledBy, cancelledByNot: filtersInput.cancelledByNot,
-          serviceTitle: filtersInput.serviceTitle, limit: SHOWCASE_PAGE_SIZE.clientAppointments, offset
+          serviceTitle: filtersInput.serviceTitle, limit: SHOWCASE_PAGE_SIZE.clientAppointments, offset,
+          onPageReady: !cached && offset === 0 ? rows => {
+            if (!current()) return
+            const first = sortedAppointmentsForStorage(rows)
+            setAppointmentRequests(first)
+            void hydrateAppointmentLinkedDishesFromRequests(first)
+          } : undefined
         }), SHOWCASE_PAGE_SIZE.clientAppointments, cached, item => item.id, current)
         if (!snapshot || !current()) return
         cache.set(key, snapshot, version)
