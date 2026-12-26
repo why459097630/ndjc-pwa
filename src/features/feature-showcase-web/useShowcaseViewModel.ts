@@ -21,6 +21,7 @@ import {
 import { formatSyncNoticeLabel } from './sync/showcaseSyncDomain';
 import { addCalendarDays, buildCalendarEntries } from './booking/showcaseBookingCalendarDomain'
 import { ShowcaseReadCache, showcaseReadKey } from './view-model/showcaseReadCache'
+import { clearCustomerBookingSnapshots } from './view-model/showcaseCustomerBookingCache'
 import type { ShowcasePagedRead } from './view-model/showcasePagedRead'
 import type { BookingCalendarData } from '../../contracts/showcase-ui/calendar'
 import type { BookingCalendarRange } from '../../contracts/showcase-ui/calendar'
@@ -1047,6 +1048,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bookingListRequestSeqRef.current.merchant += 1
     bookingListRequestSeqRef.current.customer += 1
     bookingReadCacheRef.current.clear()
+    clearCustomerBookingSnapshots(storeId, clientId)
     calendarReadCacheRef.current.clear()
   }
   const bookingMutationRef = useRef<symbol | null>(null)
@@ -5200,6 +5202,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
         void refreshAnnouncementsEntryDotOnce()
         if (screen === ShowcaseScreens.Announcements) void syncPublicAnnouncementsFromCloud()
       } else if (type.startsWith('appointment') || type === 'booking') {
+        clearCustomerBookingSnapshots(storeId, clientId)
         void refreshBookingsEntryDotOnce()
         if (screen === ShowcaseScreens.CustomerBookings || screen === ShowcaseScreens.CustomerBookingDetails) void refreshCustomerAppointmentsFromCloud()
         if (isAdminLoggedIn) void refreshAdminBookingBadge()

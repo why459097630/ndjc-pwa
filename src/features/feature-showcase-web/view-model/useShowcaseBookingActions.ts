@@ -2,6 +2,7 @@
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
 import { pagedReadAppend, pagedReadPagination, refreshPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
 import { refreshCustomerBookingWindow } from './showcaseCustomerBookingRefresh'
+import { customerBookingCacheRevision, loadCustomerBookingSnapshot, saveCustomerBookingSnapshot } from './showcaseCustomerBookingCache'
 import { cacheAppointmentSettings, loadAppointmentsFromStorage as loadScopedAppointments, saveAppointmentsToStorage } from './showcaseViewModelUtils'
 import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
@@ -1599,7 +1600,14 @@ const {
       const cache = bookingReadCacheRef.current
       const version = cache.version()
       const key = showcaseReadKey(storeId, 'client:' + clientId, 'customer', filtersInput)
-      const cached = cache.get(key)
+      const diskRevision = customerBookingCacheRevision(storeId, clientId)
+      const memory = cache.get(key)
+      const persisted = memory ? undefined : loadCustomerBookingSnapshot(storeId, clientId, key)
+      // A restored deposit summary must be verified before booking actions are enabled.
+      const cached = memory ?? (persisted ? {
+        ...persisted, rows: persisted.rows.map(row => ({ ...row, depositStatusUnavailable: true }))
+      } : undefined)
+      if (cached) cache.set(key, cached, version)
       const local = cached ? [] : cachedAppointmentsForFilters('client:' + clientId, filtersInput)
       setAppointmentRequests(cached ? sortedAppointmentsForStorage(cached.rows) : local)
       setCustomerAppointmentsPagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
@@ -1628,6 +1636,7 @@ const {
         }), SHOWCASE_PAGE_SIZE.clientAppointments, cached, item => item.id, current)
         if (!snapshot || !current()) return
         cache.set(key, snapshot, version)
+        if (customerBookingCacheRevision(storeId, clientId) === diskRevision) saveCustomerBookingSnapshot(storeId, clientId, key, snapshot)
         const rows = sortedAppointmentsForStorage(snapshot.rows)
         setAppointmentRequests(rows)
         setCustomerAppointmentsPagination(pagedReadPagination(snapshot))
@@ -1731,6 +1740,7 @@ const {
       const cache = bookingReadCacheRef.current
       const version = cache.version()
       const key = showcaseReadKey(storeId, 'client:' + clientId, 'customer', filters)
+      const diskRevision = customerBookingCacheRevision(storeId, clientId)
       const previous = cache.get(key)
       if (!previous) return
       const token = Symbol()
@@ -1749,6 +1759,7 @@ const {
         if (!current()) return
         const snapshot = pagedReadAppend(previous, next, SHOWCASE_PAGE_SIZE.clientAppointments, item => item.id)
         cache.set(key, snapshot, version)
+        if (customerBookingCacheRevision(storeId, clientId) === diskRevision) saveCustomerBookingSnapshot(storeId, clientId, key, snapshot)
         const rows = sortedAppointmentsForStorage(snapshot.rows)
         setAppointmentRequests(rows)
         setCustomerAppointmentsPagination(pagedReadPagination(snapshot))
