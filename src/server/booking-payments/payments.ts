@@ -1,5 +1,5 @@
 import { accountRow, accountReady, updateAccount } from './accounts'
-import { anonKey, db, env, Failure, mode, pwaOrigin, scopedHeaders, serviceKey, stripe, url, validId } from './runtime'
+import { anonKey, db, env, Failure, mode, pwaOrigin, scopedHeaders, serviceKey, stripe, url, validId, supabaseHeaders } from './runtime'
 
 async function requireGuest(req: Request, store: string) {
   const client = (req.headers.get('x-ndjc-client-id') || '').trim()
@@ -19,8 +19,7 @@ async function requireGuest(req: Request, store: string) {
 }
 async function patchPayment(id: string, patch: Record<string,unknown>) {
   const res = await fetch(url() + '/rest/v1/booking_deposit_payments?booking_id=eq.' + encodeURIComponent(id), {
-    method: 'PATCH', headers: { apikey: serviceKey(), Authorization: 'Bearer ' + serviceKey(),
-      'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(patch)
+    method: 'PATCH', headers: { ...supabaseHeaders(serviceKey()), Prefer: 'return=representation' }, body: JSON.stringify(patch)
   })
   if (!res.ok) throw new Failure(409, 'payment_update_failed')
 }

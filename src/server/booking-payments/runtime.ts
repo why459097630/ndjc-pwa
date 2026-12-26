@@ -3,7 +3,7 @@
 export const env = (name: string): string => {
   const aliases: Record<string, string[]> = {
     SUPABASE_URL: ['APP_CLOUD_SUPABASE_URL', 'NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL'],
-    SUPABASE_SERVICE_ROLE_KEY: ['APP_CLOUD_SUPABASE_SECRET_KEY'],
+    SUPABASE_SERVICE_ROLE_KEY: ['APP_CLOUD_SUPABASE_SERVICE_ROLE_KEY'],
     SUPABASE_ANON_KEY: ['NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY', 'NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY']
   }
   return (aliases[name] || [name]).map(key => process.env[key]?.trim() || '').find(Boolean) || ''

@@ -7,7 +7,7 @@ function createPaymentHarness(fetch, overrides = {}) {
     NODE_ENV: 'test', STRIPE_SECRET_KEY: 'sk_test_fixture',
     STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_fixture', NDJC_PWA_ORIGIN: 'https://pwa.example',
     APP_CLOUD_SUPABASE_URL: 'https://cloud.example',
-    APP_CLOUD_SUPABASE_SECRET_KEY: 'service-fixture',
+    APP_CLOUD_SUPABASE_SERVICE_ROLE_KEY: 'service.fixture.jwt',
     NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY: 'anon-fixture', ...overrides
   }
   const cache = new Map()

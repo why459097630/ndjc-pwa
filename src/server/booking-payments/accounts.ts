@@ -1,4 +1,4 @@
-import { env, mode, pwaOrigin, Failure, db, stripe, requireMerchant, validId, url, serviceKey } from './runtime'
+import { env, mode, pwaOrigin, Failure, db, stripe, requireMerchant, validId, url, serviceKey, supabaseHeaders } from './runtime'
 
 export async function accountRow(store: string) {
   const rows = await db('store_payment_accounts?store_id=eq.' + encodeURIComponent(store) + '&select=*')
@@ -30,8 +30,7 @@ function accountProgress(account: any): 'needs_information' | 'verifying' | 'rea
 export async function updateAccount(store: string, accountId: string, patch: Record<string,unknown>) {
   const res = await fetch(url() + '/rest/v1/store_payment_accounts?store_id=eq.' + encodeURIComponent(store) +
     '&stripe_account_id=eq.' + encodeURIComponent(accountId), {
-    method: 'PATCH', headers: { apikey: serviceKey(), Authorization: 'Bearer ' + serviceKey(),
-      'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(patch)
+    method: 'PATCH', headers: { ...supabaseHeaders(serviceKey()), Prefer: 'return=representation' }, body: JSON.stringify(patch)
   })
   if (!res.ok) throw new Failure(409, 'account_update_failed')
   const rows = await res.json()
