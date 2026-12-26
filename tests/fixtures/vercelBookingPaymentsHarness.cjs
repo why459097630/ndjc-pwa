@@ -1,0 +1,32 @@
+const fs = require('node:fs')
+const path = require('node:path')
+const ts = require('typescript')
+
+function createPaymentHarness(fetch, overrides = {}) {
+  const env = {
+    NODE_ENV: 'test', STRIPE_SECRET_KEY: 'sk_test_fixture',
+    STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_fixture', NDJC_PWA_ORIGIN: 'https://pwa.example',
+    APP_CLOUD_SUPABASE_URL: 'https://cloud.example',
+    APP_CLOUD_SUPABASE_SECRET_KEY: 'service-fixture',
+    NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY: 'anon-fixture', ...overrides
+  }
+  const cache = new Map()
+  function load(name) {
+    const file = path.resolve('src/server/booking-payments', name + '.ts')
+    if (cache.has(file)) return cache.get(file).exports
+    const module = { exports: {} }
+    cache.set(file, module)
+    const source = fs.readFileSync(file, 'utf8')
+    const js = ts.transpileModule(source, { compilerOptions: {
+      module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022
+    } }).outputText
+    const resolve = id => id.startsWith('./') ? load(id.slice(2)) : require(id)
+    new Function('require', 'module', 'exports', 'process', 'fetch', js)(
+      resolve, module, module.exports, { env }, fetch
+    )
+    return module.exports
+  }
+  return { load, env }
+}
+const json = value => Response.json(value)
+module.exports = { createPaymentHarness, json }
