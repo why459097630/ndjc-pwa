@@ -1,3 +1,5 @@
+import { bookingTimeZoneFallback } from './showcaseBookingTimeZoneFallback'
+
 // Time zones are stored as IANA identifiers. Labels are only for display.
 export function isBookingTimeZone(value: string): boolean {
   if (!/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/.test(value)) return false
@@ -42,28 +44,15 @@ export function bookingTimeZoneLabel(zone: string): string {
   }
 }
 
-const citySearchAliases: Record<string, string> = {
-  boston: 'America/New_York',
-  'new york': 'America/New_York',
-  beijing: 'Asia/Shanghai'
-}
-
-export function bookingTimeZoneOptions(query: string, saved = '', device = ''): string[] {
-  let supported: string[] = []
+export function bookingTimeZoneOptions(saved = '', device = ''): string[] {
+  const intl = Intl as typeof Intl & { supportedValuesOf?: (key: 'timeZone') => string[] }
+  let supported = bookingTimeZoneFallback
   try {
-    const intl = Intl as typeof Intl & { supportedValuesOf?: (key: 'timeZone') => string[] }
-    supported = intl.supportedValuesOf?.('timeZone') ?? []
-  } catch { /* Older browsers still support the current zone and direct IANA entry. */ }
-  const term = query.trim().toLowerCase().replace(/_/g, ' ')
-  const direct = query.trim()
-  let directZone = ''
-  if (isBookingTimeZone(direct)) {
-    try { directZone = new Intl.DateTimeFormat('en-US', { timeZone: direct }).resolvedOptions().timeZone } catch { /* Invalid zone. */ }
-  }
-  const alias = citySearchAliases[term]
-  const zones = [...new Set(['UTC', saved, device, ...(alias ? [alias] : []), ...(directZone ? [directZone] : []), ...supported])]
+    supported = intl.supportedValuesOf?.('timeZone') ?? supported
+  } catch { /* Use the IANA fallback for older browsers. */ }
+  return [...new Set(['UTC', saved, device, ...supported])]
     .filter(isBookingTimeZone)
-  if (!term) return zones
-  return zones.filter(zone => zone === alias || (zone + ' ' + bookingTimeZoneLabel(zone))
-    .toLowerCase().replace(/_/g, ' ').includes(term))
+    .map(zone => ({ zone, label: bookingTimeZoneLabel(zone) }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'en') || a.zone.localeCompare(b.zone, 'en'))
+    .map(({ zone }) => zone)
 }

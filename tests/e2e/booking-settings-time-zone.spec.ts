@@ -12,11 +12,11 @@ async function openBookingSettings(page: Page) {
   await page.getByRole('button', { name: /^Booking settings/ }).click()
 }
 
-test('首次使用设备时区，确认后跨设备保持店铺时区并可搜索修改', async ({ browser, context, page }) => {
+test('首次使用设备时区，确认后跨设备保持店铺时区并可下拉修改', async ({ browser, context, page }) => {
   const fixture = await installBusinessFixture(context)
   await openBookingSettings(page)
   await expect(page.getByText(/Tokyo \(/)).toBeVisible()
-  await expect(page.getByText('Confirm the suggested time zone when you save settings.')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Store time zone' })).toHaveAttribute('data-value', 'Asia/Tokyo')
   expect(fixture.data.appointment_settings).toHaveLength(0)
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect.poll(() => fixture.data.appointment_settings[0]?.store_time_zone).toBe('Asia/Tokyo')
@@ -28,9 +28,7 @@ test('首次使用设备时区，确认后跨设备保持店铺时区并可搜�
   try {
     await openBookingSettings(second)
     await expect(second.getByText(/Tokyo \(/)).toBeVisible()
-    await second.getByRole('button', { name: 'Change', exact: true }).click()
-    await second.getByPlaceholder('e.g. Boston').fill('Boston')
-    await chooseSelectValue(second.getByRole('combobox', { name: 'Time zone' }), 'America/New_York')
+    await chooseSelectValue(second.getByRole('combobox', { name: 'Store time zone' }), 'America/New_York')
     await expect(second.getByText(/New York \(/)).toBeVisible()
     expect(fixture.data.appointment_settings[0].store_time_zone).toBe('Asia/Tokyo')
     await second.getByRole('button', { name: 'Save settings' }).click()
@@ -66,7 +64,7 @@ test('首次使用设备时区，确认后跨设备保持店铺时区并可搜�
   } finally { await other.close() }
 })
 
-test('已保存的 UTC 不被设备覆盖，缺少时区列表时仍可手动选择', async ({ context, page }) => {
+test('已保存的 UTC 不被设备覆盖，缺少时区列表时仍可下拉选择', async ({ context, page }) => {
   await context.addInitScript(() => {
     Object.defineProperty(Intl, 'supportedValuesOf', { value: undefined, configurable: true })
   })
@@ -76,12 +74,9 @@ test('已保存的 UTC 不被设备覆盖，缺少时区列表时仍可手动选
   })
   await openBookingSettings(page)
   await expect(page.getByText('UTC', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Change', exact: true }).click()
-  await page.getByPlaceholder('e.g. Boston').fill('America/New_York')
-  await chooseSelectValue(page.getByRole('combobox', { name: 'Time zone' }), 'America/New_York')
+  await chooseSelectValue(page.getByRole('combobox', { name: 'Store time zone' }), 'America/New_York')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect.poll(() => fixture.data.appointment_settings[0]?.store_time_zone).toBe('America/New_York')
-  await page.getByRole('button', { name: 'Change', exact: true }).click()
   await page.getByRole('button', { name: 'Use device time zone' }).click()
   await expect(page.getByText(/Tokyo \(/)).toBeVisible()
   await page.getByRole('button', { name: 'Save settings' }).click()
@@ -98,7 +93,7 @@ test('只读店铺不可更改时区或保存设置', async ({ context, page }) 
   })
   await openBookingSettings(page)
   await expect(page.getByText(/New York \(/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Change', exact: true })).toBeDisabled()
+  await expect(page.getByRole('combobox', { name: 'Store time zone' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Save settings' })).toBeDisabled()
   expect(fixture.data.appointment_settings[0].store_time_zone).toBe('America/New_York')
 })
@@ -110,7 +105,6 @@ test('时区保存失败时保留选择并允许重试', async ({ context, page 
   })
   await openBookingSettings(page)
   await expect(page.getByText(/New York \(/)).toBeVisible()
-  await page.getByRole('button', { name: 'Change', exact: true }).click()
   await page.getByRole('button', { name: 'Use device time zone' }).click()
   fixture.failNext('PATCH', '/rest/v1/appointment_settings')
   await page.getByRole('button', { name: 'Save settings' }).click()
