@@ -598,7 +598,7 @@ export function defaultAppointmentSettings(storeId: string): CloudAppointmentSet
     closedDays: [],
     minimumNotice: '2 hours',
     defaultDurationMinutes: 30,
-    storeTimeZone: 'UTC',
+    storeTimeZone: null,
     reminderMode: 'off',
     updatedAt: null
   }

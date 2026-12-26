@@ -233,6 +233,7 @@ import {
   missingFavoriteIds
 } from './favorites/showcaseFavoritesDomain'
 import { useShowcaseMerchantBookingToday } from './view-model/useShowcaseMerchantBookingToday'
+import { useShowcaseDeviceBookingTimeZone } from './view-model/useShowcaseDeviceBookingTimeZone'
 import { runShowcaseCloudImageUploadWithVariants, type ShowcaseCloudLifecycleContext, runShowcaseLoadFromCloud, runShowcaseRefreshHomeMainData, runShowcaseRetryPendingSync } from './view-model/useShowcaseBootstrapModule'
 import { useShowcasePushRegistration, handleShowcaseBackInBootstrap, consumePendingPushRouteAfterAuthRestoreInBootstrap, handleShowcasePushRouteInBootstrap, installShowcaseBootstrapStartup, installShowcaseBootstrapRecovery, installShowcaseBootstrapPushRoutes, type PendingShowcasePushRoute, recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule, useShowcaseBusinessCacheHydration } from './view-model/useShowcaseBootstrapModule'
 import { buildShowcaseLoginUiState, buildShowcaseChangePasswordUiState, useShowcaseAuthState } from './view-model/useShowcaseAuthState'
@@ -801,6 +802,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     screen === ShowcaseScreens.Detail ? selectedDishId : null
   )
   const merchantBookingToday = useShowcaseMerchantBookingToday(appointmentSettings.storeTimeZone)
+  const deviceBookingTimeZone = useShowcaseDeviceBookingTimeZone()
 
   const {
     announcements,
@@ -4360,6 +4362,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     adminAppointmentsPagination,
   }),
     bookingToday: merchantBookingToday,
+    deviceBookingTimeZone,
     initialListLoading,
     detailItem: adminDetailItem,
     editor: merchantBookingEditor.state,

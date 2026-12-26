@@ -380,13 +380,13 @@ describe('booking', () => {
     assert.deepEqual(first, {
       storeId: 'first', enabled: true, bookingWindowDays: 7,
       availableStartTime: '09:00', availableEndTime: '17:00',
-      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: 'UTC', reminderMode: 'off', updatedAt: null
+      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: null, reminderMode: 'off', updatedAt: null
     })
     firstClosedDays.push('Mon')
     assert.deepEqual(second, {
       storeId: 'second', enabled: true, bookingWindowDays: 7,
       availableStartTime: '09:00', availableEndTime: '17:00',
-      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: 'UTC', reminderMode: 'off', updatedAt: null
+      slotIntervalMinutes: 30, closedDays: [], minimumNotice: '2 hours', defaultDurationMinutes: 30, storeTimeZone: null, reminderMode: 'off', updatedAt: null
     })
   })
 })

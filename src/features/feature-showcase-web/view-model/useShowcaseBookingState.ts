@@ -686,7 +686,7 @@ export function buildShowcaseAdminAppointmentsUiState(input: ShowcaseAdminAppoin
     closedDays: appointmentClosedDays,
     minimumNotice: appointmentMinimumNotice,
     defaultDurationMinutes: input.appointmentSettings.defaultDurationMinutes ?? 30,
-    storeTimeZone: input.appointmentSettings.storeTimeZone || 'UTC',
+    storeTimeZone: input.appointmentSettings.storeTimeZone || undefined,
     reminderMode: input.appointmentSettings.reminderMode ?? 'off',
     employeeBookingEnabled: input.appointmentSettings.employeeBookingEnabled ?? false,
 

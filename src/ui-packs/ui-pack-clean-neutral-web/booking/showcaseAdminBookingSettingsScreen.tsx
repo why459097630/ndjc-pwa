@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { BookingDepositSettings } from './showcaseBookingDepositSettings'
+import { bookingTimeZoneLabel, bookingTimeZoneOptions, initialBookingTimeZone } from '@/features/feature-showcase-web/booking/showcaseBookingTimeZoneDomain'
 import { bookingReminderHourModes, isBookingReminderMode } from '@/features/feature-showcase-web/booking/showcaseBookingReminderDomain'
 import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
 import {
@@ -43,20 +44,29 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
     closedDays: state.closedDays,
     minimumNotice: state.minimumNotice,
     defaultDurationMinutes: state.defaultDurationMinutes ?? 30,
-    storeTimeZone: state.storeTimeZone || 'UTC',
+    storeTimeZone: initialBookingTimeZone(state.storeTimeZone, state.deviceBookingTimeZone),
     employeeBookingEnabled: state.employeeBookingEnabled ?? false,
     reminderMode: state.reminderMode ?? 'off' as const
   })
   const [bookingSettingsDraft, setBookingSettingsDraft] = React.useState(initialDraft)
   const dirty = React.useRef(false)
+  const zoneEdited = React.useRef(false)
+  const [zonePickerOpen, setZonePickerOpen] = React.useState(false)
+  const [zoneSearch, setZoneSearch] = React.useState('')
   React.useEffect(() => {
     if (!dirty.current) setBookingSettingsDraft(initialDraft())
   }, [state.enabled, state.bookingWindowDays, state.availableHoursText, state.slotIntervalMinutes,
     state.breakStartTime, state.breakEndTime, state.closedDays.join(','), state.minimumNotice, state.defaultDurationMinutes, state.storeTimeZone,
-    state.employeeBookingEnabled, state.reminderMode])
+    state.employeeBookingEnabled, state.reminderMode, state.deviceBookingTimeZone])
+  React.useEffect(() => {
+    if (!zoneEdited.current) {
+      setBookingSettingsDraft(current => ({ ...current, storeTimeZone: initialBookingTimeZone(state.storeTimeZone, state.deviceBookingTimeZone) }))
+    }
+  }, [state.storeTimeZone, state.deviceBookingTimeZone])
 
   function updateBookingSettingsDraft(patch: Partial<typeof bookingSettingsDraft>) {
     dirty.current = true
+    if (patch.storeTimeZone !== undefined) zoneEdited.current = true
     setBookingSettingsDraft(current => ({ ...current, ...patch }))
   }
   function toggleBookingClosedDayDraft(day: string) {
@@ -75,11 +85,11 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
       const input = { ...draft, breakStartTime: breakEnabled ? draft.breakStartTime : null,
         breakEndTime: breakEnabled ? draft.breakEndTime : null }
       if (actions.onSaveAllBookingSettings) {
-        const result = await actions.onSaveAllBookingSettings(input, dirty.current)
-        if (result.bookingSaved) dirty.current = false
+        const result = await actions.onSaveAllBookingSettings(input, dirty.current || !state.storeTimeZone)
+        if (result.bookingSaved) { dirty.current = false; zoneEdited.current = false }
       } else {
         const saved = await actions.onSettingsSave(input)
-        if (saved !== false) dirty.current = false
+        if (saved !== false) { dirty.current = false; zoneEdited.current = false }
       }
     } finally {
       savingRef.current = false
@@ -130,13 +140,38 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   className="ndjc-admin-booking-settings-section"
                   style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
                 >
-                  <NdjcTextField label="Store time zone"
-                    value={bookingSettingsDraft.storeTimeZone}
-                    disabled={settingsLocked}
-                    placeholder="America/New_York"
-                    onChange={storeTimeZone => updateBookingSettingsDraft({ storeTimeZone })}
-                  />
-                  <EditItemBodySmallText>Use an IANA time zone, such as America/New_York.</EditItemBodySmallText>
+                  <BookingSettingLabel>Store time zone</BookingSettingLabel>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                    <EditItemBodySmallText>{bookingSettingsDraft.storeTimeZone
+                      ? bookingTimeZoneLabel(bookingSettingsDraft.storeTimeZone) : 'Choose a time zone'}</EditItemBodySmallText>
+                    <NdjcPillButton disabled={settingsLocked} onClick={() => {
+                      setZonePickerOpen(open => !open)
+                      setZoneSearch('')
+                    }}>{zonePickerOpen ? 'Close' : 'Change'}</NdjcPillButton>
+                  </div>
+                  <EditItemBodySmallText>{!state.storeTimeZone
+                    ? 'Confirm the suggested time zone when you save settings.'
+                    : 'Appointments and reminders use the store time zone.'}</EditItemBodySmallText>
+                  {zonePickerOpen && <>
+                    {state.deviceBookingTimeZone && <NdjcPillButton disabled={settingsLocked} onClick={() => {
+                      updateBookingSettingsDraft({ storeTimeZone: state.deviceBookingTimeZone || '' })
+                      setZonePickerOpen(false)
+                      setZoneSearch('')
+                    }}>Use device time zone</NdjcPillButton>}
+                    <NdjcTextField label="Search city or time zone" value={zoneSearch} disabled={settingsLocked}
+                      placeholder="e.g. Boston" onChange={setZoneSearch} />
+                    <NdjcSelectField label="Time zone" value={bookingSettingsDraft.storeTimeZone}
+                      disabled={settingsLocked} onChange={storeTimeZone => {
+                        if (!storeTimeZone) return
+                        updateBookingSettingsDraft({ storeTimeZone })
+                        setZonePickerOpen(false)
+                        setZoneSearch('')
+                      }}>
+                      <option value="">Select a time zone</option>
+                      {bookingTimeZoneOptions(zoneSearch, bookingSettingsDraft.storeTimeZone, state.deviceBookingTimeZone)
+                        .map(zone => <option key={zone} value={zone}>{bookingTimeZoneLabel(zone)}</option>)}
+                    </NdjcSelectField>
+                  </>}
                 </section>
 
                 <section

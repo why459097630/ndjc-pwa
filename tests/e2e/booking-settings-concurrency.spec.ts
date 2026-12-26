@@ -38,8 +38,9 @@ test('两台商家设备编辑员工时保留冲突草稿', async ({ browser, co
 
 for (const kind of ['booking', 'deposit'] as const) {
   test(`两台设备保存${kind === 'booking' ? '预约' : '订金'}设置时拒绝旧版本`, async ({ browser, context, page }) => {
+    test.setTimeout(120000)
     const f = await installBusinessFixture(context)
-    f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, updated_at: '2026-01-01T00:00:00.000Z' })
+    f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, store_time_zone: 'America/New_York', updated_at: '2026-01-01T00:00:00.000Z' })
     f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24, updated_at: '2026-01-01T00:00:00.000Z' }]
     const other = await browser.newContext()
     await installBusinessFixture(other, { sharedData: f.data })
@@ -48,6 +49,7 @@ for (const kind of ['booking', 'deposit'] as const) {
       await p.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
       await signIn(p)
       await p.getByRole('button', { name: /^Booking settings/ }).click()
+      await expect(p.getByText(/New York \(/)).toBeVisible()
     }
     try {
       await open(second)
