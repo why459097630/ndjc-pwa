@@ -95,7 +95,7 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
         <EditItemHeaderText title="Booking settings" subtitle="Manage online booking rules, availability, and deposits." />
         <section className="ndjc-admin-booking-settings-content" style={{ width: '100%', display: 'grid',
           gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection + 8 }}>
-          <SettingsGroup title="Basic settings">
+          <SettingsGroup title="General">
                 <section
                   className="ndjc-admin-booking-settings-section"
                   style={{
@@ -125,19 +125,18 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                 </section>
 
           </SettingsGroup>
-          <SettingsGroup title="Booking time">
+          <SettingsGroup title="Availability">
                 <section
                   className="ndjc-admin-booking-settings-section"
-                  style={{
-                    width: '100%',
-                    display: 'grid',
-                    gap: APK_EDIT_ITEM_UI.labelGap
-                  }}
+                  style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
                 >
-                  <NdjcSelectField label="Booking window" value={String(bookingSettingsDraft.bookingWindowDays)}
-                    disabled={settingsLocked} onChange={value => updateBookingSettingsDraft({ bookingWindowDays: Number(value) })}>
-                    {[1, 2, 3, 4, 5, 6, 7].map(days => <option key={days} value={days}>{days === 1 ? '1 day' : `${days} days`}</option>)}
-                  </NdjcSelectField>
+                  <NdjcTextField label="Store time zone"
+                    value={bookingSettingsDraft.storeTimeZone}
+                    disabled={settingsLocked}
+                    placeholder="America/New_York"
+                    onChange={storeTimeZone => updateBookingSettingsDraft({ storeTimeZone })}
+                  />
+                  <EditItemBodySmallText>Use an IANA time zone, such as America/New_York.</EditItemBodySmallText>
                 </section>
 
                 <section
@@ -194,6 +193,56 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                     gap: APK_EDIT_ITEM_UI.labelGap
                   }}
                 >
+                  <BookingSettingLabel>Closed days</BookingSettingLabel>
+
+                  <section
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: 8
+                    }}
+                  >
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+                      <NdjcPillButton
+                        key={day}
+                        selected={bookingSettingsDraft.closedDays.includes(day)}
+                        disabled={settingsLocked}
+                        onClick={() => {
+                          if (settingsLocked) return
+                          toggleBookingClosedDayDraft(day)
+                        }}
+                      >
+                        {day}
+                      </NdjcPillButton>
+                    ))}
+                  </section>
+                </section>
+          </SettingsGroup>
+          <SettingsGroup title="Booking rules">
+                <section
+                  className="ndjc-admin-booking-settings-section"
+                  style={{
+                    width: '100%',
+                    display: 'grid',
+                    gap: APK_EDIT_ITEM_UI.labelGap
+                  }}
+                >
+                  <NdjcSelectField label="Booking window" value={String(bookingSettingsDraft.bookingWindowDays)}
+                    disabled={settingsLocked} onChange={value => updateBookingSettingsDraft({ bookingWindowDays: Number(value) })}>
+                    {[1, 2, 3, 4, 5, 6, 7].map(days => <option key={days} value={days}>{days === 1 ? '1 day' : `${days} days`}</option>)}
+                  </NdjcSelectField>
+                </section>
+
+                <section
+                  className="ndjc-admin-booking-settings-section"
+                  style={{
+                    width: '100%',
+                    display: 'grid',
+                    gap: APK_EDIT_ITEM_UI.labelGap
+                  }}
+                >
                   <NdjcSelectField label="Default service duration" value={String(bookingSettingsDraft.defaultDurationMinutes)}
                     disabled={settingsLocked} onChange={value => updateBookingSettingsDraft({ defaultDurationMinutes: Number(value) })}>
                     {Array.from(new Set([15, 30, 45, 60, 90, 120, bookingSettingsDraft.defaultDurationMinutes]))
@@ -239,56 +288,6 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   </section>
                 </section>
 
-          </SettingsGroup>
-          <SettingsGroup title="Booking restrictions">
-                <section
-                  className="ndjc-admin-booking-settings-section"
-                  style={{ width: '100%', display: 'grid', gap: APK_EDIT_ITEM_UI.labelGap }}
-                >
-                  <NdjcTextField label="Store time zone"
-                    value={bookingSettingsDraft.storeTimeZone}
-                    disabled={settingsLocked}
-                    placeholder="America/New_York"
-                    onChange={storeTimeZone => updateBookingSettingsDraft({ storeTimeZone })}
-                  />
-                  <EditItemBodySmallText>Use an IANA time zone, such as America/New_York.</EditItemBodySmallText>
-                </section>
-
-                <section
-                  className="ndjc-admin-booking-settings-section"
-                  style={{
-                    width: '100%',
-                    display: 'grid',
-                    gap: APK_EDIT_ITEM_UI.labelGap
-                  }}
-                >
-                  <BookingSettingLabel>Closed days</BookingSettingLabel>
-
-                  <section
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      gap: 8
-                    }}
-                  >
-                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-                      <NdjcPillButton
-                        key={day}
-                        selected={bookingSettingsDraft.closedDays.includes(day)}
-                        disabled={settingsLocked}
-                        onClick={() => {
-                          if (settingsLocked) return
-                          toggleBookingClosedDayDraft(day)
-                        }}
-                      >
-                        {day}
-                      </NdjcPillButton>
-                    ))}
-                  </section>
-                </section>
-
                 <section
                   className="ndjc-admin-booking-settings-section"
                   style={{
@@ -304,7 +303,6 @@ export function ShowcaseAdminBookingSettings({ state, actions }: {
                   </NdjcSelectField>
                   <EditItemBodySmallText>How far in advance customers must book.</EditItemBodySmallText>
                 </section>
-
           </SettingsGroup>
           <SettingsGroup title="Reminders">
                 <section
