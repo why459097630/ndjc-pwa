@@ -5,6 +5,9 @@ import { selectTime } from './time-picker-helper'
 
 test('门店休息设置保存、恢复并限制顾客选时与改期', async ({ browser, context, page }) => {
   const fixture = await installBusinessFixture(context)
+  fixture.data.appointment_settings.push({
+    store_id: fixtureStore, enabled: true, store_time_zone: 'UTC', updated_at: '2026-01-01T00:00:00.000Z'
+  })
   test.setTimeout(120000)
   const day = new Date(Date.now() + 48 * 3600000).toISOString().slice(0, 10)
   fixture.data.appointment_requests.push({

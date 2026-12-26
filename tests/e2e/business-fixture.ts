@@ -1028,7 +1028,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           (employees === null || employees.length > 0) }
       })
       const available = times.some(slot => slot.available)
-      return reply(route, { time_zone: 'UTC', duration_minutes: 30, days: [{
+      return reply(route, { time_zone: settings?.store_time_zone || 'UTC', duration_minutes: 30, days: [{
         date: day, available, reason: available ? '' : 'No available times', times
       }] })
     }
