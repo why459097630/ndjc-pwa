@@ -14,6 +14,11 @@ test('日周排班表不显示空预约提示，日视图员工标题只显示�
   await expect(calendar).toBeVisible()
   const header = calendar.locator('[data-booking-calendar-header]')
   await expect(header.getByText('Alex', { exact: true })).toBeVisible()
+  await expect.poll(() => header.getByText('Alex', { exact: true }).evaluate(name => {
+    const cell = name.closest('[data-calendar-date]')!.getBoundingClientRect()
+    const text = name.getBoundingClientRect()
+    return Math.abs((cell.left + cell.right - text.left - text.right) / 2)
+  })).toBeLessThan(2)
   await expect(header).toHaveText('TimeAlex')
   await expect(page.getByText('No appointments in this period')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Week', exact: true }).click()

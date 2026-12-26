@@ -326,7 +326,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                   color: colors.textStrong, cursor: 'pointer', textAlign: 'center', fontSize: 12 }}>
                 <span style={{ color: colors.textMuted, fontSize: 11 }}>{c.title.split(',')[0]}</span>
                 <span style={{ fontWeight: 700 }}>{displayDate(c.date)}</span>
-              </button> : <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+              </button> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minWidth: 0 }}>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 14 }}>{c.title}</span>
               </div>}
             </div>)}
