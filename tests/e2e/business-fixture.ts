@@ -224,8 +224,9 @@ export async function installBusinessFixture(context: BrowserContext, options: {
     if (existing) Object.assign(existing, summary)
     else data.chat_thread_summaries.push(summary)
   }
-  await context.route(fixtureOrigin + '/**', async (route) => {
-    const req = route.request(), url = new URL(req.url()), method = req.method(), path = url.pathname
+  const handleBusinessRequest = async (route: Route) => {
+    const req = route.request(), url = new URL(req.url()), method = req.method()
+    const path = url.pathname === '/api/booking-payments' ? '/functions/v1/booking_payments' : url.pathname
     if (method === 'OPTIONS') return reply(route, {})
     if (path === '/storage/v1/object/public/chat-images' || path.startsWith('/storage/v1/object/public/chat-images/')) {
       if (method === 'GET') return reply(route, { message: 'Chat images require a signed URL' }, 403)
@@ -1265,7 +1266,9 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, matched)
     }
     return route.fallback()
-  })
+  }
+  await context.route(fixtureOrigin + '/**', handleBusinessRequest)
+  await context.route('**/api/booking-payments', handleBusinessRequest)
   return { data, requests, chatImageSignatureResults, unexpected: base.unexpected,
     failAnnouncementUploadsAfter(skip: number, count: number) { announcementUploadFailure = { skip, count } },
     failChatUploadsAfter(skip: number, count: number) { uploadFailureWindow = { skip, count } },

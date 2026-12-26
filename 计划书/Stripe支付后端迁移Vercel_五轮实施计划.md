@@ -29,3 +29,17 @@
 ## 边界
 
 UI 包仅负责展示。支付和数据库权限放在服务端及 RPC。无关页面、云端续费和其他推送链路不修改。测试配置不提交 Git，服务角色密钥不得进入浏览器。
+
+## 部署配置与验收
+
+Vercel PWA 项目的服务端变量为 `STRIPE_SECRET_KEY`、`STRIPE_CONNECT_WEBHOOK_SECRET`、`APP_CLOUD_SUPABASE_SERVICE_ROLE_KEY`、`NDJC_PWA_ORIGIN`。前两项分别使用对应模式的 Stripe 平台密钥和 Connect 端点签名密钥。服务角色使用现有 Supabase 项目的私有 service_role JWT，禁止添加 `NEXT_PUBLIC_` 前缀。保留已有的 `NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL` 和公开客户端密钥。`NDJC_PWA_ORIGIN` 填实际 PWA 的 HTTPS 根地址，不带路径。
+
+本地 `.env.local` 使用 `sk_test_` 和对应测试端点签名密钥，开发时可将 `NDJC_PWA_ORIGIN` 设为 `http://localhost:3000`。生产 Vercel 使用 `sk_live_` 和正式 Connect 端点签名密钥。两边均可指向同一数据库，测试必须使用专用商户。先在 Supabase SQL Editor 执行 `insert into public.stripe_payment_test_stores(store_id) values ('测试商户ID');`，该商户须尚无支付账户、申请或付款记录。已有测试商户已由迁移自动登记。
+
+先配置 Stripe Connect 的连接账户事件端点 `/api/booking-payments/webhook`，订阅 `account.updated`、`checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.expired`、`payment_intent.payment_failed`、`charge.refunded`。测试和正式环境分别配置端点及签名密钥。确认服务端配置后设置 `NEXT_PUBLIC_BOOKING_PAYMENTS_BACKEND=vercel` 并重新部署。该公开变量在构建时生效，未设置时继续使用原 Edge 入口。
+
+确认 Vercel 工作入口可用后，在 Supabase Vault 将 `ndjc_booking_payments_worker_url` 更新为 PWA 的 `/api/booking-payments/worker` 完整地址。保留现有 worker token 和调度，确保只有一条支付工作链路在执行。旧 Edge 密钥和代码暂时保留。回退时先恢复原工作入口地址，再将公开后端变量恢复为 `edge` 并重新部署，同时恢复原 Stripe 端点配置。
+
+验收依次检查商家绑定和状态刷新、游客报价和支付返回、商家取消退款、Webhook 重放及后台恢复。使用测试商户验证 Test 模式，正式模式需另行验证真实配置和回调投递。浏览器模拟使用测试夹具，不能证明真实 Stripe 收款或退款已成功。
+
+本轮已通过 10 项服务端与数据库集成测试、26 项桌面和移动端 Playwright 测试以及 Next.js 生产构建。浏览器覆盖账户设置、预约支付返回、退款显示和接口拒绝未授权请求。数据库迁移已应用至 app-cloud-us。真实 Stripe 凭据和端点尚未在 Vercel 配齐，正式切换及真实交易验收待完成。现有 Edge 路径和调度保留运行。

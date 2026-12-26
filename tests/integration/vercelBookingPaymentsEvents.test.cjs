@@ -16,14 +16,25 @@ test('signed payment events call the idempotent database RPC', async () => {
   const calls = []
   const { load } = createPaymentHarness(async (url, options) => {
     calls.push([url, options])
+    if (url.includes('/booking_deposit_payments?')) return json([{ stripe_mode: 'test', stripe_account_id: 'acct_fixture' }])
     if (url.endsWith('/rpc/ndjc_deposit_apply_payment_v2')) return json('paid')
     throw Error(url)
   })
   const handle = load('event-handler').handlePaymentEvent
   assert.equal((await handle(signed(event), 'webhook')).status, 200)
   assert.equal((await handle(signed(event), 'webhook')).status, 200)
-  assert.equal(calls.length, 2)
-  assert.equal(JSON.parse(calls[0][1].body).p_booking_id, booking)
+  assert.equal(calls.length, 4)
+  assert.equal(JSON.parse(calls[1][1].body).p_booking_id, booking)
+})
+test('a signed event cannot update a booking in the other Stripe mode', async () => {
+  const calls = []
+  const { load } = createPaymentHarness(async url => {
+    calls.push(url)
+    return json([{ stripe_mode: 'live', stripe_account_id: 'acct_fixture' }])
+  })
+  const handle = load('event-handler').handlePaymentEvent
+  assert.equal((await handle(signed(event), 'webhook')).status, 409)
+  assert.equal(calls.length, 1)
 })
 test('invalid signatures and live events cannot modify test data', async () => {
   let calls = 0

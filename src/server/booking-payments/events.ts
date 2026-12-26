@@ -31,6 +31,10 @@ export async function webhook(req: Request) {
       throw new Failure(400, 'invalid_payment_event')
     }
     if (!Number.isInteger(event.created)) throw new Failure(400, 'invalid_payment_event')
+    const payments = await db('booking_deposit_payments?booking_id=eq.' + id + '&select=stripe_mode,stripe_account_id')
+    if (!payments[0] || payments[0].stripe_mode !== mode() || payments[0].stripe_account_id !== event.account) {
+      throw new Failure(409, 'stripe_payment_mismatch')
+    }
     await db('rpc/ndjc_deposit_apply_payment_v2', { p_booking_id: id, p_account: event.account,
       p_session: session.id, p_intent: session.payment_intent, p_amount: session.amount_total,
       p_currency: session.currency, p_paid_at: new Date(event.created * 1000).toISOString() })
@@ -61,6 +65,9 @@ export async function webhook(req: Request) {
   if (event.type === 'charge.refunded') {
     const charge = event.data?.object
     if (event.account && typeof charge?.payment_intent === 'string' && Number.isSafeInteger(charge.amount_refunded)) {
+      const payments = await db('booking_deposit_payments?stripe_account_id=eq.' + encodeURIComponent(event.account) +
+        '&stripe_payment_intent_id=eq.' + encodeURIComponent(charge.payment_intent) + '&select=stripe_mode')
+      if (!payments.some((p: any) => p.stripe_mode === mode())) return reply({ received: true })
       await db('rpc/ndjc_deposit_sync_refund', { p_account: event.account,
         p_intent: charge.payment_intent, p_amount: charge.amount_refunded })
     }

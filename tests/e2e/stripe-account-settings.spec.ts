@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
-import { fixtureOrigin, fixtureStore } from './cloud-fixture'
+import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
+
+const paymentEndpoint = (url: URL) => ['/functions/v1/booking_payments', '/api/booking-payments'].includes(url.pathname)
 
 async function openSettings(page: import('@playwright/test').Page) {
   await page.goto('/pwa/' + fixtureStore)
@@ -64,7 +66,7 @@ test('重新进入先显示缓存，刷新完成前禁止操作并更新状态',
     chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }]
   let release!: () => void
   const hold = new Promise<void>(resolve => { release = resolve })
-  await page.route(fixtureOrigin + '/functions/v1/booking_payments', async route => {
+  await page.route(paymentEndpoint, async route => {
     if (route.request().postDataJSON()?.action === 'payment_accounts_status') await hold
     await route.fallback()
   })
@@ -81,7 +83,7 @@ test('刷新失败保留缓存并允许重试，恢复前禁止账户操作', as
   await openSettings(page)
   await expect(page.getByText('Country · United States')).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await page.route(fixtureOrigin + '/functions/v1/booking_payments', async route => {
+  await page.route(paymentEndpoint, async route => {
     if (route.request().postDataJSON()?.action === 'payment_accounts_status') await route.fulfill({ status: 503, body: '{}' })
     else await route.fallback()
   })
@@ -89,7 +91,7 @@ test('刷新失败保留缓存并允许重试，恢复前禁止账户操作', as
   await expect(page.getByRole('alert').filter({ hasText: 'Unable to refresh' })).toBeVisible()
   await expect(page.getByText('Country · United States')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Replace Stripe account' })).toBeDisabled()
-  await page.unroute(fixtureOrigin + '/functions/v1/booking_payments')
+  await page.unroute(paymentEndpoint)
   await page.getByRole('button', { name: 'Reload settings' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'Unable to refresh' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Replace Stripe account' })).toBeEnabled()
