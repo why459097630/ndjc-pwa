@@ -1,3 +1,4 @@
+import { getShowcaseScopedAuthorization } from '../auth/showcaseGuestIdentity'
 import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { ShowcaseChatFacadeRepository } from '../chat/showcaseChatCloudRepository'
 import { PushDeviceRepository } from './domains/pushDeviceRepository'
@@ -903,11 +904,25 @@ async renameCategoryById(input: {
   }
 
   async bookingPaymentAction(storeId: string, action: string, payload: Record<string, unknown> = {}, clientId?: string): Promise<unknown> {
-    const url = this.functionUrl('booking_payments')
-    const body = { ...payload, storeId, action }
-    const [code, text] = clientId
-      ? await this.httpPost(url, body as ShowcaseRepositoryJson, null, storeId, clientId)
-      : await this.httpAuthPost(url, body as ShowcaseRepositoryJson, null, storeId)
+    const body = { ...payload, storeId, action } as ShowcaseRepositoryJson
+    let code: number
+    let text: string | null
+    if (process.env.NEXT_PUBLIC_BOOKING_PAYMENTS_BACKEND === 'vercel') {
+      const send = (authorization: string) => this.request('/api/booking-payments', {
+        method: 'POST', body, authorization,
+        extraHeaders: clientId ? { 'x-ndjc-client-id': clientId } : {}
+      })
+      const result = clientId
+        ? await send(await getShowcaseScopedAuthorization(clientId))
+        : await requestWithMerchantAuth(send)
+      code = result.code
+      text = result.body
+    } else {
+      const url = this.functionUrl('booking_payments')
+      ;[code, text] = clientId
+        ? await this.httpPost(url, body, null, storeId, clientId)
+        : await this.httpAuthPost(url, body, null, storeId)
+    }
     if (code === 409 && text) {
       try {
         if (JSON.parse(text)?.error === 'deposit_quote_changed') throw new BookingDepositQuoteChangedError()

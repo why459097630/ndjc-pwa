@@ -27,7 +27,7 @@ function accountProgress(account: any): 'needs_information' | 'verifying' | 'rea
   if (pending.length || requirements?.disabled_reason === 'requirements.pending_verification') return 'verifying'
   return 'needs_information'
 }
-async function updateAccount(store: string, accountId: string, patch: Record<string,unknown>) {
+export async function updateAccount(store: string, accountId: string, patch: Record<string,unknown>) {
   const res = await fetch(url() + '/rest/v1/store_payment_accounts?store_id=eq.' + encodeURIComponent(store) +
     '&stripe_account_id=eq.' + encodeURIComponent(accountId), {
     method: 'PATCH', headers: { apikey: serviceKey(), Authorization: 'Bearer ' + serviceKey(),
