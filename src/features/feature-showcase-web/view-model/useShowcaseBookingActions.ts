@@ -1,6 +1,7 @@
 'use client'
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
 import { pagedReadAppend, pagedReadPagination, refreshPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
+import { refreshCustomerBookingWindow } from './showcaseCustomerBookingRefresh'
 import { cacheAppointmentSettings, loadAppointmentsFromStorage as loadScopedAppointments, saveAppointmentsToStorage } from './showcaseViewModelUtils'
 import { BookingDepositQuoteChangedError } from '@/contracts/showcase-ui/bookingPayments'
 import { canCancelCustomerBooking } from '../booking/showcaseBookingDomain'
@@ -1612,7 +1613,7 @@ const {
         void repository.fetchAppointmentFilterRows({ storeId, clientId, merchant: false }).then(rows => {
           if (current()) setCustomerAppointmentFilterRows(rows)
         }).catch(error => { if (current()) console.warn('Booking filters refresh failed.', error) })
-        const snapshot = await refreshPagedRead(offset => repository.fetchAppointmentRequests({
+        const snapshot = await refreshCustomerBookingWindow(offset => repository.fetchAppointmentRequests({
           orderedForList: true, storeId, clientId, merchant: false,
           preferredDate: filtersInput.preferredDate, preferredDateGte: filtersInput.preferredDateGte,
           preferredDateLt: filtersInput.preferredDateLt, status: filtersInput.status,
