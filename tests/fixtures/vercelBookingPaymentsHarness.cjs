@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const ts = require('typescript')
 
-function createPaymentHarness(fetch, overrides = {}) {
+function createPaymentHarness(fetch, overrides = {}, storeMode = "test") {
   const env = {
     NODE_ENV: 'test', STRIPE_SECRET_KEY: 'sk_test_fixture',
     STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_fixture', NDJC_PWA_ORIGIN: 'https://pwa.example',
@@ -10,6 +10,8 @@ function createPaymentHarness(fetch, overrides = {}) {
     APP_CLOUD_SUPABASE_SERVICE_ROLE_KEY: 'service.fixture.jwt',
     NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY: 'anon-fixture', ...overrides
   }
+  const guardedFetch = (url, ...args) => String(url).endsWith('/rpc/ndjc_stripe_store_mode')
+    ? Promise.resolve(Response.json(storeMode)) : fetch(url, ...args)
   const cache = new Map()
   function load(name) {
     const file = path.resolve('src/server/booking-payments', name + '.ts')
@@ -22,7 +24,7 @@ function createPaymentHarness(fetch, overrides = {}) {
     } }).outputText
     const resolve = id => id.startsWith('./') ? load(id.slice(2)) : require(id)
     new Function('require', 'module', 'exports', 'process', 'fetch', js)(
-      resolve, module, module.exports, { env }, fetch
+      resolve, module, module.exports, { env }, guardedFetch
     )
     return module.exports
   }

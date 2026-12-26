@@ -1,5 +1,5 @@
 import { accountRow, accountReady, updateAccount } from './accounts'
-import { anonKey, db, env, Failure, mode, pwaOrigin, scopedHeaders, serviceKey, stripe, url, validId, supabaseHeaders } from './runtime'
+import { anonKey, db, env, Failure, mode, pwaOrigin, scopedHeaders, serviceKey, stripe, url, validId, supabaseHeaders, assertStoreMode } from './runtime'
 
 async function requireGuest(req: Request, store: string) {
   const client = (req.headers.get('x-ndjc-client-id') || '').trim()
@@ -45,6 +45,7 @@ export async function expireUnpaidCheckout(id: string, p: any): Promise<string> 
 }
 export async function guestAction(req: Request, input: any, store: string) {
   const client = await requireGuest(req, store)
+  await assertStoreMode(store)
   if (input.action === 'quote') {
     if (!validId(input.dishId)) throw new Failure(400, 'invalid_dish')
     const quote = await db('rpc/ndjc_booking_deposit_quote', { p_store_id: store, p_dish_id: input.dishId },

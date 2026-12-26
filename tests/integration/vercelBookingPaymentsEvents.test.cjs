@@ -38,8 +38,8 @@ test('worker rejects unauthorized requests and refunds on the original connected
   const { load } = createPaymentHarness(async (url, options = {}) => {
     calls.push([url, options])
     if (url.endsWith('/rpc/ndjc_verify_deposit_worker')) return json(JSON.parse(options.body).p_token === 'allowed')
-    if (url.endsWith('/rpc/ndjc_claim_expired_deposit_holds') || url.endsWith('/rpc/ndjc_claim_deposit_notifications')) return json([])
-    if (url.endsWith('/rpc/ndjc_claim_deposit_refunds')) return json([{ booking_id: booking, stripe_mode: 'test',
+    if (url.endsWith('/rpc/ndjc_claim_expired_deposit_holds_v2') || url.endsWith('/rpc/ndjc_claim_deposit_notifications_v2')) return json([])
+    if (url.endsWith('/rpc/ndjc_claim_deposit_refunds_v2')) return json([{ booking_id: booking, stripe_mode: 'test',
       stripe_account_id: 'acct_original', stripe_payment_intent_id: 'pi_fixture', amount_minor: 1000,
       refunded_minor: 250, refund_generation: 1 }])
     if (url === 'https://api.stripe.com/v1/refunds') return json({ id: 're_fixture', status: 'succeeded' })

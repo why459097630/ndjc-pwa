@@ -117,12 +117,12 @@ export async function worker(req: Request) {
     throw new Failure(403, 'worker_access_denied')
   }
   if (!/^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY'))) return reply({ idle: true })
-  const expired = await db('rpc/ndjc_claim_expired_deposit_holds', {})
+  const expired = await db('rpc/ndjc_claim_expired_deposit_holds_v2', { p_mode: mode() })
   for (let i = 0; i < expired.length; i += 5) {
     await Promise.allSettled(expired.slice(i, i + 5).map((p: any) => expireUnpaidCheckout(p.booking_id, p)))
   }
-  const refunds = await db('rpc/ndjc_claim_deposit_refunds', {})
-  const notifications = await db('rpc/ndjc_claim_deposit_notifications', {})
+  const refunds = await db('rpc/ndjc_claim_deposit_refunds_v2', { p_mode: mode() })
+  const notifications = await db('rpc/ndjc_claim_deposit_notifications_v2', { p_mode: mode() })
   // Bound concurrency to keep the scheduled invocation within the Edge runtime limits.
   for (const [rows, run] of [[refunds, processRefund], [notifications, sendBookingNotification]] as const) {
     for (let i = 0; i < rows.length; i += 5) {

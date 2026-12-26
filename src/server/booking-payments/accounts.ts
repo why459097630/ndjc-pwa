@@ -1,4 +1,4 @@
-import { env, mode, pwaOrigin, Failure, db, stripe, requireMerchant, validId, url, serviceKey, supabaseHeaders } from './runtime'
+import { env, mode, pwaOrigin, Failure, db, stripe, requireMerchant, validId, url, serviceKey, supabaseHeaders, assertStoreMode } from './runtime'
 
 export async function accountRow(store: string) {
   const rows = await db('store_payment_accounts?store_id=eq.' + encodeURIComponent(store) + '&select=*')
@@ -158,6 +158,7 @@ async function paymentAccountAction(input: any, store: string, current: any) {
 }
 export async function merchantAction(req: Request, input: any, store: string) {
   await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status'].includes(input.action))
+  await assertStoreMode(store)
   let account = await accountRow(store)
   if (['payment_accounts_status','create_stripe_account','resume_stripe_account','activate_stripe_account','cancel_stripe_account'].includes(input.action))
     return await paymentAccountAction(input, store, account)

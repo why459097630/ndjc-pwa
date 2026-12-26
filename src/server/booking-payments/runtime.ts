@@ -110,3 +110,9 @@ export async function stripe(path: string, fields?: URLSearchParams, account?: s
   }
   return await res.json()
 }
+
+export async function assertStoreMode(store: string) {
+  const expected = mode()
+  const assigned = await db('rpc/ndjc_stripe_store_mode', { p_store: store })
+  if (assigned !== expected) throw new Failure(409, 'stripe_mode_mismatch')
+}
