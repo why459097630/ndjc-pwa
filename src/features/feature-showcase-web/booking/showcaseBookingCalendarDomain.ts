@@ -7,6 +7,10 @@ import type { ShowcaseAppointmentCard } from '../../../contracts/showcase-ui/boo
 const dayMs = 86_400_000
 const datePattern = /^\d{4}-\d{2}-\d{2}$/
 
+export function isCalendarBookingStatus(status: string): boolean {
+  return ['pending', 'confirmed', 'completed'].includes(status.trim().toLowerCase())
+}
+
 export function calendarDateValue(date: string): number | null {
   if (!datePattern.test(date)) return null
   const value = Date.parse(date + 'T00:00:00Z')

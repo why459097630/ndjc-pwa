@@ -3,11 +3,16 @@ import { test } from 'node:test'
 import {
   addCalendarDays, calendarDateValue, calendarWeekStart, calendarToday, calendarMinuteNow,
   calendarEmployeeIntervals, calendarStoreIntervals, intersectCalendarIntervals,
-  layoutCalendarEntries, buildCalendarEntries
+  layoutCalendarEntries, buildCalendarEntries, isCalendarBookingStatus
 } from '../../../src/features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { BookingRepository } from '../../../src/features/feature-showcase-web/repositories/domains/bookingRepository'
 import type { CloudAppointmentRequest } from '../../../src/features/feature-showcase-web/repositories/showcaseRepositoryCommon'
 import type { ShowcaseAppointmentCard } from '../../../src/contracts/showcase-ui/booking'
+
+test('calendar displays only active and completed appointment statuses', () => {
+  for (const status of ['Pending', 'Confirmed', 'Completed']) assert.equal(isCalendarBookingStatus(status), true)
+  for (const status of ['No-show', 'Cancelled', 'Cancelled by customer', '']) assert.equal(isCalendarBookingStatus(status), false)
+})
 
 test('calendar dates use store timezone and stable Monday week boundaries @BOOKADMIN-01', () => {
   assert.equal(calendarDateValue('2027-02-30'), null)

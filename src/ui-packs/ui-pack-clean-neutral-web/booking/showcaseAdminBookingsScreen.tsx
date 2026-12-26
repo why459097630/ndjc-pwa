@@ -14,7 +14,8 @@ import React from 'react'
 import { ShowcaseReschedulePanel } from './showcaseRescheduleDialog'
 import { ShowcaseBookingCalendar, safeZone, type BookingCalendarMode } from './showcaseBookingCalendar'
 import { AdminBookingWorkspace } from './showcaseAdminBookingWorkspace'
-import { calendarToday } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
+import { calendarToday, isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
+import { bookingEmployeeStyle, bookingStatusFilterText, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 import type {
@@ -366,6 +367,12 @@ export function ShowcaseAdminAppointmentManager({
   actions: ShowcaseAdminAppointmentsActions
 }) {
   const [calendarMode, setCalendarMode] = React.useState<BookingCalendarMode>('list')
+  function changeCalendarMode(mode: BookingCalendarMode) {
+    if (mode !== 'list' && state.selectedStatusFilter !== 'All' && !isCalendarBookingStatus(state.selectedStatusFilter)) {
+      actions.onStatusFilterChange('All')
+    }
+    setCalendarMode(mode)
+  }
   const zone = safeZone(state.storeTimeZone || undefined)
   const [calendarDate, setCalendarDate] = React.useState(() => calendarToday(zone))
   React.useEffect(() => { setCalendarDate(calendarToday(zone)) }, [zone])
@@ -529,7 +536,7 @@ export function ShowcaseAdminAppointmentManager({
               calendarMode === 'week' && state.employeeBookingEnabled && !employees.some(e => e.id === state.selectedEmployeeFilter)
                 ? <NdjcInlineEmptyState title={employeeLoadError ? "Unable to load employees" : "Select an employee"}
                     message="Select an employee to view the week." verticalPadding={0} />
-                : actions.onLoadCalendar ? <ShowcaseBookingCalendar mode={calendarMode} onModeChange={setCalendarMode}
+                : actions.onLoadCalendar ? <ShowcaseBookingCalendar mode={calendarMode} onModeChange={changeCalendarMode}
                 timeZone={state.storeTimeZone} employeeBookingEnabled={state.employeeBookingEnabled}
                 date={calendarDate} onDateChange={setCalendarDate} employee={state.selectedEmployeeFilter}
                 statusFilter={state.selectedStatusFilter} serviceFilter={state.selectedServiceFilter}
@@ -585,8 +592,12 @@ export function ShowcaseAdminAppointmentManager({
                       }
                       bottom={
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                          <NdjcPillBadge selected>{appointmentStatusDisplayLabel(item)}</NdjcPillBadge>
-                          {(state.employeeBookingEnabled || Boolean(item.employeeId)) && (!item.employeeId || item.employeeName !== undefined) && <NdjcPillBadge tone={item.employeeId ? 'positive' : 'outline'}>
+                          <NdjcPillBadge style={{ color: bookingStatusStyle(item.statusLabel).text,
+                            background: bookingStatusStyle(item.statusLabel).background, border: '1px solid transparent' }}>
+                            {bookingStatusFilterText(appointmentStatusDisplayLabel(item))}
+                          </NdjcPillBadge>
+                          {(state.employeeBookingEnabled || Boolean(item.employeeId)) && (!item.employeeId || item.employeeName !== undefined) && <NdjcPillBadge tone={item.employeeId ? undefined : 'outline'}
+                            style={item.employeeId ? { ...bookingEmployeeStyle, border: '1px solid transparent' } : undefined}>
                             {item.employeeId ? item.employeeName || 'Assigned employee' : 'Unassigned'}
                           </NdjcPillBadge>}
                         </div>
@@ -758,7 +769,7 @@ export function ShowcaseAdminAppointmentManager({
                 </p>
               </section>
 
-                <AdminBookingWorkspace mode={calendarMode} onModeChange={setCalendarMode}
+                <AdminBookingWorkspace mode={calendarMode} onModeChange={changeCalendarMode}
                   date={calendarDate} today={calendarToday(zone)} onDateChange={setCalendarDate}
                   employee={state.selectedEmployeeFilter} employees={employees} employeeLoadError={employeeLoadError}
                   state={state} actions={actions} historyPickerOpen={showHistoryDatePicker}

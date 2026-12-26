@@ -5,6 +5,8 @@ import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState
 import type { ShowcaseEmployee } from '@/contracts/showcase-ui/employees'
 import { addCalendarDays, calendarWeekStart } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { AppointmentFilterRow } from '../common/showcaseBooking'
+import { bookingStatusFilterText, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
+import { isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { type BookingCalendarMode } from './showcaseBookingCalendar'
 import {
   NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField, NdjcDatePicker,
@@ -31,6 +33,10 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
   const dayOptions = Array.from(new Set([today, ...state.dateFilterOptions.filter(v => v !== 'All'), date])).sort()
   const listDate = state.historyDateFilter || state.selectedDateFilter
   const listDates = Array.from(new Set(['All', ...state.dateFilterOptions, ...(state.historyDateFilter ? [state.historyDateFilter] : [])]))
+  const statusOrder = ['All', 'Pending', 'Confirmed', 'Completed', 'No-show', 'Cancelled', 'Cancelled by customer']
+  const statusOptions = mode === 'list'
+    ? statusOrder.filter(status => state.statusFilterOptions.includes(status))
+    : state.statusFilterOptions.filter(status => status === 'All' || isCalendarBookingStatus(status))
   const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: 12, fontWeight: 600,
     color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }
   return <section style={{ display: 'grid', gap: 0, minWidth: 0 }}>
@@ -71,7 +77,9 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
       <AppointmentFilterRow label="Week" rowHeight={40} pillHeight={24} options={['Last week', 'This week', 'Next week']}
         selected={weekStart === thisWeek ? 'This week' : ''}
         onSelected={value => onDateChange(value === 'This week' ? thisWeek : addCalendarDays(weekStart, value === 'Last week' ? -7 : 7))} />}
-    <AppointmentFilterRow label="Status" rowHeight={40} pillHeight={24} options={state.statusFilterOptions} selected={state.selectedStatusFilter}
+    <AppointmentFilterRow label="Status" rowHeight={40} pillHeight={24} options={statusOptions} selected={state.selectedStatusFilter}
+      optionText={bookingStatusFilterText} optionColor={status => status === 'All'
+        ? undefined : bookingStatusStyle(status).text}
       onSelected={actions.onStatusFilterChange} />
     <AppointmentFilterRow label="Item" rowHeight={40} pillHeight={24} options={state.serviceFilterOptions} selected={state.selectedServiceFilter}
       onSelected={actions.onServiceFilterChange} />

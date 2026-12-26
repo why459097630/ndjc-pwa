@@ -1103,7 +1103,8 @@ export function NdjcPillBadge({
   disabled,
   className,
   allowOverflow = false,
-  tone
+  tone,
+  style
 }: {
   children: React.ReactNode
   selected?: boolean
@@ -1111,6 +1112,7 @@ export function NdjcPillBadge({
   className?: string
   allowOverflow?: boolean
   tone?: 'positive' | 'outline'
+  style?: React.CSSProperties
 }) {
   return (
     <span
@@ -1127,9 +1129,10 @@ export function NdjcPillBadge({
         overflow: allowOverflow ? 'visible' : 'hidden',
         textOverflow: allowOverflow ? 'clip' : 'ellipsis',
         cursor: 'default',
-        pointerEvents: 'none'
+        pointerEvents: 'none',
+        ...style
       }}
-      aria-hidden={tone ? undefined : true}
+      aria-hidden={tone || style ? undefined : true}
       title={tone && typeof children === 'string' ? children : undefined}
     >
       <span

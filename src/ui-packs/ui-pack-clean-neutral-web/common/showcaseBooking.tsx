@@ -351,6 +351,7 @@ export function AppointmentFilterRow({
   options,
   selected,
   optionText,
+  optionColor,
   rowHeight,
   pillHeight,
   onSelected
@@ -359,6 +360,7 @@ export function AppointmentFilterRow({
   options: string[]
   selected: string
   optionText?: (value: string) => string
+  optionColor?: (value: string) => string | undefined
   rowHeight?: number
   pillHeight?: number
   onSelected: (value: string) => void
@@ -462,7 +464,7 @@ export function AppointmentFilterRow({
     onSelected(option)
   }}
 >
-  {text}
+  <span style={{ color: optionColor?.(option) }}>{text}</span>
 </NdjcPillButton>
               </span>
             )

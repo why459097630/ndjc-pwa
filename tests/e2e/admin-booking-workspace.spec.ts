@@ -9,6 +9,54 @@ async function pick(page: Page, row: string, option: string) {
   }).getByRole('button', { name: option, exact: true }).click()
 }
 
+test('预约状态配色、员工标签及日周与列表的状态范围', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  const date = new Date().toISOString().slice(0, 10)
+  f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
+  f.data.store_employees.push({ id: 'emp-max', store_id: fixtureStore, name: 'Max', active: true, service_ids: ['dish-hair'] })
+  const statuses = [
+    ['Pending', 'pending', null], ['Confirmed', 'confirmed', null], ['Completed', 'completed', null],
+    ['No show', 'no_show', null], ['Merchant canceled', 'cancelled', 'merchant'], ['Customer canceled', 'cancelled', 'customer']
+  ] as const
+  for (const [index, [name, status, cancelledBy]] of statuses.entries()) {
+    const hour = String(9 + index).padStart(2, '0')
+    f.data.appointment_requests.push({
+      id: 'color-' + index, store_id: fixtureStore, client_id: defaultGuestId, employee_id: 'emp-max',
+      source_dish_id: 'dish-hair', service_title: 'Service ' + name, customer_name: 'Guest ' + name,
+      preferred_date: date, preferred_time: hour + ':00', booking_start_local: date + 'T' + hour + ':00:00',
+      booking_end_local: date + 'T' + hour + ':30:00', booking_duration_minutes: 30, booking_time_zone: 'UTC',
+      status, cancelled_by: cancelledBy, created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    })
+  }
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Appointments/ }).click()
+  const list = page.locator('.ndjc-admin-appointments-list-items')
+  const statusRow = page.locator('.ndjc-appointment-filter-row').filter({
+    has: page.locator('.ndjc-appointment-filter-label', { hasText: /^Status$/ })
+  })
+  for (const [name] of statuses) await expect(list.getByText(name, { exact: true }).first()).toBeVisible()
+  await expect(list.getByText('Max', { exact: true }).first()).toHaveCSS('color', 'rgb(107, 70, 161)')
+  await expect(statusRow.getByRole('button', { name: 'Pending' }).getByText('Pending')).toHaveCSS('color', 'rgb(180, 83, 9)')
+  await pick(page, 'Status', 'Customer canceled')
+  await expect(statusRow.getByRole('button', { name: 'Customer canceled' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('tab', { name: 'Day', exact: true }).click()
+  await expect(statusRow.getByRole('button')).toHaveCount(4)
+  await expect(statusRow.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  const calendar = page.getByRole('region', { name: 'Scrollable booking calendar' })
+  await expect(calendar.getByRole('button', { name: /Guest Pending/ })).toHaveCSS('background-color', 'rgb(255, 243, 214)')
+  await expect(calendar.getByRole('button', { name: /Guest Confirmed/ })).toHaveCSS('background-color', 'rgb(230, 240, 255)')
+  await expect(calendar.getByRole('button', { name: /Guest Completed/ })).toHaveCSS('background-color', 'rgb(229, 245, 233)')
+  await expect(calendar.getByRole('button', { name: /Guest No show|Guest Merchant canceled|Guest Customer canceled/ })).toHaveCount(0)
+  await expect(page.getByText('Empty space may still be unavailable.')).toHaveCount(0)
+  await expect(page.getByText('Time off / breaks', { exact: false })).toBeVisible()
+  await pick(page, 'Status', 'Confirmed')
+  await page.getByRole('tab', { name: 'Week', exact: true }).click()
+  await expect(statusRow.getByRole('button', { name: 'Confirmed' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('tab', { name: 'List', exact: true }).click()
+  await expect(statusRow.getByRole('button', { name: 'Confirmed' })).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('预约工作区三种视图保持员工宽度和筛选行高，日历按钮位于 View 行', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.appointment_settings.push({ store_id: fixtureStore, enabled: true, employee_booking_enabled: true })
@@ -102,7 +150,7 @@ test('后台预约工作区联动员工、日期、状态和服务筛选，切�
   await pick(page, 'Status', 'All')
   await pick(page, 'Item', 'All')
   await expect(calendar.getByRole('button', { name: /Sam customer/ })).toBeVisible()
-  await expect(calendar.getByRole('button', { name: /Cancelled customer/ })).toBeVisible()
+  await expect(calendar.getByRole('button', { name: /Cancelled customer/ })).toHaveCount(0)
   await page.getByRole('tab', { name: 'Week', exact: true }).click()
   await expect(page.getByText('Last week', { exact: true })).toBeVisible()
   await expect(page.getByText('Next week', { exact: true })).toBeVisible()
@@ -127,6 +175,15 @@ test('后台预约工作区联动员工、日期、状态和服务筛选，切�
   await expect(calendar.getByRole('button', { name: /Sam customer/ })).toBeVisible()
   await chooseSelectValue(employee, 'emp-alex')
   await pick(page, 'Item', 'All')
-  await pick(page, 'Status', 'Cancelled')
-  await expect(calendar.getByRole('button', { name: /Cancelled customer/ })).toBeVisible()
+  const status = page.locator('.ndjc-appointment-filter-row').filter({
+    has: page.locator('.ndjc-appointment-filter-label', { hasText: /^Status$/ })
+  })
+  await expect(status.getByRole('button')).toHaveCount(4)
+  await expect(status.getByRole('button', { name: 'Merchant canceled' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'List', exact: true }).click()
+  await pick(page, 'Status', 'Merchant canceled')
+  await expect(page.locator('.ndjc-admin-appointments-list-items')).toContainText('Merchant canceled')
+  await page.getByRole('tab', { name: 'Week', exact: true }).click()
+  await expect(status.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(calendar.getByRole('button', { name: /Cancelled customer/ })).toHaveCount(0)
 })

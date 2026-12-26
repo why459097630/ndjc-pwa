@@ -1,0 +1,23 @@
+export const bookingStatusStyles = {
+  Pending: { text: '#B45309', background: '#FFF3D6' },
+  Confirmed: { text: '#1D4ED8', background: '#E6F0FF' },
+  Completed: { text: '#15803D', background: '#E5F5E9' },
+  neutral: { text: '#667085', background: '#F1F3F5' }
+} as const
+
+export const bookingEmployeeStyle = { color: '#6B46A1', background: '#F0E8FA' } as const
+
+export function bookingStatusStyle(status: string) {
+  const key = status.trim().toLowerCase()
+  if (key === 'pending') return bookingStatusStyles.Pending
+  if (key === 'confirmed') return bookingStatusStyles.Confirmed
+  if (key === 'completed') return bookingStatusStyles.Completed
+  return bookingStatusStyles.neutral
+}
+
+export function bookingStatusFilterText(status: string): string {
+  if (status === 'Cancelled') return 'Merchant canceled'
+  if (status === 'Cancelled by customer') return 'Customer canceled'
+  if (status === 'No-show') return 'No show'
+  return status
+}

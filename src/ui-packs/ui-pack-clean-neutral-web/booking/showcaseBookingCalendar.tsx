@@ -6,9 +6,10 @@ import type { ShowcaseAppointmentCard } from '../../../contracts/showcase-ui/boo
 import {
   addCalendarDays, calendarDateValue, calendarEmployeeIntervals, calendarMinuteNow,
   calendarMinuteText, calendarStoreIntervals, calendarToday, calendarWeekStart,
-  intersectCalendarIntervals, layoutCalendarEntries
+  intersectCalendarIntervals, layoutCalendarEntries, isCalendarBookingStatus
 } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { matchesAppointmentStatusAndService } from '../../../features/feature-showcase-web/booking/showcaseBookingDomain'
+import { bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton,
   NdjcListLoadingStatus, EditItemSectionTitle } from '../showcaseCommonComponents'
 
@@ -66,15 +67,6 @@ export function displayWeekRange(start: string, end: string): string {
   return firstYear === lastYear
     ? `${displayDate(start)} – ${displayDate(end)}, ${lastYear}`
     : `${displayDate(start)}, ${firstYear} – ${displayDate(end)}, ${lastYear}`
-}
-
-function bookingColors(status: string): { accent: string; background: string } {
-  switch (status.toLowerCase()) {
-    case 'pending': return { accent: colors.warning, background: colors.warningSoft }
-    case 'confirmed': return { accent: '#2563eb', background: 'rgba(37, 99, 235, 0.12)' }
-    case 'completed': return { accent: colors.success, background: colors.successSoft }
-    default: return { accent: colors.textMuted, background: colors.controlDisabledSurface }
-  }
 }
 
 export function safeZone(zone?: string): string {
@@ -231,6 +223,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
     return store && shift ? intersectCalendarIntervals(store, shift) : null
   }
   const matches = (card: ShowcaseAppointmentCard) =>
+    isCalendarBookingStatus(card.statusLabel) &&
     (!employeeBookingEnabled || selectedEmployee === 'all' || card.employeeId === selectedEmployee) &&
     matchesAppointmentStatusAndService(card, statusFilter, serviceFilter)
   const entries = (data?.entries || []).filter(e => matches(e.card))
@@ -291,20 +284,19 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
   return <section style={{ width: '100%', maxWidth: 1120,
     margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: APK_EDIT_ITEM_UI.sectionCardGap, minWidth: 0 }}>
     <style>{calendarGridStyles}</style>
-    <span style={{ color: colors.textMuted, fontSize: 12 }}>Time zone · {zone}</span>
+    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px',
+      color: colors.textMuted, fontSize: 12 }}>
+      <span>Time zone · {zone}</span>
+      {data && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+        <span aria-hidden style={{ width: 14, height: 12, borderRadius: 3,
+          border: `1px solid ${colors.border}`, backgroundColor: colors.controlDisabledSurface,
+          backgroundImage: offPattern }} /> Time off / breaks
+      </span>}
+    </div>
     {!data && !error && <NdjcListLoadingStatus text="Loading calendar…" />}
     {error && <div role="alert"><p>Unable to load the calendar.</p>
       <NdjcPillButton onClick={() => setRetry(n => n + 1)}>Retry</NdjcPillButton></div>}
     {data && <>
-      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px',
-        color: colors.textMuted, fontSize: 12 }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          <span aria-hidden style={{ width: 14, height: 12, borderRadius: 3,
-            border: `1px solid ${colors.border}`, backgroundColor: colors.controlDisabledSurface,
-            backgroundImage: offPattern }} /> Time off / breaks
-        </span>
-        <span>Empty space may still be unavailable.</span>
-      </div>
       <div role="region" aria-label="Scrollable booking calendar"
         style={{ minWidth: 0, border: `1px solid ${colors.border}`, borderRadius: 16, background: colors.surface,
           boxShadow: '0 2px 8px rgba(15, 23, 42, 0.045)' }}>
@@ -382,8 +374,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                   backgroundImage: offPattern, pointerEvents: 'none'
                 }} />)}
                 {layoutCalendarEntries(c.entries).map(({ item, lane, laneCount }) => {
-                  const palette = bookingColors(item.card.statusLabel)
-                  const duration = item.endMinute - item.startMinute
+                  const palette = bookingStatusStyle(item.card.statusLabel)
                   const cardHeight = (item.endMinute - item.startMinute) * minuteHeight - 2
                   const customer = item.card.customerName || 'Customer'
                   const time = calendarMinuteText(item.startMinute)
@@ -393,24 +384,16 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                     style={{ position: 'absolute', top: (item.startMinute - min) * minuteHeight + 1,
                       height: Math.max(2, cardHeight), left: `calc(${lane * 100 / laneCount}% + 2px)`,
                       width: `calc(${100 / laneCount}% - 4px)`, boxSizing: 'border-box', overflow: 'hidden',
-                      textAlign: 'left', borderRadius: 8, border: `1px solid ${palette.accent}`,
+                      textAlign: 'left', borderRadius: 8, border: `1px solid ${palette.text}`,
                       borderLeftWidth: 3, background: palette.background, color: colors.textStrong,
                       padding: cardHeight < 26 ? '0 3px' : '2px 6px', cursor: 'pointer',
                       display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
                       fontSize: 12, lineHeight: 1.15 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, width: '100%' }}>
-                      <strong style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer}</strong>
-                      {cardHeight >= 14 && <span aria-hidden title={item.card.statusLabel} style={{ marginLeft: 'auto',
-                        flex: '0 0 6px', width: 6, height: 6, borderRadius: '50%', background: palette.accent }} />}
-                    </span>
-                    {duration >= 30 && <span style={{ maxWidth: '100%', color: colors.textSecondary, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap' }}>{item.card.serviceTitle}</span>}
-                    {duration >= 60 && <span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0,
-                      maxWidth: '100%', color: colors.textSecondary, fontSize: 11, whiteSpace: 'nowrap' }}>
-                      <span>{time}</span>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', borderRadius: 4,
-                        padding: '1px 3px', color: palette.accent, border: `1px solid ${palette.accent}` }}>{item.card.statusLabel}</span>
-                    </span>}
+                    <strong style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {item.card.serviceTitle || 'General appointment'}
+                    </strong>
+                    {cardHeight >= 28 && <span style={{ maxWidth: '100%', color: colors.textSecondary, fontSize: 11,
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer}</span>}
                   </button>
                 })}
                 {c.date === today && currentMinute >= min && currentMinute < max && <div aria-hidden style={{

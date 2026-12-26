@@ -132,7 +132,7 @@ test('日周排班表纵向滚动时保留列标题', async ({ context, page }) 
   }
 })
 
-test('预约卡片按时长展示客户、服务和状态', async ({ context, page }) => {
+test('预约卡片按可用高度展示服务和客户，状态保留在可访问名称中', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   const date = new Date().toISOString().slice(0, 10)
   for (const [name, start, end, duration, status] of [
@@ -156,11 +156,14 @@ test('预约卡片按时长展示客户、服务和状态', async ({ context, pa
   const short = calendar.getByRole('button', { name: /Short, Test Haircut/ })
   const medium = calendar.getByRole('button', { name: /Medium, Test Haircut/ })
   const long = calendar.getByRole('button', { name: /Long, Test Haircut/ })
-  await expect(short).toContainText('Short')
-  await expect(short).not.toContainText('Test Haircut')
+  await expect(short).toContainText('Test Haircut')
+  await expect(short).not.toContainText('Short')
   await expect(medium).toContainText('Test Haircut')
-  await expect(long).toContainText('11:00')
-  await expect(long).toContainText(/completed/i)
+  await expect(medium).toContainText('Medium')
+  await expect(long).toContainText('Long')
+  await expect(long).not.toContainText('11:00')
+  await expect(long).not.toContainText(/completed/i)
+  await expect(long).toHaveAccessibleName(/Long, Test Haircut, 11:00, Completed/)
 })
 
 test('日周日历显示日期、预约摘要并可切换到当天 @BOOKADMIN-02', async ({ context, page }, testInfo) => {
