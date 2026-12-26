@@ -14,7 +14,7 @@ import React from 'react'
 import { ShowcaseReschedulePanel } from './showcaseRescheduleDialog'
 import { ShowcaseBookingCalendar, safeZone, type BookingCalendarMode } from './showcaseBookingCalendar'
 import { AdminBookingWorkspace } from './showcaseAdminBookingWorkspace'
-import { calendarToday, isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
+import { calendarToday, calendarWeekStart, isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { bookingEmployeeStyle, bookingStatusFilterText, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
@@ -373,9 +373,17 @@ export function ShowcaseAdminAppointmentManager({
     }
     setCalendarMode(mode)
   }
-  const zone = safeZone(state.storeTimeZone || undefined)
-  const [calendarDate, setCalendarDate] = React.useState(() => calendarToday(zone))
-  React.useEffect(() => { setCalendarDate(calendarToday(zone)) }, [zone])
+  const bookingToday = state.bookingToday ?? calendarToday(safeZone(state.storeTimeZone || undefined))
+  const [calendarDate, setCalendarDate] = React.useState(bookingToday)
+  const followsToday = React.useRef(true)
+  const onCalendarDateChange = (date: string) => {
+    followsToday.current = date === bookingToday ||
+      (calendarMode === 'week' && calendarWeekStart(date) === calendarWeekStart(bookingToday))
+    setCalendarDate(date)
+  }
+  React.useEffect(() => {
+    if (followsToday.current) setCalendarDate(bookingToday)
+  }, [bookingToday])
   const listScrollRef = React.useRef<HTMLElement | null>(null)
   const listScrollTop = React.useRef(0)
   React.useLayoutEffect(() => {
@@ -538,7 +546,7 @@ export function ShowcaseAdminAppointmentManager({
                     message="Select an employee to view the week." verticalPadding={0} />
                 : actions.onLoadCalendar ? <ShowcaseBookingCalendar mode={calendarMode} onModeChange={changeCalendarMode}
                 timeZone={state.storeTimeZone} employeeBookingEnabled={state.employeeBookingEnabled}
-                date={calendarDate} onDateChange={setCalendarDate} employee={state.selectedEmployeeFilter}
+                date={calendarDate} onDateChange={onCalendarDateChange} employee={state.selectedEmployeeFilter}
                 statusFilter={state.selectedStatusFilter} serviceFilter={state.selectedServiceFilter}
                 availableHours={state.availableHoursText} closedDays={state.closedDays}
                 breakStart={state.breakStartTime} breakEnd={state.breakEndTime}
@@ -770,7 +778,7 @@ export function ShowcaseAdminAppointmentManager({
               </section>
 
                 <AdminBookingWorkspace mode={calendarMode} onModeChange={changeCalendarMode}
-                  date={calendarDate} today={calendarToday(zone)} onDateChange={setCalendarDate}
+                  date={calendarDate} today={bookingToday} onDateChange={onCalendarDateChange}
                   employee={state.selectedEmployeeFilter} employees={employees} employeeLoadError={employeeLoadError}
                   state={state} actions={actions} historyPickerOpen={showHistoryDatePicker}
                   onHistoryPickerOpenChange={setShowHistoryDatePicker}

@@ -28,6 +28,7 @@ import type {
 } from '../showcaseUiContract'
 import type { appointmentsStatusFromCloud } from '../showcaseModels'
 import {
+  appointmentDateRange,
   nextClosedDaysAfterToggle,
   normalizeAppointmentAvailableHoursText,
   normalizeAppointmentBookingWindowDays,
@@ -104,6 +105,7 @@ type ShowcaseBookingActionsContext = {
   appointmentClosedDays: string[]
   appointmentRequests: CloudAppointmentRequest[]
   appointmentSettings: CloudAppointmentSettings
+  merchantBookingToday: string
   currentScreenRef: MutableRefLike
   customerAppointmentCards: ShowcaseAppointmentCard[]
   customerAppointmentsPagination: ShowcasePaginationRuntimeState
@@ -197,7 +199,7 @@ const {
   appointmentAdminEmployeeFilter, appointmentAdminStatusFilter, appointmentAvailableHoursText, appointmentBookingWindowDays, appointmentCards, appointmentClosedDays, appointmentCloudCancelledByFilterFromUi,
   appointmentCloudCancelledByNotFilterFromUi, appointmentCloudDateFiltersFromUi, appointmentCloudServiceFilterFromUi, appointmentCloudStatusFilterFromUi, appointmentContactDraft, appointmentCustomerDateFilter,
   appointmentCustomerServiceFilter, appointmentCustomerStatusFilter, appointmentDateDraft, appointmentDetailBackTargetRef, appointmentBackTargetRef, appointmentLocalDateKey, appointmentMinimumNotice,
-  appointmentNameDraft, appointmentNoteDraft, appointmentRequests, appointmentServiceDraft, appointmentSettings, appointmentSlotIntervalMinutes,
+  appointmentNameDraft, appointmentNoteDraft, appointmentRequests, appointmentServiceDraft, appointmentSettings, merchantBookingToday, appointmentSlotIntervalMinutes,
   appointmentSourceDishId, appointmentStatusAlertKey, appointmentStatusSubmittingId, appointmentTimeDraft, appointmentsEnabled, appointmentsRefreshing,
   appointmentsStatusFromCloud, appointmentsStatusToCloud, bindMerchantSessionToRepository, clientId, currentScreenRef,
   customerAppointmentCards, customerAppointmentDateOptions, customerAppointmentTimeOptionsForDate, customerAppointmentsPagination, defaultAppointmentSettings, detailBackTargetRef,
@@ -1139,7 +1141,7 @@ const {
         historyDate: appointmentAdminHistoryDateFilter,
         status: appointmentAdminStatusFilter,
         service: appointmentAdminServiceFilter,
-        today: appointmentLocalDateKey(new Date())
+        today: merchantBookingToday
       }).filter(item => appointmentAdminEmployeeFilter === 'all' ||
         (appointmentAdminEmployeeFilter === 'unassigned' ? !item.employeeId : item.employeeId === appointmentAdminEmployeeFilter))
     }
@@ -1170,7 +1172,7 @@ const {
 
       return {
         employee: input.employee ?? appointmentAdminEmployeeFilter,
-        ...appointmentCloudDateFiltersFromUi(dateFilter, historyDateFilter),
+        ...appointmentDateRange(dateFilter, historyDateFilter, merchantBookingToday),
         status: appointmentCloudStatusFilterFromUi(statusFilter),
         cancelledBy: appointmentCloudCancelledByFilterFromUi(statusFilter),
         cancelledByNot: appointmentCloudCancelledByNotFilterFromUi(statusFilter),
@@ -1199,9 +1201,9 @@ const {
     function appointmentFilterRowsToFutureDateOptions(
       rows: CloudAppointmentFilterRow[],
       statusFilterInput: string = 'All',
-      serviceFilterInput: string = 'All'
+      serviceFilterInput: string = 'All',
+      today: string = appointmentLocalDateKey(new Date())
     ): string[] {
-      const today = appointmentLocalDateKey(new Date())
 
       return [
         'All',
@@ -1822,7 +1824,7 @@ const {
     async function refreshAdminBookingBadge(): Promise<void> {
       try {
         const badge = await repository.fetchBookingBadge({
-          storeId, merchant: true, today: appointmentLocalDateKey(new Date())
+          storeId, merchant: true, today: merchantBookingToday
         })
         if (isAdminLoggedInRef.current) applyAdminPendingAppointmentCount(badge.count)
       } catch {

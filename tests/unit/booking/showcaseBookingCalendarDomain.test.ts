@@ -106,3 +106,13 @@ test('closed days and invalid shifts never become working intervals', () => {
   assert.equal(calendarStoreIntervals('2026-12-21', 'invalid', []), null)
   assert.deepEqual(calendarStoreIntervals('2026-12-21', 'invalid', ['Mon']), [])
 })
+
+test('merchant dates stay on the store day across midnight and DST', () => {
+  const zone = 'America/New_York'
+  assert.equal(calendarToday(zone, new Date('2026-12-26T04:59:59Z')), '2026-12-25')
+  assert.equal(calendarToday(zone, new Date('2026-12-26T05:00:00Z')), '2026-12-26')
+  assert.equal(calendarToday(zone, new Date('2027-03-14T06:59:59Z')), '2027-03-14')
+  assert.equal(calendarToday(zone, new Date('2027-03-14T07:00:00Z')), '2027-03-14')
+  assert.equal(calendarWeekStart(calendarToday(zone, new Date('2026-12-28T04:59:59Z'))), '2026-12-21')
+  assert.equal(calendarWeekStart(calendarToday(zone, new Date('2026-12-28T05:00:00Z'))), '2026-12-28')
+})

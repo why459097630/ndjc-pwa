@@ -162,6 +162,7 @@ export type ShowcaseAdminAppointmentsUiState = {
   minimumNotice: string
   defaultDurationMinutes?: number
   storeTimeZone?: string
+  bookingToday?: string
   employeeBookingEnabled?: boolean
   reminderMode?: ShowcaseBookingReminderMode
 

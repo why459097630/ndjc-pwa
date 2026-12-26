@@ -231,6 +231,7 @@ import {
   categoriesFromFavoriteRows,
   missingFavoriteIds
 } from './favorites/showcaseFavoritesDomain'
+import { useShowcaseMerchantBookingToday } from './view-model/useShowcaseMerchantBookingToday'
 import { runShowcaseCloudImageUploadWithVariants, type ShowcaseCloudLifecycleContext, runShowcaseLoadFromCloud, runShowcaseRefreshHomeMainData, runShowcaseRetryPendingSync } from './view-model/useShowcaseBootstrapModule'
 import { useShowcasePushRegistration, handleShowcaseBackInBootstrap, consumePendingPushRouteAfterAuthRestoreInBootstrap, handleShowcasePushRouteInBootstrap, installShowcaseBootstrapStartup, installShowcaseBootstrapRecovery, installShowcaseBootstrapPushRoutes, type PendingShowcasePushRoute, recoverShowcaseAfterLifecycleResume as recoverShowcaseAfterLifecycleResumeInBootstrap, useShowcaseBootstrapModule, useShowcaseBusinessCacheHydration } from './view-model/useShowcaseBootstrapModule'
 import { buildShowcaseLoginUiState, buildShowcaseChangePasswordUiState, useShowcaseAuthState } from './view-model/useShowcaseAuthState'
@@ -798,6 +799,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     screen === ShowcaseScreens.Appointments,
     screen === ShowcaseScreens.Detail ? selectedDishId : null
   )
+  const merchantBookingToday = useShowcaseMerchantBookingToday(appointmentSettings.storeTimeZone)
 
   const {
     announcements,
@@ -2489,6 +2491,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     loadFromSources,
     retryLast,
   } = useShowcaseBootstrapModule({
+    merchantBookingToday,
     hasExpandedAnnouncementWindow,
     adminHomeRefreshInFlightRef,
     adminHomeRefreshScopeRef,
@@ -3162,6 +3165,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     ensureAdminAppointmentPushTargetVisible,
     ensureCustomerAppointmentPushTargetVisible
   } = createShowcaseBookingActions({
+    merchantBookingToday,
     notificationBadgeEpochRef,
     isWriteAllowed,
     mergeDishEntities,
@@ -3317,6 +3321,17 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     sortedAppointmentsForStorage,
     storeId
   })
+
+  const lastMerchantBookingDay = useRef(merchantBookingToday)
+  useEffect(() => {
+    if (lastMerchantBookingDay.current === merchantBookingToday) return
+    lastMerchantBookingDay.current = merchantBookingToday
+    if (!isAdminLoggedIn) return
+    void refreshAdminBookingBadge()
+    if (screen === ShowcaseScreens.AdminAppointmentManager && appointmentAdminDateFilter === 'All' && !appointmentAdminHistoryDateFilter) {
+      void refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters())
+    }
+  }, [merchantBookingToday, isAdminLoggedIn, screen, appointmentAdminDateFilter, appointmentAdminHistoryDateFilter, refreshAdminBookingBadge, refreshAdminAppointmentsFromCloud, currentAdminAppointmentCloudFilters])
 
   useEffect(() => {
     customerAppointmentsRefreshRef.current = async () => {
@@ -3916,12 +3931,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   const activeProductForAppointment = appointmentProductFromDish(activeAppointmentDish)
 
-  const adminTodayDateKey = appointmentLocalDateKey(new Date())
-
   const dateFilterOptions = appointmentFilterRowsToFutureDateOptions(
     adminAppointmentFilterRows,
     appointmentAdminStatusFilter.trim() || 'All',
-    appointmentAdminServiceFilter.trim() || 'All'
+    appointmentAdminServiceFilter.trim() || 'All',
+    merchantBookingToday
   )
 
   const customerDateFilterOptions = [
@@ -4343,6 +4357,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     appointmentAdminHistoryDateFilter,
     adminAppointmentsPagination,
   }),
+    bookingToday: merchantBookingToday,
     initialListLoading,
     detailItem: adminDetailItem,
     editor: merchantBookingEditor.state,

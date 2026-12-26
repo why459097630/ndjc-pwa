@@ -32,7 +32,6 @@ import {
   type ShowcaseImageVariantName,
   canUseLocalStorage,
   nowMillis,
-  appointmentLocalDateKey,
   type DishCloudQueryFilters,
   type UploadedShowcaseImage,
   loadAppointmentsFromStorage,
@@ -197,6 +196,7 @@ export async function recoverShowcaseAfterLifecycleResume(
 }
 
 type ShowcaseBootstrapContext = {
+  merchantBookingToday: string
   hasExpandedAnnouncementWindow: () => boolean
   adminHomeRefreshInFlightRef: { current: string | null }
   adminHomeRefreshScopeRef: { current: string }
@@ -261,6 +261,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
   hasBusinessCloudApplied: () => boolean
 }) {
   const {
+    merchantBookingToday,
     adminHomeRefreshInFlightRef,
     adminHomeRefreshScopeRef,
     applyAdminPendingAppointmentCount,
@@ -380,7 +381,7 @@ export function useShowcaseBootstrapModule(context: ShowcaseBootstrapContext, li
         })(),
         (async () => {
           const badge = await repository.fetchBookingBadge({
-            storeId, merchant: true, today: appointmentLocalDateKey(new Date())
+            storeId, merchant: true, today: merchantBookingToday
           })
           if (isCurrent() && badge) applyAdminPendingAppointmentCount(badge.count)
         })(),
