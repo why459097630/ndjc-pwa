@@ -32,6 +32,7 @@ import {
 } from '../showcaseCommonComponents'
 import { AppointmentDateRow, AppointmentTimeGrid } from './showcaseBookingScheduleFields'
 import { AppointmentCatalogItemCard, CustomerBookingDetailInfoLine } from '../common/showcaseBooking'
+import { bookingDepositPaymentDisclosure } from './showcaseBookingDepositInfo'
 
 function AppointmentBookingProductSection({
   product,
@@ -302,6 +303,13 @@ export function ShowcaseAppointmentsScreen({
                         : 'Full refund if canceled at least ' + state.depositQuote.cancel_notice_hours +
                           (state.depositQuote.cancel_notice_hours === 1 ? ' hour' : ' hours') + ' before the appointment.'}
                     </p>
+                    {state.depositQuote.available && <p style={{
+                      margin: 0,
+                      color: APK_EDIT_ITEM_UI.body55,
+                      fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
+                      lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
+                      fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
+                    }}>{bookingDepositPaymentDisclosure}</p>}
                   </section>
                 )}
                 <AppointmentSubmitConfirmInfo
@@ -548,6 +556,8 @@ export function ShowcaseAppointmentsScreen({
                 Deposit · {formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency)} {state.depositQuote.currency.toUpperCase()}
                 {state.depositQuote.available ? ' · Payment required to reserve.' : ' · Online payments are currently unavailable.'}
               </MutedText>}
+              {state.depositQuote?.required && state.depositQuote.available && state.depositQuote.amount_minor != null &&
+                <EditItemBodySmallText>{bookingDepositPaymentDisclosure}</EditItemBodySmallText>}
               {state.depositQuote?.required && state.depositQuote.amount_minor == null && <MutedText>Booking deposit is being configured. Booking currently unavailable.</MutedText>}
               {state.depositQuoteFailed && actions.onRetryDepositQuote && <NdjcPillButton onClick={actions.onRetryDepositQuote}>
                 Retry deposit details

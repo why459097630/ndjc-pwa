@@ -1,5 +1,5 @@
 'use client'
-import { BookingDepositInfo } from './showcaseBookingDepositInfo'
+import { BookingDepositInfo, bookingDepositHistoryDisclosure } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 
 import {
@@ -241,6 +241,10 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
   value={item.timeRangeText || appointmentDetailTimeText(item.preferredDate, item.preferredTime)}
 />
 <BookingDepositInfo deposit={item.deposit} unavailable={item.depositStatusUnavailable} />
+{!item.depositStatusUnavailable && item.deposit &&
+  ['paid', 'refund_pending', 'refunded', 'retained', 'refund_failed', 'partially_refunded'].includes(item.deposit.state) && (
+    <EditItemBodySmallText>{bookingDepositHistoryDisclosure}</EditItemBodySmallText>
+  )}
 
 {item.createdAtText ? (
   <CustomerBookingDetailInfoLine
