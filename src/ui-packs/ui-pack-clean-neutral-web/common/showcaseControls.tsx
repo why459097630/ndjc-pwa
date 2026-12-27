@@ -1340,6 +1340,7 @@ export function NdjcToggleRow({
 export const NDJC_ADMIN_TOOL_UI = {
   emphasis: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
   actionGradient: 'linear-gradient(90deg, #ad46ff 0%, #e12afb 50%, #f6339a 100%)',
+  actionGlow: '0 6px 20px rgba(236, 72, 153, 0.26), 0 3px 12px rgba(168, 85, 247, 0.20)',
   weakText: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
   disabledBg: NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
   white: NDJC_GLOBAL_UI_TOKENS.colors.surface,
@@ -1402,7 +1403,10 @@ export function apkControlPillButtonStyle(
   if (tone === 'adminAction') {
     return {
       ...apkAdminActionButtonStyle(selected, disabled, fullWidth, pressed),
-      ...(selected && !disabled ? { background: NDJC_ADMIN_TOOL_UI.actionGradient } : {})
+      ...(selected && !disabled ? {
+        background: NDJC_ADMIN_TOOL_UI.actionGradient,
+        boxShadow: NDJC_ADMIN_TOOL_UI.actionGlow
+      } : {})
     }
   }
 

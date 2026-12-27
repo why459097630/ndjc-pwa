@@ -125,6 +125,7 @@ test('付款设置主次按钮统一外形并区分渐变与白色', async ({ co
   const primary = page.getByRole('button', { name: 'Continue setup' })
   const secondary = page.getByRole('button', { name: 'Change country' })
   await expect(primary).toHaveCSS('background-image', /linear-gradient/)
+  await expect(primary).toHaveCSS('box-shadow', /rgba\(236, 72, 153, 0\.26\)/)
   await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)')
   for (const button of [primary, secondary]) {
     await expect(button).toHaveCSS('height', '32px')
@@ -132,6 +133,7 @@ test('付款设置主次按钮统一外形并区分渐变与白色', async ({ co
     await expect(button).toHaveCSS('border-top-width', '0px')
   }
   await expect(secondary).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(secondary).toHaveCSS('box-shadow', 'none')
   await expect(secondary).toHaveCSS('color', 'rgb(43, 48, 51)')
   await secondary.click()
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
