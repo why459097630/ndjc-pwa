@@ -36,6 +36,7 @@ test('新增商品写入并在顾客首页显示 @ITEM-01 @EDIT-02', async ({ co
   await expect(page.getByText('New Test Service', { exact: true })).toBeVisible()
   await page.getByText('New Test Service', { exact: true }).click()
   const imageUrl = String(f.data.dish_images.find((r) => r.store_id === fixtureStore)?.image_url)
+    .replace('/object/public/dish-images/', '/object/sign/dish-images/') + '?token=test'
   await expect(page.locator('img').filter({ visible: true }).first()).toBeVisible()
   await expect.poll(() => page.locator('img').evaluateAll((images, url) =>
     images.some(img => img.getAttribute('src') === url && (img as HTMLImageElement).naturalWidth > 0), imageUrl)).toBeTruthy()

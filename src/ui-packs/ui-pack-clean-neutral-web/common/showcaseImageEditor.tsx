@@ -1075,6 +1075,7 @@ export function NdjcFullscreenImageViewerScreen({
 
 export function NdjcEditableImageGrid({
   imageUrls,
+  displayUrls,
   maxImages = 9,
   enabled = true,
   onPickImage,
@@ -1084,6 +1085,7 @@ export function NdjcEditableImageGrid({
   onPreviewImages
 }: {
   imageUrls: string[]
+  displayUrls?: string[]
   maxImages?: number
   enabled?: boolean
   onPickImage?: () => void
@@ -1097,6 +1099,7 @@ export function NdjcEditableImageGrid({
     .filter(Boolean)
     .filter((url, index, all) => all.indexOf(url) === index)
     .slice(0, maxImages)
+  const displayByUrl = new Map(imageUrls.map((url, index) => [url.trim(), displayUrls?.[index] || url]))
 
   const [previewIndex, setPreviewIndex] = React.useState<number | null>(null)
   const [isDragging, setIsDragging] = React.useState(false)
@@ -1620,7 +1623,7 @@ export function NdjcEditableImageGrid({
               style={getTileWrapperStyle(url, index)}
             >
               <ImageTile
-                src={url}
+                src={displayByUrl.get(url) || url}
                 label={`Image ${previewStartIndex + 1}`}
                 enabled={enabled && Boolean(onPickImage || onRemoveImage || onMoveImage)}
                 onRemove={enabled && onRemoveImage ? () => onRemoveImage(url) : undefined}
@@ -1676,7 +1679,7 @@ export function NdjcEditableImageGrid({
 
       {!onPreviewImages && previewIndex != null ? (
         <NdjcFullscreenImageViewerScreen
-          images={cleanImages}
+          images={cleanImages.map(url => displayByUrl.get(url) || url)}
           startIndex={previewIndex}
           onDismiss={() => setPreviewIndex(null)}
         />

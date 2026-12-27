@@ -172,6 +172,7 @@ export type ShowcaseEditDishUiState = {
   isRecommended: boolean
   isHidden: boolean
   imageUrls: string[]
+  imageDisplayUrls?: string[]
   imageVariants?: ShowcaseImageVariants | null
   isSaving: boolean
   isBlocking: boolean

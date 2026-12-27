@@ -13,6 +13,7 @@ import { useShowcaseMerchantBookingEditor } from './view-model/useShowcaseMercha
 import { useCloudServiceStatusDisplay } from './view-model/useCloudServiceStatusDisplay'
 import { useShowcaseChatImageAccess } from './chat/useShowcaseChatImageAccess'
 import { useShowcaseAnnouncementImageAccess, resolveAnnouncementCardImages } from './view-model/useShowcaseAnnouncementImageAccess'
+import { catalogImageFieldUrls, resolveCatalogImageFields, useShowcaseCatalogImageAccess } from './view-model/useShowcaseCatalogImageAccess'
 import { getDishTitle, mergeUniqueById, loadDishesFromStorage, loadManualCategoriesFromStorage, loadStoreProfileFromStorage, saveManualCategoriesToStorage, type DemoDish } from './showcaseModels';
 import { createShowcaseCloudRepository, type ChatMessage, type ChatThreadSummary, type CloudStoreServiceStatus, type CloudAppointmentRequest, type CloudAnnouncement, type ShowcaseCloudRepository } from './showcaseCloudRepository';
 import {
@@ -4148,8 +4149,29 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bannerMessage: offlineBannerMessage
   }
 
+  const resolveCatalogImage = useShowcaseCatalogImageAccess({
+    storeId,
+    merchantId: isAdminLoggedIn ? merchantSession?.authUserId || null : null,
+    clientId,
+    urls: [
+      ...effectiveHomeDishesForUi.flatMap(catalogImageFieldUrls),
+      ...adminVisibleDishes.flatMap(catalogImageFieldUrls),
+      ...favoriteCards.flatMap(catalogImageFieldUrls),
+      ...editDishImageUrls,
+      ...selectedDishImages,
+      ...customerAppointmentCards.flatMap(catalogImageFieldUrls),
+      ...appointmentCards.flatMap(catalogImageFieldUrls),
+      ...filteredAdminAppointmentCards.flatMap(catalogImageFieldUrls),
+      ...[activeProductForAppointment, chatPendingProduct, chatPendingAppointment].flatMap(item =>
+        item ? catalogImageFieldUrls(item) : []),
+      ...chatUiMessages.flatMap(message => [message.product, message.appointment, message.quoteDisplay?.product]
+        .flatMap(item => item ? catalogImageFieldUrls(item) : [])),
+      ...(bookingDetailsItem ? catalogImageFieldUrls(bookingDetailsItem) : [])
+    ]
+  })
+
   const homeState = { ...buildShowcaseHomeUiState({
-    effectiveHomeDishesForUi,
+    effectiveHomeDishesForUi: effectiveHomeDishesForUi.map(item => resolveCatalogImageFields(item, resolveCatalogImage)),
     selectedCategory,
     homeVisibleCategories,
     isLoading,
@@ -4184,7 +4206,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     canLogin,
   })
 
-  const detailState = { ...buildShowcaseDetailUiState({
+  const rawDetailState = buildShowcaseDetailUiState({
     unavailable: unavailableBookingDish?.storeId === storeId && unavailableBookingDish.id === selectedDishId,
     statusMessage,
     bottomBarState,
@@ -4197,7 +4219,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     safeDetailImageIndex,
     detailImageIndex,
     appointmentsEnabled,
-  }), depositQuote: detailDeposit.quote, depositQuoteFailed: detailDeposit.failed }
+  })
+  const detailState = { ...resolveCatalogImageFields(rawDetailState, resolveCatalogImage),
+    imageUrls: rawDetailState.imageUrls.map(url => resolveCatalogImage(url) || ''),
+    imageDisplayUrls: rawDetailState.imageDisplayUrls?.map(url => resolveCatalogImage(url) || ''),
+    depositQuote: detailDeposit.quote, depositQuoteFailed: detailDeposit.failed }
 
   const storeProfileState = buildShowcaseStoreProfileUiState({
     bottomBarState,
@@ -4235,7 +4261,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const favoritesState = buildShowcaseFavoritesUiState({
     bottomBarState,
     favoritesQuery,
-    favoriteCards,
+    favoriteCards: favoriteCards.map(item => resolveCatalogImageFields(item, resolveCatalogImage)),
     favoritesSelectedIds,
     favoriteIds,
     favoritesSortMode,
@@ -4275,6 +4301,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
   const appointmentsState = {
     ...baseAppointmentsState,
+    product: baseAppointmentsState.product ? resolveCatalogImageFields(baseAppointmentsState.product, resolveCatalogImage) : null,
     timeSlots: bookingTimeSlots,
     depositQuote: bookingDeposit.quote,
     depositQuoteFailed: bookingDeposit.failed,
@@ -4322,8 +4349,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     customerAppointmentsPagination,
   }),
     initialListLoading,
+    items: filteredCustomerAppointmentCards.map(item => resolveCatalogImageFields(item, resolveCatalogImage)),
     detailItem: screen === ShowcaseScreens.CustomerBookingDetails
-      ? customerAppointmentCards.find(item => item.id === bookingDetailsItem?.id) || bookingDetailsItem : null
+      ? (() => { const item = customerAppointmentCards.find(item => item.id === bookingDetailsItem?.id) || bookingDetailsItem
+        return item ? resolveCatalogImageFields(item, resolveCatalogImage) : null })() : null
   }
 
   const adminDetailItem = screen === ShowcaseScreens.AdminBookingDetails
@@ -4341,7 +4370,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const bookingEditorStartedRef = useRef('')
   const adminAppointmentsState = { ...buildShowcaseAdminAppointmentsUiState({
     appointmentsEnabled,
-    filteredAdminAppointmentCards,
+    filteredAdminAppointmentCards: filteredAdminAppointmentCards.map(item => resolveCatalogImageFields(item, resolveCatalogImage)),
     statusMessage,
     snackbarMessage,
     appointmentsRefreshing,
@@ -4367,7 +4396,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bookingToday: merchantBookingToday,
     deviceBookingTimeZone,
     initialListLoading,
-    detailItem: adminDetailItem,
+    detailItem: adminDetailItem ? resolveCatalogImageFields(adminDetailItem, resolveCatalogImage) : null,
     editor: merchantBookingEditor.state,
     settingsReadOnly: !isWriteAllowed,
     reschedule: rescheduleUi
@@ -4483,9 +4512,19 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   // Only display signed chat images. Keep the original references in messages and storage.
   const secureChatState = {
     ...chatState,
+    pendingProduct: chatState.pendingProduct ? resolveCatalogImageFields(chatState.pendingProduct, resolveCatalogImage) : null,
+    pendingAppointment: chatState.pendingAppointment ? resolveCatalogImageFields(chatState.pendingAppointment, resolveCatalogImage) : null,
+    composerQuoteDisplay: chatState.composerQuoteDisplay ? { ...chatState.composerQuoteDisplay,
+      product: chatState.composerQuoteDisplay.product ? resolveCatalogImageFields(chatState.composerQuoteDisplay.product, resolveCatalogImage) : null
+    } : chatState.composerQuoteDisplay,
     initialListLoading,
     messages: chatState.messages.map(message => ({
       ...message,
+      product: message.product ? resolveCatalogImageFields(message.product, resolveCatalogImage) : null,
+      appointment: message.appointment ? resolveCatalogImageFields(message.appointment, resolveCatalogImage) : null,
+      quoteDisplay: message.quoteDisplay ? { ...message.quoteDisplay,
+        product: message.quoteDisplay.product ? resolveCatalogImageFields(message.quoteDisplay.product, resolveCatalogImage) : null
+      } : undefined,
       imageUrls: message.imageUrls.map(resolveChatImage).filter((url): url is string => Boolean(url)),
       mediaDisplay: message.mediaDisplay ? {
         ...message.mediaDisplay,
@@ -4532,7 +4571,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     selectedCategory: adminItemsSelectedCategory,
     manualCategories,
     adminCategories,
-    dishes: adminVisibleDishes,
+    dishes: adminVisibleDishes.map(item => resolveCatalogImageFields(item, resolveCatalogImage)),
     pendingDeleteDishId,
     selectedDishIds: adminSelectedDishIds,
 
@@ -4610,6 +4649,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     hasUnsavedEditDraft,
     editDishPendingExitTarget,
   }),
+    imageDisplayUrls: editDishImageUrls.map(url => resolveCatalogImage(url) || url),
     depositMode: editDepositDraft.mode,
     depositInput: serviceDepositInput(editDepositDraft, depositCurrency),
     depositCurrency,

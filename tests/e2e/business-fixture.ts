@@ -232,7 +232,8 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (method === 'GET') return reply(route, { message: 'Chat images require a signed URL' }, 403)
     }
     if ((path === '/fixture-image.png' || path.startsWith('/storage/v1/object/public/') ||
-        path.startsWith('/storage/v1/object/sign/chat-images/') || path.startsWith('/storage/v1/object/sign/announcement-images/')) && method === 'GET') return route.fulfill({
+        path.startsWith('/storage/v1/object/sign/chat-images/') || path.startsWith('/storage/v1/object/sign/announcement-images/') ||
+        path.startsWith('/storage/v1/object/sign/dish-images/')) && method === 'GET') return route.fulfill({
       contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a8cAAAAASUVORK5CYII=', 'base64')
     })
     let body: any = null
@@ -286,6 +287,17 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       ? method + ' ' + path + '?refresh_token' : method + ' ' + path
     const response = responses.get(responseKey)?.shift()
     if (response) return reply(route, response.body, response.status)
+    if (path === '/storage/v1/object/sign/dish-images' && method === 'POST') {
+      const paths: string[] = Array.isArray(body?.paths) ? body.paths : []
+      const allowed = paths.filter(p => {
+        const store = p.split('/')[0]
+        return actor?.store === store || (store === fixtureStore && data.dishes.some(d =>
+          d.store_id === store && !d.hidden && JSON.stringify(d).includes('/' + p)))
+      })
+      return reply(route, paths.map(p => allowed.includes(p)
+        ? { path: p, signedURL: '/object/sign/dish-images/' + p + '?token=test' }
+        : { path: p, error: 'Access denied' }))
+    }
     if (path === '/storage/v1/object/sign/announcement-images' && method === 'POST') {
       const paths: string[] = Array.isArray(body?.paths) ? body.paths : []
       const allowed = paths.filter(p => {

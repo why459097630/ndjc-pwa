@@ -478,6 +478,7 @@ export function ShowcaseEditDish({
 
                 <NdjcEditableImageGrid
                   imageUrls={state.imageUrls}
+                  displayUrls={state.imageDisplayUrls}
                   maxImages={state.maxImages}
                   onPickImage={openEditImagePicker}
                   onRemoveImage={actions.onRemoveImage}
