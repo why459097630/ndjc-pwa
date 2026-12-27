@@ -99,12 +99,9 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
             {state.availability === 'unavailable' && <p role="status">This cloud store can no longer be renewed.</p>}
             {state.availability === 'unknown' && !state.error && (state.refreshingPrices ? <NdjcLoadingStatus text="Checking cloud status…" /> : <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>)}
             {state.hasPending ? <>
-              <NdjcPillButton disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcPillButton>
-              <NdjcPillButton disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcPillButton>
-              <button type="button" disabled={state.busy} onClick={actions.onDiscard}
-                style={{ border: 0, background: 'transparent', padding: 8, cursor: 'pointer' }}>
-                <EditItemBodySmallText>Clear saved checkout</EditItemBodySmallText>
-              </button>
+              <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcControlPillButton>
+              <NdjcControlPillButton tone="adminAction" active fullWidth disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcControlPillButton>
+              <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onDiscard}>Clear saved checkout</NdjcControlPillButton>
             </> : (state.availability === 'scheduled' || state.availability === 'payment') && <>
               <NdjcControlPillButton tone="accent" active fullWidth disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
                 {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
