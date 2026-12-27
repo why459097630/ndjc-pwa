@@ -107,7 +107,7 @@ test('从浏览器恢复页面时重新核实 Stripe 状态', async ({ context, 
   await expect(page.getByText('Country · Japan')).toBeVisible()
 })
 
-test('付款设置主次按钮统一外形并区分黑白配色', async ({ context, page }) => {
+test('付款设置主次按钮统一外形并区分渐变与白色', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_payment_status = [{ connected: true, country: 'US', mode: 'test',
     chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
@@ -124,7 +124,7 @@ test('付款设置主次按钮统一外形并区分黑白配色', async ({ conte
   await expect(page.getByText('Create a new account with a different country.')).toBeVisible()
   const primary = page.getByRole('button', { name: 'Continue setup' })
   const secondary = page.getByRole('button', { name: 'Change country' })
-  await expect(primary).toHaveCSS('background-color', 'rgb(43, 48, 51)')
+  await expect(primary).toHaveCSS('background-image', /linear-gradient/)
   await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)')
   for (const button of [primary, secondary]) {
     await expect(button).toHaveCSS('height', '32px')
