@@ -7,13 +7,20 @@ export function cx(...values: Array<string | false | null | undefined>): string 
   return values.filter(Boolean).join(' ')
 }
 
+// Change this value to update the shared brand color throughout the UI.
+const NDJC_BRAND_COLOR = '#E96B72'
+const brandChannels = [1, 3, 5].map(offset => parseInt(NDJC_BRAND_COLOR.slice(offset, offset + 2), 16))
+const brandRgb = brandChannels.join(', ')
+const brandPressed = '#' + brandChannels.map(channel =>
+  Math.round(channel * 0.85).toString(16).padStart(2, '0')).join('')
+
 export const APK_SHOWCASE_COLOR_TOKENS = {
-  accent: '#E96B72',
-  accentPressed: '#C94F56',
-  accentRgb: '233, 107, 114',
-  primary: '#B4232A',
-  primaryPressed: '#8F1D23',
-  primaryRgb: '180, 35, 42'
+  accent: NDJC_BRAND_COLOR,
+  accentPressed: brandPressed,
+  accentRgb: brandRgb,
+  primary: NDJC_BRAND_COLOR,
+  primaryPressed: brandPressed,
+  primaryRgb: brandRgb
 } as const
 
 export const NDJC_GLOBAL_UI_TOKENS = {
@@ -46,7 +53,7 @@ export const NDJC_GLOBAL_UI_TOKENS = {
     brandStrong: APK_SHOWCASE_COLOR_TOKENS.primary,
     brandStrongPressed: APK_SHOWCASE_COLOR_TOKENS.primaryPressed,
     brandStrongRgb: APK_SHOWCASE_COLOR_TOKENS.primaryRgb,
-    brandSoft: 'rgba(180, 35, 42, 0.08)',
+    brandSoft: `rgba(${brandRgb}, 0.08)`,
 
     success: '#15803D',
     successSoft: 'rgba(21, 128, 61, 0.12)',
@@ -425,8 +432,8 @@ export const APK_EDIT_ITEM_UI = {
   submitButtonFontSize: 15,
   submitButtonFontWeight: 800,
   submitButtonLineHeight: 20,
-  submitButtonShadow: '0 12px 24px rgba(180, 35, 42, 0.18)',
-  submitButtonPressedShadow: '0 8px 18px rgba(180, 35, 42, 0.14)',
+  submitButtonShadow: `0 12px 24px rgba(${brandRgb}, 0.18)`,
+  submitButtonPressedShadow: `0 8px 18px rgba(${brandRgb}, 0.14)`,
   submitButtonDisabledBg: 'rgba(15, 23, 42, 0.08)',
   submitButtonDisabledText: 'rgba(15, 23, 42, 0.32)',
 
