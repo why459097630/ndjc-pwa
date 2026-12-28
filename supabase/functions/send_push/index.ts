@@ -429,10 +429,20 @@ async function selectDevices(input: {
     throw new Error(`Failed to query push_devices: ${error.message}`);
   }
 
+  let activeMerchantId: string | null = null;
+  if (input.audiences.some(a => a === "chat_merchant" || a === "appointment_merchant")) {
+    const { data: membership, error: membershipError } = await supabase.from("store_memberships")
+      .select("auth_user_id").eq("store_id", input.storeId).eq("is_active", true).maybeSingle();
+    if (membershipError) throw new Error("Failed to verify push recipient membership");
+    activeMerchantId = membership?.auth_user_id || null;
+  }
+
   const seenTokens = new Set<string>();
   const devices: PushDeviceRow[] = [];
 
   for (const device of data || []) {
+    if ((device.audience === "chat_merchant" || device.audience === "appointment_merchant") &&
+        (!activeMerchantId || device.merchant_id !== activeMerchantId)) continue;
     const token = String(device.token || "").trim();
 
     if (!token) {
@@ -744,7 +754,7 @@ async function deleteInvalidPushDevice(
     .delete({ count: "exact" });
 
   if (deviceId) {
-    deleteQuery = deleteQuery.eq("id", deviceId);
+    deleteQuery = deleteQuery.eq("id", deviceId).eq("token", token);
   } else {
     deleteQuery = deleteQuery
       .eq("store_id", storeId)
@@ -1081,12 +1091,12 @@ async function resolveTargetDevices(req: Request, payload: PushRequest): Promise
 
 async function readAuthorizedChatMessage(payload: PushRequest, resolved: {
   storeId: string; actor: PushActor; data: Record<string, string>
-}): Promise<{ id: string; body: string; title: string }> {
+}): Promise<{ id: string; body: string; title: string; isRead: boolean }> {
   const id = cleanText(payload.message_id);
   const conversationId = cleanText(resolved.data.conversation_id);
   if (!id || !conversationId) throw new Error("Chat message reference is required");
   const { data: message, error } = await supabase.from("chat_messages")
-    .select("id,store_id,conversation_id,client_id,role,plain_text,has_images")
+    .select("id,store_id,conversation_id,client_id,role,plain_text,has_images,is_read")
     .eq("id", id).eq("store_id", resolved.storeId)
     .eq("conversation_id", conversationId).maybeSingle();
   if (error || !message) throw new Error("Chat message not found");
@@ -1095,7 +1105,7 @@ async function readAuthorizedChatMessage(payload: PushRequest, resolved: {
   const title = resolved.actor === "public"
     ? await resolveMerchantChatPushTitle(resolved.storeId, conversationId, "Customer")
     : "New message from your merchant";
-  return { id, body, title };
+  return { id, body, title, isRead: Boolean(message.is_read) };
 }
 
 async function dispatchPush(req: Request, payload: PushRequest): Promise<Response> {
@@ -1172,6 +1182,7 @@ async function dispatchPush(req: Request, payload: PushRequest): Promise<Respons
 
   const chatMessage = resolved.pushType === "chat_message"
     ? await readAuthorizedChatMessage(payload, resolved) : null;
+  if (chatMessage?.isRead) return responseJson({ ok: true, sent: 0, already_read: true });
   const environment = cleanText(payload.target_environment || payload.targetEnvironment || payload.data?.target_environment);
   const queueKey = chatMessage ? `chat:${chatMessage.id}` :
     resolved.pushType === "appointment_created" ? `booking:${cleanText(payload.appointment_id)}:pending` :
