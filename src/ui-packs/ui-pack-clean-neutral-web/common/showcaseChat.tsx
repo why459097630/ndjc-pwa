@@ -13,8 +13,8 @@ export const APK_CHAT_UI = {
   white: NDJC_GLOBAL_UI_TOKENS.colors.surface,
   brand: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
   green: NDJC_GLOBAL_UI_TOKENS.colors.success,
-  incomingBubble: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
-  outgoingBubble: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+  incomingBubble: NDJC_GLOBAL_UI_TOKENS.colors.surface,
+  outgoingBubble: NDJC_UI_COLORS.accent,
   surface: NDJC_GLOBAL_UI_TOKENS.colors.surface,
   softSurface: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
   unavailableSurface: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
@@ -490,13 +490,13 @@ return {
   minWidth: 0,
   maxWidth: '100%',
   border: outgoing && border === APK_CHAT_UI.richBubbleDefaultBorder
-    ? `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis}`
+    ? `1px solid ${APK_CHAT_UI.outgoingBubble}`
     : border,
   borderRadius: outgoing
     ? `${APK_CHAT_UI.textBubbleRadius}px ${APK_CHAT_UI.textBubbleTightRadius}px ${APK_CHAT_UI.textBubbleRadius}px ${APK_CHAT_UI.textBubbleRadius}px`
     : `${APK_CHAT_UI.textBubbleTightRadius}px ${APK_CHAT_UI.textBubbleRadius}px ${APK_CHAT_UI.textBubbleRadius}px ${APK_CHAT_UI.textBubbleRadius}px`,
   padding: APK_CHAT_UI.richBubblePadding,
-  color: outgoing ? NDJC_GLOBAL_UI_TOKENS.colors.surface : NDJC_GLOBAL_UI_TOKENS.colors.textBody,
+  color: outgoing ? NDJC_GLOBAL_UI_TOKENS.colors.surface : NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
   background: outgoing ? APK_CHAT_UI.outgoingBubble : APK_CHAT_UI.incomingBubble,
   boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
   boxSizing: 'border-box'
@@ -515,7 +515,7 @@ export const apkChatTextStyle: React.CSSProperties = {
 }
 
 export const apkChatTimeTextStyle: React.CSSProperties = {
-  color: APK_CHAT_UI.black55,
+  color: NDJC_UI_COLORS.mutedControlText,
   fontSize: NDJC_TEXT.sizes.small,
   lineHeight: NDJC_TEXT.lineHeights.small,
   fontWeight: NDJC_TEXT.weights.regular
@@ -780,14 +780,14 @@ export function apkChatRichBubbleFrameStyle(input: {
     maxWidth: '100%',
     minWidth: 0,
     border: input.outgoing && border === APK_CHAT_UI.richBubbleDefaultBorder
-      ? `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis}`
+      ? `1px solid ${APK_CHAT_UI.outgoingBubble}`
       : border,
     borderRadius: bubbleShape,
     padding: APK_CHAT_UI.richBubblePadding,
     display: 'block',
     color: NDJC_GLOBAL_UI_TOKENS.colors.textBody,
     background: input.outgoing
-      ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
+      ? APK_CHAT_UI.outgoingBubble
       : APK_CHAT_UI.incomingBubble,
     boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
     boxSizing: 'border-box',
