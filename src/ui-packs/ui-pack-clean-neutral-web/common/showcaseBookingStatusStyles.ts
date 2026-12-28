@@ -1,3 +1,5 @@
+import { NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
+
 export const bookingStatusStyles = {
   Pending: { text: '#B45309', background: '#FFF3D6' },
   Confirmed: { text: '#1D4ED8', background: '#E6F0FF' },
@@ -13,6 +15,15 @@ export function bookingStatusStyle(status: string) {
   if (key === 'confirmed') return bookingStatusStyles.Confirmed
   if (key === 'completed') return bookingStatusStyles.Completed
   return bookingStatusStyles.neutral
+}
+
+export function bookingStatusSelectedStyle(status: string) {
+  const style = bookingStatusStyle(status)
+  if (style === bookingStatusStyles.neutral) return undefined
+  return {
+    color: NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText,
+    background: style.text
+  }
 }
 
 export function bookingStatusFilterText(status: string): string {

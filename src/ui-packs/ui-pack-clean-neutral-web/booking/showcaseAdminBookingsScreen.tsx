@@ -26,7 +26,7 @@ import { ShowcaseReschedulePanel } from './showcaseRescheduleDialog'
 import { ShowcaseBookingCalendar, safeZone, type BookingCalendarMode } from './showcaseBookingCalendar'
 import { AdminBookingWorkspace } from './showcaseAdminBookingWorkspace'
 import { calendarToday, calendarWeekStart, isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
-import { bookingEmployeeStyle, bookingStatusFilterText, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
+import { bookingEmployeeStyle, bookingStatusFilterText, bookingStatusSelectedStyle, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 import type {
@@ -605,8 +605,13 @@ export function ShowcaseAdminAppointmentManager({
                       }
                       bottom={
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                          <NdjcPillBadge style={{ color: bookingStatusStyle(item.statusLabel).text,
-                            background: bookingStatusStyle(item.statusLabel).background, border: '1px solid transparent' }}>
+                          <NdjcPillBadge style={{
+                            ...(bookingStatusSelectedStyle(item.statusLabel) ?? {
+                              color: bookingStatusStyle(item.statusLabel).text,
+                              background: bookingStatusStyle(item.statusLabel).background
+                            }),
+                            border: '1px solid transparent'
+                          }}>
                             {bookingStatusFilterText(appointmentStatusDisplayLabel(item))}
                           </NdjcPillBadge>
                           {(state.employeeBookingEnabled || Boolean(item.employeeId)) && (!item.employeeId || item.employeeName !== undefined) && <NdjcPillBadge tone={item.employeeId ? undefined : 'outline'}
