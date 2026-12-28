@@ -82,3 +82,16 @@ test('segmented sorting uses the shared palette', async () => {
   assert.match(navigation, /NDJC_UI_COLORS\.sortUnselectedText/)
   assert.match(navigation, /NDJC_UI_COLORS\.border/)
 })
+
+test('select fields and their menus use the shared palette', async () => {
+  const controls = await readFile(new URL('showcaseControls.tsx', configDir), 'utf8')
+  const select = controls.slice(controls.indexOf('export function NdjcSelectField('), controls.indexOf('export function NdjcPasswordVisibilityToggle('))
+  assert.match(select, /borderColor: NDJC_UI_COLORS\.border/)
+  assert.match(select, /background: NDJC_UI_COLORS\.sheetBackground/)
+  assert.match(select, /NDJC_GLOBAL_UI_TOKENS\.optionChip\.tagBackground/)
+  assert.match(select, /NDJC_GLOBAL_UI_TOKENS\.optionChip\.tagText/)
+  assert.match(select, /NDJC_UI_COLORS\.pageBackground/)
+  assert.match(select, /NDJC_UI_COLORS\.disabledText/)
+  assert.match(select, /NDJC_UI_COLORS\.mutedControlText/)
+  assert.match(select, /NDJC_UI_COLORS\.accent/)
+})

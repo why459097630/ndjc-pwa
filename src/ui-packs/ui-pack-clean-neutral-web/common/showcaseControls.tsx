@@ -927,34 +927,39 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
         }
       }}
       style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex', justifyContent: 'space-between',
-        ...(compact ? { height: 40, minHeight: 40, padding: '0 12px', border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
+        ...(compact ? { height: 40, minHeight: 40, padding: '0 12px' } : {}),
+        ...(!isError && !disabled ? { borderColor: NDJC_UI_COLORS.border } : {}),
         gap: 12, textAlign: 'left', fontFamily: 'inherit', ...NDJC_TEXT_STYLES.input,
-        color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, cursor: disabled ? 'default' : 'pointer',
-        opacity: disabled ? 0.72 : 1 }}>
+        color: disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.titleText, cursor: disabled ? 'default' : 'pointer' }}>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{options[selected]?.content ?? 'Select'}</span>
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+        style={{ flexShrink: 0, color: disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.mutedControlText }}>
         <path d={open ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
       </svg>
     </button>
     {open && position && createPortal(<div ref={panel}
       style={{ position: 'fixed', left: position.left, top: position.top, bottom: position.bottom, width: position.width,
         maxHeight: position.maxHeight, boxSizing: 'border-box', padding: 4, zIndex: 1000010,
-        overflow: 'hidden', background: NDJC_UI_COLORS.modalBackground,
-        borderRadius: APK_EDIT_ITEM_UI.fieldRadius, border: `1px solid ${APK_EDIT_ITEM_UI.fieldBorderColor}`,
+        overflow: 'hidden', background: NDJC_UI_COLORS.sheetBackground,
+        borderRadius: APK_EDIT_ITEM_UI.fieldRadius, border: `1px solid ${NDJC_UI_COLORS.border}`,
         boxShadow: '0 8px 24px rgba(0,0,0,0.14)' }}>
       <div id={id + '-list'} role="listbox" aria-label={label} onMouseDown={event => event.preventDefault()}
         style={{ maxHeight: Math.max(30, position.maxHeight - 10), overflowY: 'auto', borderRadius: 10 }}>
         {options.map((option, index) => <div key={option.value} id={id + '-option-' + index}
           role="option" aria-selected={index === selected} aria-disabled={option.disabled || undefined}
           data-value={option.value} data-index={index}
+          onMouseEnter={() => { if (!option.disabled) setActive(index) }}
           onClick={() => choose(index)}
           style={{ minHeight: 38, padding: '8px 12px', boxSizing: 'border-box', display: 'flex', alignItems: 'center',
             justifyContent: 'space-between', gap: 8, borderRadius: 10, fontSize: NDJC_TEXT.sizes.body,
-            color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, opacity: option.disabled ? 0.45 : 1,
-            background: index === active || index === selected ? 'rgba(0,0,0,0.08)' : 'transparent',
+            color: option.disabled ? NDJC_UI_COLORS.disabledText : index === selected
+              ? NDJC_GLOBAL_UI_TOKENS.optionChip.tagText : NDJC_UI_COLORS.titleText,
+            background: index === selected ? NDJC_GLOBAL_UI_TOKENS.optionChip.tagBackground
+              : index === active && !option.disabled ? NDJC_UI_COLORS.pageBackground : 'transparent',
             fontWeight: index === selected ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.regular, cursor: option.disabled ? 'default' : 'pointer' }}>
-          {option.content}{index === selected && <span aria-hidden="true">✓</span>}
+          {option.content}{index === selected && <span aria-hidden="true"
+            style={{ color: option.disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.accent }}>✓</span>}
         </div>)}
       </div>
     </div>, document.body)}
