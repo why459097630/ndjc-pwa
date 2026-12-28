@@ -23,23 +23,33 @@ export function useShowcaseBookingAvailability(input: {
   const cache = useRef(new Map<string, Entry>())
   const pending = useRef(new Map<string, Promise<void>>())
   const generation = useRef(0)
+  const lastRequest = useRef({ key: '', at: 0 })
   const [revision, setRevision] = useState(0)
   const [, renderResult] = useState(0)
   const dishId = bookingOpen ? bookingDishId : detailDishId
   const key = dishId && storeId ? JSON.stringify([storeId, clientId, dishId, employeeMode]) : ''
   const retry = useCallback(() => {
     generation.current += 1
-    cache.current.clear()
+    // Preserve the displayed result while retrying the server.
+    for (const [key, entry] of cache.current) cache.current.set(key, { ...entry, updatedAt: 0, failed: true })
     pending.current.clear()
     setRevision(value => value + 1)
   }, [])
 
   useEffect(() => {
     if (!bookingOpen) return
-    const onFocus = () => retry()
+    const onFocus = () => {
+      if (document.visibilityState !== 'visible' || !key || pending.current.has(key)) return
+      if (lastRequest.current.key === key && Date.now() - lastRequest.current.at < 30_000) return
+      setRevision(value => value + 1)
+    }
     window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
-  }, [bookingOpen, retry])
+    document.addEventListener('visibilitychange', onFocus)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onFocus)
+    }
+  }, [bookingOpen, key])
 
   useEffect(() => {
     if (!key || !dishId) return
@@ -47,6 +57,7 @@ export function useShowcaseBookingAvailability(input: {
     if (!bookingOpen && existing && !existing.failed && Date.now() - existing.updatedAt < DISPLAY_MAX_AGE_MS) return
     let request = pending.current.get(key)
     if (!request) {
+      lastRequest.current = { key, at: Date.now() }
       const requestGeneration = generation.current
       request = repository.fetchBookingAvailability(storeId, dishId)
         .catch(() => null)

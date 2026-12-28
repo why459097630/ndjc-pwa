@@ -258,9 +258,10 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
       .catch(() => { if (active) setLoadFailed(true) })
       .finally(() => { if (active) setBusy(false) })
     return () => { active = false }
-  }, [management.load, reload])
+  }, [management.load, reload, actions.refreshRevision])
 
   React.useEffect(() => {
+    if (draft?.serviceIds == null) return
     let active = true
     const cached = management.readCachedServices?.()
     setServices(cached ?? [])
@@ -270,7 +271,7 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
       if (active) { setServices(rows); setServicesLoaded(true) }
     }).catch(() => { if (active) setServicesFailed(true) })
     return () => { active = false }
-  }, [management.loadServices])
+  }, [management.loadServices, draft?.serviceIds == null, actions.refreshRevision])
 
   async function save() {
     if (!draft || busy) return

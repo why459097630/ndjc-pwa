@@ -2948,7 +2948,17 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     }
 
     if (screen === ShowcaseScreens.AdminAppointmentManager || screen === ShowcaseScreens.AdminBookingDetails) {
+      if (background && screen === ShowcaseScreens.AdminAppointmentManager) setCalendarRefreshRevision(n => n + 1)
       await refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters(), background)
+      return
+    }
+    if (screen === ShowcaseScreens.AdminBookingSettings && background) {
+      const settings = await repository.fetchAppointmentSettings(storeId)
+      if (settings && currentScreenRef.current === screen) applyCloudAppointmentSettings(settings)
+      return
+    }
+    if (screen === ShowcaseScreens.AdminEmployeeManager && background) {
+      setEmployeeRefreshRevision(n => n + 1)
       return
     }
 
@@ -4900,6 +4910,8 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     openChatFromAppointment,
   })
 
+  const [calendarRefreshRevision, setCalendarRefreshRevision] = useState(0)
+  const [employeeRefreshRevision, setEmployeeRefreshRevision] = useState(0)
   const employeeCacheKey = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'employees')
   const serviceCacheKey = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'services')
   const bookingEmployeeCacheKey = showcaseReadKey(storeId, merchantSession?.authUserId ?? null, 'booking-employees')
@@ -5015,6 +5027,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
   const paymentSettingsActions = { accounts: stripeAccounts, readOnly: !isWriteAllowed, onBack: handleShowcaseBack, onBackToHome: closeToHome }
   const employeeManagerActions = {
     management: employeeManagement,
+    refreshRevision: employeeRefreshRevision,
     readOnly: !isWriteAllowed,
     onBack: handleShowcaseBack,
     onBackToHome: closeToHome
@@ -5075,6 +5088,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
   const adminAppointmentsActions = {
     paymentAction, depositSettings,
     ...bookingAdminActions, employeeManagement, onLoadCalendar: loadBookingCalendar, readCachedCalendar: readCachedBookingCalendar,
+    calendarRefreshRevision,
     onBookingStatusDraftChange: merchantBookingEditor.changeStatus,
     onBookingEmployeeDraftChange: merchantBookingEditor.changeEmployee,
     onSaveBookingEditor: () => merchantBookingEditor.save(bookingAdminActions.onSaveBookingChanges),

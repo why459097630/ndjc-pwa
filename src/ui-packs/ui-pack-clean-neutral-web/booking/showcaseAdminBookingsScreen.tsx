@@ -564,7 +564,8 @@ export function ShowcaseAdminAppointmentManager({
                 statusFilter={state.selectedStatusFilter} serviceFilter={state.selectedServiceFilter}
                 availableHours={state.availableHoursText} closedDays={state.closedDays}
                 breakStart={state.breakStartTime} breakEnd={state.breakEndTime}
-                load={actions.onLoadCalendar} readCached={actions.readCachedCalendar} onOpen={actions.onOpenBookingDetails} revision={calendarRevision} />
+                load={actions.onLoadCalendar} readCached={actions.readCachedCalendar} onOpen={actions.onOpenBookingDetails}
+                revision={calendarRevision + (actions.calendarRefreshRevision ?? 0)} />
                 : <NdjcInlineEmptyState title="Calendar unavailable" message="Refresh and try again." verticalPadding={0} />
             ) : state.initialListLoading ? <NdjcListLoadingStatus text="Loading appointments…" /> : state.items.length ? (
               <NdjcListContent

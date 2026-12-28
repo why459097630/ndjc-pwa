@@ -31,6 +31,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   const scopeRef = useRef(scope)
   const previousScope = useRef(scope)
   const requestSequence = useRef(0)
+  const lastVerifiedAt = useRef(0)
   const snapshotRequest = useRef<{ scope: string; promise: Promise<BookingPaymentStatus> } | null>(null)
   scopeRef.current = scope
   const ready = Boolean(status?.configured && status.connected && !status.needsReconnect &&
@@ -53,6 +54,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
 
   const applyStatus = useCallback((value: BookingPaymentStatus) => {
     if (!scope || scopeRef.current !== scope) return
+    lastVerifiedAt.current = Date.now()
     writeDepositStatus(scope, value)
     setFailedScope(null)
     setSnapshot({ scope, value })
@@ -103,6 +105,22 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
     })
     return () => { current = false }
   }, [action, active, scope, screen, revision, applyStatus, loadSnapshot])
+
+  useEffect(() => {
+    if (!active || !scope) return
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || busy || snapshotRequest.current ||
+          Date.now() - lastVerifiedAt.current < 60_000) return
+      const request = ++requestSequence.current
+      void loadSnapshot().then(value => {
+        if (request === requestSequence.current && scopeRef.current === scope) applyStatus(value)
+      }).catch(() => {
+        if (request === requestSequence.current && scopeRef.current === scope) setFailedScope(scope)
+      })
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [active, scope, busy, loadSnapshot, applyStatus])
 
   function updateDraft(patch: Partial<Pick<Draft, 'enabled' | 'currency' | 'hours' | 'mode' | 'value'>>) {
     setDraft(previous => ({

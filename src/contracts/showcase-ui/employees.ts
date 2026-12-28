@@ -37,6 +37,7 @@ export type ShowcaseEmployeeManagement = {
 
 export type ShowcaseEmployeeManagerActions = {
   management: ShowcaseEmployeeManagement
+  refreshRevision?: number
   readOnly?: boolean
   onBack: () => void
   onBackToHome: () => void
