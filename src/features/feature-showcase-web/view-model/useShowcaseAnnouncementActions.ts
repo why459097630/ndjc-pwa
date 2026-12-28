@@ -1,7 +1,7 @@
 'use client'
 
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
-import { pagedReadAppend, pagedReadPagination, refreshPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
+import { pagedReadAppend, pagedReadPagination, refreshPagedRead, refreshScopedPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
 import { prepareShowcaseImageVariants, rememberImageDraftSource, imageDraftSource } from './showcaseImageProcessing'
 
 import { type ShowcaseBottomNavigationActions, type ShowcaseAnnouncementsActions, type ShowcaseAnnouncementEditActions } from '../showcaseUiContract'
@@ -1190,7 +1190,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     return sortedAnnouncementsForStorage([...items, target.item])
   }
 
-  async function syncPublicAnnouncementsFromCloud(_markViewedAfterSync = false): Promise<void> {
+  async function syncPublicAnnouncementsFromCloud(_markViewedAfterSync = false, background = false): Promise<void> {
     const generation = beginAnnouncementListRefresh()
     const cache = announcementReadCacheRef.current
     const version = cache.version()
@@ -1200,14 +1200,14 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     const local = loadPublishedAnnouncementsLocally(storeId).map(toPublishedAnnouncementEntity)
     if (cached) setAnnouncements(includePushedAnnouncement(cached.rows.map(toPublishedAnnouncementEntity)))
     else if (local.length) setAnnouncements(previous => previous.length ? previous : local)
-    context.setPublicAnnouncementsLoading(!cached && !announcements.length && !local.length)
+    if (!background) context.setPublicAnnouncementsLoading(!cached && !announcements.length && !local.length)
     setPublicAnnouncementsPagination(cached ? { ...pagedReadPagination(cached), isLoadingMore: true } :
       { nextOffset: 0, hasMore: false, isLoadingMore: true })
     setAnnouncementLoadError(null)
     try {
-      const snapshot = await refreshPagedRead(offset => repository.fetchAnnouncements({
+      const snapshot = await refreshScopedPagedRead(offset => repository.fetchAnnouncements({
         storeId, includeDrafts: false, limit: SHOWCASE_PAGE_SIZE.publicAnnouncements, offset, throwOnError: true
-      }), SHOWCASE_PAGE_SIZE.publicAnnouncements, cached, item => item.id, current)
+      }), SHOWCASE_PAGE_SIZE.publicAnnouncements, cached, item => item.id, current, cache, key, background)
       if (!snapshot || !current()) return
       const target = announcementPushFocusRef.current
       if (target?.storeId === storeId && target.item && !snapshot.rows.some(item => item.id === target.id)) {
@@ -1239,7 +1239,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       setPublicAnnouncementsPagination(cached ? pagedReadPagination(cached) :
         { nextOffset: 0, hasMore: false, isLoadingMore: false })
     } finally {
-      if (current()) context.setPublicAnnouncementsLoading(false)
+      if (!background && current()) context.setPublicAnnouncementsLoading(false)
     }
   }
 
@@ -1346,12 +1346,12 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     }
   }
 
-  async function refreshAnnouncements(): Promise<void> {
+  async function refreshAnnouncements(background = false): Promise<void> {
     if (announcementRetryTargetRef.current) {
       await onAnnouncementPushArrived(announcementRetryTargetRef.current)
       return
     }
-    await syncPublicAnnouncementsFromCloud(false)
+    await syncPublicAnnouncementsFromCloud(false, background)
   }
 
   async function markAnnouncementPageViewed(): Promise<boolean> {

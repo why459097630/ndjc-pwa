@@ -122,7 +122,7 @@ type ShowcaseLifecycleRecoveryContext = {
   customerAppointmentsRefreshRef: { current: (() => Promise<void>) | null }
   adminAppointmentsRefreshRef: { current: (() => Promise<void>) | null }
   tryLoadFromCloud: (reason?: ShowcaseRetryOp) => Promise<void>
-  refreshCurrentPageRef: RefObject<() => Promise<void>>
+  refreshCurrentPageRef: RefObject<(background?: boolean) => Promise<void>>
 }
 
 export async function recoverShowcaseAfterLifecycleResume(
@@ -178,7 +178,7 @@ export async function recoverShowcaseAfterLifecycleResume(
       setLastRetryOp(ShowcaseRetryOps.RetryPendingSync)
     }
 
-    await refreshCurrentPageRef.current()
+    await refreshCurrentPageRef.current(true)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error || 'Recovery failed.')
 

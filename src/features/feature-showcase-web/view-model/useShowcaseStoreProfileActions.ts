@@ -282,12 +282,12 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
   async function refreshStoreProfileFromCloud(): Promise<void> {
     await refreshStoreProfile()
   }
-  async function refreshStoreProfile(): Promise<void> {
+  async function refreshStoreProfile(background = false): Promise<void> {
     const requests = storeProfileRefreshRef.current
     const sequence = ++requests.sequence
     const isCurrent = () => storeProfileRefreshRef.current === requests && requests.sequence === sequence
     setLastRetryOp(ShowcaseRetryOps.RefreshStoreProfile)
-    setIsRefreshingStoreProfile(true)
+    if (!background) setIsRefreshingStoreProfile(true)
 
     try {
       const profile = await repository.fetchStoreProfile(storeId)
@@ -343,7 +343,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
         businessStatus: mergedProfile.businessStatus || ''
       })
 
-      setStatusMessage('Profile refreshed.')
+      if (!background) setStatusMessage('Profile refreshed.')
       setSyncErrorMessage(null)
     } catch {
       if (!isCurrent()) return
@@ -352,7 +352,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
       setSyncErrorMessage('Profile refresh failed.')
       setLastRetryOp(ShowcaseRetryOps.RefreshStoreProfile)
     } finally {
-      if (isCurrent()) setIsRefreshingStoreProfile(false)
+      if (!background && isCurrent()) setIsRefreshingStoreProfile(false)
     }
   }
   async function saveStoreProfile(): Promise<void> {

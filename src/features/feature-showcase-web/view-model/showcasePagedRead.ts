@@ -54,3 +54,28 @@ export async function refreshPagedHead<T>(
   return refreshPagedRead(offset => offset === 0 ? Promise.resolve(first) : read(offset),
     pageSize, previous, id, current)
 }
+
+// Background refreshes keep the loaded tail when the head is unchanged. A
+// periodic full read reconciles changes in older pages as well.
+const fullReads = new WeakMap<object, Map<string, number>>()
+export async function refreshScopedPagedRead<T>(
+  read: (offset: number) => Promise<T[]>, pageSize: number, previous: ShowcasePagedRead<T> | undefined,
+  id: (row: T) => string, current: () => boolean, owner: object, key: string, background: boolean,
+  readWindow: typeof refreshPagedRead = refreshPagedRead
+): Promise<ShowcasePagedRead<T> | null> {
+  let times = fullReads.get(owner)
+  if (!times) { times = new Map(); fullReads.set(owner, times) }
+  const lastFull = times.get(key) ?? 0
+  const full = !background || !previous || Date.now() - lastFull >= 300_000
+  let reads = 0
+  const counted = async (offset: number) => { reads++; return read(offset) }
+  const result = full
+    ? await readWindow(counted, pageSize, previous, id, current)
+    : await refreshPagedHead(counted, pageSize, previous, id, current, false)
+  if (result && current() && (full || reads > 1 || result.nextOffset <= pageSize)) {
+    times.delete(key)
+    times.set(key, Date.now())
+    if (times.size > 64) times.delete(times.keys().next().value!)
+  }
+  return result
+}

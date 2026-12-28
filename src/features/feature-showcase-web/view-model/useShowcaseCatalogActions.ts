@@ -1,5 +1,5 @@
 import { ShowcaseReadCache, showcaseReadKey } from './showcaseReadCache'
-import { pagedReadAppend, pagedReadPagination, refreshPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
+import { pagedReadAppend, pagedReadPagination, refreshScopedPagedRead, type ShowcasePagedRead } from './showcasePagedRead'
 import { defaultServiceDepositDraft, serviceDepositDraftFromItem, resolveServiceDeposit, serviceDepositPreview, type ServiceDepositDraft } from '../catalog/showcaseServiceDepositDomain'
 import type { DepositSettingsController, ServiceDepositMode } from '@/contracts/showcase-ui/bookingPayments'
 import { mergeImageVariantMap, imageVariantUrls } from '../showcaseImageVariantMap'
@@ -724,11 +724,11 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     void refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
   }
 
-  async function refreshAdminCategoriesData(): Promise<void> {
+  async function refreshAdminCategoriesData(background = false): Promise<void> {
     if (adminCategoriesRefreshInFlightRef.current) return
 
     adminCategoriesRefreshInFlightRef.current = true
-    ctx.setAdminCategoriesLoading(true)
+    if (!background) ctx.setAdminCategoriesLoading(true)
 
     ndjcTrace('ENTER refreshAdminCategoriesData', {
       screen,
@@ -782,7 +782,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
         storeId
       })
 
-      if (screen === 'AdminCategories') showSnackbar('Failed to refresh categories from cloud.')
+      if (!background && screen === 'AdminCategories') showSnackbar('Failed to refresh categories from cloud.')
       setSyncErrorMessage('Failed to refresh categories from cloud.')
       setSyncOverviewState(SyncOverviewStates.Failed)
       setLastRetryOp(ShowcaseRetryOps.LoadFromCloud)
@@ -794,7 +794,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       })
 
       adminCategoriesRefreshInFlightRef.current = false
-      ctx.setAdminCategoriesLoading(false)
+      if (!background) ctx.setAdminCategoriesLoading(false)
     }
   }
 
@@ -953,11 +953,12 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   async function refreshHomeDishesFilteredFirstPage(
     filtersInput: DishCloudQueryFilters = currentHomeDishCloudFilters(),
     requestSeq = ++homeSearchRequestSeqRef.current,
-    refreshMetadata = false
+    refreshMetadata = false,
+    background = false
   ): Promise<void> {
     if (requestSeq !== homeSearchRequestSeqRef.current) return
     setHomePagination(current => ({ ...current, isLoadingMore: false }))
-    refreshHomeFilterMetadata(refreshMetadata)
+    refreshHomeFilterMetadata(refreshMetadata && !background)
     const cache = catalogReadCacheRef.current
     const cacheVersion = cache.version()
     const cacheKey = showcaseReadKey(storeId, 'public', filtersInput)
@@ -970,9 +971,9 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       { nextOffset: 0, hasMore: false, isLoadingMore: false })
     const isCurrent = () => requestSeq === homeSearchRequestSeqRef.current && cache.version() === cacheVersion
     try {
-      const snapshot = await refreshPagedRead(
+      const snapshot = await refreshScopedPagedRead(
         offset => fetchHomeDishesFilteredPage(filtersInput, offset), SHOWCASE_PAGE_SIZE.homeDishes,
-        cached, item => item.id, isCurrent
+        cached, item => item.id, isCurrent, cache, cacheKey, background
       )
       if (!snapshot || !isCurrent()) return
       cache.set(cacheKey, snapshot, cacheVersion)
@@ -986,13 +987,13 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       refreshFavoritesList(merged)
       replaceDishPendingSyncOperations(merged)
       setHomePagination(pagedReadPagination(snapshot))
-      setStatusMessage(snapshot.rows.length ? 'Loaded from cloud.' : 'No data.')
+      if (!background) setStatusMessage(snapshot.rows.length ? 'Loaded from cloud.' : 'No data.')
     } catch (error) {
       if (!isCurrent()) return
       setHomeCatalogResolved(true)
       if (cached) setHomePagination(pagedReadPagination(cached))
       setStatusMessage(error instanceof Error ? error.message : 'Failed to refresh items.')
-      showSnackbar('Unable to load items. Please refresh and retry.')
+      if (!background) showSnackbar('Unable to load items. Please refresh and retry.')
     }
   }
 
@@ -1015,7 +1016,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
   async function refreshAdminItemsFilteredFirstPage(
     filtersInput: DishCloudQueryFilters = currentAdminItemsCloudFilters(),
-    requestSeq?: number
+    requestSeq?: number,
+    background = false
   ): Promise<void> {
     const seq = requestSeq ?? invalidateAdminItemsRequests()
     if (seq !== adminItemsSearchRequestSeqRef.current) return
@@ -1043,8 +1045,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       }
       setStoreMerchantSessionFromAuthSession(validSession)
       bindMerchantSessionToRepository(repository)
-      const snapshot = await refreshPagedRead(offset => fetchAdminItemsFilteredPage(filtersInput, offset),
-        SHOWCASE_PAGE_SIZE.adminItems, cached, item => item.id, isCurrent)
+      const snapshot = await refreshScopedPagedRead(offset => fetchAdminItemsFilteredPage(filtersInput, offset),
+        SHOWCASE_PAGE_SIZE.adminItems, cached, item => item.id, isCurrent, cache, cacheKey, background)
       if (!snapshot || !isCurrent()) return
       cache.set(showcaseReadKey(storeId, 'merchant', validSession.authUserId, filtersInput), snapshot, cacheVersion)
       mergeDishEntities(snapshot.rows)
@@ -1053,13 +1055,13 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       refreshFavoritesList(snapshot.rows)
       replaceDishPendingSyncOperations(snapshot.rows)
       setAdminItemsPagination(pagedReadPagination(snapshot))
-      setStatusMessage(snapshot.rows.length ? 'Loaded from cloud.' : 'No data.')
+      if (!background) setStatusMessage(snapshot.rows.length ? 'Loaded from cloud.' : 'No data.')
     } catch (error) {
       if (!isCurrent()) return
       if (cached) setAdminItemsPagination(pagedReadPagination(cached))
       const message = error instanceof Error ? error.message : 'Failed to refresh items.'
       setStatusMessage(message)
-      showSnackbar(message)
+      if (!background) showSnackbar(message)
     } finally {
       if (seq === adminItemsSearchRequestSeqRef.current) ctx.setAdminItemsLoading(false)
     }

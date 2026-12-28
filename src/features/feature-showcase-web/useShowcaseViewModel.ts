@@ -2922,40 +2922,40 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setDetailImageIndex(clampIndex(index, selectedDishImages.length))
   }
 
-  const refreshCurrentPageRef = useRef<() => Promise<void>>(async () => {})
+  const refreshCurrentPageRef = useRef<(background?: boolean) => Promise<void>>(async () => {})
   refreshCurrentPageRef.current = refresh
 
-  async function refresh(): Promise<void> {
+  async function refresh(background = false): Promise<void> {
     if (screen === ShowcaseScreens.Admin) {
       await refreshAdminHomeCloudState(true)
       return
     }
 
     if (screen === ShowcaseScreens.Home) {
-      await refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters(), undefined, true)
+      await refreshHomeDishesFilteredFirstPage(currentHomeDishCloudFilters(), undefined, true, background)
       void refreshHomeBadgeData()
       return
     }
 
     if (screen === ShowcaseScreens.AdminItems) {
-      await refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters())
+      await refreshAdminItemsFilteredFirstPage(currentAdminItemsCloudFilters(), undefined, background)
       return
     }
 
     if (screen === ShowcaseScreens.CustomerBookings || screen === ShowcaseScreens.CustomerBookingDetails) {
-      await refreshCustomerAppointmentsFromCloud(null, currentCustomerAppointmentCloudFilters())
+      await refreshCustomerAppointmentsFromCloud(null, currentCustomerAppointmentCloudFilters(), background)
       return
     }
 
     if (screen === ShowcaseScreens.AdminAppointmentManager || screen === ShowcaseScreens.AdminBookingDetails) {
-      await refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters())
+      await refreshAdminAppointmentsFromCloud(null, currentAdminAppointmentCloudFilters(), background)
       return
     }
 
     if (screen === ShowcaseScreens.AdminCategories) {
-      await refreshAdminCategoriesData()
+      await refreshAdminCategoriesData(background)
     } else if (screen === ShowcaseScreens.Announcements) {
-      await refreshAnnouncements()
+      await refreshAnnouncements(background)
     } else if (screen === ShowcaseScreens.MerchantChatList) {
       await refreshMerchantChatListByUser()
     } else if (screen === ShowcaseScreens.Chat) {
@@ -2965,7 +2965,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     } else if (screen === ShowcaseScreens.ChatMedia) {
       await loadInitialChatMediaItems()
     } else if (screen === ShowcaseScreens.StoreProfileView) {
-      await refreshStoreProfile()
+      await refreshStoreProfile(background)
     } else if (screen === ShowcaseScreens.Favorites) {
       if (favoriteIds.length) {
         const items = await repository.fetchDishesByIds(storeId, favoriteIds, true)
