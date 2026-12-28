@@ -635,6 +635,41 @@ function ndjcHasMerchantPushAccess(payload) {
   })
 }
 
+// Local notification settings also apply while server cleanup is offline.
+function ndjcHasLocalNotificationAccess(payload) {
+  const storeId = ndjcPayloadStoreId(payload)
+  if (!storeId) return Promise.resolve(true)
+  if (typeof indexedDB === 'undefined') return Promise.resolve(false)
+  return new Promise(resolve => {
+    let request
+    try { request = indexedDB.open('ndjc-notification-push-access', 1) } catch { resolve(false); return }
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('stores')) request.result.createObjectStore('stores')
+    }
+    request.onerror = request.onblocked = () => resolve(false)
+    request.onsuccess = () => {
+      const db = request.result
+      try {
+        const transaction = db.transaction('stores', 'readonly')
+        const read = transaction.objectStore('stores').get(storeId)
+        read.onsuccess = () => {
+          const preference = read.result || {}
+          const type = ndjcPushTypeForRoute(payload)
+          resolve(preference.enabled !== false &&
+            (!['announcement', 'announcements'].includes(type) || preference.announcements !== false))
+        }
+        read.onerror = () => resolve(false)
+        transaction.oncomplete = transaction.onerror = transaction.onabort = () => db.close()
+      } catch { db.close(); resolve(false) }
+    }
+  })
+}
+
+function ndjcHasNotificationAccess(payload) {
+  return Promise.all([ndjcHasLocalNotificationAccess(payload), ndjcHasMerchantPushAccess(payload)])
+    .then(([local, merchant]) => local && merchant)
+}
+
 self.addEventListener('push', event => {
   let rawData = {}
   let rawText = ''
@@ -773,7 +808,7 @@ self.addEventListener('push', event => {
     : null
 
   event.waitUntil(
-    ndjcHasMerchantPushAccess(notificationPayload)
+    ndjcHasNotificationAccess(notificationPayload)
       .then(allowed => {
         if (!allowed) return false
         if (!chatPushMessage) {
@@ -1114,7 +1149,7 @@ self.addEventListener('notificationclick', event => {
   const routeWithPayload = appendPushPayloadToRoute(route, payload)
 
   event.waitUntil(
-    ndjcHasMerchantPushAccess(payload).then(allowed => {
+    ndjcHasNotificationAccess(payload).then(allowed => {
       if (!allowed) return null
       return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
         const existing = ndjcFindBestWindowClientForPush(clients, payload)

@@ -1,3 +1,4 @@
+import { closeLocalPushNotifications, setLocalNotificationPushAccess } from './notificationPushAccess'
 import {
   notificationDeviceAllowsPush, readNotificationDevicePreference, updateNotificationDevicePreference
 } from './notificationDevicePreference'
@@ -260,11 +261,14 @@ export async function setShowcaseNotificationsEnabled(storeId: string, enabled: 
     messageCode: success ? null : 'notifications-cleanup-pending'
   })
   if (!enabled) {
-    updateNotificationDevicePreference(storeId, { enabled: false, cleanup: true })
+    await updateNotificationDevicePreference(storeId, { enabled: false, cleanup: true })
+    await setLocalNotificationPushAccess(storeId, { enabled: false })
+    await closeLocalPushNotifications(storeId)
     return idle(await cleanupShowcaseDevicePush(storeId))
   }
   if (readNotificationDevicePreference(storeId).cleanup && !await cleanupShowcaseDevicePush(storeId)) return idle(false)
-  updateNotificationDevicePreference(storeId, { enabled: true })
+  await updateNotificationDevicePreference(storeId, { enabled: true })
+  await setLocalNotificationPushAccess(storeId, { enabled: true })
   if (window.localStorage.getItem(announcementPreferenceKey(storeId)) == null) {
     saveAnnouncementNotificationPreference(storeId, true)
   }
@@ -274,7 +278,8 @@ export async function setShowcaseNotificationsEnabled(storeId: string, enabled: 
     audience: merchant?.storeId === storeId ? 'merchant' : audience
   })
   if (!result.registered && !result.success) {
-    updateNotificationDevicePreference(storeId, { enabled: false, cleanup: true })
+    await updateNotificationDevicePreference(storeId, { enabled: false, cleanup: true })
+    await setLocalNotificationPushAccess(storeId, { enabled: false })
     await cleanupShowcaseDevicePush(storeId)
   }
   return result
@@ -283,7 +288,8 @@ export async function setShowcaseNotificationsEnabled(storeId: string, enabled: 
 export async function setShowcaseActivityNotificationsEnabled(storeId: string, enabled: boolean): Promise<boolean> {
   if (!readShowcaseNotificationSettings(storeId).enabled) return false
   if (!enabled) {
-    saveAnnouncementNotificationPreference(storeId, false)
+    await saveAnnouncementNotificationPreference(storeId, false)
+    await closeLocalPushNotifications(storeId, true)
     updateNotificationDevicePreference(storeId, { announcementCleanup: true })
     await settlePushWrites(storeId)
     const ok = await updateShowcaseAnnouncementSubscription(storeId, false)
@@ -295,14 +301,19 @@ export async function setShowcaseActivityNotificationsEnabled(storeId: string, e
     if (!await updateShowcaseAnnouncementSubscription(storeId, false)) return false
     updateNotificationDevicePreference(storeId, { announcementCleanup: false })
   }
-  saveAnnouncementNotificationPreference(storeId, true)
+  await saveAnnouncementNotificationPreference(storeId, true)
   const ok = await updateShowcaseAnnouncementSubscription(storeId, true)
-  if (!ok) saveAnnouncementNotificationPreference(storeId, false)
+  if (!ok) await saveAnnouncementNotificationPreference(storeId, false)
   return ok
 }
 
 export async function retryShowcaseNotificationCleanup(storeId: string): Promise<void> {
   const preference = readNotificationDevicePreference(storeId)
+  const announcement = window.localStorage.getItem(announcementPreferenceKey(storeId))
+  await setLocalNotificationPushAccess(storeId, {
+    ...(preference.enabled === undefined ? {} : { enabled: preference.enabled }),
+    ...(announcement === '0' || announcement === '1' ? { announcements: announcement === '1' } : {})
+  })
   if (preference.cleanup) { await cleanupShowcaseDevicePush(storeId); return }
   if (preference.announcementCleanup && navigator.onLine) {
     await settlePushWrites(storeId)

@@ -1,3 +1,4 @@
+import { setLocalNotificationPushAccess } from './notificationPushAccess'
 import { notificationDeviceAllowsPush } from './notificationDevicePreference'
 
 const NDJC_NOTIFICATION_OPT_IN_ENABLED_STORAGE_KEY = 'ndjc_notification_opt_in_enabled'
@@ -18,10 +19,11 @@ export function readAnnouncementNotificationPreference(storeId: string): boolean
   } catch { return false }
 }
 
-export function saveAnnouncementNotificationPreference(storeId: string, enabled: boolean): void {
-  if (enabled && !notificationDeviceAllowsPush(storeId)) return
+export function saveAnnouncementNotificationPreference(storeId: string, enabled: boolean): Promise<boolean> {
+  if (enabled && !notificationDeviceAllowsPush(storeId)) return Promise.resolve(false)
   window.localStorage.setItem(announcementPreferenceKey(storeId), enabled ? '1' : '0')
   window.dispatchEvent(new CustomEvent(ANNOUNCEMENT_PREFERENCE_EVENT, { detail: storeId }))
+  return setLocalNotificationPushAccess(storeId, { announcements: enabled })
 }
 
 export function subscribeAnnouncementNotificationPreference(storeId: string, update: () => void): () => void {

@@ -1,3 +1,5 @@
+import { setLocalNotificationPushAccess } from './notificationPushAccess'
+
 const EVENT = 'ndjc-notification-device-preference'
 const key = (store: string) => 'ndjc_notification_device:' + encodeURIComponent(store)
 
@@ -15,12 +17,13 @@ export function readNotificationDevicePreference(store: string): DevicePreferenc
   return read(store)
 }
 
-export function updateNotificationDevicePreference(store: string, patch: Partial<DevicePreference>): void {
-  if (typeof window === 'undefined') return
+export function updateNotificationDevicePreference(store: string, patch: Partial<DevicePreference>): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false)
   const next = { ...read(store), ...patch }
-  if (JSON.stringify(next) === JSON.stringify(read(store))) return
+  if (JSON.stringify(next) === JSON.stringify(read(store))) return Promise.resolve(true)
   window.localStorage.setItem(key(store), JSON.stringify(next))
   window.dispatchEvent(new CustomEvent(EVENT, { detail: store }))
+  return patch.enabled === undefined ? Promise.resolve(true) : setLocalNotificationPushAccess(store, { enabled: patch.enabled })
 }
 
 export function subscribeNotificationDevicePreference(store: string, update: (external?: boolean) => void): () => void {
