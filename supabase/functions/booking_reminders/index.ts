@@ -89,6 +89,11 @@ Deno.serve(async (request: Request) => {
           },
         );
         outcome = result.ok ? "sent" : [400, 404, 410].includes(result.status) ? "dead" : "retry";
+        if ([404, 410].includes(result.status)) {
+          // Match the old token so a renewed subscription is never removed.
+          await db.from("push_devices").delete().eq("store_id", delivery.store_id)
+            .eq("audience", "appointment_client").eq("token", delivery.token);
+        }
       } catch {
         outcome = "retry";
       }
