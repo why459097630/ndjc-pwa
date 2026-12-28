@@ -19,6 +19,7 @@ test('PWA shared colors match the approved palette', () => {
     border: '#DCE3EA',
     titleText: '#0F172A',
     sectionTitleText: '#596BDB',
+    adminEntryIcon: '#64748B',
     bodyText: '#334155'
   })
 })
@@ -45,8 +46,8 @@ test('section headings use the section color without changing page titles', asyn
   assert.match(typography, /color: NDJC_UI_COLORS\.titleText/)
 })
 
-test('admin entry icons use the section blue and retain the disabled color', async () => {
+test('admin entry icons use slate and retain the disabled color', async () => {
   const admin = await readFile(new URL('showcaseAdmin.tsx', configDir), 'utf8')
   const entry = admin.slice(admin.indexOf('export function NdjcAdminEntryButton('), admin.indexOf('export const APK_ADMIN_UI'))
-  assert.match(entry, /iconDisabled\s*:\s*NDJC_UI_COLORS\.sectionTitleText/)
+  assert.match(entry, /iconDisabled\s*:\s*NDJC_UI_COLORS\.adminEntryIcon/)
 })
