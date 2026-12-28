@@ -1,5 +1,6 @@
-import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 'use client'
+
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 
 import { EditItemFieldBlock } from '../common/showcaseEditItem'
