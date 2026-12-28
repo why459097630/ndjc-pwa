@@ -75,9 +75,8 @@ test('push registration validates inputs and routes public and merchant devices 
   assert.equal(repository.lastUpsertCode, 200)
   assert.equal(repository.lastUpsertBody, 'accepted')
   assert.equal(await repository.upsertPushDevice({ ...base, audience: 'chat_merchant', merchantId: 'user-1' }), true)
-  assert.match(requests[1].url.pathname, /\/rest\/v1\//)
+  assert.match(requests[1].url.pathname, /\/functions\/v1\//)
   assert.equal(requests[1].headers.get('authorization'), 'Bearer test-token')
-  assert.equal(requests[1].url.searchParams.get('on_conflict'), 'store_id,device_install_id,audience,conversation_scope')
   assert.equal(JSON.parse(requests[1].body || '{}').conversation_id, '__merchant__')
 })
 

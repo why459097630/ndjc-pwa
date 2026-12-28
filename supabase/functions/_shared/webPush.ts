@@ -1,4 +1,5 @@
 import webpush from "npm:web-push@3.6.7";
+import { isAllowedAnnouncementPushToken } from "./announcementPushEndpoint.ts";
 
 const WEB_PUSH_TOKEN_PREFIX = "webpush:";
 const WEB_PUSH_VAPID_PUBLIC_KEY = Deno.env.get("WEB_PUSH_VAPID_PUBLIC_KEY") || "";
@@ -149,11 +150,11 @@ export async function sendToPushDevice(
 ): Promise<PushSendResult> {
   const platform = String(platformInput || "web_push").trim() || "web_push";
 
-  if (!isWebPushToken(token)) {
+  if (!isWebPushToken(token) || !isAllowedAnnouncementPushToken(token)) {
     return {
       ok: false,
       status: 400,
-      text: "Legacy non-Web-Push token is no longer supported.",
+      text: "Unsupported push subscription.",
       provider: "web_push",
       platform,
     };

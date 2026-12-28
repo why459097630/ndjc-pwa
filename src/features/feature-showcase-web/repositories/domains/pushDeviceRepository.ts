@@ -76,59 +76,11 @@ export class PushDeviceRepository {
       last_seen_at: nowIso
     }
 
-    const restPayload: Record<string, ShowcaseRepositoryJson> = {
-      store_id: storeId,
-      audience,
-      token,
-      conversation_id: conversationId || null,
-      client_id: clientId || null,
-      merchant_id: merchantId || null,
-      platform: input.platform || 'web',
-      app_version: input.appVersion || null,
-      app_origin: appOrigin || null,
-      app_environment: appEnvironment || null,
-      device_install_id: deviceInstallId,
-      updated_at: nowIso,
-      last_seen_at: nowIso
-    }
-
-    const useEdgeFunctionRegistration =
-      audience === 'announcement_subscriber' ||
-      audience === 'chat_client' ||
-      audience === 'appointment_client'
-
-    if (useEdgeFunctionRegistration) {
-      const url = this.context.sendPushUrl()
-      const scopeClientId = clientId || null
-
-      const [code, body] = await this.context.httpPost(
-        url,
-        edgePayload,
-        null,
-        storeId,
-        scopeClientId
-      )
-
-      this.context.setUpsertCode(code)
-      this.context.setUpsertBody(body)
-
-      return code >= 200 && code <= 299
-    }
-
-    const upsertUrl = this.context.restUrl(
-      `${this.context.pushDevicesTable()}?on_conflict=store_id,device_install_id,audience,conversation_scope`
-    )
-
-    const [code, body] = await this.context.httpAuthPost(
-      upsertUrl,
-      restPayload,
-      'resolution=merge-duplicates,return=minimal',
-      storeId
-    )
-
+    const merchant = audience === 'chat_merchant' || audience === 'appointment_merchant'
+    const post = merchant ? this.context.httpAuthPost : this.context.httpPost
+    const [code, body] = await post(this.context.sendPushUrl(), edgePayload, null, storeId, clientId || null)
     this.context.setUpsertCode(code)
     this.context.setUpsertBody(body)
-
     return code >= 200 && code <= 299
   }
 

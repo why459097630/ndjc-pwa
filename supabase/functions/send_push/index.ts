@@ -462,65 +462,6 @@ async function selectDevices(input: {
   return devices;
 }
 
-async function cleanupSameDeviceOldPushTokens(input: {
-  storeId: string;
-  audience: PushAudience;
-  conversationId: string;
-  deviceInstallId: string;
-  currentToken: string;
-}): Promise<number> {
-  const storeId = String(input.storeId || "").trim();
-  const audience = normalizePushAudience(input.audience);
-  const conversationId = String(input.conversationId || "").trim();
-  const deviceInstallId = String(input.deviceInstallId || "").trim();
-  const currentToken = String(input.currentToken || "").trim();
-
-  if (!storeId || !audience || !deviceInstallId || !currentToken) {
-    console.log("NDJC_CLEANUP_SAME_DEVICE_OLD_PUSH_TOKENS_SKIPPED", JSON.stringify({
-      store_id: storeId || null,
-      audience: audience || null,
-      conversation_id: conversationId || null,
-      device_install_id: deviceInstallId || null,
-      current_token_prefix: currentToken ? currentToken.slice(0, 20) : null,
-      reason: "missing_required_fields",
-    }));
-    return 0;
-  }
-
-  let query = supabase
-    .from("push_devices")
-    .delete({ count: "exact" })
-    .eq("store_id", storeId)
-    .eq("audience", audience)
-    .eq("device_install_id", deviceInstallId)
-    .neq("token", currentToken);
-
-  if (conversationId) {
-    query = query.eq("conversation_id", conversationId);
-  } else {
-    query = query.is("conversation_id", null);
-  }
-
-  const { count, error } = await query;
-
-  console.log("NDJC_CLEANUP_SAME_DEVICE_OLD_PUSH_TOKENS_RESULT", JSON.stringify({
-    store_id: storeId,
-    audience,
-    conversation_id: conversationId || null,
-    device_install_id: deviceInstallId,
-    current_token_prefix: currentToken.slice(0, 20),
-    deleted_count: count ?? 0,
-    ok: !error,
-    error: error ? String(error.message || error) : null,
-  }));
-
-  if (error) {
-    return 0;
-  }
-
-  return count ?? 0;
-}
-
 async function registerPushDevice(req: Request, payload: PushRequest): Promise<Response> {
   const storeId = String(payload.store_id || req.headers.get("x-ndjc-store-id") || "").trim();
   const audience = normalizePushAudience(payload.audience);
@@ -532,6 +473,7 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
   const appOrigin = String(payload.app_origin || payload.appOrigin || "").trim();
   const appEnvironment = String(payload.app_environment || payload.appEnvironment || "").trim();
   let deviceInstallId = String(payload.device_install_id || "").trim();
+  const rawInstallId = deviceInstallId;
   const nowIso = new Date().toISOString();
 
   if (!storeId || !audience || !token || !deviceInstallId) {
@@ -544,9 +486,13 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
     );
   }
 
+  if (!isAllowedAnnouncementPushToken(token)) {
+    return responseJson({ ok: false, error: "Unsupported push subscription" }, 400);
+  }
+
   await assertStoreUsable(storeId);
 
-  let merchantId: string | null = nullableText(payload.merchant_id);
+  let merchantId: string | null = null;
 
   if (audience === "chat_merchant" || audience === "appointment_merchant") {
     merchantId = await assertMerchantCanManageStore(req, storeId);
@@ -554,9 +500,6 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
 
   if (audience === "announcement_subscriber" || audience === "appointment_client" || audience === "chat_client") {
     await assertGuestClient(req, clientId);
-    if (audience === "announcement_subscriber" && !isAllowedAnnouncementPushToken(token)) {
-      return responseJson({ ok: false, error: "Unsupported push subscription" }, 400);
-    }
     deviceInstallId = `guest:${clientId}:${deviceInstallId}`;
   }
 
@@ -599,7 +542,7 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
     audience,
     token,
     conversation_id: conversationId || null,
-    client_id: clientId || null,
+    client_id: merchantId ? null : clientId || null,
     merchant_id: merchantId,
     platform,
     app_version: appVersion || null,
@@ -610,54 +553,23 @@ async function registerPushDevice(req: Request, payload: PushRequest): Promise<R
     last_seen_at: nowIso,
   };
 
-  const { data, error } = await supabase
-    .from("push_devices")
-    .upsert(row, {
-      onConflict: "store_id,device_install_id,audience,conversation_scope",
-      ignoreDuplicates: false,
-    })
-    .select("id, store_id, audience, client_id, merchant_id, conversation_id, platform, app_origin, app_environment, updated_at, last_seen_at")
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("ndjc_register_push_device", {
+    p_row: row, p_raw_install_id: rawInstallId
+  });
 
   console.log("NDJC_REGISTER_PUSH_DEVICE_RESULT", JSON.stringify({
-    store_id: storeId,
-    audience,
-    client_id: clientId || null,
-    merchant_id: merchantId || null,
-    conversation_id: conversationId || null,
-    platform,
-    app_origin: appOrigin || null,
-    app_environment: appEnvironment || null,
-    device_install_id: deviceInstallId || null,
-    token_prefix: token.slice(0, 20),
-    ok: !error,
-    error: error ? String(error.message || error) : null,
-    data,
+    store_id: storeId, audience, ok: !error, code: error?.code || null
   }));
 
   if (error) {
-    return responseJson(
-      {
-        ok: false,
-        error: "Failed to register push device",
-        detail: error,
-      },
-      500,
-    );
+    return responseJson({ ok: false, error: "Failed to register push device" },
+      error.code === "23505" ? 409 : error.code === "42501" ? 403 : 500);
   }
-
-  const cleanedOldTokens = await cleanupSameDeviceOldPushTokens({
-    storeId,
-    audience,
-    conversationId,
-    deviceInstallId,
-    currentToken: token,
-  });
 
   return responseJson({
     ok: true,
     device: data,
-    cleaned_old_tokens: cleanedOldTokens,
+    cleaned_old_tokens: 0,
   });
 }
 
