@@ -18,7 +18,7 @@ test('PWA shared colors match the approved palette', () => {
     navigationBackground: '#F8FAFC',
     border: '#DCE3EA',
     titleText: '#0F172A',
-    sectionTitleText: '#6D737C',
+    sectionTitleText: '#596BDB',
     bodyText: '#334155'
   })
 })
