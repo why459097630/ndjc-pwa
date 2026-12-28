@@ -16,6 +16,12 @@ test('PWA shared colors match the approved palette', () => {
     inputBackground: '#FFFFFF',
     modalBackground: '#FFFFFF',
     navigationBackground: '#F8FAFC',
+    sheetBackground: '#F8FAFC',
+    sheetBackdrop: 'rgba(15, 23, 42, 0.32)',
+    sheetHandle: '#CBD5E1',
+    accent: '#596BDB',
+    mutedControlText: '#64748B',
+    disabledText: '#94A3B8',
     border: '#DCE3EA',
     titleText: '#0F172A',
     sectionTitleText: '#596BDB',
@@ -23,6 +29,23 @@ test('PWA shared colors match the approved palette', () => {
     sortUnselectedText: '#64748B',
     bodyText: '#334155'
   })
+})
+
+test('sheets, pickers and bottom navigation use the shared palette', async () => {
+  const controls = await readFile(new URL('showcaseControls.tsx', configDir), 'utf8')
+  const layout = await readFile(new URL('showcaseLayout.tsx', configDir), 'utf8')
+  const date = await readFile(new URL('showcaseDatePicker.tsx', configDir), 'utf8')
+  const time = await readFile(new URL('showcaseTimePicker.tsx', configDir), 'utf8')
+  assert.match(controls, /sheetBackdropColor: NDJC_UI_COLORS\.sheetBackdrop/)
+  assert.match(controls, /sheetDragHandleColor: NDJC_UI_COLORS\.sheetHandle/)
+  assert.match(controls.slice(controls.indexOf('export const apkSheetSurfaceStyle'), controls.indexOf('export const apkSheetHeaderRootStyle')), /background: NDJC_UI_COLORS\.sheetBackground/)
+  assert.match(layout, /bottomBarDividerColor: NDJC_UI_COLORS\.border/)
+  assert.match(layout, /bottomTabActiveColor: NDJC_UI_COLORS\.accent/)
+  assert.match(layout, /bottomTabInactiveColor: NDJC_UI_COLORS\.mutedControlText/)
+  assert.match(date, /selected \? NDJC_UI_COLORS\.accent/)
+  assert.match(time, /selected === value \? NDJC_UI_COLORS\.accent/)
+  assert.match(date, /background: NDJC_UI_COLORS\.sheetBackground/)
+  assert.match(time, /background: NDJC_UI_COLORS\.sheetBackground/)
 })
 
 test('shared UI tokens and page shells use the palette', async () => {

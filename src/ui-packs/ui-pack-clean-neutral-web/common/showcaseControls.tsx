@@ -60,14 +60,14 @@ export const APK_FILTER_UI = {
   rowHorizontalPadding: 0,
   activeRowPaddingY: 0,
 
-  sheetBackdropColor: 'rgba(0, 0, 0, 0.32)',
+  sheetBackdropColor: NDJC_UI_COLORS.sheetBackdrop,
   sheetMaxHeight: '86dvh',
   sheetRadius: '24px 24px 0 0',
   sheetDragHandleWrapHeight: 24,
   sheetDragHandleWidth: 36,
   sheetDragHandleHeight: 4,
   sheetDragHandleRadius: 999,
-  sheetDragHandleColor: 'rgba(0, 0, 0, 0.18)',
+  sheetDragHandleColor: NDJC_UI_COLORS.sheetHandle,
   sheetDragDismissThreshold: 72,
   // Bottom sheets retain their own inset independently of page gutters.
   sheetHeaderPaddingX: sheetHorizontalPaddingX,
@@ -212,7 +212,7 @@ export const apkSheetSurfaceStyle: React.CSSProperties = {
   gridTemplateRows: 'auto minmax(0, 1fr)',
   gap: 0,
   overflow: 'hidden',
-  background: NDJC_UI_COLORS.modalBackground,
+  background: NDJC_UI_COLORS.sheetBackground,
   boxShadow: 'none',
   boxSizing: 'border-box'
 }

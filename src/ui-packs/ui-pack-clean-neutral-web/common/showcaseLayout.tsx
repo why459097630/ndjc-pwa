@@ -1069,7 +1069,7 @@ export const APK_HOME_NAV_UI = {
   profileButtonBg: 'transparent',
 
   bottomBarHeight: 48,
-  bottomBarDividerColor: NDJC_GLOBAL_UI_TOKENS.colors.divider,
+  bottomBarDividerColor: NDJC_UI_COLORS.border,
   bottomBarBg: NDJC_UI_COLORS.navigationBackground,
   bottomBarPaddingX: 12,
   bottomBarGap: 8,
@@ -1081,8 +1081,8 @@ export const APK_HOME_NAV_UI = {
   bottomTabDotSize: 6,
   bottomTabDotOffsetX: 3,
   bottomTabLabelSize: NDJC_TEXT.sizes.label,
-  bottomTabActiveColor: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-  bottomTabInactiveColor: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+  bottomTabActiveColor: NDJC_UI_COLORS.accent,
+  bottomTabInactiveColor: NDJC_UI_COLORS.mutedControlText,
   bottomTabDotColor: NDJC_GLOBAL_UI_TOKENS.colors.danger
 } as const
 
@@ -1184,8 +1184,8 @@ export const apkBottomBarStyle: React.CSSProperties = {
   boxShadow: 'none',
   boxSizing: 'border-box',
   overflow: 'hidden',
-  backdropFilter: 'blur(18px)',
-  WebkitBackdropFilter: 'blur(18px)'
+  backdropFilter: 'none',
+  WebkitBackdropFilter: 'none'
 }
 
 export const apkBottomBarDividerStyle: React.CSSProperties = {

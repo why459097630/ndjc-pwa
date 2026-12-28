@@ -1,15 +1,25 @@
 // Shared PWA colors. Keep semantic and media colors separate from this palette.
+const accent = '#596BDB'
+const softSurface = '#F8FAFC'
+const mutedControlText = '#64748B'
+
 export const NDJC_UI_COLORS = {
   outerBackground: '#DCE3EA',
   pageBackground: '#F1F5F9',
   cardBackground: '#FFFFFF',
   inputBackground: '#FFFFFF',
   modalBackground: '#FFFFFF',
-  navigationBackground: '#F8FAFC',
+  navigationBackground: softSurface,
+  sheetBackground: softSurface,
+  sheetBackdrop: 'rgba(15, 23, 42, 0.32)',
+  sheetHandle: '#CBD5E1',
+  accent,
+  mutedControlText,
+  disabledText: '#94A3B8',
   border: '#DCE3EA',
   titleText: '#0F172A',
-  sectionTitleText: '#596BDB',
+  sectionTitleText: accent,
   adminEntryIcon: '#64748B',
-  sortUnselectedText: '#64748B',
+  sortUnselectedText: mutedControlText,
   bodyText: '#334155'
 } as const

@@ -134,13 +134,13 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
       {months.map((name, index) => <button key={name} type="button" aria-pressed={index === monthIndex}
         onClick={() => { setMonth(localDate(year, index, 1)); setMonthMode(false) }}
         style={{ minHeight: 36, border: 0, borderRadius: 10, cursor: 'pointer',
-          background: index === monthIndex ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.fieldBackground,
-          color: index === monthIndex ? '#fff' : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+          background: index === monthIndex ? NDJC_UI_COLORS.accent : 'transparent',
+          color: index === monthIndex ? NDJC_UI_COLORS.cardBackground : NDJC_UI_COLORS.titleText,
   ...NDJC_TEXT_STYLES.button
 }}>{name.slice(0, 3)}</button>)}
     </div> : <div data-calendar-month={`${String(year).padStart(4, '0')}-${pad(monthIndex + 1)}`}
       style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 3 }}>
-      {weekdays.map(day => <span key={day} style={{ textAlign: 'center', color: APK_EDIT_ITEM_UI.body55,
+      {weekdays.map(day => <span key={day} style={{ textAlign: 'center', color: NDJC_UI_COLORS.mutedControlText,
         fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, fontWeight: NDJC_TEXT.weights.medium }}>{day}</span>)}
       {Array.from({ length: offset }, (_, i) => <span key={`empty-${i}`} />)}
       {Array.from({ length: days }, (_, i) => {
@@ -149,8 +149,8 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
         return <button key={date} type="button" data-calendar-day aria-label={date} aria-pressed={selected}
           onClick={() => select(date)} style={{ minWidth: 0, minHeight: 32, padding: 0, border: 0, borderRadius: 10,
             cursor: 'pointer',
-            color: selected ? '#fff' : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
-            background: selected ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : date === today ? APK_EDIT_ITEM_UI.fieldBackground : 'transparent',
+            color: selected ? NDJC_UI_COLORS.cardBackground : NDJC_UI_COLORS.titleText,
+            background: selected ? NDJC_UI_COLORS.accent : date === today ? NDJC_UI_COLORS.inputBackground : 'transparent',
   ...NDJC_TEXT_STYLES.button
 }}>{i + 1}</button>
       })}
@@ -169,8 +169,9 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
         ...(iconOnly ? { width: compact ? 40 : 48, height: compact ? 40 : 48, padding: 0, justifyContent: 'center', flexShrink: 0 } : {}),
         ...(compact ? { minHeight: 40, border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
         alignItems: 'center', justifyContent: iconOnly ? 'center' : 'space-between', gap: 8, fontFamily: 'inherit', fontSize: NDJC_TEXT.sizes.label,
-        color: value ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.body55, cursor: disabled ? 'not-allowed' : 'pointer' }}>
-      {!iconOnly && <span>{value || 'YYYY-MM-DD'}</span>}<span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><CalendarIcon /></span>
+        color: disabled ? NDJC_UI_COLORS.disabledText : value ? NDJC_UI_COLORS.titleText : NDJC_UI_COLORS.mutedControlText,
+        cursor: disabled ? 'not-allowed' : 'pointer' }}>
+      {!iconOnly && <span>{value || 'YYYY-MM-DD'}</span>}<span style={{ display: 'inline-flex', color: disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.mutedControlText }}><CalendarIcon /></span>
     </button>}
     <NdjcFilterBottomSheet open={open && !position} title="Select date" showHeaderAction={false}
       showHeaderDivider={false} showApplyButton={false} onClose={close}>{content}</NdjcFilterBottomSheet>
@@ -178,7 +179,7 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
       style={{ position: 'fixed', inset: 0, zIndex: 100000 }}>
       <div ref={popup} role="dialog" aria-modal="true" aria-label="Select date" style={{ position: 'fixed', ...position,
         maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto', boxSizing: 'border-box', padding: 12, borderRadius: 20,
-        background: NDJC_UI_COLORS.modalBackground, boxShadow: '0 8px 30px rgba(0, 0, 0, 0.16)' }}>{content}</div>
+        background: NDJC_UI_COLORS.sheetBackground, boxShadow: '0 8px 30px rgba(0, 0, 0, 0.16)' }}>{content}</div>
     </div>, document.body)}
   </div>
 }
