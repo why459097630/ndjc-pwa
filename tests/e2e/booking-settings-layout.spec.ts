@@ -11,6 +11,8 @@ test('页面标题、正文和控件统一使用 Geist Sans', async ({ context, 
   await expect(title).toBeVisible()
   await expect(title).toHaveCSS('font-family', /GeistSans/i)
   await expect(title).toHaveCSS('font-weight', '800')
+  await expect(title).toHaveCSS('color', 'rgb(15, 23, 42)')
+  await expect(page.locator('.ndjc-unified-background').first()).toHaveCSS('background-color', 'rgb(241, 245, 249)')
   await expect(title).toHaveCSS('font-size', '30px')
   await expect(title).toHaveCSS('line-height', '36px')
   expect(await title.evaluate(el => parseFloat(getComputedStyle(el).letterSpacing) || 0)).toBe(0)

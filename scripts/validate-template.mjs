@@ -174,7 +174,7 @@ function validateRootLayout() {
   requireText('src/app/layout.tsx', /manifest:\s*['"]\/manifest\.webmanifest['"]/, 'metadata.manifest must point to /manifest.webmanifest')
   requireText('src/app/layout.tsx', /appleWebApp:\s*{/, 'metadata.appleWebApp must be configured')
   requireText('src/app/layout.tsx', /viewportFit:\s*['"]cover['"]/, 'viewport.viewportFit must be cover for mobile safe-area support')
-  requireText('src/app/layout.tsx', /themeColor:\s*['"]#[0-9a-fA-F]{6}['"]/, 'viewport.themeColor must be configured')
+  requireText('src/app/layout.tsx', /themeColor:\s*(?:['"]#[0-9a-fA-F]{6}['"]|NDJC_UI_COLORS\.pageBackground)/, 'viewport.themeColor must be configured')
   requireText('src/app/layout.tsx', /mobile-web-app-capable/, 'mobile-web-app-capable meta must be configured')
   requireText('src/app/layout.tsx', /apple-mobile-web-app-capable/, 'apple-mobile-web-app-capable meta must be configured')
 }

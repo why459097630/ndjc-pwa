@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
@@ -653,7 +654,7 @@ export function DetailScreen({
                 </span>
               ) : null}
 
-              <h1 style={{ ...(apkDetailTitleStyle), ...NDJC_TEXT_STYLES.pageTitle }}>
+              <h1 style={{ ...(apkDetailTitleStyle), ...NDJC_TEXT_STYLES.pageTitle, color: NDJC_UI_COLORS.titleText }}>
                 {state.title}
               </h1>
 
@@ -687,7 +688,7 @@ export function DetailScreen({
 
             {cleanDescription ? (
               <section className="ndjc-apk-detail-section" style={apkDetailSectionStyle}>
-                <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>Description</h2>
+                <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>Description</h2>
 
                 <p
                   style={{
@@ -715,7 +716,7 @@ export function DetailScreen({
               <section className="ndjc-apk-detail-section" style={apkDetailSectionStyle}>
                 {state.category?.trim() ? (
                   <>
-                    <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>Category</h2>
+                    <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>Category</h2>
 
                     <div style={apkDetailTagsRowStyle}>
                       <NdjcPillButton selected>
@@ -1515,7 +1516,7 @@ export function ShowcaseFavoritesScreen({
             zIndex: 1,
             width: '100%',
             minHeight: 0,
-            background: '#e9efed',
+            background: NDJC_UI_COLORS.pageBackground,
             padding: `${listTopPadding}px ${savedListPaddingX} calc(var(${NDJC_BOTTOM_BAR_RESERVE_CSS_VAR}, ${APK_PAGE_SHELL_UI.tabBottomReserve}px) + ${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px)`,
             display: 'grid',
             alignContent: state.items.length ? 'start' : 'stretch',

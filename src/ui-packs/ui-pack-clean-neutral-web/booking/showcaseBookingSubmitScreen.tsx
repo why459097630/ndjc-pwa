@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { EditItemBodyText } from '../common/showcaseEditItem'
@@ -49,7 +50,7 @@ function AppointmentBookingProductSection({
 }) {
   return (
     <section className="ndjc-appointment-booking-product-section" style={apkAppointmentColumnStyle}>
-      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
         Booking for
       </h3>
 

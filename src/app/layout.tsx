@@ -2,6 +2,7 @@ import React from 'react'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { GeistSans } from 'geist/font/sans'
+import { NDJC_UI_COLORS } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseColorConfig'
 import { NDJC_TEXT_CSS } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseTextConfig'
 import { NDJC_PWA_FONT_FAMILY } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseFonts'
 
@@ -29,7 +30,7 @@ html {
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  background: #ffffff;
+  background: ${NDJC_UI_COLORS.pageBackground};
 }
 
 body {
@@ -41,7 +42,7 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: hidden;
-  background: #ffffff;
+  background: ${NDJC_UI_COLORS.pageBackground};
 }
 
 #__next {
@@ -108,7 +109,7 @@ export const metadata: Metadata = {
     'apple-mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-title': 'Customer Hub',
     'apple-mobile-web-app-status-bar-style': 'default',
-    'msapplication-TileColor': '#ffffff',
+    'msapplication-TileColor': NDJC_UI_COLORS.pageBackground,
     'msapplication-tap-highlight': 'no'
   }
 }
@@ -118,7 +119,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: 'cover',
-  themeColor: '#ffffff'
+  themeColor: NDJC_UI_COLORS.pageBackground
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -138,7 +139,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         overflowX: 'hidden',
         overscrollBehavior: 'none',
         overscrollBehaviorY: 'none',
-        background: '#ffffff',
+        background: NDJC_UI_COLORS.pageBackground,
         fontFamily: NDJC_PWA_FONT_FAMILY
       }}
     >
@@ -155,8 +156,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           overflowX: 'hidden',
           overscrollBehavior: 'none',
           overscrollBehaviorY: 'none',
-          background: '#ffffff',
-          color: '#171717',
+          background: NDJC_UI_COLORS.pageBackground,
+          color: NDJC_UI_COLORS.bodyText,
           fontFamily: 'inherit'
         }}
       >

@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
 import { NdjcListContent } from '../common/showcaseLayout'
@@ -92,7 +93,7 @@ export function ShowcaseChatSearchResults({
             zIndex: 1,
             width: '100%',
             minHeight: 0,
-            background: '#e9efed',
+            background: NDJC_UI_COLORS.pageBackground,
             padding: `${listTopPadding}px ${chatSearchListPaddingX} calc(var(${NDJC_BOTTOM_BAR_RESERVE_CSS_VAR}, ${APK_PAGE_SHELL_UI.tabBottomReserve}px) + ${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px)`,
             boxSizing: 'border-box',
             overflowY: 'auto',

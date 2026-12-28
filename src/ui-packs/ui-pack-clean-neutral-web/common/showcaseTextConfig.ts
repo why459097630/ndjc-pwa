@@ -1,3 +1,5 @@
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
+
 // Shared PWA typography. Component styles should use these values or the roles below.
 const letterSpacing = 0
 
@@ -22,18 +24,21 @@ export const NDJC_TEXT_STYLES = {
 // Defaults for native elements that do not use a component text style.
 export const NDJC_TEXT_CSS = `
 body {
+  color: ${NDJC_UI_COLORS.bodyText};
   font-size: ${NDJC_TEXT.sizes.body}px;
   font-weight: ${NDJC_TEXT.weights.regular};
   line-height: ${NDJC_TEXT.lineHeights.body};
   letter-spacing: ${NDJC_TEXT.letterSpacing};
 }
 h1 {
+  color: ${NDJC_UI_COLORS.titleText};
   font-size: ${NDJC_TEXT.sizes.page}px;
   font-weight: ${NDJC_TEXT.weights.heavy};
   line-height: ${NDJC_TEXT.lineHeights.page};
   letter-spacing: ${NDJC_TEXT.letterSpacing};
 }
 h2, h3, h4, h5, h6 {
+  color: ${NDJC_UI_COLORS.titleText};
   font-size: ${NDJC_TEXT.sizes.section}px;
   font-weight: ${NDJC_TEXT.weights.bold};
   line-height: ${NDJC_TEXT.lineHeights.body};

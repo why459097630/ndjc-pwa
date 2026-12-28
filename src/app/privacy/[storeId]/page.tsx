@@ -1,3 +1,4 @@
+import { NDJC_UI_COLORS } from '../../../ui-packs/ui-pack-clean-neutral-web/common/showcaseColorConfig'
 import { NDJC_TEXT } from '../../../ui-packs/ui-pack-clean-neutral-web/common/showcaseTextConfig'
 import { NDJC_PWA_FONT_FAMILY } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseFonts'
 import { readPwaPrivacyCloudProfile } from '@/lib/privacy/readPwaPrivacyCloudProfile'
@@ -30,8 +31,8 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
         maxHeight: '100dvh',
         overflowY: 'auto',
         WebkitOverflowScrolling: 'touch',
-        background: '#ffffff',
-        color: '#171717',
+        background: NDJC_UI_COLORS.pageBackground,
+        color: NDJC_UI_COLORS.titleText,
         boxSizing: 'border-box',
         padding: '28px 18px 44px',
         fontFamily: NDJC_PWA_FONT_FAMILY
@@ -48,7 +49,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
         <h1
           style={{
             margin: 0,
-            color: '#171717',
+            color: NDJC_UI_COLORS.titleText,
             fontSize: NDJC_TEXT.sizes.page,
             lineHeight: NDJC_TEXT.lineHeights.page,
             fontWeight: NDJC_TEXT.weights.heavy,
@@ -63,9 +64,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
             width: '100%',
             marginTop: 22,
             padding: 18,
-            border: '1px solid #e5e7eb',
+            border: `1px solid ${NDJC_UI_COLORS.border}`,
             borderRadius: 18,
-            background: '#f9fafb',
+            background: NDJC_UI_COLORS.cardBackground,
             boxSizing: 'border-box'
           }}
         >
@@ -82,7 +83,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
           <div
             style={{
               marginTop: 4,
-              color: '#171717',
+              color: NDJC_UI_COLORS.titleText,
               fontSize: NDJC_TEXT.sizes.section,
               lineHeight: NDJC_TEXT.lineHeights.body,
               fontWeight: NDJC_TEXT.weights.bold
@@ -105,7 +106,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
           <div
             style={{
               marginTop: 4,
-              color: '#171717',
+              color: NDJC_UI_COLORS.titleText,
               fontSize: NDJC_TEXT.sizes.label,
               lineHeight: NDJC_TEXT.lineHeights.label,
               fontWeight: NDJC_TEXT.weights.medium,
@@ -129,7 +130,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
           <div
             style={{
               marginTop: 4,
-              color: '#171717',
+              color: NDJC_UI_COLORS.titleText,
               fontSize: NDJC_TEXT.sizes.label,
               lineHeight: NDJC_TEXT.lineHeights.label,
               fontWeight: NDJC_TEXT.weights.medium
@@ -144,9 +145,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
             width: '100%',
             marginTop: 22,
             padding: 18,
-            border: '1px solid #e5e7eb',
+            border: `1px solid ${NDJC_UI_COLORS.border}`,
             borderRadius: 18,
-            background: '#ffffff',
+            background: NDJC_UI_COLORS.cardBackground,
             boxSizing: 'border-box'
           }}
         >
@@ -155,7 +156,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
               margin: 0,
               whiteSpace: 'pre-wrap',
               wordBreak: 'break-word',
-              color: '#374151',
+              color: NDJC_UI_COLORS.bodyText,
               fontFamily: 'inherit',
               fontSize: NDJC_TEXT.sizes.label,
               lineHeight: NDJC_TEXT.lineHeights.label

@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 
 export const NDJC_BOTTOM_BAR_HEIGHT_CSS_VAR = '--ndjc-bottom-bar-height'
@@ -27,21 +28,22 @@ export const APK_SHOWCASE_COLOR_TOKENS = {
 
 export const NDJC_GLOBAL_UI_TOKENS = {
   colors: {
-    background: '#F3F7F5',
-    surface: '#FFFFFF',
-    surfaceSoft: '#F8FAF9',
+    ...NDJC_UI_COLORS,
+    background: NDJC_UI_COLORS.pageBackground,
+    surface: NDJC_UI_COLORS.cardBackground,
+    surfaceSoft: NDJC_UI_COLORS.navigationBackground,
     depositBadgeBackground: '#E3EDF6',
     depositBadgeText: '#355978',
-    cardBackground: 'rgba(255, 255, 255, 0.9)',
+    cardBackground: NDJC_UI_COLORS.cardBackground,
 
     controlEmphasis: '#2b3033',
     controlWeakText: '#9aa3a0',
     controlDisabledSurface: '#dfe5e3',
 
-    textPrimary: '#000000',
-    textStrong: '#111111',
-    textBody: '#202124',
-    textSoft: '#344054',
+    textPrimary: NDJC_UI_COLORS.titleText,
+    textStrong: NDJC_UI_COLORS.titleText,
+    textBody: NDJC_UI_COLORS.bodyText,
+    textSoft: NDJC_UI_COLORS.bodyText,
     textSecondary: '#475467',
     textMuted: '#667085',
     textDisabled: 'rgba(32, 33, 36, 0.36)',
@@ -64,7 +66,7 @@ export const NDJC_GLOBAL_UI_TOKENS = {
     danger: '#B4232A',
     dangerSoft: 'rgba(180, 35, 42, 0.12)',
 
-    border: 'rgba(15, 23, 42, 0.08)',
+    border: NDJC_UI_COLORS.border,
     divider: 'rgba(15, 23, 42, 0.06)',
     overlay: 'rgba(15, 23, 42, 0.42)'
   },
@@ -194,8 +196,8 @@ export const NDJC_GLOBAL_UI_TOKENS = {
 export const APK_CORE_UI = {
   white: '#ffffff',
   black: '#000000',
-  ink: '#111827',
-  ink2: '#374151',
+  ink: NDJC_UI_COLORS.titleText,
+  ink2: NDJC_UI_COLORS.bodyText,
   muted: '#6b7280',
   brand: APK_SHOWCASE_COLOR_TOKENS.accent,
   green: APK_SHOWCASE_COLOR_TOKENS.primary,
@@ -273,9 +275,9 @@ export const APK_CORE_UI = {
   dialogPadding: 24,
   dialogWidth: 340,
   dialogBackdropColor: 'rgba(0, 0, 0, 0.42)',
-  dialogContainerColor: '#ffffff',
-  dialogContentColor: 'rgba(0, 0, 0, 0.80)',
-  dialogTitleColor: '#000000',
+  dialogContainerColor: NDJC_UI_COLORS.modalBackground,
+  dialogContentColor: NDJC_UI_COLORS.bodyText,
+  dialogTitleColor: NDJC_UI_COLORS.titleText,
   dialogMessageColor: 'rgba(0, 0, 0, 0.70)',
   dialogSecondaryActionColor: 'rgba(0, 0, 0, 0.60)',
   dialogPrimaryActionColor: APK_SHOWCASE_COLOR_TOKENS.primary,
@@ -312,8 +314,8 @@ export const APK_CORE_UI = {
   snackbarPaddingY: 14,
   snackbarBottomOffset: 64,
   snackbarShadow: '0 1px 3px rgba(0, 0, 0, 0.18)',
-  snackbarBg: '#ffffff',
-  snackbarTextColor: '#111827',
+  snackbarBg: NDJC_UI_COLORS.cardBackground,
+  snackbarTextColor: NDJC_UI_COLORS.bodyText,
   snackbarTextSize: NDJC_TEXT.sizes.label,
   snackbarTextLineHeight: NDJC_TEXT.lineHeights.label,
 
@@ -323,8 +325,8 @@ export const APK_CORE_UI = {
   syncBannerInnerPaddingX: 12,
   syncBannerInnerPaddingY: 10,
   syncBannerElevation: '0 6px 14px rgba(0, 0, 0, 0.12)',
-  syncBannerBg: '#ffffff',
-  syncBannerTextColor: '#111827',
+  syncBannerBg: NDJC_UI_COLORS.cardBackground,
+  syncBannerTextColor: NDJC_UI_COLORS.bodyText,
   syncBannerActionColor: APK_SHOWCASE_COLOR_TOKENS.primary,
   syncBannerTextSize: NDJC_TEXT.sizes.label,
   syncBannerTextLineHeight: NDJC_TEXT.lineHeights.label
@@ -380,13 +382,13 @@ export const APK_EDIT_ITEM_UI = {
   fieldPaddingX: 14,
   fieldPaddingY: 11,
   fieldBorderWidth: 1,
-  fieldBorderColor: 'rgba(15, 23, 42, 0.06)',
+  fieldBorderColor: NDJC_UI_COLORS.border,
   fieldFocusBorderColor: 'rgba(15, 23, 42, 0.22)',
   fieldErrorBorderColor: `rgba(${NDJC_GLOBAL_UI_TOKENS.colors.brandStrongRgb}, 0.72)`,
   fieldFocusShadow: '0 0 0 3px rgba(15, 23, 42, 0.045)',
   fieldErrorShadow: `0 0 0 3px rgba(${NDJC_GLOBAL_UI_TOKENS.colors.brandStrongRgb}, 0.08)`,
-  fieldBackground: 'rgba(255, 255, 255, 0.72)',
-  fieldFocusedBackground: 'rgba(255, 255, 255, 0.88)',
+  fieldBackground: NDJC_UI_COLORS.inputBackground,
+  fieldFocusedBackground: NDJC_UI_COLORS.inputBackground,
   fieldPlaceholderColor: 'rgba(71, 84, 103, 0.68)',
   fieldPlaceholderOpacity: 1,
   fieldPlaceholderFontWeight: NDJC_TEXT.weights.medium,

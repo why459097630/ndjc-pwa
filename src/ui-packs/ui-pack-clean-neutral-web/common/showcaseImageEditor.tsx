@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import { createPortal } from 'react-dom'
@@ -38,13 +39,13 @@ const ndjcImageEditorDialogSurfaceStyle: React.CSSProperties = {
   display: 'grid',
   gap: 18,
   color: 'rgba(0, 0, 0, 0.80)',
-  background: '#ffffff',
+  background: NDJC_UI_COLORS.modalBackground,
   boxShadow: '0 10px 28px rgba(0, 0, 0, 0.22)'
 }
 
 const ndjcImageEditorDialogTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: '#000000',
+  color: NDJC_UI_COLORS.titleText,
   fontSize: NDJC_TEXT.sizes.section,
   lineHeight: NDJC_TEXT.lineHeights.body,
   fontWeight: NDJC_TEXT.weights.medium
@@ -113,7 +114,7 @@ function NdjcImageEditorSaveDialog({
         aria-labelledby="ndjc-image-editor-save-dialog-title"
         onMouseDown={event => event.stopPropagation()}
       >
-        <h2 id="ndjc-image-editor-save-dialog-title" style={{ ...(ndjcImageEditorDialogTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+        <h2 id="ndjc-image-editor-save-dialog-title" style={{ ...(ndjcImageEditorDialogTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
           Download image
         </h2>
 

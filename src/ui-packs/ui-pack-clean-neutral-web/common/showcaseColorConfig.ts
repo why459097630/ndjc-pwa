@@ -1,0 +1,11 @@
+// Shared PWA colors. Keep semantic and media colors separate from this palette.
+export const NDJC_UI_COLORS = {
+  pageBackground: '#F1F5F9',
+  cardBackground: '#FFFFFF',
+  inputBackground: '#FFFFFF',
+  modalBackground: '#FFFFFF',
+  navigationBackground: '#F8FAFC',
+  border: '#DCE3EA',
+  titleText: '#0F172A',
+  bodyText: '#334155'
+} as const

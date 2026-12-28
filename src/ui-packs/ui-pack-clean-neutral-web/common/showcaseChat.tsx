@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
 import {
@@ -29,7 +30,7 @@ export const APK_CHAT_UI = {
   border10: 'rgba(0, 0, 0, 0.10)',
   selectedBg: `rgba(${APK_SHOWCASE_COLOR_TOKENS.accentRgb}, 0.14)`,
 
-  pageBg: '#eff3f2',
+  pageBg: NDJC_UI_COLORS.pageBackground,
   headerHeight: 58,
   headerPaddingX: 16,
   headerTopPadding: 2,
@@ -228,7 +229,7 @@ export const apkChatInputShellStyle: React.CSSProperties = {
   padding: `${APK_CHAT_UI.inputPaddingY}px ${APK_CHAT_UI.inputPaddingX}px`,
   display: 'grid',
   alignItems: 'center',
-  background: '#ffffff',
+  background: NDJC_UI_COLORS.cardBackground,
   boxSizing: 'border-box',
   overflow: 'hidden'
 }

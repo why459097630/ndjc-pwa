@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 export {
   NDJC_ADMIN_TOOL_UI,
@@ -596,7 +597,7 @@ export function AdminCloudTitleText({ children }: { children: React.ReactNode })
     <h2
       style={{
         margin: 0,
-        color: APK_ADMIN_UI.black,
+        color: NDJC_UI_COLORS.titleText,
         ...NDJC_TEXT_STYLES.sectionTitle
       }}
     >
@@ -610,7 +611,7 @@ export function AdminSectionLabel({ children }: { children: React.ReactNode }) {
     <h2
       style={{
         margin: 0,
-        color: APK_ADMIN_UI.black,
+        color: NDJC_UI_COLORS.titleText,
         ...NDJC_TEXT_STYLES.sectionTitle
       }}
     >

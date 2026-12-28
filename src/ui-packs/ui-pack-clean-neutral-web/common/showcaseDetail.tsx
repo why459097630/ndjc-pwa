@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
 import {
@@ -322,7 +323,7 @@ export function NdjcDetailHeroActionButton({
 
 export const apkDetailTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: '#000000',
+  color: NDJC_UI_COLORS.titleText,
   fontSize: APK_DETAIL_PAGE_UI.titleSize,
   lineHeight: APK_DETAIL_PAGE_UI.titleLineHeight,
   fontWeight: APK_DETAIL_PAGE_UI.titleWeight,
@@ -338,7 +339,7 @@ export const apkDetailPriceRowStyle: React.CSSProperties = {
 }
 
 export const apkDetailPrimaryPriceStyle: React.CSSProperties = {
-  color: '#000000',
+  color: NDJC_UI_COLORS.titleText,
   fontSize: APK_DETAIL_PAGE_UI.priceSizeDiscount,
   lineHeight: APK_DETAIL_PAGE_UI.priceLineHeight,
   fontWeight: APK_DETAIL_PAGE_UI.priceWeight,
@@ -346,7 +347,7 @@ export const apkDetailPrimaryPriceStyle: React.CSSProperties = {
 }
 
 export const apkDetailNormalPriceStyle: React.CSSProperties = {
-  color: '#000000',
+  color: NDJC_UI_COLORS.titleText,
   fontSize: APK_DETAIL_PAGE_UI.priceSizeNormal,
   lineHeight: APK_DETAIL_PAGE_UI.priceLineHeight,
   fontWeight: APK_DETAIL_PAGE_UI.priceWeight,

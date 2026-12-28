@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from './common/showcaseTextConfig'
 import { NDJC_TEXT } from './common/showcaseTextConfig'
 export { NdjcPageTitle } from './common/showcaseTypography'
@@ -1555,7 +1556,7 @@ export function AppointmentTimeSettingRow({
 
 export function AppointmentDetailSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="ndjc-appointment-detail-section-title" style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+    <h3 className="ndjc-appointment-detail-section-title" style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
       {children}
     </h3>
   )
@@ -1808,7 +1809,7 @@ export function StoreOtherContactMethodsEditor({ children }: { children?: React.
       <h3
         style={{
           margin: 0,
-          color: APK_STORE_EDIT_UI.black75,
+          color: NDJC_UI_COLORS.titleText,
           ...NDJC_TEXT_STYLES.sectionTitle
         }}
       >
@@ -1905,7 +1906,7 @@ export function StoreProfileLogoPicker({
         gap: APK_STORE_EDIT_UI.labelBottomGap
       }}
     >
-      <h3 style={{ ...(apkStoreEditPickerTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>Logo</h3>
+      <h3 style={{ ...(apkStoreEditPickerTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>Logo</h3>
 
       <p
         style={{
@@ -1988,7 +1989,7 @@ export function StoreProfileCoverPicker({
         gap: APK_STORE_EDIT_UI.labelBottomGap
       }}
     >
-      <h3 style={{ ...(apkStoreEditPickerTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>Cover (up to 9 images)</h3>
+      <h3 style={{ ...(apkStoreEditPickerTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>Cover (up to 9 images)</h3>
 
       <p
         style={{

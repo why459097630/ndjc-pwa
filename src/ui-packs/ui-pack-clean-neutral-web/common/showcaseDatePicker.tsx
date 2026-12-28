@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import { createPortal } from 'react-dom'
@@ -177,7 +178,7 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
       style={{ position: 'fixed', inset: 0, zIndex: 100000 }}>
       <div ref={popup} role="dialog" aria-modal="true" aria-label="Select date" style={{ position: 'fixed', ...position,
         maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto', boxSizing: 'border-box', padding: 12, borderRadius: 20,
-        background: '#f8f8f7', boxShadow: '0 8px 30px rgba(0, 0, 0, 0.16)' }}>{content}</div>
+        background: NDJC_UI_COLORS.modalBackground, boxShadow: '0 8px 30px rgba(0, 0, 0, 0.16)' }}>{content}</div>
     </div>, document.body)}
   </div>
 }

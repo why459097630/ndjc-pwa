@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import mapMarkerSvgAsset from '../assets/map-marker.svg'
@@ -218,7 +219,7 @@ export function StoreProfileSectionHeader({ title }: { title: string }) {
   return (
     <div style={apkStoreSectionHeaderStyle}>
       <span style={apkStoreSectionHeaderBarStyle} aria-hidden="true" />
-      <h2 style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>{title}</h2>
+      <h2 style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>{title}</h2>
     </div>
   )
 }
@@ -776,7 +777,7 @@ export function UniversalStoreBrandHeader({
             <h1
               style={{
                 margin: 0,
-                color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
+                color: NDJC_UI_COLORS.titleText,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -1408,7 +1409,7 @@ export function StoreProfileHeaderBlock({
       <h1
         style={{
           margin: 0,
-          color: APK_STORE_PROFILE_UI.black,
+          color: NDJC_UI_COLORS.titleText,
           ...NDJC_TEXT_STYLES.pageTitle
         }}
       >
@@ -1434,7 +1435,7 @@ export function StoreProfileHeaderBlock({
 
 export function StoreSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="ndjc-store-section-title" style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+    <h3 className="ndjc-store-section-title" style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
       {children}
     </h3>
   )

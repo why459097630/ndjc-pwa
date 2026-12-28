@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import type {
   ShowcaseNotificationMessageCode,
@@ -241,7 +242,7 @@ export function NdjcPwaUpdateBanner({
             <h2
               style={{
                 margin: 0,
-                color: '#111827',
+                color: NDJC_UI_COLORS.titleText,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -422,7 +423,7 @@ export function NdjcNotificationOptInPanel({
           borderRadius: 20,
           padding: '10px 10px 9px',
           border: '1px solid rgba(17, 24, 39, 0.08)',
-          background: 'rgba(255, 255, 255, 0.96)',
+          background: NDJC_UI_COLORS.cardBackground,
           boxShadow: '0 14px 38px rgba(15, 23, 42, 0.18)',
           backdropFilter: 'blur(14px)',
           WebkitBackdropFilter: 'blur(14px)',
@@ -466,7 +467,7 @@ export function NdjcNotificationOptInPanel({
             <h2
               style={{
                 margin: 0,
-                color: '#111827',
+                color: NDJC_UI_COLORS.titleText,
                 ...NDJC_TEXT_STYLES.sectionTitle
               }}
             >
@@ -565,7 +566,7 @@ export function NdjcNotificationOptInPanel({
                   <h2
                     style={{
                       margin: 0,
-                      color: '#111827',
+                      color: NDJC_UI_COLORS.titleText,
                       minWidth: 0,
                       ...NDJC_TEXT_STYLES.sectionTitle
                     }}
@@ -750,7 +751,7 @@ export function NdjcNotificationOptInPanel({
                   <h2
                     style={{
                       margin: 0,
-                      color: '#111827',
+                      color: NDJC_UI_COLORS.titleText,
                       minWidth: 0,
                       ...NDJC_TEXT_STYLES.sectionTitle
                     }}
@@ -767,8 +768,8 @@ export function NdjcNotificationOptInPanel({
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 5,
-                      background: '#ffffff',
-                      color: '#374151',
+                      background: NDJC_UI_COLORS.cardBackground,
+                      color: NDJC_UI_COLORS.bodyText,
                       border: '1px solid rgba(71, 85, 105, 0.14)',
                       fontSize: NDJC_TEXT.sizes.small,
                       lineHeight: NDJC_TEXT.lineHeights.small,

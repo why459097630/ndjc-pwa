@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import {
   APK_HOME_NAV_UI
@@ -47,7 +48,7 @@ export const apkTopSearchOuterStyle: React.CSSProperties = {
   width: '100%',
   padding: `calc(${APK_HOME_NAV_UI.topBarTopPadding}px + env(safe-area-inset-top)) ${APK_HOME_NAV_UI.topBarHorizontalPadding}px ${APK_HOME_NAV_UI.topBarBottomPadding}px`,
   display: 'grid',
-  background: APK_SHELL_UI.pageBg,
+  background: NDJC_UI_COLORS.navigationBackground,
   boxSizing: 'border-box'
 }
 
@@ -82,7 +83,7 @@ export const apkTopSearchIconStyle: React.CSSProperties = {
   height: APK_HOME_NAV_UI.searchIconSize,
   display: 'grid',
   placeItems: 'center',
-  color: '#111111',
+  color: NDJC_UI_COLORS.titleText,
   fontSize: APK_HOME_NAV_UI.searchIconSize,
   lineHeight: NDJC_TEXT.lineHeights.label,
   fontWeight: NDJC_TEXT.weights.heavy
@@ -94,7 +95,7 @@ export const apkTopSearchInputStyle: React.CSSProperties = {
   height: '100%',
   border: 0,
   outline: 0,
-  color: '#111111',
+  color: NDJC_UI_COLORS.titleText,
   background: 'transparent',
   fontSize: APK_HOME_NAV_UI.searchFontSize,
   lineHeight: NDJC_TEXT.lineHeights.body,
@@ -109,7 +110,7 @@ export const apkTopSearchFilterButtonStyle: React.CSSProperties = {
   padding: '0 12px',
   display: 'inline-grid',
   placeItems: 'center',
-  color: '#111111',
+  color: NDJC_UI_COLORS.titleText,
   background: 'transparent',
   boxShadow: 'none',
   fontSize: NDJC_TEXT.sizes.label,
@@ -127,7 +128,7 @@ export const apkTopSearchRoundButtonStyle: React.CSSProperties = {
   padding: 0,
   display: 'grid',
   placeItems: 'center',
-  color: '#111111',
+  color: NDJC_UI_COLORS.titleText,
   background: 'transparent',
   boxShadow: 'none',
   fontSize: APK_HOME_NAV_UI.profileIconSize,

@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcIconButton } from '../common/showcaseControls'
 import { NdjcListContent } from '../common/showcaseLayout'
@@ -529,7 +530,7 @@ export function ShowcaseAdminAppointmentManager({
               width: '100%',
               height: '100%',
               minHeight: 0,
-              background: '#e9efed',
+              background: NDJC_UI_COLORS.pageBackground,
               padding: `${listTopPadding}px ${adminAppointmentsListPaddingX} calc(${APK_PAGE_SHELL_UI.screenPadding}px + env(safe-area-inset-bottom))`,
               boxSizing: 'border-box',
               overflowY: 'auto',

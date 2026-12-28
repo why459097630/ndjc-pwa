@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import type {
@@ -623,7 +624,7 @@ export function renderStoreUnavailableMessageLine(line: string): React.ReactNode
         target="_blank"
         rel="noopener noreferrer"
         style={{
-          color: APK_CORE_UI.ink,
+          color: NDJC_UI_COLORS.titleText,
           fontWeight: NDJC_TEXT.weights.heavy,
           textDecoration: 'underline',
           textUnderlineOffset: 3
@@ -716,7 +717,7 @@ export function NdjcStoreUnavailableOverlay({
             minWidth: 0,
             borderRadius: 28,
             padding: '24px 22px 22px',
-            background: 'rgba(255, 255, 255, 0.96)',
+            background: NDJC_UI_COLORS.modalBackground,
             border: '1px solid rgba(17, 24, 39, 0.08)',
             boxShadow: '0 28px 80px rgba(15, 23, 42, 0.28)',
             boxSizing: 'border-box',
@@ -728,7 +729,7 @@ export function NdjcStoreUnavailableOverlay({
             id="ndjc-store-unavailable-title"
             style={{
               margin: 0,
-              color: APK_CORE_UI.black,
+              color: NDJC_UI_COLORS.titleText,
               ...NDJC_TEXT_STYLES.pageTitle
             }}
           >
@@ -950,7 +951,7 @@ export function NdjcBaseDialog({
         aria-labelledby="ndjc-base-dialog-title"
         onMouseDown={event => event.stopPropagation()}
       >
-        <h2 id="ndjc-base-dialog-title" style={{ ...(apkDialogTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+        <h2 id="ndjc-base-dialog-title" style={{ ...(apkDialogTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
           {title}
         </h2>
 
@@ -1052,7 +1053,7 @@ export function DeleteConfirmDialog({
         aria-labelledby="ndjc-delete-dialog-title"
         onMouseDown={event => event.stopPropagation()}
       >
-        <h2 id="ndjc-delete-dialog-title" style={{ ...apkDialogTitleStyle,  ...NDJC_TEXT_STYLES.sectionTitle }}>
+        <h2 id="ndjc-delete-dialog-title" style={{ ...apkDialogTitleStyle,  ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
           {title}
         </h2>
 
@@ -1118,7 +1119,7 @@ export function SheetHeader({
           padding: `${APK_FILTER_UI.sheetHeaderPaddingTop}px ${headerPaddingX}px ${APK_FILTER_UI.sheetHeaderPaddingBottom}px`
         }}
       >
-        <h2 id="ndjc-filter-bottom-sheet-title" style={{ ...(apkSheetHeaderTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+        <h2 id="ndjc-filter-bottom-sheet-title" style={{ ...(apkSheetHeaderTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
           {title}
         </h2>
 

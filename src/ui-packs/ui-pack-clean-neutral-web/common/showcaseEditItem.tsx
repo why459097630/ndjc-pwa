@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import {
@@ -600,7 +601,7 @@ export function EditItemSectionTitle({
       <h2
         style={{
           margin: 0,
-          color: APK_EDIT_ITEM_UI.sectionLabelColor,
+          color: NDJC_UI_COLORS.titleText,
           ...NDJC_TEXT_STYLES.sectionTitle
         }}
       >

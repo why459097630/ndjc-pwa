@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import { createPortal } from 'react-dom'
@@ -49,13 +50,13 @@ export const APK_SHELL_UI = {
   black: '#000000',
   white: '#ffffff',
   transparent: 'transparent',
-  pageBg: '#eff3f2',
+  pageBg: NDJC_UI_COLORS.pageBackground,
   brand: APK_SHOWCASE_COLOR_TOKENS.accent,
   green: APK_SHOWCASE_COLOR_TOKENS.primary,
-  ink: '#111827',
+  ink: NDJC_UI_COLORS.titleText,
   muted: '#4b5563',
   mutedText: 'rgba(0, 0, 0, 0.82)',
-  systemBarFallbackBg: '#dfe5e3',
+  systemBarFallbackBg: NDJC_UI_COLORS.pageBackground,
 
   phoneViewportWidth: '100%',
   phoneViewportHeight: '100dvh',
@@ -162,7 +163,7 @@ export const apkWhiteCardStyle: React.CSSProperties = {
   border: 0,
   borderRadius: APK_SHELL_UI.whiteCardRadius,
   padding: `${APK_SHELL_UI.whiteCardPaddingY}px ${APK_SHELL_UI.whiteCardPaddingX}px`,
-  background: APK_SHELL_UI.white,
+  background: NDJC_UI_COLORS.cardBackground,
   boxShadow: APK_SHELL_UI.whiteCardShadow
 }
 
@@ -302,7 +303,7 @@ export const apkPullRefreshIndicatorWrapStyle: React.CSSProperties = {
 }
 
 export const apkPullRefreshIndicatorStyle: React.CSSProperties = {
-  background: APK_SHELL_UI.white,
+  background: NDJC_UI_COLORS.cardBackground,
   boxShadow: APK_SHELL_UI.whiteCardShadow
 }
 
@@ -356,6 +357,7 @@ export const apkHomeEntryOverlayStyle: React.CSSProperties = {
 }
 
 export const apkScreenHeaderStyle: React.CSSProperties = {
+  background: NDJC_UI_COLORS.navigationBackground,
   width: '100%',
   minWidth: 0,
   maxWidth: '100%',
@@ -1067,7 +1069,7 @@ export const APK_HOME_NAV_UI = {
 
   bottomBarHeight: 48,
   bottomBarDividerColor: NDJC_GLOBAL_UI_TOKENS.colors.divider,
-  bottomBarBg: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
+  bottomBarBg: NDJC_UI_COLORS.navigationBackground,
   bottomBarPaddingX: 12,
   bottomBarGap: 8,
   bottomTabRadius: 14,
@@ -1494,7 +1496,7 @@ export function ScreenScaffold({
             <h1
               style={{
                 margin: 0,
-                color: APK_SHELL_UI.ink,
+                color: NDJC_UI_COLORS.titleText,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 ...NDJC_TEXT_STYLES.pageTitle

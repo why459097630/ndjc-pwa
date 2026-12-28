@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import {
   APK_EDIT_ITEM_UI
@@ -208,7 +209,7 @@ export const apkSheetSurfaceStyle: React.CSSProperties = {
   gridTemplateRows: 'auto minmax(0, 1fr)',
   gap: 0,
   overflow: 'hidden',
-  background: NDJC_GLOBAL_UI_TOKENS.colors.surface,
+  background: NDJC_UI_COLORS.modalBackground,
   boxShadow: 'none',
   boxSizing: 'border-box'
 }
@@ -266,7 +267,7 @@ export const apkSheetCloseButtonStyle: React.CSSProperties = {
   padding: 0,
   display: 'grid',
   placeItems: 'center',
-  color: '#000000',
+  color: NDJC_UI_COLORS.titleText,
   background: 'transparent',
   boxShadow: 'none',
   fontSize: NDJC_TEXT.sizes.label,
@@ -936,7 +937,7 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
     {open && position && createPortal(<div ref={panel}
       style={{ position: 'fixed', left: position.left, top: position.top, bottom: position.bottom, width: position.width,
         maxHeight: position.maxHeight, boxSizing: 'border-box', padding: 4, zIndex: 1000010,
-        overflow: 'hidden', background: NDJC_GLOBAL_UI_TOKENS.colors.surface,
+        overflow: 'hidden', background: NDJC_UI_COLORS.modalBackground,
         borderRadius: APK_EDIT_ITEM_UI.fieldRadius, border: `1px solid ${APK_EDIT_ITEM_UI.fieldBorderColor}`,
         boxShadow: '0 8px 24px rgba(0,0,0,0.14)' }}>
       <div id={id + '-list'} role="listbox" aria-label={label} onMouseDown={event => event.preventDefault()}

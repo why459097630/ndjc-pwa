@@ -1,3 +1,4 @@
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 'use client'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 
@@ -129,7 +130,7 @@ function EmployeeList({
         style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden',
           overflowAnchor: 'none', WebkitOverflowScrolling: 'touch', boxSizing: 'border-box',
           padding: `${listTopPadding}px 25px calc(${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px + env(safe-area-inset-bottom))`,
-          background: '#e9efed' }}>
+          background: NDJC_UI_COLORS.pageBackground }}>
         <div style={{ width: '100%', minHeight: '100%', display: 'flex', flexDirection: 'column',
           gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
           {busy && !loaded && !employees.length && <NdjcListLoadingStatus text="Loading employees…" />}

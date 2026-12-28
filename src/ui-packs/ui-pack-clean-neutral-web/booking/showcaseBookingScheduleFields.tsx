@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import React from 'react'
 import type { ShowcaseAppointmentDateOption } from '@/contracts/showcase-ui'
@@ -31,7 +32,7 @@ export function AppointmentDateRow({
   if (!options.length) {
     return (
       <section className="ndjc-appointment-date-row" style={apkAppointmentColumnStyle}>
-        <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+        <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
           {title}
         </h3>
 
@@ -42,7 +43,7 @@ export function AppointmentDateRow({
 
   return (
     <section className="ndjc-appointment-date-row" style={apkAppointmentColumnStyle}>
-      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
         {title}
       </h3>
 
@@ -116,7 +117,7 @@ export function AppointmentTimeGrid({
 }) {
   return (
     <section className="ndjc-appointment-time-grid" style={apkAppointmentColumnStyle}>
-      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
+      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
         {title}
       </h3>
 

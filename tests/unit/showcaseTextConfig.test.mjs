@@ -4,8 +4,14 @@ import { readFile } from 'node:fs/promises'
 import ts from 'typescript'
 
 const source = await readFile(new URL('../../src/ui-packs/ui-pack-clean-neutral-web/common/showcaseTextConfig.ts', import.meta.url), 'utf8')
-const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText
-const { NDJC_TEXT, NDJC_TEXT_STYLES, NDJC_TEXT_CSS } = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'))
+const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+const colorsSource = await readFile(new URL('../../src/ui-packs/ui-pack-clean-neutral-web/common/showcaseColorConfig.ts', import.meta.url), 'utf8')
+const colorsJs = ts.transpileModule(colorsSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+const colors = {}
+new Function('exports', colorsJs)(colors)
+const textConfig = {}
+new Function('exports', 'require', javascript)(textConfig, () => colors)
+const { NDJC_TEXT, NDJC_TEXT_STYLES, NDJC_TEXT_CSS } = textConfig
 
 test('PWA text uses the approved sizes, weights, line heights and spacing', () => {
   assert.deepEqual(Object.values(NDJC_TEXT.sizes), [12, 14, 16, 18, 30])

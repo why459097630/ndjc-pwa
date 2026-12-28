@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcMenuItem } from '../common/showcaseChat'
@@ -322,7 +323,7 @@ const content = (
             position: 'relative',
             width: '100%',
             paddingTop: 'env(safe-area-inset-top)',
-            background: APK_CHAT_UI.pageBg,
+            background: NDJC_UI_COLORS.navigationBackground,
             boxShadow: 'none',
             boxSizing: 'border-box'
           }}
@@ -363,7 +364,7 @@ const content = (
                 <h1
                   style={{
                     ...apkConversationTitleStyle,
-                    color: APK_CHAT_UI.black85,
+                    color: NDJC_UI_COLORS.titleText,
                     ...NDJC_TEXT_STYLES.pageTitle
                   }}
                 >
@@ -374,7 +375,7 @@ const content = (
                   <h1
                     style={{
                       ...apkConversationTitleStyle,
-                      color: APK_CHAT_UI.black85,
+                      color: NDJC_UI_COLORS.titleText,
                       ...NDJC_TEXT_STYLES.pageTitle
                     }}
                   >

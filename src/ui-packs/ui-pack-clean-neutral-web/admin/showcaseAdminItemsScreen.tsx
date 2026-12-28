@@ -1,3 +1,4 @@
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 'use client'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
@@ -167,7 +168,7 @@ export function ShowcaseAdminItems({
     position: 'absolute',
     inset: 0,
     overflowY: 'auto',
-    background: '#e9efed',
+    background: NDJC_UI_COLORS.pageBackground,
     padding: `${listTopPadding}px ${adminItemsListPaddingX} calc(${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px + env(safe-area-inset-bottom))`,
     boxSizing: 'border-box',
     display: 'flex',
