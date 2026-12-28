@@ -20,6 +20,9 @@ const CATEGORY_TEXT_CHIP_FONT_SIZE = 12
 
 
 function categoryPillButtonStyle(selected?: boolean, disabled?: boolean): React.CSSProperties {
+  const colors = NDJC_GLOBAL_UI_TOKENS.categoryChip
+  const text = selected ? colors.selectedText : colors.unselectedText
+  const background = selected ? colors.selectedBackground : colors.unselectedBackground
   return {
     height: APK_FILTER_UI.chipHeight,
     minHeight: APK_FILTER_UI.chipHeight,
@@ -32,12 +35,12 @@ function categoryPillButtonStyle(selected?: boolean, disabled?: boolean): React.
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    color: selected ? APK_FILTER_UI.chipSelectedTextColor : APK_FILTER_UI.chipTextColor,
-    background: selected ? APK_FILTER_UI.chipSelectedBg : APK_FILTER_UI.chipUnselectedBg,
+    color: `var(--ndjc-category-pressed-text, ${text})`,
+    background: `var(--ndjc-category-pressed-background, ${background})`,
     boxShadow: 'none',
     fontSize: CATEGORY_TEXT_CHIP_FONT_SIZE,
     lineHeight: NDJC_TEXT.lineHeights.small,
-    fontWeight: selected ? NDJC_TEXT.weights.bold : APK_FILTER_UI.chipTextWeight,
+    fontWeight: selected ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.regular,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -66,7 +69,7 @@ function CategoryPillButton({
   return (
     <button
       type="button"
-      className={cx('ndjc-pill-button', selected && 'is-selected', className)}
+      className={cx('ndjc-pill-button', 'ndjc-category-pill', selected && 'is-selected', className)}
       style={categoryPillButtonStyle(selected, disabled)}
       disabled={disabled}
       onClick={() => {
