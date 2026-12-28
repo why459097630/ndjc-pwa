@@ -32,11 +32,11 @@ export const APK_CHAT_UI = {
 
   pageBg: NDJC_UI_COLORS.pageBackground,
   headerHeight: 58,
-  headerPaddingX: 16,
+  headerPaddingX: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   headerTopPadding: 2,
   headerBottomPadding: 0,
   headerGap: 10,
-  bodyPaddingX: 16,
+  bodyPaddingX: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   bodyPaddingY: 12,
   footerPaddingX: 12,
   footerPaddingY: 10,

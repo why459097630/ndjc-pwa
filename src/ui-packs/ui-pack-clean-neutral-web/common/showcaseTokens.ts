@@ -3,6 +3,8 @@
 import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 
+import { NDJC_PAGE_HORIZONTAL_PADDING } from './showcaseLayoutConfig'
+
 export const NDJC_BOTTOM_BAR_HEIGHT_CSS_VAR = '--ndjc-bottom-bar-height'
 export const NDJC_BOTTOM_BAR_RESERVE_CSS_VAR = '--ndjc-bottom-bar-reserve'
 
@@ -90,14 +92,14 @@ export const NDJC_GLOBAL_UI_TOKENS = {
     lg: 12,
     xl: 14,
     xxl: 16,
-    pageX: 24,
+    pageX: NDJC_PAGE_HORIZONTAL_PADDING,
     pageTop: 56,
     pageBottom: 32
   },
 
   layout: {
-    screenPaddingX: 16,
-    contentPaddingX: 50,
+    screenPaddingX: NDJC_PAGE_HORIZONTAL_PADDING,
+    contentPaddingX: NDJC_PAGE_HORIZONTAL_PADDING,
     contentPaddingTop: 60,
     contentPaddingBottom: 32,
     topContentPadding: 60,

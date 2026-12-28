@@ -165,7 +165,7 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
   )
   const customerBookingDetailAppointmentCardPaddingX = Math.max(
     0,
-    25 - (standalone ? APK_EDIT_ITEM_UI.screenPadding : APK_FILTER_UI.sheetContentPaddingX)
+    NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX - (standalone ? APK_EDIT_ITEM_UI.screenPadding : APK_FILTER_UI.sheetContentPaddingX)
   )
 
   return (
@@ -571,7 +571,7 @@ export function ShowcaseCustomerBookingsScreen({
     expired.forEach(item => refreshedExpiredPayments.current.add(item.id))
     actions.onRefresh()
   }, [state.items, paymentClock, actions])
-  const bookingsListPaddingX = '25px'
+  const bookingsListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const bookingsExpandedHeaderContentHeight = 185
   const bookingsCollapsedHeaderContentHeight = 130
   const {

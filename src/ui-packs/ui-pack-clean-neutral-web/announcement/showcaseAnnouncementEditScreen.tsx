@@ -353,7 +353,7 @@ export function ShowcaseAdminAnnouncementEdit({
   const canPublishAnnouncement = (canPublishFromEditor || canPublishSelectedDraft) && !state.isSubmitting
   const publishText = canPublishSelectedDraft ? 'Publish 1' : 'Publish'
   const announcementEditHeaderBottomPadding = APK_EDIT_ITEM_UI.sectionCardGap
-  const announcementEditListPaddingX = '25px'
+  const announcementEditListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const announcementContentFieldHeight = isAnnouncementEditorCompact ? 100 : 120
   const listTopPadding = headerHeight + APK_SHOWCASE_ITEM_UI.adminItemsListGap
   const deleteText = `Delete ${state.selectedIds.length}`

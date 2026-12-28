@@ -23,7 +23,7 @@ test('Employees header collapses with the list and expands at the top', async ({
   const first = (await list.locator('.ndjc-linked-catalog-item-card').nth(0).boundingBox())!
   const second = (await list.locator('.ndjc-linked-catalog-item-card').nth(1).boundingBox())!
   const listBox = (await list.boundingBox())!
-  expect(first.x - listBox.x).toBeCloseTo(25, 0)
+  expect(first.x - listBox.x).toBeCloseTo(16, 0)
   expect(second.y - first.y - first.height).toBeCloseTo(6, 0)
   await list.hover()
   await page.mouse.wheel(0, 600)

@@ -41,7 +41,7 @@ export function ShowcaseChatMedia({
     images: string[]
     startIndex: number
   } | null>(null)
-  const chatMediaListPaddingX = '25px'
+  const chatMediaListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const chatMediaExpandedHeaderContentHeight = 80
   const chatMediaCollapsedHeaderContentHeight = 30
   const {

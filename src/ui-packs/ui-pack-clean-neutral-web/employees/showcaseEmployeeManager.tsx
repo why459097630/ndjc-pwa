@@ -130,7 +130,7 @@ function EmployeeList({
       <section onScroll={handleCollapseScroll} className="ndjc-apk-admin-employees-list"
         style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden',
           overflowAnchor: 'none', WebkitOverflowScrolling: 'touch', boxSizing: 'border-box',
-          padding: `${listTopPadding}px 25px calc(${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px + env(safe-area-inset-bottom))`,
+          padding: `${listTopPadding}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px + env(safe-area-inset-bottom))`,
           background: NDJC_UI_COLORS.pageBackground }}>
         <div style={{ width: '100%', minHeight: '100%', display: 'flex', flexDirection: 'column',
           gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>

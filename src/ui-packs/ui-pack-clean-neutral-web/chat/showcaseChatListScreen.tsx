@@ -364,7 +364,7 @@ export function ShowcaseMerchantChatListScreen({
   const [renameText, setRenameText] = React.useState('')
   const [pendingDeleteThreadId, setPendingDeleteThreadId] = React.useState<string | null>(null)
   const [threadSubmittingAction, setThreadSubmittingAction] = React.useState<'rename' | 'delete' | null>(null)
-  const chatListPaddingX = '25px'
+  const chatListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const chatListExpandedHeaderContentHeight = 165
   const chatListCollapsedHeaderContentHeight = 110
   const {

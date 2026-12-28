@@ -1432,7 +1432,7 @@ export function ShowcaseFavoritesScreen({
   actions: ShowcaseFavoritesActions
 }) {
   const hasSelection = state.selectedIds.length > 0
-  const savedListPaddingX = '25px'
+  const savedListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const savedExpandedHeaderContentHeight = 340
   const savedCollapsedHeaderContentHeight = 238
   const {

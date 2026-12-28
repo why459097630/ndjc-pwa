@@ -1,3 +1,4 @@
+import { NDJC_PAGE_HORIZONTAL_PADDING } from '../../../ui-packs/ui-pack-clean-neutral-web/common/showcaseLayoutConfig'
 import { NDJC_UI_COLORS } from '../../../ui-packs/ui-pack-clean-neutral-web/common/showcaseColorConfig'
 import { NDJC_TEXT } from '../../../ui-packs/ui-pack-clean-neutral-web/common/showcaseTextConfig'
 import { NDJC_PWA_FONT_FAMILY } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseFonts'
@@ -34,7 +35,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
         background: NDJC_UI_COLORS.pageBackground,
         color: NDJC_UI_COLORS.titleText,
         boxSizing: 'border-box',
-        padding: '28px 18px 44px',
+        padding: `28px ${NDJC_PAGE_HORIZONTAL_PADDING}px 44px`,
         fontFamily: NDJC_PWA_FONT_FAMILY
       }}
     >

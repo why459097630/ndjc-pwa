@@ -40,7 +40,7 @@ export function ShowcaseChatSearchResults({
 }) {
   const results = state.searchResults
   const [pressedSearchResultKey, setPressedSearchResultKey] = React.useState<string | null>(null)
-  const chatSearchListPaddingX = '25px'
+  const chatSearchListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const chatSearchExpandedHeaderContentHeight = 165
   const chatSearchCollapsedHeaderContentHeight = 110
   const {

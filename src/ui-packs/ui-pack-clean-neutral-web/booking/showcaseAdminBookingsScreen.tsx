@@ -102,7 +102,7 @@ function AppointmentDetailsPage({
   const appointmentDetailInnerPaddingX = 0
   const appointmentDetailProductCardPaddingX = Math.max(
     0,
-    25 - APK_EDIT_ITEM_UI.screenPadding
+    NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX - APK_EDIT_ITEM_UI.screenPadding
   )
 
   return (
@@ -415,7 +415,7 @@ export function ShowcaseAdminAppointmentManager({
     return () => { active = false }
   }, [state.employeeBookingEnabled, management])
   const [showHistoryDatePicker, setShowHistoryDatePicker] = React.useState(false)
-  const adminAppointmentsListPaddingX = '25px'
+  const adminAppointmentsListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const {
     collapsed: adminAppointmentsHeaderCollapsed,
     headerRef,

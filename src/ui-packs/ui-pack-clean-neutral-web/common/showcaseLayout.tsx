@@ -63,7 +63,7 @@ export const APK_SHELL_UI = {
   phoneMaxWidth: '480px',
   screenMinHeight: '100dvh',
 
-  whiteCardScreenPadding: 16,
+  whiteCardScreenPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   whiteCardTopOffset: 60,
   whiteCardPaddingX: 16,
   whiteCardPaddingY: 16,
@@ -78,13 +78,13 @@ export const APK_SHELL_UI = {
   backButtonPressedScale: 0.97,
   backButtonPressedDurationMs: 120,
 
-  topNavHorizontalPadding: 16,
+  topNavHorizontalPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   topNavTopPadding: 2,
   topNavToCardSpacing: 30,
   topNavZ: 1000,
   topNavButtonSlotSize: 50,
 
-  homeEntryHorizontalPadding: 16,
+  homeEntryHorizontalPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   homeEntryVerticalPadding: 8,
 
   titleBlockPaddingX: 16,
@@ -96,7 +96,7 @@ export const APK_SHELL_UI = {
   subtitleLineHeight: NDJC_TEXT.lineHeights.label,
   subtitleWeight: NDJC_TEXT.weights.regular,
 
-  contentPaddingX: 16,
+  contentPaddingX: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   contentPaddingTop: 12,
   contentPaddingBottom: 88,
 
@@ -392,9 +392,9 @@ export const apkScreenContentStyle: React.CSSProperties = {
 export const APK_HOME_PAGE_UI = {
   controlsGap: 4,
   chipsToListGap: 12,
-  screenHorizontalPadding: 18,
+  screenHorizontalPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   screenVerticalPadding: 8,
-  chipRowHorizontalPadding: 18,
+  chipRowHorizontalPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   listItemSpacing: 12,
   floatingBottomBarReserve: 84,
   extraBottomSpacer: 16,
@@ -1048,7 +1048,7 @@ export function NdjcSpinner({
 }
 
 export const APK_HOME_NAV_UI = {
-  topBarHorizontalPadding: 18,
+  topBarHorizontalPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   topBarTopPadding: 8,
   topBarBottomPadding: 0,
   topBannerHeight: 48,

@@ -24,6 +24,8 @@ export function sortLabel(value: string): string {
   return 'Default'
 }
 
+const sheetHorizontalPaddingX = 50
+
 export const APK_FILTER_UI = {
   chipHeight: 26,
   chipRadius: 999,
@@ -67,7 +69,8 @@ export const APK_FILTER_UI = {
   sheetDragHandleRadius: 999,
   sheetDragHandleColor: 'rgba(0, 0, 0, 0.18)',
   sheetDragDismissThreshold: 72,
-  sheetHeaderPaddingX: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
+  // Bottom sheets retain their own inset independently of page gutters.
+  sheetHeaderPaddingX: sheetHorizontalPaddingX,
   sheetHeaderPaddingTop: NDJC_GLOBAL_UI_TOKENS.admin.spacer8,
   sheetHeaderPaddingBottom: NDJC_GLOBAL_UI_TOKENS.admin.spacer8,
   sheetTitleSize: NDJC_GLOBAL_UI_TOKENS.typography.titleMedium.fontSize,
@@ -77,13 +80,13 @@ export const APK_FILTER_UI = {
   sheetSubtitleLineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
   sheetSubtitleWeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontWeight,
   sheetDividerColor: 'transparent',
-  sheetContentPaddingX: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
+  sheetContentPaddingX: sheetHorizontalPaddingX,
   sheetContentPaddingTop: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToHelper,
   sheetContentPaddingBottom: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom,
-  sheetActionPaddingX: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
+  sheetActionPaddingX: sheetHorizontalPaddingX,
   sheetActionPaddingBottom: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom,
 
-  pagePaddingX: 16,
+  pagePaddingX: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   expandedCategoryGap: 8,
   moreChipRadius: 24,
   appointmentFilterLabelWidth: 48,

@@ -111,7 +111,7 @@ export function ShowcaseAdminItems({
     state.appliedMinPrice != null ||
     state.appliedMaxPrice != null
 
-  const adminItemsListPaddingX = '25px'
+  const adminItemsListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const adminItemsExpandedHeaderContentHeight = 340
   const adminItemsCollapsedHeaderContentHeight = 238
   const {
