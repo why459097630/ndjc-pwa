@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
+
 import { NdjcOptionTag } from '../common/showcaseOptionChip'
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
@@ -93,7 +95,6 @@ import {
   NdjcPaginationFooter,
   NdjcNoMoreListFooter,
   ndjcHandleLoadMoreScroll,
-  useNdjcCollapsibleAdminHeader,
   NdjcSnackbarHost,
   NdjcFilterBottomSheet,
   SortNavEqualItem,
@@ -1433,8 +1434,6 @@ export function ShowcaseFavoritesScreen({
 }) {
   const hasSelection = state.selectedIds.length > 0
   const savedListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const savedExpandedHeaderContentHeight = 340 + (NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap - 16)
-  const savedCollapsedHeaderContentHeight = 238
   const {
     collapsed: savedHeaderCollapsed,
     headerRef,
@@ -1445,8 +1444,6 @@ export function ShowcaseFavoritesScreen({
   } = useNdjcCollapsibleAdminHeader({
     headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
     collapsedHeaderBottomPadding: 8,
-    expandedHeaderContentHeight: savedExpandedHeaderContentHeight,
-    collapsedHeaderContentHeight: savedCollapsedHeaderContentHeight,
     measureKey: [
       state.items.length,
       state.query,
@@ -1509,7 +1506,7 @@ export function ShowcaseFavoritesScreen({
         }}
       >
         <section
-          className="ndjc-apk-favorites-list-layer"
+          className="ndjc-apk-favorites-list-layer ndjc-workspace-scroll"
           style={{
             position: 'absolute',
             inset: 0,
@@ -1553,26 +1550,9 @@ export function ShowcaseFavoritesScreen({
           )}
         </section>
 
-        <section
-          className="ndjc-apk-favorites-header-card"
-          style={{
-            position: 'absolute',
-            zIndex: 3,
-            top: 0,
-            left: 0,
-            right: 0,
-            width: '100%',
-            height: savedHeaderHeight,
-            boxSizing: 'border-box',
-            background: APK_SHELL_UI.pageBg,
-            backdropFilter: 'none',
-            WebkitBackdropFilter: 'none',
-            borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
-            boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
-            padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${savedHeaderBottomPadding}px`,
-            overflow: 'hidden',
-            transition: 'height 180ms cubic-bezier(0.2, 0, 0, 1), padding-bottom 180ms cubic-bezier(0.2, 0, 0, 1)'
-          }}
+        <NdjcCollapsibleWorkspaceHeader
+          className="ndjc-apk-favorites-header-card" height={savedHeaderHeight} bottomPadding={savedHeaderBottomPadding}
+          collapsed={savedHeaderCollapsed} contentRef={headerRef}
         >
           <section
             ref={headerRef}
@@ -1586,7 +1566,7 @@ export function ShowcaseFavoritesScreen({
               gap: savedHeaderCollapsed
                 ? 4
                 : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
-              transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
+
             }}
           >
             <section
@@ -1605,8 +1585,8 @@ export function ShowcaseFavoritesScreen({
                   transform: savedHeaderCollapsed
                     ? 'translateY(-3px) scale(0.78)'
                     : 'translateY(0) scale(1)',
-                  willChange: 'transform',
-                  transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                  transition: 'transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                 }}
               >
                 Saved
@@ -1623,8 +1603,8 @@ export function ShowcaseFavoritesScreen({
                   opacity: savedHeaderCollapsed ? 0 : 1,
                   overflow: 'hidden',
                   transform: savedHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                  willChange: 'opacity, transform',
-                  transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                  transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                 }}
               >
                 Your saved items.
@@ -1640,8 +1620,8 @@ export function ShowcaseFavoritesScreen({
                   opacity: savedHeaderCollapsed ? 0 : 1,
                   overflow: 'hidden',
                   transform: savedHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                  willChange: 'opacity, transform',
-                  transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                  transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                 }}
               >
                 {state.items.length} saved items
@@ -1771,7 +1751,7 @@ export function ShowcaseFavoritesScreen({
               </NdjcControlPillButton>
             </NdjcTwoColumnGrid>
           </section>
-        </section>
+        </NdjcCollapsibleWorkspaceHeader>
 
         <NdjcFilterBottomSheet
           open={state.showFilterMenu}

@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
+
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcIconButton } from '../common/showcaseControls'
@@ -41,7 +43,6 @@ import {
   NdjcInlineEmptyState,
   NdjcPaginationFooter,
   ndjcHandleLoadMoreScroll,
-  useNdjcCollapsibleAdminHeader,
   NdjcSnackbarHost,
   NdjcBaseDialog,
   NdjcFilterBottomSheet,
@@ -572,8 +573,6 @@ export function ShowcaseCustomerBookingsScreen({
     actions.onRefresh()
   }, [state.items, paymentClock, actions])
   const bookingsListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const bookingsExpandedHeaderContentHeight = 185 + (NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap - 8)
-  const bookingsCollapsedHeaderContentHeight = 130
   const {
     collapsed: bookingsHeaderCollapsed,
     headerRef,
@@ -584,8 +583,6 @@ export function ShowcaseCustomerBookingsScreen({
   } = useNdjcCollapsibleAdminHeader({
     headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
     collapsedHeaderBottomPadding: 8,
-    expandedHeaderContentHeight: bookingsExpandedHeaderContentHeight,
-    collapsedHeaderContentHeight: bookingsCollapsedHeaderContentHeight,
     measureKey: [
       state.items.length,
       state.selectedDateFilter,
@@ -645,7 +642,7 @@ return (
         >
           <section
             ref={listScrollRef}
-            className="ndjc-bookings-list"
+            className="ndjc-bookings-list ndjc-workspace-scroll"
             style={{
               position: 'absolute',
               inset: 0,
@@ -713,27 +710,10 @@ return (
         </NdjcCustomerPullRefreshContainer>
         </div>}
 
-        {!state.detailItem && <section
-          className="ndjc-bookings-filter-card-wrap"
-          style={{
-            position: 'absolute',
-            zIndex: 3,
-            top: 0,
-            left: 0,
-            right: 0,
-            width: '100%',
-            height: bookingsHeaderHeight,
-            boxSizing: 'border-box',
-            background: APK_SHELL_UI.pageBg,
-            backdropFilter: 'none',
-            WebkitBackdropFilter: 'none',
-            borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
-            boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
-            padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${bookingsHeaderBottomPadding}px`,
-            overflow: 'hidden',
-            transition: 'height 180ms cubic-bezier(0.2, 0, 0, 1), padding-bottom 180ms cubic-bezier(0.2, 0, 0, 1)'
-          }}
-        >
+        {!state.detailItem && <NdjcCollapsibleWorkspaceHeader
+            className="ndjc-bookings-filter-card-wrap" height={bookingsHeaderHeight} bottomPadding={bookingsHeaderBottomPadding}
+            collapsed={bookingsHeaderCollapsed} contentRef={headerRef}
+          >
           <section
             ref={headerRef}
             className="ndjc-bookings-filter-card"
@@ -746,7 +726,7 @@ return (
               gap: bookingsHeaderCollapsed
                 ? 4
                 : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
-              transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
+
             }}
           >
             <section
@@ -765,8 +745,8 @@ return (
                   transform: bookingsHeaderCollapsed
                     ? 'translateY(-3px) scale(0.78)'
                     : 'translateY(0) scale(1)',
-                  willChange: 'transform',
-                  transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                  transition: 'transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                 }}
               >
                 My bookings
@@ -783,8 +763,8 @@ return (
                   opacity: bookingsHeaderCollapsed ? 0 : 1,
                   overflow: 'hidden',
                   transform: bookingsHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                  willChange: 'opacity, transform',
-                  transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                  transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                 }}
               >
                 Manage your appointment requests.
@@ -801,8 +781,8 @@ return (
                   opacity: bookingsHeaderCollapsed ? 0 : 1,
                   overflow: 'hidden',
                   transform: bookingsHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                  willChange: 'opacity, transform',
-                  transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                  transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                 }}
               >
                 {state.items.length} bookings
@@ -816,7 +796,7 @@ return (
                 display: 'flex',
                 flexDirection: 'column',
                 gap: bookingsHeaderCollapsed ? 2 : 6,
-                transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
+
               }}
             >
               <AppointmentFilterRow
@@ -842,7 +822,7 @@ return (
               />
             </section>
           </section>
-        </section>}
+        </NdjcCollapsibleWorkspaceHeader>}
 
         <NdjcSnackbarHost
           message={state.statusMessage?.toLowerCase() === 'no data.'

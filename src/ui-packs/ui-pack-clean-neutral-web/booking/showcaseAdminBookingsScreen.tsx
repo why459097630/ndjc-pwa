@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
+
 import { NdjcOptionChip } from '../common/showcaseOptionChip'
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
@@ -54,7 +56,6 @@ import {
   NdjcInlineEmptyState,
   NdjcPaginationFooter,
   ndjcHandleLoadMoreScroll,
-  useNdjcCollapsibleAdminHeader,
   NdjcSnackbarHost,
   NdjcBaseDialog,
   NdjcAdminPullRefreshContainer,
@@ -430,8 +431,6 @@ export function ShowcaseAdminAppointmentManager({
     collapsedHeaderBottomPadding: 4,
     // Calendar mode has a compact, two-row header with stable dimensions.
     // Keep the filter-dependent list header measured as before.
-    expandedHeaderContentHeight: undefined,
-    collapsedHeaderContentHeight: undefined,
     measureKey: [
       calendarMode,
       Boolean(state.detailItem),
@@ -524,7 +523,7 @@ export function ShowcaseAdminAppointmentManager({
         >
           <section
             ref={listScrollRef}
-            className="ndjc-admin-appointments-list-layer"
+            className="ndjc-admin-appointments-list-layer ndjc-workspace-scroll"
             style={{
               position: 'absolute',
               inset: 0,
@@ -538,7 +537,7 @@ export function ShowcaseAdminAppointmentManager({
               overflowY: 'auto',
               overflowX: 'hidden',
               WebkitOverflowScrolling: 'touch',
-              overflowAnchor: calendarMode === 'list' ? 'auto' : 'none',
+              overflowAnchor: 'none',
               display: 'flex',
               flexDirection: 'column',
               gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
@@ -657,28 +656,9 @@ export function ShowcaseAdminAppointmentManager({
             )}
           </section>
 
-          <section
-            className="ndjc-admin-appointments-header-wrap"
-            style={{
-              position: 'absolute',
-              zIndex: 3,
-              top: 0,
-              left: 0,
-              right: 0,
-              width: '100%',
-              height: adminAppointmentsHeaderHeight,
-              boxSizing: 'border-box',
-              background: APK_SHELL_UI.pageBg,
-              backdropFilter: 'none',
-              WebkitBackdropFilter: 'none',
-              borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
-              boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
-              padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${adminAppointmentsHeaderBottomPadding}px`,
-              overflow: 'clip',
-              transition: calendarMode === 'list'
-                ? 'height 180ms cubic-bezier(0.2, 0, 0, 1), padding-bottom 180ms cubic-bezier(0.2, 0, 0, 1)'
-                : 'none'
-            }}
+          <NdjcCollapsibleWorkspaceHeader
+            className="ndjc-admin-appointments-header-wrap" height={adminAppointmentsHeaderHeight} bottomPadding={adminAppointmentsHeaderBottomPadding}
+            collapsed={adminAppointmentsHeaderCollapsed} contentRef={headerRef} animate={calendarMode === 'list'}
           >
             <section
               ref={headerRef}
@@ -692,7 +672,7 @@ export function ShowcaseAdminAppointmentManager({
                 gap: adminAppointmentsHeaderCollapsed
                   ? 4
                   : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
-                transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
+
               }}
             >
               <section
@@ -711,8 +691,8 @@ export function ShowcaseAdminAppointmentManager({
                     transform: adminAppointmentsHeaderCollapsed
                       ? 'translateY(-3px) scale(0.78)'
                       : 'translateY(0) scale(1)',
-                    willChange: 'transform',
-                    transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                    transition: 'transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                   }}
                 >
                   Appointments
@@ -729,8 +709,8 @@ export function ShowcaseAdminAppointmentManager({
                     opacity: adminAppointmentsHeaderCollapsed ? 0 : 1,
                     overflow: 'hidden',
                     transform: adminAppointmentsHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                    willChange: 'opacity, transform',
-                    transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                    transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                   }}
                 >
                   Manage customer appointment requests.
@@ -747,8 +727,8 @@ export function ShowcaseAdminAppointmentManager({
                     opacity: adminAppointmentsHeaderCollapsed ? 0 : 1,
                     overflow: 'hidden',
                     transform: adminAppointmentsHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                    willChange: 'opacity, transform',
-                    transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                    transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                   }}
                 >
                   {state.items.length} appointments
@@ -762,7 +742,7 @@ export function ShowcaseAdminAppointmentManager({
                   onHistoryPickerOpenChange={setShowHistoryDatePicker}
                   />
               </section>
-            </section>
+            </NdjcCollapsibleWorkspaceHeader>
         </NdjcAdminPullRefreshContainer>
         </div>}
 

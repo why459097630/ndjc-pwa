@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
+
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcListContent } from '../common/showcaseLayout'
@@ -25,7 +27,6 @@ import {
   NdjcInlineEmptyState,
   NdjcPaginationFooter,
   ndjcHandleLoadMoreScroll,
-  useNdjcCollapsibleAdminHeader,
   NdjcShimmerImage,
   NdjcFullscreenImageViewerScreen
 } from '../showcaseCommonComponents'
@@ -42,8 +43,6 @@ export function ShowcaseChatMedia({
     startIndex: number
   } | null>(null)
   const chatMediaListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const chatMediaExpandedHeaderContentHeight = 80
-  const chatMediaCollapsedHeaderContentHeight = 30
   const {
     collapsed: chatMediaHeaderCollapsed,
     headerRef,
@@ -55,8 +54,6 @@ export function ShowcaseChatMedia({
     headerBottomPadding: NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
     listGap: 0,
     collapsedHeaderBottomPadding: 8 + APK_SHOWCASE_ITEM_UI.adminItemsListGap,
-    expandedHeaderContentHeight: chatMediaExpandedHeaderContentHeight,
-    collapsedHeaderContentHeight: chatMediaCollapsedHeaderContentHeight,
     measureKey: [
       state.mediaItems.length,
       state.mediaPagination.isLoadingMore,
@@ -101,7 +98,7 @@ export function ShowcaseChatMedia({
         }}
       >
         <section
-          className="ndjc-chat-media-gallery-list-layer"
+          className="ndjc-chat-media-gallery-list-layer ndjc-workspace-scroll"
           style={{
             position: 'absolute',
             inset: 0,
@@ -275,26 +272,9 @@ export function ShowcaseChatMedia({
           )}
         </section>
 
-        <section
-          className="ndjc-chat-media-gallery-header-card"
-          style={{
-            position: 'absolute',
-            zIndex: 3,
-            top: 0,
-            left: 0,
-            right: 0,
-            width: '100%',
-            height: chatMediaHeaderHeight,
-            boxSizing: 'border-box',
-            background: APK_SHELL_UI.pageBg,
-            backdropFilter: 'none',
-            WebkitBackdropFilter: 'none',
-            borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
-            boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
-            padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${chatMediaHeaderBottomPadding}px`,
-            overflow: 'hidden',
-            transition: 'height 180ms cubic-bezier(0.2, 0, 0, 1), padding-bottom 180ms cubic-bezier(0.2, 0, 0, 1)'
-          }}
+        <NdjcCollapsibleWorkspaceHeader
+          className="ndjc-chat-media-gallery-header-card" height={chatMediaHeaderHeight} bottomPadding={chatMediaHeaderBottomPadding}
+          collapsed={chatMediaHeaderCollapsed} contentRef={headerRef}
         >
           <section
             ref={headerRef}
@@ -305,7 +285,7 @@ export function ShowcaseChatMedia({
               margin: '0 auto',
               display: 'grid',
               gap: chatMediaHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
-              transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
+
             }}
           >
             <NdjcPageTitle
@@ -316,8 +296,8 @@ export function ShowcaseChatMedia({
                 transform: chatMediaHeaderCollapsed
                   ? 'translateY(-3px) scale(0.78)'
                   : 'translateY(0) scale(1)',
-                willChange: 'transform',
-                transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                transition: 'transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
               }}
             >
               Shared photos
@@ -334,8 +314,8 @@ export function ShowcaseChatMedia({
                 opacity: chatMediaHeaderCollapsed ? 0 : 1,
                 overflow: 'hidden',
                 transform: chatMediaHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                willChange: 'opacity, transform',
-                transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
               }}
             >
               Images exchanged in this conversation.
@@ -352,14 +332,14 @@ export function ShowcaseChatMedia({
                 opacity: chatMediaHeaderCollapsed ? 0 : 1,
                 overflow: 'hidden',
                 transform: chatMediaHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                willChange: 'opacity, transform',
-                transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
               }}
             >
               {mediaItems.length} photos
             </p>
           </section>
-        </section>
+        </NdjcCollapsibleWorkspaceHeader>
       </section>
 
       {preview ? (

@@ -2,6 +2,7 @@
 
 import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
+import { NDJC_WORKSPACE_MOTION } from './showcaseCollapsibleWorkspace'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -1838,6 +1839,20 @@ export function NdjcUnifiedBackground({
             --ndjc-option-pressed-text: ${NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText};
             filter: none;
             box-shadow: none;
+          }
+
+          .ndjc-unified-background .ndjc-workspace-scroll {
+            overflow-anchor: none;
+            transition: padding-top ${NDJC_WORKSPACE_MOTION.duration}ms ${NDJC_WORKSPACE_MOTION.easing};
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .ndjc-unified-background .ndjc-workspace-scroll,
+            .ndjc-unified-background .ndjc-workspace-header,
+            .ndjc-unified-background .ndjc-workspace-header * {
+              transition-duration: 0ms !important;
+              animation-duration: 0ms !important;
+            }
           }
 
           .ndjc-unified-background * {

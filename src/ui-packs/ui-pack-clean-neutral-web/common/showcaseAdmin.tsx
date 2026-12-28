@@ -14,8 +14,6 @@ import {
   cx
 } from './showcaseTokens'
 import { APK_SHELL_UI } from './showcaseLayout'
-import { APK_EDIT_ITEM_UI } from './showcaseControls'
-import { APK_SHOWCASE_ITEM_UI } from './showcaseCatalog'
 import { NdjcPageTitle } from './showcaseTypography'
 
 export type NdjcAdminEntryIconName =
@@ -317,98 +315,8 @@ export function NdjcAdminEntryButton({
   )
 }
 
-export type NdjcCollapsibleAdminHeaderOptions = {
-  collapseThresholdPx?: number
-  topPadding?: number
-  headerBottomPadding?: number
-  collapsedHeaderBottomPadding?: number
-  listGap?: number
-  measureKey?: string
-  expandedHeaderContentHeight?: number
-  collapsedHeaderContentHeight?: number
-}
-
-export type NdjcCollapsibleAdminHeaderState = {
-  collapsed: boolean
-  headerRef: React.MutableRefObject<HTMLElement | null>
-  headerHeight: number
-  headerContentHeight: number
-  headerBottomPadding: number
-  headerTotalHeight: number
-  listTopPadding: number
-  handleCollapseScroll: (event: React.UIEvent<HTMLElement>) => void
-  setCollapsed: React.Dispatch<React.SetStateAction<boolean>>
-}
-
-export function useNdjcCollapsibleAdminHeader({
-  collapseThresholdPx = 24,
-  topPadding = NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop,
-  headerBottomPadding = APK_EDIT_ITEM_UI.sectionCardGap,
-  collapsedHeaderBottomPadding,
-  listGap = APK_SHOWCASE_ITEM_UI.adminItemsListGap,
-  measureKey = '',
-  expandedHeaderContentHeight,
-  collapsedHeaderContentHeight
-}: NdjcCollapsibleAdminHeaderOptions = {}): NdjcCollapsibleAdminHeaderState {
-  const [collapsed, setCollapsed] = React.useState(false)
-  const headerRef = React.useRef<HTMLElement | null>(null)
-  const [measuredHeaderHeight, setMeasuredHeaderHeight] = React.useState(0)
-
-  React.useEffect(() => {
-    const target = headerRef.current
-    if (!target) return
-
-    const updateHeight = () => {
-      setMeasuredHeaderHeight(target.getBoundingClientRect().height)
-    }
-
-    updateHeight()
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.setTimeout(updateHeight, 0)
-      return
-    }
-
-    const observer = new ResizeObserver(updateHeight)
-    observer.observe(target)
-
-    return () => observer.disconnect()
-  }, [measureKey])
-
-  const handleCollapseScroll = React.useCallback((event: React.UIEvent<HTMLElement>) => {
-    const nextCollapsed = event.currentTarget.scrollTop > collapseThresholdPx
-
-    setCollapsed(previous => {
-      return previous === nextCollapsed ? previous : nextCollapsed
-    })
-  }, [collapseThresholdPx])
-
-  const fixedHeaderContentHeight = typeof expandedHeaderContentHeight === 'number' && typeof collapsedHeaderContentHeight === 'number'
-    ? collapsed
-      ? collapsedHeaderContentHeight
-      : expandedHeaderContentHeight
-    : null
-
-  const currentHeaderBottomPadding = collapsed
-    ? collapsedHeaderBottomPadding ?? headerBottomPadding
-    : headerBottomPadding
-
-  const headerContentHeight = fixedHeaderContentHeight ?? measuredHeaderHeight
-  const headerTotalHeight = topPadding + headerContentHeight + currentHeaderBottomPadding
-  const listTopPadding = headerTotalHeight + listGap
-
-  return {
-    collapsed,
-    headerRef,
-    headerHeight: measuredHeaderHeight,
-    headerContentHeight,
-    headerBottomPadding: currentHeaderBottomPadding,
-    headerTotalHeight,
-    listTopPadding,
-    handleCollapseScroll,
-    setCollapsed
-  }
-}
+export { useNdjcCollapsibleAdminHeader } from './showcaseCollapsibleWorkspace'
+export type { NdjcCollapsibleAdminHeaderOptions, NdjcCollapsibleAdminHeaderState } from './showcaseCollapsibleWorkspace'
 
 export function NdjcAdminPageProgressSlot({
   active,

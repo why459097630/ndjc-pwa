@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
+
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
@@ -31,7 +33,6 @@ import {
   NdjcInlineEmptyState,
   NdjcPaginationFooter,
   ndjcHandleLoadMoreScroll,
-  useNdjcCollapsibleAdminHeader,
   NdjcBaseDialog,
   NdjcAdminPullRefreshContainer
 } from '../showcaseCommonComponents'
@@ -365,8 +366,6 @@ export function ShowcaseMerchantChatListScreen({
   const [pendingDeleteThreadId, setPendingDeleteThreadId] = React.useState<string | null>(null)
   const [threadSubmittingAction, setThreadSubmittingAction] = React.useState<'rename' | 'delete' | null>(null)
   const chatListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const chatListExpandedHeaderContentHeight = 165 + (NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap - 16)
-  const chatListCollapsedHeaderContentHeight = 110
   const {
     collapsed: chatListHeaderCollapsed,
     headerRef,
@@ -377,8 +376,6 @@ export function ShowcaseMerchantChatListScreen({
   } = useNdjcCollapsibleAdminHeader({
     headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
     collapsedHeaderBottomPadding: 8,
-    expandedHeaderContentHeight: chatListExpandedHeaderContentHeight,
-    collapsedHeaderContentHeight: chatListCollapsedHeaderContentHeight,
     measureKey: [
       threads.length,
       searchQuery,
@@ -436,7 +433,7 @@ export function ShowcaseMerchantChatListScreen({
           onRefresh={actions.onRefresh}
         >
           <section
-            className="ndjc-merchant-chat-list-scroll"
+            className="ndjc-merchant-chat-list-scroll ndjc-workspace-scroll"
             style={{
               position: 'absolute',
               inset: 0,
@@ -502,26 +499,9 @@ export function ShowcaseMerchantChatListScreen({
             )}
           </section>
 
-          <section
-            className="ndjc-merchant-chat-header-wrap"
-            style={{
-              position: 'absolute',
-              zIndex: 3,
-              top: 0,
-              left: 0,
-              right: 0,
-              width: '100%',
-              height: chatListHeaderHeight,
-              boxSizing: 'border-box',
-              background: APK_SHELL_UI.pageBg,
-              backdropFilter: 'none',
-              WebkitBackdropFilter: 'none',
-              borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
-              boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
-              padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${chatListHeaderBottomPadding}px`,
-              overflow: 'hidden',
-              transition: 'height 180ms cubic-bezier(0.2, 0, 0, 1), padding-bottom 180ms cubic-bezier(0.2, 0, 0, 1)'
-            }}
+          <NdjcCollapsibleWorkspaceHeader
+            className="ndjc-merchant-chat-header-wrap" height={chatListHeaderHeight} bottomPadding={chatListHeaderBottomPadding}
+            collapsed={chatListHeaderCollapsed} contentRef={headerRef}
           >
             <section
               ref={headerRef}
@@ -535,7 +515,7 @@ export function ShowcaseMerchantChatListScreen({
                 gap: chatListHeaderCollapsed
                   ? 4
                   : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
-                transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
+
               }}
             >
               <section
@@ -554,8 +534,8 @@ export function ShowcaseMerchantChatListScreen({
                     transform: chatListHeaderCollapsed
                       ? 'translateY(-3px) scale(0.78)'
                       : 'translateY(0) scale(1)',
-                    willChange: 'transform',
-                    transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                    transition: 'transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                   }}
                 >
                   Customer messages
@@ -572,8 +552,8 @@ export function ShowcaseMerchantChatListScreen({
                     opacity: chatListHeaderCollapsed ? 0 : 1,
                     overflow: 'hidden',
                     transform: chatListHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                    willChange: 'opacity, transform',
-                    transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                    transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                   }}
                 >
                   Manage conversations.
@@ -590,8 +570,8 @@ export function ShowcaseMerchantChatListScreen({
                     opacity: chatListHeaderCollapsed ? 0 : 1,
                     overflow: 'hidden',
                     transform: chatListHeaderCollapsed ? 'translateY(-4px)' : 'translateY(0)',
-                    willChange: 'opacity, transform',
-                    transition: 'opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1)'
+
+                    transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                   }}
                 >
                   {visibleThreads.length} conversations
@@ -609,7 +589,7 @@ export function ShowcaseMerchantChatListScreen({
                 )}
               />
             </section>
-          </section>
+          </NdjcCollapsibleWorkspaceHeader>
         </NdjcAdminPullRefreshContainer>
 
         {renameDialogOpen ? (

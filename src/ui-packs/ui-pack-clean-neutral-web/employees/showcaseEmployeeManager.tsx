@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
+
 import { NdjcOptionChip } from '../common/showcaseOptionChip'
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
@@ -38,8 +40,7 @@ import {
   NdjcTextField,
   NdjcTimePicker,
   NdjcToggleRow,
-  NdjcUnifiedBackground,
-  useNdjcCollapsibleAdminHeader
+  NdjcUnifiedBackground
 } from '../showcaseCommonComponents'
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -122,7 +123,7 @@ function EmployeeList({
   onDelete: (employee: ShowcaseEmployee) => void
 }) {
   const {
-    collapsed, headerRef, headerBottomPadding, listTopPadding, handleCollapseScroll
+    collapsed, headerRef, headerBottomPadding, headerTotalHeight, listTopPadding, handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
     collapsedHeaderBottomPadding: 8,
     measureKey: [employees.length, busy, loadFailed, readOnly].join('|')
@@ -130,7 +131,7 @@ function EmployeeList({
 
   return (
     <section style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
-      <section onScroll={handleCollapseScroll} className="ndjc-apk-admin-employees-list"
+      <section onScroll={handleCollapseScroll} className="ndjc-apk-admin-employees-list ndjc-workspace-scroll"
         style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden',
           overflowAnchor: 'none', WebkitOverflowScrolling: 'touch', boxSizing: 'border-box',
           padding: `${listTopPadding}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px + env(safe-area-inset-bottom))`,
@@ -171,24 +172,24 @@ function EmployeeList({
           {!busy && !loadFailed && employees.length > 0 && <NdjcNoMoreListFooter text="No more employees" />}
         </NdjcListContent>
       </section>
-      <section className="ndjc-apk-admin-employees-header"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 3, boxSizing: 'border-box',
-          background: APK_SHELL_UI.pageBg, borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
-          boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
-          padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${headerBottomPadding}px` }}>
+      <NdjcCollapsibleWorkspaceHeader
+        className="ndjc-apk-admin-employees-header" height={headerTotalHeight} bottomPadding={headerBottomPadding}
+        collapsed={collapsed} contentRef={headerRef}
+      >
         <section ref={headerRef} style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
           margin: '0 auto', display: 'flex', flexDirection: 'column',
           gap: collapsed ? 4 : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap }}>
           <div style={{ display: 'grid', gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint }}>
             <NdjcPageTitle style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
               transformOrigin: 'left top', transform: collapsed ? 'scale(0.78)' : 'scale(1)',
-              transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)' }}>Employees</NdjcPageTitle>
-            {!collapsed && (
-              <p style={{ margin: 0, color: APK_EDIT_ITEM_UI.body70,
-                fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize, lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight }}>
-                Manage employee services and working hours.
-              </p>
-            )}
+              transition: 'transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)' }}>Employees</NdjcPageTitle>
+            <p aria-hidden={collapsed} style={{ margin: 0, color: APK_EDIT_ITEM_UI.body70,
+              fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize, lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
+              height: collapsed ? 0 : 21, overflow: 'hidden', opacity: collapsed ? 0 : 1,
+              transform: collapsed ? 'translateY(-4px)' : 'translateY(0)',
+              transition: 'opacity var(--ndjc-workspace-fade-duration) var(--ndjc-workspace-easing), transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)' }}>
+              Manage employee services and working hours.
+            </p>
             <span style={{ color: APK_EDIT_ITEM_UI.body55, whiteSpace: 'nowrap',
               fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight }}>
               {(busy || loadFailed) && !employees.length ? '— employees' : `${employees.length} ${employees.length === 1 ? 'employee' : 'employees'}`}
@@ -198,7 +199,7 @@ function EmployeeList({
             Add employee
           </NdjcControlPillButton>
         </section>
-      </section>
+      </NdjcCollapsibleWorkspaceHeader>
     </section>
   )
 }
