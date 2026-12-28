@@ -1,7 +1,7 @@
 'use client'
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
-import { NdjcSearchIcon } from '../common/showcaseLayout'
+import { NdjcSearchIcon, NdjcListContent } from '../common/showcaseLayout'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText } from '../common/showcaseEditItem'
@@ -189,7 +189,7 @@ export function ShowcaseAdminItems({
   }}
 >
           {state.initialListLoading ? <NdjcListLoadingStatus text="Loading items…" /> : state.dishes.length ? (
-            <>
+            <NdjcListContent style={{ gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
               {state.dishes.map(dish => (
                 <AdminDishRow
                   key={dish.id}
@@ -209,7 +209,7 @@ export function ShowcaseAdminItems({
                   padding: '15px 0'
                 }}
               />
-            </>
+            </NdjcListContent>
           ) : (
             <NdjcInlineEmptyState
               title="No items yet"

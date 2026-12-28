@@ -2,6 +2,7 @@
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NdjcPageTitle } from '../common/showcaseTypography'
+import { NdjcListContent } from '../common/showcaseLayout'
 
 import { EditItemFieldBlock } from '../common/showcaseEditItem'
 
@@ -132,7 +133,7 @@ function EmployeeList({
           overflowAnchor: 'none', WebkitOverflowScrolling: 'touch', boxSizing: 'border-box',
           padding: `${listTopPadding}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${APK_SHOWCASE_ITEM_UI.adminItemsListGap}px + env(safe-area-inset-bottom))`,
           background: NDJC_UI_COLORS.pageBackground }}>
-        <div style={{ width: '100%', minHeight: '100%', display: 'flex', flexDirection: 'column',
+        <NdjcListContent style={{ minHeight: '100%', display: 'flex', flexDirection: 'column',
           gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
           {busy && !loaded && !employees.length && <NdjcListLoadingStatus text="Loading employees…" />}
           {loadFailed && (
@@ -166,7 +167,7 @@ function EmployeeList({
               onOpen={busy ? undefined : () => onOpen(employee)} />
           ))}
           {!busy && !loadFailed && employees.length > 0 && <NdjcNoMoreListFooter text="No more employees" />}
-        </div>
+        </NdjcListContent>
       </section>
       <section className="ndjc-apk-admin-employees-header"
         style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 3, boxSizing: 'border-box',

@@ -2,7 +2,7 @@
 
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
-import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
+import { NdjcTwoColumnGrid, NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
 
@@ -412,7 +412,7 @@ export function ShowcaseAdminAnnouncementEdit({
           )}
         >
           {state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? (
-            <>
+            <NdjcListContent style={{ display: 'grid', gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
               {!state.draftItems.length && !state.isSubmitting && (
                 <NdjcInlineEmptyState
                   title="No drafts in loaded announcements"
@@ -455,7 +455,7 @@ export function ShowcaseAdminAnnouncementEdit({
                   onLoadMore={actions.onLoadMore}
                 />
               </div>
-            </>
+            </NdjcListContent>
           ) : (
             <section
               style={{

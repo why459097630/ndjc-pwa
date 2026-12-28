@@ -5,7 +5,7 @@ import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
-import { NdjcPageContent } from '../common/showcaseLayout'
+import { NdjcPageContent, NdjcListContent } from '../common/showcaseLayout'
 import { EditItemErrorText } from '../common/showcaseEditItem'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
@@ -1531,7 +1531,7 @@ export function ShowcaseFavoritesScreen({
           onScroll={handleCollapseScroll}
         >
           {state.items.length ? (
-            <>
+            <NdjcListContent style={{ display: 'grid', gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
               {state.items.map(item => (
                 <FavoriteCard
                   key={item.dishId}
@@ -1543,7 +1543,7 @@ export function ShowcaseFavoritesScreen({
               ))}
 
               <NdjcNoMoreListFooter text="No more saved items" />
-            </>
+            </NdjcListContent>
           ) : (
             <NdjcInlineEmptyState
               title="No saved items yet"
