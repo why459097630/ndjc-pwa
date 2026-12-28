@@ -1,4 +1,5 @@
 'use client'
+import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText, EditItemErrorText } from '../common/showcaseEditItem'
 
@@ -216,18 +217,8 @@ export function ShowcaseStoreProfileEdit({
           WebkitOverflowScrolling: 'touch'
         }}
       >
-        <section
+        <NdjcPageContent
           className="ndjc-apk-store-edit-root-card"
-          style={{
-            width: '100%',
-            maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-            alignSelf: 'center',
-            boxSizing: 'border-box',
-            background: 'transparent',
-            boxShadow: 'none',
-            borderRadius: 0,
-            padding: 0
-          }}
         >
           <section
             inert={state.isSaving}
@@ -653,7 +644,7 @@ Sun: Closed`}
               Changes are saved immediately and reflected in your public profile.
             </EditItemBodySmallText>
           </section>
-        </section>
+        </NdjcPageContent>
       </section>
 
       <NdjcSnackbarHost message={state.statusMessage || state.successMessage} />

@@ -702,3 +702,15 @@ export function AdminStatusMessageText({ children }: { children: React.ReactNode
     </p>
   )
 }
+
+export function NdjcAdminEntryGroup({ title, children, style, ...props }:
+  React.ComponentPropsWithoutRef<'section'> & { title: string }) {
+  return (
+    <section {...props} style={{
+      width: '100%', marginLeft: 0, display: 'flex', flexDirection: 'column', gap: 8, ...style
+    }}>
+      <AdminSectionLabel>{title}</AdminSectionLabel>
+      {children}
+    </section>
+  )
+}

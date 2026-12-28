@@ -1,4 +1,5 @@
 'use client'
+import { NdjcMenuItem } from '../common/showcaseChat'
 
 import React from 'react'
 import type {
@@ -25,7 +26,6 @@ import {
   apkChatRichRetryButtonOverlayStyle,
   NdjcChatMessageMenuPlacement,
   apkChatMessageMenuStyle,
-  apkChatMessageMenuItemStyle,
   apkChatTextBubbleStyle,
   apkChatTextStyle,
   apkChatTimeTextStyle,
@@ -1328,9 +1328,9 @@ export function ChatMessageBubble({
               }}
             >
               {isProductBubble || isAppointmentBubble || isImageOnlyBubble ? (
-                <button
+                <NdjcMenuItem
                   type="button"
-                  style={apkChatMessageMenuItemStyle(false)}
+                  variant="message"
                   onPointerDown={event => {
                     event.preventDefault()
                     event.stopPropagation()
@@ -1343,13 +1343,13 @@ export function ChatMessageBubble({
                   role="menuitem"
                 >
                   Send again
-                </button>
+                </NdjcMenuItem>
               ) : (
                 <>
                   {message.body.trim() ? (
-                    <button
+                    <NdjcMenuItem
                       type="button"
-                      style={apkChatMessageMenuItemStyle(false)}
+                      variant="message"
                       onPointerDown={event => {
                         event.preventDefault()
                         event.stopPropagation()
@@ -1362,12 +1362,12 @@ export function ChatMessageBubble({
                       role="menuitem"
                     >
                       Copy
-                    </button>
+                    </NdjcMenuItem>
                   ) : null}
 
-                  <button
+                  <NdjcMenuItem
                     type="button"
-                    style={apkChatMessageMenuItemStyle(false)}
+                    variant="message"
                     onPointerDown={event => {
                       event.preventDefault()
                       event.stopPropagation()
@@ -1380,7 +1380,7 @@ export function ChatMessageBubble({
                     role="menuitem"
                   >
                     Quote
-                  </button>
+                  </NdjcMenuItem>
                 </>
               )}
             </section>

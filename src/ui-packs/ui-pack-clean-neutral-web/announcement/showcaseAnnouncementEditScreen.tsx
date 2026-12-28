@@ -1,4 +1,5 @@
 'use client'
+import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
 
@@ -694,14 +695,8 @@ export function ShowcaseAdminAnnouncementEdit({
                   </section>
                 </section>
 
-                <section
+                <NdjcTwoColumnGrid
                   className="ndjc-admin-announcement-editor-action-row"
-                  style={{
-                    width: '100%',
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                    gap: APK_EDIT_ITEM_UI.fieldGap
-                  }}
                 >
                   <NdjcControlPillButton
                     disabled={!state.canSaveDraft || state.isSubmitting}
@@ -729,7 +724,7 @@ export function ShowcaseAdminAnnouncementEdit({
                   >
                     Collapse
                   </NdjcControlPillButton>
-                </section>
+                </NdjcTwoColumnGrid>
               </section>
             ) : null}
 

@@ -1,4 +1,6 @@
 'use client'
+import { NdjcSearchIcon } from '../common/showcaseLayout'
+import { NdjcMenuItem } from '../common/showcaseChat'
 import { NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcCenteredListState } from '../common/showcaseLayout'
@@ -30,26 +32,6 @@ import {
   NdjcBaseDialog,
   NdjcAdminPullRefreshContainer
 } from '../showcaseCommonComponents'
-
-function apkMerchantThreadMenuItemStyle(disabled = false): React.CSSProperties {
-  return {
-    width: '100%',
-    minHeight: 44,
-    border: 0,
-    padding: '0 16px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    color: disabled ? 'rgba(0, 0, 0, 0.34)' : 'rgba(0, 0, 0, 0.90)',
-    background: APK_CHAT_UI.white,
-    boxShadow: 'none',
-    fontSize: 14,
-    lineHeight: 1.35,
-    fontWeight: 400,
-    textAlign: 'left',
-    cursor: disabled ? 'default' : 'pointer'
-  }
-}
 
 function MerchantChatThreadRow({
   thread,
@@ -317,41 +299,41 @@ function MerchantChatThreadRow({
             }}
             role="menu"
           >
-            <button
+            <NdjcMenuItem
               type="button"
               role="menuitem"
-              style={apkMerchantThreadMenuItemStyle()}
+              variant="thread"
               onClick={() => {
                 closeMenu()
                 onRequestDelete(thread.conversationId, thread.title)
               }}
             >
               Archive conversation
-            </button>
+            </NdjcMenuItem>
 
-            <button
+            <NdjcMenuItem
               type="button"
               role="menuitem"
-              style={apkMerchantThreadMenuItemStyle()}
+              variant="thread"
               onClick={() => {
                 closeMenu()
                 onRequestRename(thread.conversationId, thread.title)
               }}
             >
               Rename
-            </button>
+            </NdjcMenuItem>
 
-            <button
+            <NdjcMenuItem
               type="button"
               role="menuitem"
-              style={apkMerchantThreadMenuItemStyle()}
+              variant="thread"
               onClick={() => {
                 closeMenu()
                 actions.onTogglePin(thread.conversationId, !thread.pinned)
               }}
             >
               {thread.pinned ? 'Unpin' : 'Pin'}
-            </button>
+            </NdjcMenuItem>
           </section>
         </>
       ) : null}
@@ -620,29 +602,7 @@ export function ShowcaseMerchantChatListScreen({
                 placeholder="Search customers"
                 singleLine
                 leadingIcon={(
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path
-                      d="M10.8 18.1a7.3 7.3 0 1 1 0-14.6 7.3 7.3 0 0 1 0 14.6Z"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M16.1 16.1 21 21"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <NdjcSearchIcon />
                 )}
               />
             </section>

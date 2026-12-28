@@ -1,4 +1,5 @@
 'use client'
+import { NdjcPageContent } from '../common/showcaseLayout'
 import { EditItemErrorText } from '../common/showcaseEditItem'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
@@ -66,18 +67,8 @@ export function ShowcaseChangePassword({
           WebkitOverflowScrolling: 'touch'
         }}
       >
-        <section
+        <NdjcPageContent
           className="ndjc-apk-login-card"
-          style={{
-            width: '100%',
-            maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-            alignSelf: 'center',
-            boxSizing: 'border-box',
-            background: 'transparent',
-            boxShadow: 'none',
-            borderRadius: 0,
-            padding: 0
-          }}
         >
           <section
             className="ndjc-apk-change-password-column"
@@ -218,7 +209,7 @@ export function ShowcaseChangePassword({
             <div style={{ height: APK_EDIT_ITEM_UI.submitButtonBottomGap, flexShrink: 0 }} />
 
           </section>
-        </section>
+        </NdjcPageContent>
       </section>
     </NdjcUnifiedBackground>
   )

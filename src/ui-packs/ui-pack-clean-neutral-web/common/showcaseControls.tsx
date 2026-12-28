@@ -1606,3 +1606,11 @@ export function NdjcSelectionCheckbox({
     </button>
   )
 }
+
+export function NdjcIconButton({ type = 'button', style, ...props }: React.ComponentPropsWithoutRef<'button'>) {
+  return <button {...props} type={type} style={{
+    width: 40, height: 40, border: 0, borderRadius: 999, padding: 0,
+    display: 'grid', placeItems: 'center', color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+    background: 'transparent', boxShadow: 'none', cursor: 'pointer', ...style
+  }} />
+}

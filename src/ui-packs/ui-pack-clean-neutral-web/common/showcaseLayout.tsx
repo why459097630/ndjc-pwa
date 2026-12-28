@@ -2252,3 +2252,29 @@ export function NdjcCustomerPullRefreshContainer({
     </NdjcPullRefreshContainer>
   )
 }
+
+export function NdjcSearchIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+      <path d="M10.8 18.1a7.3 7.3 0 1 1 0-14.6 7.3 7.3 0 0 1 0 14.6Z"
+        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M16.1 16.1 21 21"
+        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function NdjcTwoColumnGrid({ style, ...props }: React.ComponentPropsWithoutRef<'section'>) {
+  return <section {...props} style={{
+    width: '100%', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gap: APK_EDIT_ITEM_UI.fieldGap, ...style
+  }} />
+}
+
+export function NdjcPageContent({ style, ...props }: React.ComponentPropsWithoutRef<'section'>) {
+  return <section {...props} style={{
+    width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
+    alignSelf: 'center', boxSizing: 'border-box', background: 'transparent',
+    boxShadow: 'none', borderRadius: 0, padding: 0, ...style
+  }} />
+}

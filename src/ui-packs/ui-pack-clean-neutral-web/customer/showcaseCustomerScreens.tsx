@@ -1,4 +1,7 @@
 'use client'
+import { NdjcSearchIcon } from '../common/showcaseLayout'
+import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
+import { NdjcPageContent } from '../common/showcaseLayout'
 import { EditItemErrorText } from '../common/showcaseEditItem'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
@@ -251,29 +254,7 @@ export function ShowcaseHome({
                 placeholder="Search by item name"
                 singleLine
                 leadingIcon={(
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path
-                      d="M10.8 18.1a7.3 7.3 0 1 1 0-14.6 7.3 7.3 0 0 1 0 14.6Z"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M16.1 16.1 21 21"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <NdjcSearchIcon />
                 )}
               />
 
@@ -809,18 +790,8 @@ export function LoginScreen({
           WebkitOverflowScrolling: 'touch'
         }}
       >
-        <section
+        <NdjcPageContent
           className="ndjc-apk-login-card"
-          style={{
-            width: '100%',
-            maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-            alignSelf: 'center',
-            boxSizing: 'border-box',
-            background: 'transparent',
-            boxShadow: 'none',
-            borderRadius: 0,
-            padding: 0
-          }}
         >
           <section
             onKeyDown={event => {
@@ -947,7 +918,7 @@ export function LoginScreen({
               Access is limited to administrators.
             </p>
           </section>
-        </section>
+        </NdjcPageContent>
       </section>
     </NdjcUnifiedBackground>
   )
@@ -1688,29 +1659,7 @@ export function ShowcaseFavoritesScreen({
                 placeholder="Search saved"
                 singleLine
                 leadingIcon={(
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path
-                      d="M10.8 18.1a7.3 7.3 0 1 1 0-14.6 7.3 7.3 0 0 1 0 14.6Z"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M16.1 16.1 21 21"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <NdjcSearchIcon />
                 )}
               />
 
@@ -1785,14 +1734,8 @@ export function ShowcaseFavoritesScreen({
               Select items to delete or clear selection.
             </EditItemBodySmallText>
 
-            <section
+            <NdjcTwoColumnGrid
               className="ndjc-apk-favorites-bulk-row"
-              style={{
-                width: '100%',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: APK_EDIT_ITEM_UI.fieldGap
-              }}
             >
               <NdjcControlPillButton
                 disabled={!hasSelection}
@@ -1819,7 +1762,7 @@ export function ShowcaseFavoritesScreen({
               >
                 Delete {state.selectedIds.length}
               </NdjcControlPillButton>
-            </section>
+            </NdjcTwoColumnGrid>
           </section>
         </section>
 

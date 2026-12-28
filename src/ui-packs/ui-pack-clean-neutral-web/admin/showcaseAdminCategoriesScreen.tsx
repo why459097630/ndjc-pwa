@@ -1,4 +1,6 @@
 'use client'
+import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
+import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemSectionTitle, EditItemBodySmallText } from '../common/showcaseEditItem'
 
@@ -96,18 +98,8 @@ export function ShowcaseAdminCategories({
               WebkitOverflowScrolling: 'touch'
             }}
           >
-          <section
+          <NdjcPageContent
             className="ndjc-apk-admin-categories-root-card"
-            style={{
-              width: '100%',
-              maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-              alignSelf: 'center',
-              boxSizing: 'border-box',
-              background: 'transparent',
-              boxShadow: 'none',
-              borderRadius: 0,
-              padding: 0
-            }}
           >
             <section
               className="ndjc-apk-admin-categories-card-column"
@@ -213,14 +205,8 @@ export function ShowcaseAdminCategories({
 
               <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
-              <section
+              <NdjcTwoColumnGrid
                 className="ndjc-apk-admin-categories-action-row"
-                style={{
-                  width: '100%',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                  gap: APK_EDIT_ITEM_UI.fieldGap
-                }}
               >
                 <NdjcControlPillButton
                   disabled={!selectedCategoryName || categorySubmitting}
@@ -255,11 +241,11 @@ export function ShowcaseAdminCategories({
                 >
                   {categorySubmittingAction === 'delete' ? 'Deleting...' : 'Delete'}
                 </NdjcControlPillButton>
-              </section>
+              </NdjcTwoColumnGrid>
 
               <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
-              <section style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: APK_EDIT_ITEM_UI.fieldGap }}>
+              <NdjcTwoColumnGrid>
                 <NdjcControlPillButton
                   disabled={selectedIndex <= 0 || categorySubmitting}
                   active={selectedIndex > 0 && !categorySubmitting}
@@ -282,7 +268,7 @@ export function ShowcaseAdminCategories({
                 >
                   Move down
                 </NdjcControlPillButton>
-              </section>
+              </NdjcTwoColumnGrid>
 
               <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
 
@@ -321,7 +307,7 @@ export function ShowcaseAdminCategories({
                 ))}
               </section>
             </section>
-          </section>
+          </NdjcPageContent>
           </section>
         </NdjcAdminPullRefreshContainer>
 

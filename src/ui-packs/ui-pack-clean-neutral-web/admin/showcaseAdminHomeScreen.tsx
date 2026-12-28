@@ -1,4 +1,5 @@
 'use client'
+import { NdjcAdminEntryGroup } from '../common/showcaseAdmin'
 
 import { CloudServiceStatusCard, CloudStatusRefreshNotice } from './cloudServiceStatusCard'
 import type {
@@ -14,7 +15,6 @@ import {
   AdminSpacer,
   AdminTitleText,
   AdminSyncNoticeText,
-  AdminSectionLabel,
   AdminStatusMessageText
 } from '../showcaseCommonComponents'
 
@@ -99,19 +99,10 @@ export function ShowcaseAdmin({
 
               <AdminSpacer height={18} />
 
-              <section
+              <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-action-group"
-                style={{
-                  width: '100%',
-                  marginLeft: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8
-                }}
+                title="Quick action"
               >
-                <AdminSectionLabel>
-                  Quick action
-                </AdminSectionLabel>
 
                 <NdjcAdminEntryButton
                   iconName="add"
@@ -120,23 +111,14 @@ export function ShowcaseAdmin({
                 >
                   Add Item
                 </NdjcAdminEntryButton>
-              </section>
+              </NdjcAdminEntryGroup>
 
               <AdminSpacer height={22} />
 
-              <section
+              <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-catalog-group"
-                style={{
-                  width: '100%',
-                  marginLeft: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8
-                }}
+                title="Catalog"
               >
-                <AdminSectionLabel>
-                  Catalog
-                </AdminSectionLabel>
 
                 <NdjcAdminEntryButton
                   iconName="items"
@@ -153,23 +135,14 @@ export function ShowcaseAdmin({
                 >
                   Categories
                 </NdjcAdminEntryButton>
-              </section>
+              </NdjcAdminEntryGroup>
 
               <AdminSpacer height={22} />
 
-              <section
+              <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-bookings-group"
-                style={{
-                  width: '100%',
-                  marginLeft: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8
-                }}
+                title="Bookings"
               >
-                <AdminSectionLabel>
-                  Bookings
-                </AdminSectionLabel>
 
                 <NdjcAdminEntryButton
                   iconName="appointments"
@@ -198,23 +171,14 @@ export function ShowcaseAdmin({
                 >
                   Employees
                 </NdjcAdminEntryButton>
-              </section>
+              </NdjcAdminEntryGroup>
 
               <AdminSpacer height={22} />
 
-              <section
+              <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-communication-group"
-                style={{
-                  width: '100%',
-                  marginLeft: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8
-                }}
+                title="Communication"
               >
-                <AdminSectionLabel>
-                  Communication
-                </AdminSectionLabel>
 
                 <NdjcAdminEntryButton
                   iconName="messages"
@@ -235,23 +199,14 @@ export function ShowcaseAdmin({
                 >
                   Announcements
                 </NdjcAdminEntryButton>
-              </section>
+              </NdjcAdminEntryGroup>
 
               <AdminSpacer height={22} />
 
-              <section
+              <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-store-group"
-                style={{
-                  width: '100%',
-                  marginLeft: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8
-                }}
+                title="Store"
               >
-                <AdminSectionLabel>
-                  Store
-                </AdminSectionLabel>
 
                 <NdjcAdminEntryButton
                   iconName="store"
@@ -265,25 +220,16 @@ export function ShowcaseAdmin({
                   onClick={actions.onOpenPaymentSettings}>
                   Payment settings
                 </NdjcAdminEntryButton>
-              </section>
+              </NdjcAdminEntryGroup>
 
               <AdminSpacer height={22} />
 
               <AdminSpacer height={22} />
 
-              <section
+              <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-account-group"
-                style={{
-                  width: '100%',
-                  marginLeft: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8
-                }}
+                title="Account"
               >
-                <AdminSectionLabel>
-                  Account
-                </AdminSectionLabel>
 
                 <NdjcAdminEntryButton
                   iconName="password"
@@ -300,7 +246,7 @@ export function ShowcaseAdmin({
                 >
                   Sign out
                 </NdjcAdminEntryButton>
-              </section>
+              </NdjcAdminEntryGroup>
             </section>
           </section>
 

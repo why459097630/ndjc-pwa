@@ -1,4 +1,5 @@
 'use client'
+import { NdjcIconButton } from '../common/showcaseControls'
 import { NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcCenteredListState } from '../common/showcaseLayout'
@@ -612,30 +613,17 @@ export function ShowcaseAdminAppointmentManager({
                       }
                       trailing={
                         linkedItemAvailable ? (
-                          <button
+                          <NdjcIconButton
                             type="button"
                             aria-label="Chat customer"
                             title="Chat customer"
-                            style={{
-                              width: 40,
-                              height: 40,
-                              border: 0,
-                              borderRadius: 999,
-                              padding: 0,
-                              display: 'grid',
-                              placeItems: 'center',
-                              color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-                              background: 'transparent',
-                              boxShadow: 'none',
-                              cursor: 'pointer'
-                            }}
                             onClick={event => {
                               event.stopPropagation()
                               actions.onContactCustomer(item.id)
                             }}
                           >
                             <NdjcChatBubbleIcon />
-                          </button>
+                          </NdjcIconButton>
                         ) : null
                       }
                     />

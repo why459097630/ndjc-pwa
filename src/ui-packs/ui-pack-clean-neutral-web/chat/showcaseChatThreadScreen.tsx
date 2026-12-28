@@ -1,4 +1,5 @@
 'use client'
+import { NdjcMenuItem } from '../common/showcaseChat'
 
 import React from 'react'
 import type {
@@ -18,7 +19,6 @@ import {
   apkConversationTitleStyle,
   apkConversationSubtitleStyle,
   apkChatPlusMenuStyle,
-  apkChatPlusMenuItemStyle,
   apkPendingProductBarStyle,
   apkPendingProductSideBarStyle,
   apkPendingProductActionColumnStyle,
@@ -1648,60 +1648,60 @@ export function ShowcaseChatThread({
                     style={apkChatPlusMenuStyle}
                   >
                     {state.canTogglePinned ? (
-                      <button
+                      <NdjcMenuItem
                         type="button"
-                        style={apkChatPlusMenuItemStyle(false)}
+                        variant="plus"
                         onClick={() => {
                           setPlusMenuExpanded(false)
                           actions.onTogglePinned()
                         }}
                       >
                         {state.pinned ? 'Unpin chat' : 'Pin chat'}
-                      </button>
+                      </NdjcMenuItem>
                     ) : null}
 
-                    <button
+                    <NdjcMenuItem
                       type="button"
-                      style={apkChatPlusMenuItemStyle(false)}
+                      variant="plus"
                       onClick={() => {
                         setPlusMenuExpanded(false)
                         actions.onOpenMediaGallery()
                       }}
                     >
                       View photos
-                    </button>
+                    </NdjcMenuItem>
 
-                    <button
+                    <NdjcMenuItem
                       type="button"
-                      style={apkChatPlusMenuItemStyle(false)}
+                      variant="plus"
                       onClick={() => {
                         setPlusMenuExpanded(false)
                         actions.onOpenSearchResults()
                       }}
                     >
                       Search messages
-                    </button>
+                    </NdjcMenuItem>
 
-                    <button
+                    <NdjcMenuItem
                       type="button"
-                      style={apkChatPlusMenuItemStyle(false)}
+                      variant="plus"
                       onClick={() => {
                         openPhotoLibrary()
                       }}
                     >
                       Photo library
-                    </button>
+                    </NdjcMenuItem>
 
-                    <button
+                    <NdjcMenuItem
                       type="button"
-                      style={apkChatPlusMenuItemStyle(false)}
+                      variant="plus"
                       onClick={() => {
                         actions.onOpenCamera()
                         openCameraCapture()
                       }}
                     >
                       Camera
-                    </button>
+                    </NdjcMenuItem>
                   </section>
                 ) : null}
 

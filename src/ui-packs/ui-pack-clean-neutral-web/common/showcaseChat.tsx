@@ -814,3 +814,17 @@ export const apkMerchantThreadRowStyle: React.CSSProperties = {
   background: APK_CHAT_UI.surface,
   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
 }
+
+export function NdjcMenuItem({ variant, danger = false, disabled = false, type = 'button', style, ...props }:
+  React.ComponentPropsWithoutRef<'button'> & { variant: 'plus' | 'message' | 'thread'; danger?: boolean }) {
+  const itemStyle: React.CSSProperties = variant === 'plus' ? apkChatPlusMenuItemStyle(disabled)
+    : variant === 'message' ? apkChatMessageMenuItemStyle(danger)
+    : {
+      width: '100%', minHeight: 44, border: 0, padding: '0 16px', display: 'flex',
+      alignItems: 'center', justifyContent: 'flex-start',
+      color: disabled ? 'rgba(0, 0, 0, 0.34)' : 'rgba(0, 0, 0, 0.90)',
+      background: APK_CHAT_UI.white, boxShadow: 'none', fontSize: 14, lineHeight: 1.35,
+      fontWeight: 400, textAlign: 'left', cursor: disabled ? 'default' : 'pointer'
+    }
+  return <button {...props} type={type} disabled={disabled} style={{ ...itemStyle, ...style }} />
+}
