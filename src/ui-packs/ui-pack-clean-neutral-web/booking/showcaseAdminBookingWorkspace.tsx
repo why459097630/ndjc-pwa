@@ -45,10 +45,10 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
       gap: 6, width: '100%', minHeight: 40 }}>
       <span style={labelStyle}>View</span>
       <div style={{ minWidth: 0, maxWidth: 240 }}>
-        <SortRow columns={3} variant="segmented" ariaLabel="Appointment view" dense>
+        <SortRow columns={3} variant="segmented" ariaLabel="Appointment view" appearance="sort" compact>
           {(['list', 'day', 'week'] as const).map(value => <SortNavEqualItem key={value}
             text={value === 'list' ? 'List' : value === 'day' ? 'Day' : 'Week'}
-            selected={mode === value} variant="segmented" compact dense onClick={() => onModeChange(value)} />)}
+            selected={mode === value} variant="segmented" compact onClick={() => onModeChange(value)} />)}
         </SortRow>
       </div>
       {mode === 'day' && <NdjcDatePicker label="Go to date" hideLabel iconOnly compact value={date} onChange={onDateChange} />}
