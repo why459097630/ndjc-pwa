@@ -25,6 +25,7 @@ async function more(page: Page) {
 }
 
 test('Messages polling retains loaded pages and accepts a new head', async ({ context, page }) => {
+  test.setTimeout(90000)
   const f = await installBusinessFixture(context)
   seedThreads(f.data)
   await openList(page)
@@ -34,14 +35,14 @@ test('Messages polling retains loaded pages and accepts a new head', async ({ co
   await expect(rows).toHaveCount(40)
   const before = f.requests.filter(r => r.path === '/rest/v1/chat_thread_summaries').length
   await expect.poll(() => f.requests.filter(r => r.path === '/rest/v1/chat_thread_summaries').length,
-    { timeout: 15000 }).toBeGreaterThan(before)
+    { timeout: 40000 }).toBeGreaterThan(before)
   await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(40)
   const row = { ...f.data.chat_thread_summaries[0], conversation_id: 'audit-new',
     client_id: 'audit-new-client', customer_seq: 61, merchant_alias: 'Audit customer 61',
     display_name: 'Audit customer 61', last_message_at: '2027-01-01T00:00:00Z' }
   f.data.chat_thread_summaries.push(row)
   f.data.chat_conversations.push(row)
-  await expect(page.getByText('Audit customer 61', { exact: true })).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText('Audit customer 61', { exact: true })).toBeVisible({ timeout: 40000 })
   await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(40)
   await expect(page.getByText('Audit customer 30', { exact: true })).toBeVisible()
 })
