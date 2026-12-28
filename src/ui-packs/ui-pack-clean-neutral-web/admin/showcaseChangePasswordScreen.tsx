@@ -94,7 +94,7 @@ export function ShowcaseChangePassword({
               Update your credentials for this account.
             </EditItemBodyText>
 
-            <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
+            <div style={{ height: NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap, flexShrink: 0 }} />
 
             <NdjcTextField
               value={state.current}

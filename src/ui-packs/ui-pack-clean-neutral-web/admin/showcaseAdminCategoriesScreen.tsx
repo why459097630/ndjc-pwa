@@ -124,7 +124,7 @@ export function ShowcaseAdminCategories({
                 Create, reorder, rename, or delete item categories.
               </EditItemBodySmallText>
 
-              <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
+              <div style={{ height: NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap, flexShrink: 0 }} />
 
               <EditItemSectionTitle title="Create category" />
 

@@ -65,7 +65,7 @@ export function ShowcaseAdmin({
                 width: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: APK_ADMIN_UI.cardGap
+                gap: 0
               }}
             >
               <section
@@ -74,7 +74,7 @@ export function ShowcaseAdmin({
                   width: '100%',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 8,
+                  gap: NDJC_GLOBAL_UI_TOKENS.pageTitle.subtitleGap,
                   flexShrink: 0
                 }}
               >
@@ -87,17 +87,16 @@ export function ShowcaseAdmin({
                     {state.syncNoticeLabel}
                   </AdminSyncNoticeText>
                 ) : (
-                  <div style={{ height: 0, flexShrink: 0 }} aria-hidden="true" />
+                  null
                 )}
               </section>
 
-              <AdminSpacer height={10} />
-              <CloudServiceStatusCard state={state.cloudStatus} onOpen={actions.onOpenCloudRenewal} />
-              {state.cloudStatusRefreshFailed && <CloudStatusRefreshNotice onRetry={actions.onRetryCloudStatus} />}
-              <AdminSpacer height={APK_ADMIN_UI.spacer6} />
-
-
-              <AdminSpacer height={18} />
+              <AdminSpacer height={NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap} />
+              <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
+                <CloudServiceStatusCard state={state.cloudStatus} onOpen={actions.onOpenCloudRenewal} />
+                {state.cloudStatusRefreshFailed && <CloudStatusRefreshNotice onRetry={actions.onRetryCloudStatus} />}
+              </div>
+              <AdminSpacer height={NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection} />
 
               <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-action-group"
@@ -113,7 +112,7 @@ export function ShowcaseAdmin({
                 </NdjcAdminEntryButton>
               </NdjcAdminEntryGroup>
 
-              <AdminSpacer height={22} />
+              <AdminSpacer height={NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection} />
 
               <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-catalog-group"
@@ -137,7 +136,7 @@ export function ShowcaseAdmin({
                 </NdjcAdminEntryButton>
               </NdjcAdminEntryGroup>
 
-              <AdminSpacer height={22} />
+              <AdminSpacer height={NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection} />
 
               <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-bookings-group"
@@ -173,7 +172,7 @@ export function ShowcaseAdmin({
                 </NdjcAdminEntryButton>
               </NdjcAdminEntryGroup>
 
-              <AdminSpacer height={22} />
+              <AdminSpacer height={NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection} />
 
               <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-communication-group"
@@ -201,7 +200,7 @@ export function ShowcaseAdmin({
                 </NdjcAdminEntryButton>
               </NdjcAdminEntryGroup>
 
-              <AdminSpacer height={22} />
+              <AdminSpacer height={NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection} />
 
               <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-store-group"
@@ -222,9 +221,7 @@ export function ShowcaseAdmin({
                 </NdjcAdminEntryButton>
               </NdjcAdminEntryGroup>
 
-              <AdminSpacer height={22} />
-
-              <AdminSpacer height={22} />
+              <AdminSpacer height={NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection} />
 
               <NdjcAdminEntryGroup
                 className="ndjc-apk-admin-account-group"

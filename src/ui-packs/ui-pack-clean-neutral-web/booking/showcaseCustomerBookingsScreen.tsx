@@ -572,7 +572,7 @@ export function ShowcaseCustomerBookingsScreen({
     actions.onRefresh()
   }, [state.items, paymentClock, actions])
   const bookingsListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const bookingsExpandedHeaderContentHeight = 185
+  const bookingsExpandedHeaderContentHeight = 185 + (NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap - 8)
   const bookingsCollapsedHeaderContentHeight = 130
   const {
     collapsed: bookingsHeaderCollapsed,
@@ -745,7 +745,7 @@ return (
               flexDirection: 'column',
               gap: bookingsHeaderCollapsed
                 ? 4
-                : 8,
+                : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
               transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
             }}
           >

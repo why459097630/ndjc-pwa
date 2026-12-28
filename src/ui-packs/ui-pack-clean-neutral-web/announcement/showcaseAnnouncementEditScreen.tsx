@@ -512,7 +512,7 @@ export function ShowcaseAdminAnnouncementEdit({
                 width: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: APK_EDIT_ITEM_UI.sectionCardGap
+                gap: NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap
               }}
             >
               <section

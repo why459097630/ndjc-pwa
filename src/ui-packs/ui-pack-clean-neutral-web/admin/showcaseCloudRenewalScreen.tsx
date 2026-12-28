@@ -28,80 +28,82 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
         padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom}px + env(safe-area-inset-bottom))`
       }}>
         <section style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-          margin: '0 auto', display: 'grid', gap: rhythm.sectionToSection }}>
+          margin: '0 auto', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap }}>
           <EditItemHeaderText title="Cloud renewal" subtitle="Extend cloud service for this customer hub." />
 
-          {state.cloudStatusCard && <CloudServiceStatusCard state={state.cloudStatusCard} />}
-          {state.cloudStatusRefreshFailed && actions.onRetryCloudStatus && <CloudStatusRefreshNotice onRetry={actions.onRetryCloudStatus} />}
+          <section style={{ display: 'grid', gap: rhythm.sectionToSection }}>
+            {state.cloudStatusCard && <CloudServiceStatusCard state={state.cloudStatusCard} />}
+            {state.cloudStatusRefreshFailed && actions.onRetryCloudStatus && <CloudStatusRefreshNotice onRetry={actions.onRetryCloudStatus} />}
 
-          {(state.availability === 'scheduled' || state.availability === 'payment') && <EditItemSectionCard>
-            <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />
-            {state.refreshingPrices && !state.hasPrices && <NdjcLoadingStatus text="Loading renewal prices…" />}
-            {state.options.length > 0 && <div role="radiogroup" aria-label="Renewal period" style={{ display: 'grid', gap: spacing.md }}>
-              {state.options.map(option => {
-                const selected = state.selected === option.id
-                return <label key={option.id} style={{
-                  display: 'flex', alignItems: 'center', gap: spacing.lg, padding: `${spacing.lg}px ${spacing.xl}px`,
-                  border: `1px solid ${selected ? colors.brandStrong : colors.border}`,
-                  borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-                  background: selected ? colors.brandSoft : colors.cardBackground,
-                  color: colors.textStrong, cursor: state.busy || state.hasPending ? 'default' : 'pointer',
-                  transition: `background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
-                  ...NDJC_TEXT_STYLES.fieldLabel
-                }}>
-                  <input type="radio" name="renewal-period" checked={selected}
-                    disabled={state.busy || state.hasPending} onChange={() => actions.onSelect(option.id)}
-                    style={{ margin: 0, flexShrink: 0, accentColor: colors.brandStrong }} />
-                  <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: spacing.xxs }}>
-                    <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs }}>
-                      <strong style={{ fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize }}>{option.label} renewal</strong>
-                      <strong style={{ fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize }}>{option.priceLabel}</strong>
+            {(state.availability === 'scheduled' || state.availability === 'payment') && <EditItemSectionCard>
+              <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />
+              {state.refreshingPrices && !state.hasPrices && <NdjcLoadingStatus text="Loading renewal prices…" />}
+              {state.options.length > 0 && <div role="radiogroup" aria-label="Renewal period" style={{ display: 'grid', gap: spacing.md }}>
+                {state.options.map(option => {
+                  const selected = state.selected === option.id
+                  return <label key={option.id} style={{
+                    display: 'flex', alignItems: 'center', gap: spacing.lg, padding: `${spacing.lg}px ${spacing.xl}px`,
+                    border: `1px solid ${selected ? colors.brandStrong : colors.border}`,
+                    borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+                    background: selected ? colors.brandSoft : colors.cardBackground,
+                    color: colors.textStrong, cursor: state.busy || state.hasPending ? 'default' : 'pointer',
+                    transition: `background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
+                    ...NDJC_TEXT_STYLES.fieldLabel
+                  }}>
+                    <input type="radio" name="renewal-period" checked={selected}
+                      disabled={state.busy || state.hasPending} onChange={() => actions.onSelect(option.id)}
+                      style={{ margin: 0, flexShrink: 0, accentColor: colors.brandStrong }} />
+                    <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: spacing.xxs }}>
+                      <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs }}>
+                        <strong style={{ fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize }}>{option.label} renewal</strong>
+                        <strong style={{ fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize }}>{option.priceLabel}</strong>
+                      </span>
+                      <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm,
+                        color: colors.textMuted, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
+                        {option.dailyPriceLabel}
+                        {option.isBestValue && <NdjcStatusBadge tone="accent">Best value</NdjcStatusBadge>}
+                      </span>
                     </span>
-                    <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm,
-                      color: colors.textMuted, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
-                      {option.dailyPriceLabel}
-                      {option.isBestValue && <NdjcStatusBadge tone="accent">Best value</NdjcStatusBadge>}
-                    </span>
-                  </span>
-                </label>
-              })}
-            </div>}
-          </EditItemSectionCard>}
+                  </label>
+                })}
+              </div>}
+            </EditItemSectionCard>}
 
-          {(state.availability === 'scheduled' || state.availability === 'payment') && state.options.length > 0 && <section style={surfaceStyle} aria-label="After this renewal">
-            <EditItemSectionTitle title="After this renewal" />
-            <NdjcInfoValueRow label="Renewal start" value={state.renewalStartLabel} />
-            <NdjcInfoValueRow label="Estimated new expiry" value={state.estimatedEndLabel} />
-            {state.renewalBasisText && <EditItemBodySmallText>{state.renewalBasisText}</EditItemBodySmallText>}
-          </section>}
+            {(state.availability === 'scheduled' || state.availability === 'payment') && state.options.length > 0 && <section style={surfaceStyle} aria-label="After this renewal">
+              <EditItemSectionTitle title="After this renewal" />
+              <NdjcInfoValueRow label="Renewal start" value={state.renewalStartLabel} />
+              <NdjcInfoValueRow label="Estimated new expiry" value={state.estimatedEndLabel} />
+              {state.renewalBasisText && <EditItemBodySmallText>{state.renewalBasisText}</EditItemBodySmallText>}
+            </section>}
 
-          <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
-            {state.error && <p role="alert" style={{ margin: 0, color: APK_EDIT_ITEM_UI.error80 }}>{state.error}</p>}
-            {state.message && <p role="status" style={{ margin: 0 }}>{state.message}</p>}
-            {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
-            {state.availability === 'unavailable' && <p role="status">This cloud store can no longer be renewed.</p>}
-            {state.availability === 'unknown' && !state.error && (state.refreshingPrices ? <NdjcLoadingStatus text="Checking cloud status…" /> : <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>)}
-            {state.hasPending ? <>
-              <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcControlPillButton>
-              <NdjcControlPillButton tone="adminAction" active fullWidth disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcControlPillButton>
-              <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onDiscard}>Clear saved checkout</NdjcControlPillButton>
-            </> : (state.availability === 'scheduled' || state.availability === 'payment') && <>
-              <NdjcControlPillButton tone="accent" active fullWidth disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
-                {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
-              </NdjcControlPillButton>
-              {state.policyUrls && <p style={{ margin: 0, textAlign: 'center',
-                fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                color: colors.textMuted }}>
-                Review the <a href={state.policyUrls.terms} target="_blank" rel="noopener noreferrer">Terms of Service</a> and{' '}
-                <a href={state.policyUrls.refund} target="_blank" rel="noopener noreferrer">Refund Policy</a> before paying.
-              </p>}
-            </>}
-          </div>
+            <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
+              {state.error && <p role="alert" style={{ margin: 0, color: APK_EDIT_ITEM_UI.error80 }}>{state.error}</p>}
+              {state.message && <p role="status" style={{ margin: 0 }}>{state.message}</p>}
+              {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
+              {state.availability === 'unavailable' && <p role="status">This cloud store can no longer be renewed.</p>}
+              {state.availability === 'unknown' && !state.error && (state.refreshingPrices ? <NdjcLoadingStatus text="Checking cloud status…" /> : <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>)}
+              {state.hasPending ? <>
+                <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcControlPillButton>
+                <NdjcControlPillButton tone="adminAction" active fullWidth disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcControlPillButton>
+                <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onDiscard}>Clear saved checkout</NdjcControlPillButton>
+              </> : (state.availability === 'scheduled' || state.availability === 'payment') && <>
+                <NdjcControlPillButton tone="accent" active fullWidth disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
+                  {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
+                </NdjcControlPillButton>
+                {state.policyUrls && <p style={{ margin: 0, textAlign: 'center',
+                  fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
+                  color: colors.textMuted }}>
+                  Review the <a href={state.policyUrls.terms} target="_blank" rel="noopener noreferrer">Terms of Service</a> and{' '}
+                  <a href={state.policyUrls.refund} target="_blank" rel="noopener noreferrer">Refund Policy</a> before paying.
+                </p>}
+              </>}
+            </div>
 
-          <EditItemSectionCard>
-            <EditItemSectionTitle title="What cloud service does" />
-            <EditItemBodySmallText>Cloud service keeps online bookings, customer chats, updates and push notifications available for this hub. When service expires, cloud features may become limited.</EditItemBodySmallText>
-          </EditItemSectionCard>
+            <EditItemSectionCard>
+              <EditItemSectionTitle title="What cloud service does" />
+              <EditItemBodySmallText>Cloud service keeps online bookings, customer chats, updates and push notifications available for this hub. When service expires, cloud features may become limited.</EditItemBodySmallText>
+            </EditItemSectionCard>
+          </section>
         </section>
       </section>
     </NdjcUnifiedBackground>

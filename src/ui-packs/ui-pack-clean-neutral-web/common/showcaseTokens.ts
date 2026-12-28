@@ -8,6 +8,12 @@ import { NDJC_PAGE_HORIZONTAL_PADDING } from './showcaseLayoutConfig'
 export const NDJC_BOTTOM_BAR_HEIGHT_CSS_VAR = '--ndjc-bottom-bar-height'
 export const NDJC_BOTTOM_BAR_RESERVE_CSS_VAR = '--ndjc-bottom-bar-reserve'
 
+const NDJC_PAGE_TITLE_SPACING = {
+  top: 60,
+  subtitleGap: 6,
+  contentGap: 24
+} as const
+
 export function cx(...values: Array<string | false | null | undefined>): string {
   return values.filter(Boolean).join(' ')
 }
@@ -29,6 +35,7 @@ export const APK_SHOWCASE_COLOR_TOKENS = {
 } as const
 
 export const NDJC_GLOBAL_UI_TOKENS = {
+  pageTitle: NDJC_PAGE_TITLE_SPACING,
   colors: {
     ...NDJC_UI_COLORS,
     background: NDJC_UI_COLORS.pageBackground,
@@ -100,9 +107,9 @@ export const NDJC_GLOBAL_UI_TOKENS = {
   layout: {
     screenPaddingX: NDJC_PAGE_HORIZONTAL_PADDING,
     contentPaddingX: NDJC_PAGE_HORIZONTAL_PADDING,
-    contentPaddingTop: 60,
+    contentPaddingTop: NDJC_PAGE_TITLE_SPACING.top,
     contentPaddingBottom: 32,
-    topContentPadding: 60,
+    topContentPadding: NDJC_PAGE_TITLE_SPACING.top,
     bottomContentPadding: 32,
     contentMaxWidth: 420,
     titleInsetX: 0,
@@ -110,7 +117,7 @@ export const NDJC_GLOBAL_UI_TOKENS = {
   },
 
   rhythm: {
-    titleToFirstSection: 28,
+    titleToFirstSection: NDJC_PAGE_TITLE_SPACING.contentGap,
     sectionToSection: 28,
     sectionTitleToContent: 16,
     fieldToField: 20,
@@ -341,7 +348,7 @@ export const APK_EDIT_ITEM_UI = {
   screenPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX,
   bottomContentPadding: NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingBottom,
   sectionTop: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection,
-  titleToHint: NDJC_GLOBAL_UI_TOKENS.spacing.xs,
+  titleToHint: NDJC_GLOBAL_UI_TOKENS.pageTitle.subtitleGap,
   hintToContent: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent,
   fieldGap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField,
   sectionBottom: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection,

@@ -564,7 +564,7 @@ export function EditItemHeaderText({
       style={{
         width: '100%',
         display: 'grid',
-        gap: APK_EDIT_ITEM_UI.smallGap
+        gap: NDJC_GLOBAL_UI_TOKENS.pageTitle.subtitleGap
       }}
     >
       <NdjcPageTitle

@@ -176,7 +176,7 @@ function EmployeeList({
           padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${headerBottomPadding}px` }}>
         <section ref={headerRef} style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
           margin: '0 auto', display: 'flex', flexDirection: 'column',
-          gap: collapsed ? 4 : APK_EDIT_ITEM_UI.sectionCardGap }}>
+          gap: collapsed ? 4 : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap }}>
           <div style={{ display: 'grid', gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint }}>
             <NdjcPageTitle style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
               transformOrigin: 'left top', transform: collapsed ? 'scale(0.78)' : 'scale(1)',

@@ -61,7 +61,7 @@ function BookingSettingsContent({ state, actions, editor }: {
         margin: '0 auto', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection }}>
         <EditItemHeaderText title="Booking settings" subtitle="Manage online booking rules, availability, and deposits." />
         <section className="ndjc-admin-booking-settings-content" style={{ width: '100%', display: 'grid',
-          gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection + 8 }}>
+          gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionToSection }}>
           <SettingsGroup title="General">
                 <section
                   className="ndjc-admin-booking-settings-section"

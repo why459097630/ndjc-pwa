@@ -112,7 +112,7 @@ export function ShowcaseAdminItems({
     state.appliedMaxPrice != null
 
   const adminItemsListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const adminItemsExpandedHeaderContentHeight = 340
+  const adminItemsExpandedHeaderContentHeight = 340 + (NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap - 16)
   const adminItemsCollapsedHeaderContentHeight = 238
   const {
     collapsed: adminItemsHeaderCollapsed,
@@ -253,7 +253,7 @@ export function ShowcaseAdminItems({
     margin: '0 auto',
     display: 'flex',
     flexDirection: 'column',
-    gap: adminItemsHeaderCollapsed ? 4 : APK_EDIT_ITEM_UI.sectionCardGap
+    gap: adminItemsHeaderCollapsed ? 4 : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap
   }}
 >
 <section

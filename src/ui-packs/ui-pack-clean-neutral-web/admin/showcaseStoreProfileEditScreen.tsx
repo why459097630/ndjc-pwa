@@ -246,7 +246,7 @@ export function ShowcaseStoreProfileEdit({
               Update your public store information shown to customers.
             </EditItemBodyText>
 
-            <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
+            <div style={{ height: NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap, flexShrink: 0 }} />
 
             <StoreEditSectionTitle subtitle="Displayed at the top of your public profile.">
               Brand

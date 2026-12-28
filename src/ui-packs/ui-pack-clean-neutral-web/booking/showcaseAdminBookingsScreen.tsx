@@ -689,7 +689,7 @@ export function ShowcaseAdminAppointmentManager({
                 flexDirection: 'column',
                 gap: adminAppointmentsHeaderCollapsed
                   ? 4
-                  : APK_EDIT_ITEM_UI.sectionCardGap,
+                  : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
                 transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
               }}
             >

@@ -1434,7 +1434,7 @@ export function ShowcaseFavoritesScreen({
 }) {
   const hasSelection = state.selectedIds.length > 0
   const savedListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const savedExpandedHeaderContentHeight = 340
+  const savedExpandedHeaderContentHeight = 340 + (NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap - 16)
   const savedCollapsedHeaderContentHeight = 238
   const {
     collapsed: savedHeaderCollapsed,
@@ -1586,7 +1586,7 @@ export function ShowcaseFavoritesScreen({
               flexDirection: 'column',
               gap: savedHeaderCollapsed
                 ? 4
-                : APK_EDIT_ITEM_UI.sectionCardGap,
+                : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
               transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
             }}
           >

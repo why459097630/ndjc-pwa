@@ -1403,7 +1403,7 @@ export function StoreProfileHeaderBlock({
       style={{
         width: '100%',
         display: 'grid',
-        gap: 6
+        gap: NDJC_GLOBAL_UI_TOKENS.pageTitle.subtitleGap
       }}
     >
       <h1

@@ -41,7 +41,7 @@ export function ShowcaseChatSearchResults({
   const results = state.searchResults
   const [pressedSearchResultKey, setPressedSearchResultKey] = React.useState<string | null>(null)
   const chatSearchListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const chatSearchExpandedHeaderContentHeight = 165
+  const chatSearchExpandedHeaderContentHeight = 165 + (NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap - 16)
   const chatSearchCollapsedHeaderContentHeight = 110
   const {
     collapsed: chatSearchHeaderCollapsed,
@@ -312,7 +312,7 @@ export function ShowcaseChatSearchResults({
               flexDirection: 'column',
               gap: chatSearchHeaderCollapsed
                 ? 4
-                : APK_EDIT_ITEM_UI.sectionCardGap,
+                : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
               transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
             }}
           >

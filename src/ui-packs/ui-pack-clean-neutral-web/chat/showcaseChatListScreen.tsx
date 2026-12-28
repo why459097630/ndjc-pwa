@@ -365,7 +365,7 @@ export function ShowcaseMerchantChatListScreen({
   const [pendingDeleteThreadId, setPendingDeleteThreadId] = React.useState<string | null>(null)
   const [threadSubmittingAction, setThreadSubmittingAction] = React.useState<'rename' | 'delete' | null>(null)
   const chatListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
-  const chatListExpandedHeaderContentHeight = 165
+  const chatListExpandedHeaderContentHeight = 165 + (NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap - 16)
   const chatListCollapsedHeaderContentHeight = 110
   const {
     collapsed: chatListHeaderCollapsed,
@@ -534,7 +534,7 @@ export function ShowcaseMerchantChatListScreen({
                 flexDirection: 'column',
                 gap: chatListHeaderCollapsed
                   ? 4
-                  : APK_EDIT_ITEM_UI.sectionCardGap,
+                  : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
                 transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
               }}
             >
