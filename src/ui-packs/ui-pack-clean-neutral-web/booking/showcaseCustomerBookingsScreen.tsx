@@ -1,4 +1,6 @@
 'use client'
+
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcIconButton } from '../common/showcaseControls'
 import { NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
@@ -68,7 +70,7 @@ function PaymentCountdown({ remaining, variant }: { remaining: string; variant: 
     return (
       <EditItemBodySmallText>
         Complete payment within{' '}
-        <span style={{ color, fontSize: 18, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ color, fontSize: NDJC_TEXT.sizes.section, fontWeight: NDJC_TEXT.weights.medium, fontVariantNumeric: 'tabular-nums' }}>
           {formatted}
         </span>{' '}
         to reserve this time.
@@ -82,8 +84,8 @@ function PaymentCountdown({ remaining, variant }: { remaining: string; variant: 
       gap: 4,
       color,
       background: urgent ? colors.dangerSoft : colors.warningSoft,
-      fontSize: 13,
-      fontWeight: 600,
+      fontSize: NDJC_TEXT.sizes.label,
+      fontWeight: NDJC_TEXT.weights.medium,
       fontVariantNumeric: 'tabular-nums'
     }}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -405,7 +407,7 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
                         : APK_EDIT_ITEM_UI.body70,
                       fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
                       lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                      fontWeight: 600,
+                      fontWeight: NDJC_TEXT.weights.medium,
                       textAlign: 'left'
                     }}
                   >
@@ -501,7 +503,7 @@ function AppointmentCard({
             color: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
             fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
             lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-            fontWeight: 600,
+            fontWeight: NDJC_TEXT.weights.medium,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap'

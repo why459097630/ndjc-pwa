@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import React from 'react'
 import { CloudServiceStatusCard, CloudStatusRefreshNotice } from './cloudServiceStatusCard'
 import type { CloudRenewalActions, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
@@ -45,7 +46,8 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                   borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
                   background: selected ? colors.brandSoft : colors.cardBackground,
                   color: colors.textStrong, cursor: state.busy || state.hasPending ? 'default' : 'pointer',
-                  transition: `background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`
+                  transition: `background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
+                  ...NDJC_TEXT_STYLES.fieldLabel
                 }}>
                   <input type="radio" name="renewal-period" checked={selected}
                     disabled={state.busy || state.hasPending} onChange={() => actions.onSelect(option.id)}

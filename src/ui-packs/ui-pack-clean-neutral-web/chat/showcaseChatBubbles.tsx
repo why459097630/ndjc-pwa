@@ -1,4 +1,6 @@
 'use client'
+
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcMenuItem } from '../common/showcaseChat'
 
 import React from 'react'
@@ -220,7 +222,7 @@ function NdjcAppointmentCardBubble({
                   color: APK_APPOINTMENT_UI.black75,
                   fontSize: APK_APPOINTMENT_UI.bodyMediumSize,
                   lineHeight: APK_APPOINTMENT_UI.bodyMediumLineHeight,
-                  fontWeight: 500,
+                  fontWeight: NDJC_TEXT.weights.medium,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap'
@@ -318,7 +320,7 @@ export function NdjcPendingAppointmentBar({
                   color: APK_APPOINTMENT_UI.black75,
                   fontSize: APK_APPOINTMENT_UI.bodyMediumSize,
                   lineHeight: APK_APPOINTMENT_UI.bodyMediumLineHeight,
-                  fontWeight: 500,
+                  fontWeight: NDJC_TEXT.weights.medium,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap'
@@ -564,8 +566,8 @@ function NdjcChatQuoteBlock({
             style={{
               color: APK_CHAT_UI.black55,
               fontSize: APK_CHAT_UI.quoteLabelSize,
-              lineHeight: 1.2,
-              fontWeight: 500
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.medium
             }}
           >
             Replying to
@@ -575,8 +577,8 @@ function NdjcChatQuoteBlock({
             style={{
               color: APK_CHAT_UI.black70,
               fontSize: APK_CHAT_UI.quoteTextSize,
-              lineHeight: 1.25,
-              fontWeight: 600,
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.medium,
               minWidth: 0,
               maxWidth: '100%',
               display: 'block',

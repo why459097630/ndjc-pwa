@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import type {
   ShowcasePaginationUiState,
@@ -33,7 +34,7 @@ export function NdjcStatusBadge({ children, tone = 'neutral', filled = false }: 
 
   return <span style={{ display: 'inline-flex', alignItems: 'center', padding: `${spacing.xxs}px ${components.badge.paddingX}px`,
     borderRadius: components.badge.radius, background, color, fontSize: components.badge.fontSize,
-    fontWeight: components.badge.fontWeight, lineHeight: 1.25 }}>{children}</span>
+    fontWeight: components.badge.fontWeight, lineHeight: NDJC_TEXT.lineHeights.small }}>{children}</span>
 }
 
 export function NdjcLoadingStatus({
@@ -62,8 +63,8 @@ export function NdjcLoadingStatus({
         gap: 8,
         minHeight: layout === 'centered' ? 120 : undefined,
         color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
-        fontSize: 12,
-        lineHeight: 1.4
+        fontSize: NDJC_TEXT.sizes.small,
+        lineHeight: NDJC_TEXT.lineHeights.small
       }}
     >
       <NdjcSpinner size={18} />
@@ -104,7 +105,7 @@ export const apkDialogTitleStyle: React.CSSProperties = {
   color: APK_CORE_UI.dialogTitleColor,
   fontSize: APK_CORE_UI.dialogTitleSize,
   lineHeight: APK_CORE_UI.dialogTitleLineHeight,
-  fontWeight: 600
+  fontWeight: NDJC_TEXT.weights.medium
 }
 
 export const apkDialogMessageStyle: React.CSSProperties = {
@@ -112,7 +113,7 @@ export const apkDialogMessageStyle: React.CSSProperties = {
   color: APK_CORE_UI.dialogMessageColor,
   fontSize: APK_CORE_UI.dialogMessageSize,
   lineHeight: APK_CORE_UI.dialogMessageLineHeight,
-  fontWeight: 400
+  fontWeight: NDJC_TEXT.weights.regular
 }
 
 export const apkDialogContentStyle: React.CSSProperties = {
@@ -120,7 +121,7 @@ export const apkDialogContentStyle: React.CSSProperties = {
   color: APK_CORE_UI.dialogContentColor,
   fontSize: APK_CORE_UI.dialogMessageSize,
   lineHeight: APK_CORE_UI.dialogMessageLineHeight,
-  fontWeight: 400
+  fontWeight: NDJC_TEXT.weights.regular
 }
 
 export function apkDialogTextButtonStyle({
@@ -148,9 +149,9 @@ export function apkDialogTextButtonStyle({
           : APK_CORE_UI.dialogSecondaryActionColor,
     background: 'transparent',
     boxShadow: 'none',
-    fontSize: 14,
-    lineHeight: 1,
-    fontWeight: primary || destructive ? 600 : 500,
+    fontSize: NDJC_TEXT.sizes.label,
+    lineHeight: NDJC_TEXT.lineHeights.label,
+    fontWeight: primary || destructive ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     cursor: disabled ? 'not-allowed' : 'pointer'
   }
@@ -202,7 +203,7 @@ export const apkNoMoreListFooterStyle: React.CSSProperties = {
   color: APK_CORE_UI.noMoreTextColor,
   fontSize: APK_CORE_UI.noMoreTextSize,
   lineHeight: APK_CORE_UI.noMoreLineHeight,
-  fontWeight: 400,
+  fontWeight: NDJC_TEXT.weights.regular,
   textAlign: 'center'
 }
 
@@ -238,7 +239,7 @@ export const apkSnackbarTextStyle: React.CSSProperties = {
   color: APK_CORE_UI.snackbarTextColor,
   fontSize: APK_CORE_UI.snackbarTextSize,
   lineHeight: APK_CORE_UI.snackbarTextLineHeight,
-  fontWeight: 500,
+  fontWeight: NDJC_TEXT.weights.medium,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   display: '-webkit-box',
@@ -270,7 +271,7 @@ export const apkSyncErrorBannerTextStyle: React.CSSProperties = {
   color: APK_CORE_UI.syncBannerTextColor,
   fontSize: APK_CORE_UI.syncBannerTextSize,
   lineHeight: APK_CORE_UI.syncBannerTextLineHeight,
-  fontWeight: 400,
+  fontWeight: NDJC_TEXT.weights.regular,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   display: '-webkit-box',
@@ -288,9 +289,9 @@ export const apkSyncErrorBannerButtonStyle: React.CSSProperties = {
   color: APK_CORE_UI.syncBannerActionColor,
   background: 'transparent',
   boxShadow: 'none',
-  fontSize: 14,
-  lineHeight: 1,
-  fontWeight: 600,
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.medium,
   whiteSpace: 'nowrap'
 }
 
@@ -420,7 +421,8 @@ export function NdjcPaginationFooter({
             background: 'transparent',
             color: APK_CORE_UI.noMoreTextColor,
             font: 'inherit',
-            cursor: onLoadMore ? 'pointer' : 'default'
+            cursor: onLoadMore ? 'pointer' : 'default',
+            ...NDJC_TEXT_STYLES.button
           }}
         >
           {idleText}
@@ -569,7 +571,7 @@ export function NdjcSyncErrorBanner({
         {onRetry ? (
           <button
             type="button"
-            style={apkSyncErrorBannerButtonStyle}
+            style={{ ...(apkSyncErrorBannerButtonStyle), ...NDJC_TEXT_STYLES.button }}
             onClick={onRetry}
           >
             Retry
@@ -579,7 +581,7 @@ export function NdjcSyncErrorBanner({
         {onDismiss ? (
           <button
             type="button"
-            style={apkSyncErrorBannerButtonStyle}
+            style={{ ...(apkSyncErrorBannerButtonStyle), ...NDJC_TEXT_STYLES.button }}
             onClick={onDismiss}
           >
             Close
@@ -622,7 +624,7 @@ export function renderStoreUnavailableMessageLine(line: string): React.ReactNode
         rel="noopener noreferrer"
         style={{
           color: APK_CORE_UI.ink,
-          fontWeight: 800,
+          fontWeight: NDJC_TEXT.weights.heavy,
           textDecoration: 'underline',
           textUnderlineOffset: 3
         }}
@@ -727,10 +729,7 @@ export function NdjcStoreUnavailableOverlay({
             style={{
               margin: 0,
               color: APK_CORE_UI.black,
-              fontSize: 20,
-              lineHeight: 1.25,
-              fontWeight: 800,
-              letterSpacing: '-0.02em'
+              ...NDJC_TEXT_STYLES.pageTitle
             }}
           >
             {state.title}
@@ -750,9 +749,9 @@ export function NdjcStoreUnavailableOverlay({
                 style={{
                   margin: 0,
                   color: 'rgba(17, 24, 39, 0.82)',
-                  fontSize: 16,
-                  lineHeight: 1.45,
-                  fontWeight: 500
+                  fontSize: NDJC_TEXT.sizes.body,
+                  lineHeight: NDJC_TEXT.lineHeights.body,
+                  fontWeight: NDJC_TEXT.weights.medium
                 }}
               >
                 {renderStoreUnavailableMessageLine(line)}
@@ -826,7 +825,7 @@ export function NdjcOfflineStatusBanner({
             justifyContent: 'center',
             color: '#fbbf24',
             flexShrink: 0,
-            lineHeight: 0
+            lineHeight: NDJC_TEXT.lineHeights.label
           }}
         >
           <svg
@@ -884,9 +883,9 @@ export function NdjcOfflineStatusBanner({
             minWidth: 0,
             height: 34,
             color: '#ffffff',
-            fontSize: 12,
-            lineHeight: '34px',
-            fontWeight: 900,
+            fontSize: NDJC_TEXT.sizes.small,
+            lineHeight: NDJC_TEXT.lineHeights.small,
+            fontWeight: NDJC_TEXT.weights.heavy,
             textAlign: 'center',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -951,7 +950,7 @@ export function NdjcBaseDialog({
         aria-labelledby="ndjc-base-dialog-title"
         onMouseDown={event => event.stopPropagation()}
       >
-        <h2 id="ndjc-base-dialog-title" style={apkDialogTitleStyle}>
+        <h2 id="ndjc-base-dialog-title" style={{ ...(apkDialogTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
           {title}
         </h2>
 
@@ -973,9 +972,11 @@ export function NdjcBaseDialog({
           {resolvedDismissText && handleDismissClick ? (
             <button
               type="button"
-              style={apkDialogTextButtonStyle({
+              style={{ ...(apkDialogTextButtonStyle({
                 disabled: confirmLoading
-              })}
+              })),
+  ...NDJC_TEXT_STYLES.button
+}}
               disabled={confirmLoading}
               onClick={() => {
                 if (confirmLoading) return
@@ -989,11 +990,13 @@ export function NdjcBaseDialog({
           {handleConfirmClick ? (
             <button
               type="button"
-              style={apkDialogTextButtonStyle({
+              style={{ ...(apkDialogTextButtonStyle({
                 primary: !destructiveConfirm,
                 destructive: destructiveConfirm,
                 disabled: confirmBlocked
-              })}
+              })),
+  ...NDJC_TEXT_STYLES.button
+}}
               disabled={confirmBlocked}
               onClick={handleConfirmClick}
               aria-busy={confirmLoading || undefined}
@@ -1049,7 +1052,7 @@ export function DeleteConfirmDialog({
         aria-labelledby="ndjc-delete-dialog-title"
         onMouseDown={event => event.stopPropagation()}
       >
-        <h2 id="ndjc-delete-dialog-title" style={{ ...apkDialogTitleStyle, fontSize: 18 }}>
+        <h2 id="ndjc-delete-dialog-title" style={{ ...apkDialogTitleStyle,  ...NDJC_TEXT_STYLES.sectionTitle }}>
           {title}
         </h2>
 
@@ -1060,7 +1063,7 @@ export function DeleteConfirmDialog({
         <footer style={apkDialogActionsStyle}>
           <button
             type="button"
-            style={apkDialogTextButtonStyle({ destructive: true, disabled: !confirmEnabled })}
+            style={{ ...(apkDialogTextButtonStyle({ destructive: true, disabled: !confirmEnabled })), ...NDJC_TEXT_STYLES.button }}
             disabled={!confirmEnabled}
             onClick={onConfirm}
           >
@@ -1069,7 +1072,7 @@ export function DeleteConfirmDialog({
 
           <button
             type="button"
-            style={apkDialogTextButtonStyle()}
+            style={{ ...(apkDialogTextButtonStyle()), ...NDJC_TEXT_STYLES.button }}
             onClick={onCancel || onDismissRequest}
           >
             {cancelText}
@@ -1115,7 +1118,7 @@ export function SheetHeader({
           padding: `${APK_FILTER_UI.sheetHeaderPaddingTop}px ${headerPaddingX}px ${APK_FILTER_UI.sheetHeaderPaddingBottom}px`
         }}
       >
-        <h2 id="ndjc-filter-bottom-sheet-title" style={apkSheetHeaderTitleStyle}>
+        <h2 id="ndjc-filter-bottom-sheet-title" style={{ ...(apkSheetHeaderTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
           {title}
         </h2>
 

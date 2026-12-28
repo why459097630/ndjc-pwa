@@ -1,4 +1,6 @@
 'use client'
+
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
 import { NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
@@ -184,7 +186,7 @@ export function ShowcaseChatSearchResults({
                             color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
                             fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
                             lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                            fontWeight: 700,
+                            fontWeight: NDJC_TEXT.weights.bold,
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap'

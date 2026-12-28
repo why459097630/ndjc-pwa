@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
 import type { ShowcaseAppointmentCard } from '@/contracts/showcase-ui'
 import { APK_CORE_UI } from './showcaseTokens'
@@ -69,25 +70,25 @@ export const APK_APPOINTMENT_UI = {
   submitInfoPaddingX: 12,
   submitInfoPaddingY: 10,
 
-  labelSmallSize: 12,
-  labelSmallLineHeight: 1.2,
+  labelSmallSize: NDJC_TEXT.sizes.label,
+  labelSmallLineHeight: NDJC_TEXT.lineHeights.label,
   labelSmallWeight: 600,
 
-  labelMediumSize: 13,
-  labelMediumLineHeight: 1.2,
+  labelMediumSize: NDJC_TEXT.sizes.label,
+  labelMediumLineHeight: NDJC_TEXT.lineHeights.label,
   labelMediumWeight: 600,
 
-  bodySmallSize: 13,
-  bodySmallLineHeight: 1.35,
+  bodySmallSize: NDJC_TEXT.sizes.label,
+  bodySmallLineHeight: NDJC_TEXT.lineHeights.label,
   bodySmallWeight: 400,
 
-  bodyMediumSize: 14,
-  bodyMediumLineHeight: 1.4,
+  bodyMediumSize: NDJC_TEXT.sizes.body,
+  bodyMediumLineHeight: NDJC_TEXT.lineHeights.body,
   bodyMediumWeight: 400,
 
-  titleSmallSize: 16,
-  titleSmallLineHeight: 1.25,
-  titleSmallWeight: 600
+  titleSmallSize: NDJC_TEXT.sizes.section,
+  titleSmallLineHeight: NDJC_TEXT.lineHeights.body,
+  titleSmallWeight: NDJC_TEXT.weights.bold
 } as const
 export const apkAppointmentColumnStyle: React.CSSProperties = {
   width: '100%',
@@ -290,7 +291,7 @@ export function CustomerBookingDetailInfoLine({
     color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
     fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
     lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-    fontWeight: 650,
+    fontWeight: NDJC_TEXT.weights.medium,
     overflowWrap: 'anywhere'
   }
 
@@ -319,7 +320,7 @@ export function CustomerBookingDetailInfoLine({
           color: APK_EDIT_ITEM_UI.body55,
           fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
           lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-          fontWeight: 650,
+          fontWeight: NDJC_TEXT.weights.medium,
           whiteSpace: 'nowrap'
         }}
       >
@@ -393,7 +394,7 @@ export function AppointmentFilterRow({
           color: APK_CORE_UI.black,
           fontSize: APK_APPOINTMENT_UI.labelSmallSize,
           lineHeight: APK_APPOINTMENT_UI.labelSmallLineHeight,
-          fontWeight: 600,
+          fontWeight: NDJC_TEXT.weights.medium,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap'

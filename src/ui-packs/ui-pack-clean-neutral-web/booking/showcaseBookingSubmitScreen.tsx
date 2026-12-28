@@ -1,4 +1,7 @@
 'use client'
+
+import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { EditItemBodyText } from '../common/showcaseEditItem'
 
 import React from 'react'
@@ -46,7 +49,7 @@ function AppointmentBookingProductSection({
 }) {
   return (
     <section className="ndjc-appointment-booking-product-section" style={apkAppointmentColumnStyle}>
-      <h3 style={apkAppointmentSectionTitleStyle}>
+      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
         Booking for
       </h3>
 
@@ -123,8 +126,8 @@ export function AppointmentCalendarMonthDayButton({
           background: active ? APK_CORE_UI.brand : APK_CORE_UI.chipUnselectedBg,
           boxShadow: 'none',
           fontSize: APK_CORE_UI.pillFontSize,
-          lineHeight: 1,
-          fontWeight: 500,
+          lineHeight: NDJC_TEXT.lineHeights.small,
+          fontWeight: NDJC_TEXT.weights.medium,
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -146,7 +149,7 @@ export function AppointmentCalendarMonthDayButton({
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            lineHeight: 1,
+            lineHeight: NDJC_TEXT.lineHeights.label,
             transform: 'translateY(1px)',
             overflow: 'hidden',
             textOverflow: 'ellipsis',

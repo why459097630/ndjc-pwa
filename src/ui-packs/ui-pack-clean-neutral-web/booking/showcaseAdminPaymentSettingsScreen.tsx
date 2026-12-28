@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import React from 'react'
 import type { PaymentSettingsActions } from '@/contracts/showcase-ui/bookingPayments'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcControlPillButton,
@@ -22,7 +23,7 @@ function AccountStatusDetails({ country, tone, children }: {
       <NdjcStatusBadge tone={tone} filled={tone === 'neutral'}>{children}</NdjcStatusBadge>
     </div>
     <span style={{ minWidth: 0, overflowWrap: 'anywhere', color: colors.textMuted,
-      fontSize: typography.bodyMedium.fontSize, lineHeight: typography.bodyMedium.lineHeight, fontWeight: 400 }}>
+      fontSize: typography.bodyMedium.fontSize, lineHeight: typography.bodyMedium.lineHeight, fontWeight: NDJC_TEXT.weights.regular }}>
       Country · {countryName(country)}
     </span>
   </div>

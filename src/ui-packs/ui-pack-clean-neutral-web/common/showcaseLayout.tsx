@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -87,12 +88,12 @@ export const APK_SHELL_UI = {
 
   titleBlockPaddingX: 16,
   titleBlockGap: 6,
-  titleSize: 28,
-  titleLineHeight: 1.12,
-  titleWeight: 700,
-  subtitleSize: 14,
-  subtitleLineHeight: 1.35,
-  subtitleWeight: 400,
+  titleSize: NDJC_TEXT.sizes.page,
+  titleLineHeight: NDJC_TEXT.lineHeights.page,
+  titleWeight: NDJC_TEXT.weights.heavy,
+  subtitleSize: NDJC_TEXT.sizes.label,
+  subtitleLineHeight: NDJC_TEXT.lineHeights.label,
+  subtitleWeight: NDJC_TEXT.weights.regular,
 
   contentPaddingX: 16,
   contentPaddingTop: 12,
@@ -188,8 +189,8 @@ export function apkBackButtonStyle(
     backdropFilter: 'none',
     WebkitBackdropFilter: 'none',
     fontSize: iconOnly ? 24 : APK_SHELL_UI.backButtonIconSize,
-    lineHeight: 0,
-    fontWeight: 900,
+    lineHeight: NDJC_TEXT.lineHeights.label,
+    fontWeight: NDJC_TEXT.weights.heavy,
     transform: pressed ? 'scale(0.985)' : 'scale(1)',
     transformOrigin: 'center',
     transition: `color ${APK_SHELL_UI.backButtonPressedDurationMs}ms ease, transform ${APK_SHELL_UI.backButtonPressedDurationMs}ms ease`
@@ -201,15 +202,15 @@ export const apkBackButtonIconWrapStyle: React.CSSProperties = {
   height: APK_SHELL_UI.backButtonIconSize,
   display: 'grid',
   placeItems: 'center',
-  lineHeight: 0
+  lineHeight: NDJC_TEXT.lineHeights.label
 }
 
 export const apkBackButtonTextIconStyle: React.CSSProperties = {
   display: 'block',
   color: 'currentColor',
   fontSize: APK_SHELL_UI.backButtonIconSize,
-  lineHeight: 1,
-  fontWeight: 900
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.heavy
 }
 
 export function NdjcBackArrowSvgIcon() {
@@ -329,9 +330,9 @@ export const apkPullRefreshHintPillStyle: React.CSSProperties = {
   background: 'transparent',
   boxShadow: 'none',
   color: 'rgba(0, 0, 0, 0.72)',
-  fontSize: 14,
-  lineHeight: 1,
-  fontWeight: 600,
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.medium,
   whiteSpace: 'nowrap',
   backdropFilter: 'none',
   WebkitBackdropFilter: 'none',
@@ -805,8 +806,8 @@ export function NdjcChatKeyboardDebugPanel(): React.ReactElement | null {
         borderRadius: 8,
         background: 'rgba(0, 0, 0, 0.82)',
         color: '#00ff7f',
-        fontSize: 11,
-        lineHeight: 1.35,
+        fontSize: NDJC_TEXT.sizes.small,
+        lineHeight: NDJC_TEXT.lineHeights.small,
         fontFamily: 'inherit',
         pointerEvents: 'none',
         whiteSpace: 'pre-wrap'
@@ -1059,7 +1060,7 @@ export const APK_HOME_NAV_UI = {
   searchTextStartSpacing: 8,
   searchTextColor: '#111111',
   searchPlaceholderColor: '#8A94A6',
-  searchFontSize: 16,
+  searchFontSize: NDJC_TEXT.sizes.body,
   profileButtonSize: 32,
   profileIconSize: 21,
   profileButtonBg: 'transparent',
@@ -1076,7 +1077,7 @@ export const APK_HOME_NAV_UI = {
   bottomTabIconLabelGap: 1,
   bottomTabDotSize: 6,
   bottomTabDotOffsetX: 3,
-  bottomTabLabelSize: 12,
+  bottomTabLabelSize: NDJC_TEXT.sizes.label,
   bottomTabActiveColor: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
   bottomTabInactiveColor: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
   bottomTabDotColor: NDJC_GLOBAL_UI_TOKENS.colors.danger
@@ -1218,9 +1219,9 @@ export function apkBottomTabStyle(active?: boolean): React.CSSProperties {
     color: active ? APK_HOME_NAV_UI.bottomTabActiveColor : APK_HOME_NAV_UI.bottomTabInactiveColor,
     background: 'transparent',
     boxShadow: 'none',
-    fontSize: 12,
-    lineHeight: 1,
-    fontWeight: active ? 600 : 500
+    fontSize: NDJC_TEXT.sizes.small,
+    lineHeight: NDJC_TEXT.lineHeights.small,
+    fontWeight: active ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.medium
   }
 }
 
@@ -1240,8 +1241,8 @@ export const apkBottomTabIconStyle: React.CSSProperties = {
   placeItems: 'center',
   color: 'currentColor',
   fontSize: APK_HOME_NAV_UI.bottomTabIconSize,
-  lineHeight: 1,
-  fontWeight: 700
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.bold
 }
 
 export const apkBottomTabDotStyle: React.CSSProperties = {
@@ -1258,7 +1259,7 @@ export const apkBottomTabLabelStyle: React.CSSProperties = {
   maxWidth: '100%',
   color: 'currentColor',
   fontSize: APK_HOME_NAV_UI.bottomTabLabelSize,
-  lineHeight: `${APK_HOME_NAV_UI.bottomTabLabelSize}px`,
+  lineHeight: NDJC_TEXT.lineHeights.small,
   fontWeight: 'inherit',
   whiteSpace: 'nowrap',
   overflow: 'hidden',
@@ -1457,7 +1458,8 @@ export function ScreenScaffold({
             style={{
               ...apkBackButtonStyle,
               visibility: actions?.onBack || actions?.onBackToHome ? 'visible' : 'hidden',
-              pointerEvents: actions?.onBack || actions?.onBackToHome ? 'auto' : 'none'
+              pointerEvents: actions?.onBack || actions?.onBackToHome ? 'auto' : 'none',
+              ...NDJC_TEXT_STYLES.button
             }}
             onClick={actions?.onBack || actions?.onBackToHome}
             aria-label="Back"
@@ -1471,7 +1473,8 @@ export function ScreenScaffold({
             style={{
               ...apkBackButtonStyle,
               visibility: actions?.onBackToHome ? 'visible' : 'hidden',
-              pointerEvents: actions?.onBackToHome ? 'auto' : 'none'
+              pointerEvents: actions?.onBackToHome ? 'auto' : 'none',
+              ...NDJC_TEXT_STYLES.button
             }}
             onClick={actions?.onBackToHome}
             aria-label="Home"
@@ -1492,11 +1495,9 @@ export function ScreenScaffold({
               style={{
                 margin: 0,
                 color: APK_SHELL_UI.ink,
-                fontSize: APK_SHELL_UI.titleSize,
-                lineHeight: APK_SHELL_UI.titleLineHeight,
-                fontWeight: APK_SHELL_UI.titleWeight,
                 overflow: 'hidden',
-                textOverflow: 'ellipsis'
+                textOverflow: 'ellipsis',
+                ...NDJC_TEXT_STYLES.pageTitle
               }}
             >
               {title}
@@ -1529,9 +1530,9 @@ export function ScreenScaffold({
                 placeItems: 'center',
                 color: APK_SHELL_UI.white,
                 background: APK_SHELL_UI.brand,
-                fontSize: 12,
-                lineHeight: 1,
-                fontWeight: 700
+                fontSize: NDJC_TEXT.sizes.small,
+                lineHeight: NDJC_TEXT.lineHeights.small,
+                fontWeight: NDJC_TEXT.weights.bold
               }}
             >
               {badgeCount}

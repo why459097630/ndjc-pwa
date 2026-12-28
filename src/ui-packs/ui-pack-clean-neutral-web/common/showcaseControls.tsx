@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import {
   APK_EDIT_ITEM_UI
 } from './showcaseTokens'
@@ -36,9 +37,9 @@ export const APK_FILTER_UI = {
   chipSelectedTextColor: '#111111',
   chipRemoveColor: 'rgba(0, 0, 0, 0.80)',
   chipPressedScale: 0.985,
-  chipFontSize: 12,
-  chipLineHeight: 1,
-  chipTextWeight: 600,
+  chipFontSize: NDJC_TEXT.sizes.small,
+  chipLineHeight: NDJC_TEXT.lineHeights.small,
+  chipTextWeight: NDJC_TEXT.weights.medium,
 
   sortItemHeight: 26,
   sortItemRadius: 999,
@@ -47,9 +48,9 @@ export const APK_FILTER_UI = {
   sortItemPaddingY: 5,
   sortSelectedColor: '#111111',
   sortUnselectedColor: 'rgba(0, 0, 0, 0.44)',
-  sortTextSize: 12,
-  sortTextLineHeight: 1,
-  sortTextWeight: 600,
+  sortTextSize: NDJC_TEXT.sizes.small,
+  sortTextLineHeight: NDJC_TEXT.lineHeights.small,
+  sortTextWeight: NDJC_TEXT.weights.medium,
   sortPressedScale: 0.985,
 
   rowEqualColumns: 4,
@@ -70,7 +71,7 @@ export const APK_FILTER_UI = {
   sheetHeaderPaddingBottom: NDJC_GLOBAL_UI_TOKENS.admin.spacer8,
   sheetTitleSize: NDJC_GLOBAL_UI_TOKENS.typography.titleMedium.fontSize,
   sheetTitleLineHeight: NDJC_GLOBAL_UI_TOKENS.typography.titleMedium.lineHeight,
-  sheetTitleWeight: 700,
+  sheetTitleWeight: NDJC_TEXT.weights.bold,
   sheetSubtitleSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
   sheetSubtitleLineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
   sheetSubtitleWeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontWeight,
@@ -159,7 +160,7 @@ export function apkSortNavItemStyle(selected: boolean, pressed = false): React.C
     boxShadow: 'none',
     fontSize: APK_FILTER_UI.sortTextSize,
     lineHeight: APK_FILTER_UI.sortTextLineHeight,
-    fontWeight: selected ? 700 : APK_FILTER_UI.sortTextWeight,
+    fontWeight: selected ? NDJC_TEXT.weights.bold : APK_FILTER_UI.sortTextWeight,
     whiteSpace: 'nowrap',
     cursor: 'pointer',
     transform: pressed ? `scale(${APK_FILTER_UI.sortPressedScale})` : 'scale(1)',
@@ -239,7 +240,7 @@ export const apkSheetHeaderTitleStyle: React.CSSProperties = {
   fontSize: APK_FILTER_UI.sheetTitleSize,
   lineHeight: APK_FILTER_UI.sheetTitleLineHeight,
   fontWeight: APK_FILTER_UI.sheetTitleWeight,
-  letterSpacing: '-0.2px'
+  letterSpacing: NDJC_TEXT.letterSpacing
 }
 
 export const apkSheetHeaderSubtitleStyle: React.CSSProperties = {
@@ -268,9 +269,9 @@ export const apkSheetCloseButtonStyle: React.CSSProperties = {
   color: '#000000',
   background: 'transparent',
   boxShadow: 'none',
-  fontSize: 22,
-  lineHeight: 1,
-  fontWeight: 500
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.medium
 }
 
 export const apkSheetContentStyle: React.CSSProperties = {
@@ -384,10 +385,6 @@ export function NdjcPrimaryActionButton({
             ? APK_EDIT_ITEM_UI.submitButtonPressedShadow
             : APK_EDIT_ITEM_UI.submitButtonShadow
           : 'none',
-        fontSize: APK_EDIT_ITEM_UI.submitButtonFontSize,
-        lineHeight: `${APK_EDIT_ITEM_UI.submitButtonLineHeight}px`,
-        fontWeight: APK_EDIT_ITEM_UI.submitButtonFontWeight,
-        letterSpacing: 0,
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
@@ -403,7 +400,8 @@ export function NdjcPrimaryActionButton({
         cursor: enabled ? 'pointer' : 'not-allowed',
         WebkitTapHighlightColor: 'transparent',
         userSelect: 'none',
-        touchAction: 'manipulation'
+        touchAction: 'manipulation',
+        ...NDJC_TEXT_STYLES.button
       }}
     >
       {isLoading ? (
@@ -420,7 +418,7 @@ export function NdjcPrimaryActionButton({
               alignItems: 'center',
               justifyContent: 'center',
               minHeight: APK_EDIT_ITEM_UI.submitButtonLineHeight,
-              lineHeight: `${APK_EDIT_ITEM_UI.submitButtonLineHeight}px`
+              lineHeight: APK_EDIT_ITEM_UI.submitButtonLineHeight
             }}
           >
             Saving...
@@ -437,7 +435,7 @@ export function NdjcPrimaryActionButton({
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
-            lineHeight: `${APK_EDIT_ITEM_UI.submitButtonLineHeight}px`
+            lineHeight: APK_EDIT_ITEM_UI.submitButtonLineHeight
           }}
         >
           {children}
@@ -464,8 +462,8 @@ export function apkPillButtonStyle(selected?: boolean, disabled?: boolean): Reac
     background: selected ? 'rgba(0, 0, 0, 0.08)' : 'transparent',
     boxShadow: 'none',
     fontSize: APK_CORE_UI.pillFontSize,
-    lineHeight: 1,
-    fontWeight: selected ? 700 : 600,
+    lineHeight: NDJC_TEXT.lineHeights.small,
+    fontWeight: selected ? NDJC_TEXT.weights.bold : NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -489,8 +487,8 @@ export function apkInlineTabStyle(selected?: boolean): React.CSSProperties {
     color: selected ? APK_CORE_UI.inlineTabSelectedColor : APK_CORE_UI.inlineTabUnselectedColor,
     background: 'transparent',
     boxShadow: 'none',
-    fontSize: 14,
-    lineHeight: 1,
+    fontSize: NDJC_TEXT.sizes.label,
+    lineHeight: NDJC_TEXT.lineHeights.label,
     fontWeight: selected ? APK_CORE_UI.inlineTabSelectedWeight : APK_CORE_UI.inlineTabUnselectedWeight,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
@@ -531,7 +529,7 @@ export function NdjcButton({
       type={type}
       className={cx('ndjc-button', `ndjc-button-${variant}`)}
       disabled={disabled}
-      onClick={onClick}
+      onClick={onClick} style={{ ...NDJC_TEXT_STYLES.button }}
     >
       {children}
     </button>
@@ -671,10 +669,7 @@ export function NdjcTextField({
     background: 'transparent',
     boxShadow: 'none',
     fontFamily: 'inherit',
-    fontSize: 16,
-    lineHeight: isMultiline ? 1.45 : '24px',
-    fontWeight: 500,
-    letterSpacing: 0,
+    ...NDJC_TEXT_STYLES.input,
     resize: 'none',
     overflowY: isMultiline ? 'auto' : undefined,
     WebkitOverflowScrolling: isMultiline ? 'touch' : undefined,
@@ -696,13 +691,13 @@ export function NdjcTextField({
     placeItems: 'center',
     color: isError ? APK_EDIT_ITEM_UI.error80 : NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
     fontSize: APK_CORE_UI.fieldIconSize,
-    lineHeight: 1
+    lineHeight: NDJC_TEXT.lineHeights.label
   }
 
   return (
     <label
       className={cx('ndjc-field-shell', 'ndjc-modern-field-shell', disabled && 'is-disabled', isError && 'is-error', className)}
-      style={shellStyle}
+      style={{ ...(shellStyle), ...NDJC_TEXT_STYLES.fieldLabel }}
     >
       {hasLabel ? (
         <span className="ndjc-field-label ndjc-modern-field-label" style={hideLabel ? {
@@ -724,7 +719,7 @@ export function NdjcTextField({
           <textarea
             ref={textareaRef}
             className={cx('ndjc-text-field ndjc-textarea ndjc-modern-textarea', nativeClassName)}
-            style={nativeFieldStyle}
+            style={{ ...(nativeFieldStyle), ...NDJC_TEXT_STYLES.input }}
             value={value}
             placeholder={placeholder}
             disabled={disabled}
@@ -903,8 +898,8 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
   }
   return <div style={{ width: '100%', minWidth: 0, display: 'grid', gap: hideLabel ? 0 : 7 }}>
     {!hideLabel && <label htmlFor={id} style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
-      fontSize: APK_EDIT_ITEM_UI.labelFontSize, lineHeight: APK_EDIT_ITEM_UI.labelLineHeight,
-      fontWeight: APK_EDIT_ITEM_UI.labelFontWeight }}>{label}{required && <span aria-hidden="true"> *</span>}</label>}
+  ...NDJC_TEXT_STYLES.fieldLabel
+}}>{label}{required && <span aria-hidden="true"> *</span>}</label>}
     <button id={id} ref={trigger} type="button" role="combobox" aria-label={label} aria-expanded={open}
       data-value={value} aria-invalid={isError || undefined} aria-required={required || undefined} aria-controls={open ? id + '-list' : undefined} aria-haspopup="listbox"
       aria-activedescendant={open ? id + '-option-' + active : undefined} disabled={disabled}
@@ -929,7 +924,7 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
       }}
       style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex', justifyContent: 'space-between',
         ...(compact ? { height: 40, minHeight: 40, padding: '0 12px', border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
-        gap: 12, textAlign: 'left', fontFamily: 'inherit', fontSize: 16, fontWeight: 500,
+        gap: 12, textAlign: 'left', fontFamily: 'inherit', ...NDJC_TEXT_STYLES.input,
         color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, cursor: disabled ? 'default' : 'pointer',
         opacity: disabled ? 0.72 : 1 }}>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{options[selected]?.content ?? 'Select'}</span>
@@ -951,10 +946,10 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
           data-value={option.value} data-index={index}
           onClick={() => choose(index)}
           style={{ minHeight: 38, padding: '8px 12px', boxSizing: 'border-box', display: 'flex', alignItems: 'center',
-            justifyContent: 'space-between', gap: 8, borderRadius: 10, fontSize: 15,
+            justifyContent: 'space-between', gap: 8, borderRadius: 10, fontSize: NDJC_TEXT.sizes.body,
             color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary, opacity: option.disabled ? 0.45 : 1,
             background: index === active || index === selected ? 'rgba(0,0,0,0.08)' : 'transparent',
-            fontWeight: index === selected ? 600 : 400, cursor: option.disabled ? 'default' : 'pointer' }}>
+            fontWeight: index === selected ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.regular, cursor: option.disabled ? 'default' : 'pointer' }}>
           {option.content}{index === selected && <span aria-hidden="true">✓</span>}
         </div>)}
       </div>
@@ -1149,7 +1144,7 @@ export function NdjcPillBadge({
           justifyContent: 'center',
           height: tone ? 'auto' : '100%',
           maxWidth: '100%',
-          lineHeight: 1,
+          lineHeight: NDJC_TEXT.lineHeights.label,
           transform: 'translateY(1px)',
           overflow: allowOverflow ? 'visible' : 'hidden',
           textOverflow: allowOverflow ? 'clip' : 'ellipsis',
@@ -1236,7 +1231,8 @@ export function NdjcToggleRow({
         color: labelColor || APK_CORE_UI.toggleLabelColor,
         background: 'transparent',
         opacity: enabled ? 1 : APK_CORE_UI.toggleDisabledOpacity,
-        cursor: enabled ? 'pointer' : 'not-allowed'
+        cursor: enabled ? 'pointer' : 'not-allowed',
+        ...NDJC_TEXT_STYLES.fieldLabel
       }}
     >
       <span
@@ -1254,7 +1250,7 @@ export function NdjcToggleRow({
               color: labelColor || NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
               fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.fontSize,
               lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.lineHeight,
-              fontWeight: 500,
+              fontWeight: NDJC_TEXT.weights.medium,
               overflow: wrapLabel ? 'visible' : 'hidden',
               textOverflow: wrapLabel ? 'clip' : 'ellipsis',
               whiteSpace: wrapLabel ? 'normal' : 'nowrap',
@@ -1373,9 +1369,9 @@ export function apkAdminActionButtonStyle(
     color: enabled ? NDJC_ADMIN_TOOL_UI.white : NDJC_ADMIN_TOOL_UI.weakText,
     background: enabled ? NDJC_ADMIN_TOOL_UI.emphasis : NDJC_ADMIN_TOOL_UI.disabledBg,
     boxShadow: 'none',
-    fontSize: 12,
-    lineHeight: 1,
-    fontWeight: 600,
+    fontSize: NDJC_TEXT.sizes.small,
+    lineHeight: NDJC_TEXT.lineHeights.small,
+    fontWeight: NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -1456,8 +1452,8 @@ export function apkControlPillButtonStyle(
     background: palette.bg,
     boxShadow: 'none',
     fontSize: APK_CORE_UI.pillFontSize,
-    lineHeight: 1,
-    fontWeight: 500,
+    lineHeight: NDJC_TEXT.lineHeights.small,
+    fontWeight: NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -1504,7 +1500,8 @@ export function NdjcControlPillButton({
           minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
           borderRadius: NDJC_ADMIN_TOOL_UI.actionButtonRadius,
           boxSizing: 'border-box'
-        } : {})
+        } : {}),
+        ...NDJC_TEXT_STYLES.button
       }}
       disabled={blocked}
       aria-busy={isLoading || undefined}
@@ -1573,14 +1570,12 @@ export function NdjcSelectionCheckbox({
         color: APK_CORE_UI.checkboxCheckmarkColor,
         background: isChecked ? APK_CORE_UI.checkboxCheckedColor : APK_CORE_UI.transparent,
         boxShadow: 'none',
-        fontSize: 14,
-        lineHeight: 1,
-        fontWeight: 800,
         transform: pressed ? `scale(${APK_CORE_UI.checkboxPressedScale})` : 'scale(1)',
         transition: 'transform 120ms ease',
         cursor: 'pointer',
         WebkitTapHighlightColor: 'transparent',
-        touchAction: 'manipulation'
+        touchAction: 'manipulation',
+        ...NDJC_TEXT_STYLES.button
       }}
       onPointerDown={event => {
         event.stopPropagation()

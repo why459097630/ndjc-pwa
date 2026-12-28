@@ -1,3 +1,4 @@
+import { NDJC_TEXT } from '../../../ui-packs/ui-pack-clean-neutral-web/common/showcaseTextConfig'
 import { NDJC_PWA_FONT_FAMILY } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseFonts'
 import { readPwaPrivacyCloudProfile } from '@/lib/privacy/readPwaPrivacyCloudProfile'
 import {
@@ -48,10 +49,10 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
           style={{
             margin: 0,
             color: '#171717',
-            fontSize: 28,
-            lineHeight: '34px',
-            fontWeight: 800,
-            letterSpacing: '-0.03em'
+            fontSize: NDJC_TEXT.sizes.page,
+            lineHeight: NDJC_TEXT.lineHeights.page,
+            fontWeight: NDJC_TEXT.weights.heavy,
+            letterSpacing: NDJC_TEXT.letterSpacing
           }}
         >
           Privacy Policy
@@ -71,9 +72,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
           <div
             style={{
               color: '#6b7280',
-              fontSize: 13,
-              lineHeight: '18px',
-              fontWeight: 500
+              fontSize: NDJC_TEXT.sizes.label,
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.medium
             }}
           >
             App Name
@@ -82,9 +83,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
             style={{
               marginTop: 4,
               color: '#171717',
-              fontSize: 17,
-              lineHeight: '24px',
-              fontWeight: 700
+              fontSize: NDJC_TEXT.sizes.section,
+              lineHeight: NDJC_TEXT.lineHeights.body,
+              fontWeight: NDJC_TEXT.weights.bold
             }}
           >
             {model.appName}
@@ -94,9 +95,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
             style={{
               marginTop: 14,
               color: '#6b7280',
-              fontSize: 13,
-              lineHeight: '18px',
-              fontWeight: 500
+              fontSize: NDJC_TEXT.sizes.label,
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.medium
             }}
           >
             Contact
@@ -105,9 +106,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
             style={{
               marginTop: 4,
               color: '#171717',
-              fontSize: 14,
-              lineHeight: '20px',
-              fontWeight: 600,
+              fontSize: NDJC_TEXT.sizes.label,
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.medium,
               wordBreak: 'break-word'
             }}
           >
@@ -118,9 +119,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
             style={{
               marginTop: 14,
               color: '#6b7280',
-              fontSize: 13,
-              lineHeight: '18px',
-              fontWeight: 500
+              fontSize: NDJC_TEXT.sizes.label,
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.medium
             }}
           >
             Effective Date
@@ -129,9 +130,9 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
             style={{
               marginTop: 4,
               color: '#171717',
-              fontSize: 14,
-              lineHeight: '20px',
-              fontWeight: 600
+              fontSize: NDJC_TEXT.sizes.label,
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.medium
             }}
           >
             {model.effectiveDate}
@@ -156,8 +157,8 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
               wordBreak: 'break-word',
               color: '#374151',
               fontFamily: 'inherit',
-              fontSize: 14,
-              lineHeight: '24px'
+              fontSize: NDJC_TEXT.sizes.label,
+              lineHeight: NDJC_TEXT.lineHeights.label
             }}
           >
             {policyText}

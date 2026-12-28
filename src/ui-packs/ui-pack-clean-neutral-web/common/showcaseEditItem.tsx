@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import {
   NDJC_GLOBAL_UI_TOKENS,
@@ -34,8 +35,8 @@ function categoryPillButtonStyle(selected?: boolean, disabled?: boolean): React.
     background: selected ? APK_FILTER_UI.chipSelectedBg : APK_FILTER_UI.chipUnselectedBg,
     boxShadow: 'none',
     fontSize: CATEGORY_TEXT_CHIP_FONT_SIZE,
-    lineHeight: 1,
-    fontWeight: selected ? 700 : APK_FILTER_UI.chipTextWeight,
+    lineHeight: NDJC_TEXT.lineHeights.small,
+    fontWeight: selected ? NDJC_TEXT.weights.bold : APK_FILTER_UI.chipTextWeight,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -80,7 +81,7 @@ function CategoryPillButton({
           alignItems: 'center',
           justifyContent: 'center',
           height: '100%',
-          lineHeight: 1,
+          lineHeight: NDJC_TEXT.lineHeights.label,
           transform: 'translateY(1px)',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -216,8 +217,8 @@ export function CategoryChipsRow({
     background: 'transparent',
     boxShadow: 'none',
     fontSize: CATEGORY_TEXT_CHIP_FONT_SIZE,
-    lineHeight: 1,
-    fontWeight: selected ? 700 : 600,
+    lineHeight: NDJC_TEXT.lineHeights.small,
+    fontWeight: selected ? NDJC_TEXT.weights.bold : NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -332,7 +333,7 @@ onClick={() => {
                         alignItems: 'center',
                         justifyContent: 'center',
                         height: '100%',
-                        lineHeight: 1,
+                        lineHeight: NDJC_TEXT.lineHeights.label,
                         transform: 'translateY(1px)',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -395,7 +396,7 @@ onClick={() => {
                           alignItems: 'center',
                           justifyContent: 'center',
                           height: '100%',
-                          lineHeight: 1,
+                          lineHeight: NDJC_TEXT.lineHeights.label,
                           transform: 'translateY(1px)',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -448,8 +449,8 @@ onClick={() => {
                     color: APK_FILTER_UI.chipTextColor,
                     background: APK_FILTER_UI.chipUnselectedBg,
                     boxShadow: 'none',
-                    fontSize: 18,
-                    lineHeight: 1,
+                    fontSize: NDJC_TEXT.sizes.label,
+                    lineHeight: NDJC_TEXT.lineHeights.label,
                     cursor: 'pointer',
                     transform: morePressed ? `scale(${APK_FILTER_UI.chipPressedScale})` : 'scale(1)',
                     transition: 'transform 120ms ease, background 120ms ease',
@@ -600,9 +601,7 @@ export function EditItemSectionTitle({
         style={{
           margin: 0,
           color: APK_EDIT_ITEM_UI.sectionLabelColor,
-          fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize,
-          lineHeight: APK_EDIT_ITEM_UI.sectionTitleLineHeight,
-          fontWeight: APK_EDIT_ITEM_UI.sectionTitleFontWeight
+          ...NDJC_TEXT_STYLES.sectionTitle
         }}
       >
         {title}
@@ -735,7 +734,7 @@ export function NdjcInfoValueRow({ label, value }: { label: string; value: strin
     <EditItemBodySmallText>{label}</EditItemBodySmallText>
     <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
       fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize, lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-      fontWeight: 600, overflowWrap: 'anywhere' }}>{value}</span>
+      fontWeight: NDJC_TEXT.weights.medium, overflowWrap: 'anywhere' }}>{value}</span>
   </div>
 }
 
@@ -816,10 +815,6 @@ export function EditItemSubmitButton({
             ? APK_EDIT_ITEM_UI.submitButtonPressedShadow
             : APK_EDIT_ITEM_UI.submitButtonShadow
           : 'none',
-        fontSize: APK_EDIT_ITEM_UI.submitButtonFontSize,
-        lineHeight: `${APK_EDIT_ITEM_UI.submitButtonLineHeight}px`,
-        fontWeight: APK_EDIT_ITEM_UI.submitButtonFontWeight,
-        letterSpacing: 0,
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
@@ -835,7 +830,8 @@ export function EditItemSubmitButton({
         cursor: enabled ? 'pointer' : 'not-allowed',
         WebkitTapHighlightColor: 'transparent',
         userSelect: 'none',
-        touchAction: 'manipulation'
+        touchAction: 'manipulation',
+        ...NDJC_TEXT_STYLES.button
       }}
     >
       {isLoading ? (
@@ -852,7 +848,7 @@ export function EditItemSubmitButton({
               alignItems: 'center',
               justifyContent: 'center',
               minHeight: APK_EDIT_ITEM_UI.submitButtonLineHeight,
-              lineHeight: `${APK_EDIT_ITEM_UI.submitButtonLineHeight}px`
+              lineHeight: APK_EDIT_ITEM_UI.submitButtonLineHeight
             }}
           >
             Saving...
@@ -869,7 +865,7 @@ export function EditItemSubmitButton({
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
-            lineHeight: `${APK_EDIT_ITEM_UI.submitButtonLineHeight}px`
+            lineHeight: APK_EDIT_ITEM_UI.submitButtonLineHeight
           }}
         >
           {children}

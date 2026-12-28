@@ -1,4 +1,6 @@
 'use client'
+
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
 import { NdjcMenuItem } from '../common/showcaseChat'
 import { NdjcListContent } from '../common/showcaseLayout'
@@ -170,7 +172,7 @@ function MerchantChatThreadRow({
                 color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
                 fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
                 lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                fontWeight: hasUnread ? 700 : 600
+                fontWeight: hasUnread ? NDJC_TEXT.weights.bold : NDJC_TEXT.weights.medium
               }}
             >
               {thread.title}
@@ -190,8 +192,8 @@ function MerchantChatThreadRow({
                     display: 'inline-grid',
                     placeItems: 'center',
                     color: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
-                    fontSize: 13,
-                    lineHeight: 1
+                    fontSize: NDJC_TEXT.sizes.label,
+                    lineHeight: NDJC_TEXT.lineHeights.label
                   }}
                 >
                   📌
@@ -205,7 +207,7 @@ function MerchantChatThreadRow({
               color: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
               fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
               lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-              fontWeight: hasUnread ? 600 : APK_EDIT_ITEM_UI.bodySmallFontWeight,
+              fontWeight: hasUnread ? NDJC_TEXT.weights.medium : APK_EDIT_ITEM_UI.bodySmallFontWeight,
               whiteSpace: 'nowrap'
             }}
           >
@@ -233,7 +235,7 @@ function MerchantChatThreadRow({
               color: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
               fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
               lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-              fontWeight: hasUnread ? 600 : APK_EDIT_ITEM_UI.bodySmallFontWeight
+              fontWeight: hasUnread ? NDJC_TEXT.weights.medium : APK_EDIT_ITEM_UI.bodySmallFontWeight
             }}
           >
             {previewText}
@@ -252,9 +254,9 @@ function MerchantChatThreadRow({
                 placeItems: 'center',
                 color: NDJC_GLOBAL_UI_TOKENS.colors.surface,
                 background: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-                fontSize: 11,
-                lineHeight: 1,
-                fontWeight: 700
+                fontSize: NDJC_TEXT.sizes.small,
+                lineHeight: NDJC_TEXT.lineHeights.small,
+                fontWeight: NDJC_TEXT.weights.bold
               }}
             >
               {thread.unreadCount}

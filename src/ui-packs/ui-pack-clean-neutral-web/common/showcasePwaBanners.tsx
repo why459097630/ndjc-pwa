@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import type {
   ShowcaseNotificationMessageCode,
   ShowcaseNotificationPermissionState,
@@ -189,7 +190,7 @@ export function NdjcPwaUpdateBanner({
               background: '#F3F4F6',
               color: '#2A2F35',
               boxShadow: 'inset 0 0 0 1px rgba(17, 24, 39, 0.08)',
-              lineHeight: 1,
+              lineHeight: NDJC_TEXT.lineHeights.label,
               flexShrink: 0
             }}
           >
@@ -241,13 +242,10 @@ export function NdjcPwaUpdateBanner({
               style={{
                 margin: 0,
                 color: '#111827',
-                fontSize: 13,
-                lineHeight: 1.18,
-                fontWeight: 900,
-                letterSpacing: '-0.01em',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
-                textOverflow: 'ellipsis'
+                textOverflow: 'ellipsis',
+                ...NDJC_TEXT_STYLES.sectionTitle
               }}
             >
               Update ready
@@ -257,9 +255,9 @@ export function NdjcPwaUpdateBanner({
               style={{
                 margin: '3px 0 0',
                 color: 'rgba(17, 24, 39, 0.58)',
-                fontSize: 11,
-                lineHeight: 1.22,
-                fontWeight: 650,
+                fontSize: NDJC_TEXT.sizes.small,
+                lineHeight: NDJC_TEXT.lineHeights.small,
+                fontWeight: NDJC_TEXT.weights.medium,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis'
@@ -469,10 +467,7 @@ export function NdjcNotificationOptInPanel({
               style={{
                 margin: 0,
                 color: '#111827',
-                fontSize: 16,
-                lineHeight: 1.18,
-                fontWeight: 900,
-                letterSpacing: '-0.02em'
+                ...NDJC_TEXT_STYLES.sectionTitle
               }}
             >
               App setup
@@ -481,9 +476,9 @@ export function NdjcNotificationOptInPanel({
               style={{
                 margin: 0,
                 color: 'rgba(17, 24, 39, 0.58)',
-                fontSize: 11,
-                lineHeight: 1.35,
-                fontWeight: 700
+                fontSize: NDJC_TEXT.sizes.small,
+                lineHeight: NDJC_TEXT.lineHeights.small,
+                fontWeight: NDJC_TEXT.weights.bold
               }}
             >
               Set up alerts and quick access for this app.
@@ -571,11 +566,8 @@ export function NdjcNotificationOptInPanel({
                     style={{
                       margin: 0,
                       color: '#111827',
-                      fontSize: 15,
-                      lineHeight: 1.16,
-                      fontWeight: 900,
-                      letterSpacing: '-0.02em',
-                      minWidth: 0
+                      minWidth: 0,
+                      ...NDJC_TEXT_STYLES.sectionTitle
                     }}
                   >
                     {title}
@@ -605,9 +597,9 @@ export function NdjcNotificationOptInPanel({
                         : blocked || failed
                           ? '1px solid rgba(190, 18, 60, 0.14)'
                           : '1px solid rgba(71, 85, 105, 0.14)',
-                      fontSize: 11,
-                      lineHeight: '12px',
-                      fontWeight: 900,
+                      fontSize: NDJC_TEXT.sizes.small,
+                      lineHeight: NDJC_TEXT.lineHeights.small,
+                      fontWeight: NDJC_TEXT.weights.heavy,
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
                       boxSizing: 'border-box'
@@ -636,16 +628,16 @@ export function NdjcNotificationOptInPanel({
                 style={{
                   margin: 0,
                   color: 'rgba(17, 24, 39, 0.66)',
-                  fontSize: 12,
-                  lineHeight: 1.36,
-                  fontWeight: 600
+                  fontSize: NDJC_TEXT.sizes.small,
+                  lineHeight: NDJC_TEXT.lineHeights.small,
+                  fontWeight: NDJC_TEXT.weights.medium
                 }}
               >
                 {description}
               </p>
 
               {!busy && notificationError ? (
-                <p role="status" style={{ margin: 0, fontSize: 12, lineHeight: 1.36, color: 'inherit' }}>
+                <p role="status" style={{ margin: 0, fontSize: NDJC_TEXT.sizes.small, lineHeight: NDJC_TEXT.lineHeights.small, color: 'inherit' }}>
                   {notificationError}
                 </p>
               ) : null}
@@ -657,7 +649,7 @@ export function NdjcNotificationOptInPanel({
                 enabled={!busy && notificationsEnabled}
                 onChange={onSetActivityNotifications} />
               {!busy && (!blocked || cleanupPending) && (settingsError || (cleanupPending && failed)) ? (
-                <p role="status" style={{ margin: 0, fontSize: 12, color: 'inherit' }}>
+                <p role="status" style={{ margin: 0, fontSize: NDJC_TEXT.sizes.small, color: 'inherit' }}>
                   {settingsError || 'Notification changes could not be synced. Please retry.'}
                 </p>
               ) : null}
@@ -759,11 +751,8 @@ export function NdjcNotificationOptInPanel({
                     style={{
                       margin: 0,
                       color: '#111827',
-                      fontSize: 15,
-                      lineHeight: 1.16,
-                      fontWeight: 900,
-                      letterSpacing: '-0.02em',
-                      minWidth: 0
+                      minWidth: 0,
+                      ...NDJC_TEXT_STYLES.sectionTitle
                     }}
                   >
                     {installTitle}
@@ -781,9 +770,9 @@ export function NdjcNotificationOptInPanel({
                       background: '#ffffff',
                       color: '#374151',
                       border: '1px solid rgba(71, 85, 105, 0.14)',
-                      fontSize: 11,
-                      lineHeight: '12px',
-                      fontWeight: 900,
+                      fontSize: NDJC_TEXT.sizes.small,
+                      lineHeight: NDJC_TEXT.lineHeights.small,
+                      fontWeight: NDJC_TEXT.weights.heavy,
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
                       boxSizing: 'border-box'
@@ -808,9 +797,9 @@ export function NdjcNotificationOptInPanel({
                     gridColumn: '1 / -1',
                     margin: 0,
                     color: 'rgba(17, 24, 39, 0.66)',
-                    fontSize: 12,
-                    lineHeight: 1.36,
-                    fontWeight: 600
+                    fontSize: NDJC_TEXT.sizes.small,
+                    lineHeight: NDJC_TEXT.lineHeights.small,
+                    fontWeight: NDJC_TEXT.weights.medium
                   }}
                 >
                   {installDescription}
@@ -873,8 +862,8 @@ export function NdjcNotificationOptInFloatingButton({
         display: 'block',
         color: 'currentColor',
         fontSize: APK_SHELL_UI.backButtonIconSize,
-        lineHeight: 1,
-        fontWeight: 900,
+        lineHeight: NDJC_TEXT.lineHeights.label,
+        fontWeight: NDJC_TEXT.weights.heavy,
         transform: 'translateY(-1px)'
       }}
     >
@@ -890,7 +879,7 @@ export function NdjcNotificationOptInFloatingButton({
         display: 'grid',
         placeItems: 'center',
         color: 'currentColor',
-        lineHeight: 0
+        lineHeight: NDJC_TEXT.lineHeights.label
       }}
     >
       <svg

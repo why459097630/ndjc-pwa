@@ -1,4 +1,7 @@
 'use client'
+
+import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
@@ -54,10 +57,10 @@ function AnnouncementDraftCard({
       title="Draft announcement"
       titleStyle={{
         color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-        fontSize: 15,
-        lineHeight: 1.25,
-        fontWeight: 700,
-        letterSpacing: '-0.15px'
+        fontSize: NDJC_TEXT.sizes.body,
+        lineHeight: NDJC_TEXT.lineHeights.body,
+        fontWeight: NDJC_TEXT.weights.bold,
+        letterSpacing: NDJC_TEXT.letterSpacing
       }}
       imageUrl={coverUrl}
       selected={selected}
@@ -74,9 +77,9 @@ function AnnouncementDraftCard({
             minWidth: 0,
             display: 'block',
             color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
-            fontSize: 12,
-            lineHeight: 1.25,
-            fontWeight: 400,
+            fontSize: NDJC_TEXT.sizes.small,
+            lineHeight: NDJC_TEXT.lineHeights.small,
+            fontWeight: NDJC_TEXT.weights.regular,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap'
@@ -93,9 +96,9 @@ function AnnouncementDraftCard({
             minWidth: 0,
             display: 'block',
             color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
-            fontSize: 12,
-            lineHeight: 1.25,
-            fontWeight: 400,
+            fontSize: NDJC_TEXT.sizes.small,
+            lineHeight: NDJC_TEXT.lineHeights.small,
+            fontWeight: NDJC_TEXT.weights.regular,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap'
@@ -143,12 +146,10 @@ function AnnouncementDraftCard({
               color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
               background: 'transparent',
               boxShadow: 'none',
-              fontSize: 12,
-              lineHeight: 1.25,
-              fontWeight: 700,
               cursor: 'pointer',
               WebkitTapHighlightColor: 'transparent',
-              touchAction: 'manipulation'
+              touchAction: 'manipulation',
+              ...NDJC_TEXT_STYLES.button
             }}
             onPointerDown={event => {
               event.stopPropagation()

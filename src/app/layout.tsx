@@ -2,6 +2,7 @@ import React from 'react'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { GeistSans } from 'geist/font/sans'
+import { NDJC_TEXT_CSS } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseTextConfig'
 import { NDJC_PWA_FONT_FAMILY } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseFonts'
 
 const inter = Inter({
@@ -165,6 +166,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: NDJC_GLOBAL_BROWSER_COMPAT_STYLE
           }}
         />
+        <style id="ndjc-global-typography" dangerouslySetInnerHTML={{ __html: NDJC_TEXT_CSS }} />
         {children}
       </body>
     </html>

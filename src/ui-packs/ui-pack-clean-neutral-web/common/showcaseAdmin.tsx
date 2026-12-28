@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 export {
   NDJC_ADMIN_TOOL_UI,
   apkAdminActionButtonStyle
@@ -503,7 +504,7 @@ export function AdminTitleText({ children }: { children: React.ReactNode }) {
         fontSize: APK_ADMIN_UI.titleFontSize,
         lineHeight: APK_ADMIN_UI.titleLineHeight,
         fontWeight: APK_ADMIN_UI.titleFontWeight,
-        letterSpacing: APK_ADMIN_UI.titleLetterSpacing,
+        letterSpacing: NDJC_TEXT.letterSpacing,
         textRendering: 'geometricPrecision'
       }}
     >
@@ -558,9 +559,9 @@ export function AdminInlineSyncStatus({ children }: { children: React.ReactNode 
         alignItems: 'center',
         gap: 8,
         color: '#475467',
-        fontSize: 12,
-        lineHeight: 1,
-        fontWeight: 600,
+        fontSize: NDJC_TEXT.sizes.small,
+        lineHeight: NDJC_TEXT.lineHeights.small,
+        fontWeight: NDJC_TEXT.weights.medium,
         whiteSpace: 'nowrap',
         transform: 'translateY(1px)'
       }}
@@ -596,9 +597,7 @@ export function AdminCloudTitleText({ children }: { children: React.ReactNode })
       style={{
         margin: 0,
         color: APK_ADMIN_UI.black,
-        fontSize: APK_ADMIN_UI.cloudTitleFontSize,
-        lineHeight: APK_ADMIN_UI.cloudTitleLineHeight,
-        fontWeight: APK_ADMIN_UI.cloudTitleFontWeight
+        ...NDJC_TEXT_STYLES.sectionTitle
       }}
     >
       {children}
@@ -612,9 +611,7 @@ export function AdminSectionLabel({ children }: { children: React.ReactNode }) {
       style={{
         margin: 0,
         color: APK_ADMIN_UI.black,
-        fontSize: APK_ADMIN_UI.labelFontSize,
-        lineHeight: APK_ADMIN_UI.labelLineHeight,
-        fontWeight: APK_ADMIN_UI.labelFontWeight
+        ...NDJC_TEXT_STYLES.sectionTitle
       }}
     >
       {children}

@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
 import {
   APK_SHOWCASE_COLOR_TOKENS,
@@ -19,8 +20,8 @@ export const APK_DETAIL_PAGE_UI = {
   heroCounterBottom: 10,
   heroCounterBg: 'rgba(0, 0, 0, 0.25)',
   heroCounterTextColor: 'rgba(255, 255, 255, 0.85)',
-  heroCounterTextSize: 12,
-  heroCounterTextWeight: 500,
+  heroCounterTextSize: NDJC_TEXT.sizes.small,
+  heroCounterTextWeight: NDJC_TEXT.weights.medium,
 
   contentHorizontalPadding: APK_EDIT_ITEM_UI.screenPadding,
   contentVerticalPadding: APK_EDIT_ITEM_UI.bottomContentPadding,
@@ -34,25 +35,25 @@ export const APK_DETAIL_PAGE_UI = {
   pickBadgeGap: 4,
   pickBadgeRadius: 999,
   pickBadgeIconSize: 18,
-  pickBadgeTextSize: 12,
-  pickBadgeTextLineHeight: 1,
-  pickBadgeTextWeight: 600,
+  pickBadgeTextSize: NDJC_TEXT.sizes.small,
+  pickBadgeTextLineHeight: NDJC_TEXT.lineHeights.small,
+  pickBadgeTextWeight: NDJC_TEXT.weights.medium,
   pickBadgeBg: APK_SHOWCASE_COLOR_TOKENS.accent,
   pickBadgeTextColor: '#ffffff',
   pickBadgeBorderColor: 'rgba(255, 255, 255, 0.38)',
   pickBadgeBorderWidth: 1,
 
-  titleSize: 34,
-  titleLineHeight: 1.04,
-  titleWeight: 760,
+  titleSize: NDJC_TEXT.sizes.page,
+  titleLineHeight: NDJC_TEXT.lineHeights.page,
+  titleWeight: NDJC_TEXT.weights.heavy,
 
-  priceSizeDiscount: 18,
-  priceSizeNormal: 18,
-  priceLineHeight: 1.16,
-  priceWeight: 700,
-  originalPriceSize: 13,
-  originalPriceLineHeight: 1.22,
-  originalPriceWeight: 500,
+  priceSizeDiscount: NDJC_TEXT.sizes.section,
+  priceSizeNormal: NDJC_TEXT.sizes.section,
+  priceLineHeight: NDJC_TEXT.lineHeights.label,
+  priceWeight: NDJC_TEXT.weights.bold,
+  originalPriceSize: NDJC_TEXT.sizes.small,
+  originalPriceLineHeight: NDJC_TEXT.lineHeights.small,
+  originalPriceWeight: NDJC_TEXT.weights.medium,
   originalPriceAlpha: 0.52,
 
   sectionGap: APK_EDIT_ITEM_UI.labelGap,
@@ -76,12 +77,12 @@ export const APK_DETAIL_PAGE_UI = {
 
   showMoreSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
   showMoreLineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-  showMoreWeight: 650,
+  showMoreWeight: NDJC_TEXT.weights.medium,
   showMoreColor: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
 
   unavailableSize: 12,
-  unavailableLineHeight: 1.25,
-  unavailableWeight: 500,
+  unavailableLineHeight: NDJC_TEXT.lineHeights.small,
+  unavailableWeight: NDJC_TEXT.weights.regular,
   unavailableColor: '#e53935'
 } as const
 
@@ -145,7 +146,7 @@ export const apkDetailHeroCounterStyle: React.CSSProperties = {
   color: APK_DETAIL_PAGE_UI.heroCounterTextColor,
   background: APK_DETAIL_PAGE_UI.heroCounterBg,
   fontSize: APK_DETAIL_PAGE_UI.heroCounterTextSize,
-  lineHeight: 1,
+  lineHeight: NDJC_TEXT.lineHeights.small,
   fontWeight: APK_DETAIL_PAGE_UI.heroCounterTextWeight,
   whiteSpace: 'nowrap'
 }
@@ -179,7 +180,7 @@ export const apkDetailFavoriteButtonStyle: React.CSSProperties = {
   color: APK_SHOWCASE_COLOR_TOKENS.accent,
   background: 'transparent',
   boxShadow: 'none',
-  lineHeight: 1,
+  lineHeight: NDJC_TEXT.lineHeights.label,
   cursor: 'pointer',
   WebkitTapHighlightColor: 'transparent',
   touchAction: 'manipulation'
@@ -272,7 +273,7 @@ export const apkDetailHeroActionLabelStyle: React.CSSProperties = {
   color: 'currentColor',
   fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
   lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-  fontWeight: 650,
+  fontWeight: NDJC_TEXT.weights.medium,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap'
@@ -325,7 +326,7 @@ export const apkDetailTitleStyle: React.CSSProperties = {
   fontSize: APK_DETAIL_PAGE_UI.titleSize,
   lineHeight: APK_DETAIL_PAGE_UI.titleLineHeight,
   fontWeight: APK_DETAIL_PAGE_UI.titleWeight,
-  letterSpacing: '-1.1px',
+  letterSpacing: NDJC_TEXT.letterSpacing,
   textRendering: 'geometricPrecision',
   overflowWrap: 'anywhere'
 }
@@ -380,7 +381,7 @@ export const apkDetailSectionLabelStyle: React.CSSProperties = {
   fontSize: APK_DETAIL_PAGE_UI.sectionLabelSize,
   lineHeight: APK_DETAIL_PAGE_UI.sectionLabelLineHeight,
   fontWeight: APK_DETAIL_PAGE_UI.sectionLabelWeight,
-  letterSpacing: '0',
+  letterSpacing: NDJC_TEXT.letterSpacing,
   textTransform: 'none'
 }
 

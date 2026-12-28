@@ -1,4 +1,6 @@
 'use client'
+
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcCenteredListState } from '../common/showcaseLayout'
@@ -159,7 +161,7 @@ export function ShowcaseChatMedia({
                         color: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
                         fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
                         lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                        fontWeight: 600,
+                        fontWeight: NDJC_TEXT.weights.medium,
                         display: 'block'
                       }}
                     >

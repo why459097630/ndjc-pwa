@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { APK_SHOWCASE_COLOR_TOKENS, cx } from './showcaseTokens'
@@ -44,17 +45,17 @@ const ndjcImageEditorDialogSurfaceStyle: React.CSSProperties = {
 const ndjcImageEditorDialogTitleStyle: React.CSSProperties = {
   margin: 0,
   color: '#000000',
-  fontSize: 22,
-  lineHeight: 1.2,
-  fontWeight: 600
+  fontSize: NDJC_TEXT.sizes.section,
+  lineHeight: NDJC_TEXT.lineHeights.body,
+  fontWeight: NDJC_TEXT.weights.medium
 }
 
 const ndjcImageEditorDialogMessageStyle: React.CSSProperties = {
   margin: 0,
   color: 'rgba(0, 0, 0, 0.70)',
-  fontSize: 14,
-  lineHeight: 1.45,
-  fontWeight: 400
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.regular
 }
 
 const ndjcImageEditorDialogActionsStyle: React.CSSProperties = {
@@ -79,9 +80,9 @@ function ndjcImageEditorDialogTextButtonStyle({
     color: primary ? APK_SHOWCASE_COLOR_TOKENS.primary : 'rgba(0, 0, 0, 0.60)',
     background: 'transparent',
     boxShadow: 'none',
-    fontSize: 14,
-    lineHeight: 1,
-    fontWeight: primary ? 600 : 500,
+    fontSize: NDJC_TEXT.sizes.label,
+    lineHeight: NDJC_TEXT.lineHeights.label,
+    fontWeight: primary ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     cursor: 'pointer'
   }
@@ -112,7 +113,7 @@ function NdjcImageEditorSaveDialog({
         aria-labelledby="ndjc-image-editor-save-dialog-title"
         onMouseDown={event => event.stopPropagation()}
       >
-        <h2 id="ndjc-image-editor-save-dialog-title" style={ndjcImageEditorDialogTitleStyle}>
+        <h2 id="ndjc-image-editor-save-dialog-title" style={{ ...(ndjcImageEditorDialogTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
           Download image
         </h2>
 
@@ -123,7 +124,7 @@ function NdjcImageEditorSaveDialog({
         <footer style={ndjcImageEditorDialogActionsStyle}>
           <button
             type="button"
-            style={ndjcImageEditorDialogTextButtonStyle()}
+            style={{ ...(ndjcImageEditorDialogTextButtonStyle()), ...NDJC_TEXT_STYLES.button }}
             onClick={onDismiss}
           >
             Cancel
@@ -131,7 +132,7 @@ function NdjcImageEditorSaveDialog({
 
           <button
             type="button"
-            style={ndjcImageEditorDialogTextButtonStyle({ primary: true })}
+            style={{ ...(ndjcImageEditorDialogTextButtonStyle({ primary: true })), ...NDJC_TEXT_STYLES.button }}
             onClick={onConfirm}
           >
             Save
@@ -989,7 +990,7 @@ export function NdjcFullscreenImageViewerScreen({
           {onSave ? (
             <button
               type="button"
-              style={apkFullscreenDownloadButtonStyle}
+              style={{ ...(apkFullscreenDownloadButtonStyle), ...NDJC_TEXT_STYLES.button }}
               onClick={event => {
                 event.preventDefault()
                 event.stopPropagation()

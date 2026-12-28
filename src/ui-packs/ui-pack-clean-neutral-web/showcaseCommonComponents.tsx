@@ -1,5 +1,7 @@
 'use client'
 
+import { NDJC_TEXT_STYLES } from './common/showcaseTextConfig'
+import { NDJC_TEXT } from './common/showcaseTextConfig'
 export { NdjcPageTitle } from './common/showcaseTypography'
 export { NdjcCenteredListState, NdjcListContent } from './common/showcaseLayout'
 export { EditItemBodyText, EditItemSectionGroup, NdjcInfoValueRow } from './common/showcaseEditItem'
@@ -947,8 +949,8 @@ export function apkPrimaryButtonStyle(
         : APK_CORE_UI.primaryButtonElevation
       : 'none',
     fontSize: APK_CORE_UI.primaryButtonFontSize,
-    lineHeight: 1,
-    fontWeight: 600,
+    lineHeight: NDJC_TEXT.lineHeights.label,
+    fontWeight: NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -972,9 +974,9 @@ export function apkPrimaryButtonStyle(
 export const apkMutedTextStyle: React.CSSProperties = {
   margin: 0,
   color: APK_CHAT_UI.muted,
-  fontSize: 14,
-  lineHeight: 1.45,
-  fontWeight: 400
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.regular
 }
 
 export type NdjcIconButtonProps = {
@@ -1120,7 +1122,7 @@ export function SmallActiveChip({
         className="ndjc-small-active-chip-remove"
         style={{
           color: APK_FILTER_UI.chipRemoveColor,
-          fontWeight: 700
+          fontWeight: NDJC_TEXT.weights.bold
         }}
         aria-hidden="true"
       >
@@ -1154,7 +1156,7 @@ export function NdjcChatToolButton({
           display: 'grid',
           placeItems: 'center',
           fontSize: APK_CHAT_UI.toolButtonIconSize,
-          lineHeight: 1
+          lineHeight: NDJC_TEXT.lineHeights.label
         }}
         aria-hidden="true"
       >
@@ -1162,9 +1164,9 @@ export function NdjcChatToolButton({
       </span>
       <strong
         style={{
-          fontSize: 12,
-          lineHeight: 1,
-          fontWeight: 600
+          fontSize: NDJC_TEXT.sizes.small,
+          lineHeight: NDJC_TEXT.lineHeights.small,
+          fontWeight: NDJC_TEXT.weights.medium
         }}
       >
         {label}
@@ -1505,8 +1507,8 @@ export function AppointmentDatePill({
             maxWidth: '100%',
             color: 'currentColor',
             fontSize: APK_CORE_UI.pillFontSize,
-            lineHeight: 1.1,
-            fontWeight: selected ? 700 : 650,
+            lineHeight: NDJC_TEXT.lineHeights.small,
+            fontWeight: selected ? NDJC_TEXT.weights.bold : NDJC_TEXT.weights.medium,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap'
@@ -1525,9 +1527,9 @@ export function AppointmentDatePill({
                   ? APK_APPOINTMENT_UI.disabledText
                   : 'currentColor',
               opacity: selected ? 0.72 : 1,
-              fontSize: 12,
-              lineHeight: 1.1,
-              fontWeight: 550,
+              fontSize: NDJC_TEXT.sizes.small,
+              lineHeight: NDJC_TEXT.lineHeights.small,
+              fontWeight: NDJC_TEXT.weights.medium,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap'
@@ -1553,7 +1555,7 @@ export function AppointmentTimeSettingRow({
 
 export function AppointmentDetailSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="ndjc-appointment-detail-section-title" style={apkAppointmentSectionTitleStyle}>
+    <h3 className="ndjc-appointment-detail-section-title" style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
       {children}
     </h3>
   )
@@ -1622,7 +1624,7 @@ export function AppointmentContactCopyLine({
           color: APK_EDIT_ITEM_UI.body55,
           fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
           lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-          fontWeight: 650,
+          fontWeight: NDJC_TEXT.weights.medium,
           whiteSpace: 'nowrap'
         }}
       >
@@ -1645,7 +1647,7 @@ export function AppointmentContactCopyLine({
             color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
             fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
             lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-            fontWeight: 650,
+            fontWeight: NDJC_TEXT.weights.medium,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap'
@@ -1663,13 +1665,11 @@ export function AppointmentContactCopyLine({
               padding: 0,
               color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
               background: 'transparent',
-              fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-              lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-              fontWeight: 700,
               whiteSpace: 'nowrap',
               cursor: 'pointer',
               WebkitTapHighlightColor: 'transparent',
-              touchAction: 'manipulation'
+              touchAction: 'manipulation',
+              ...NDJC_TEXT_STYLES.button
             }}
             onClick={handleCopy}
             aria-label={`Copy ${label || 'Contact'}`}
@@ -1770,7 +1770,7 @@ export function StoreExtraContactsEditorRow({
       >
         <button
           type="button"
-          style={apkStoreEditRemoveButtonStyle}
+          style={{ ...(apkStoreEditRemoveButtonStyle), ...NDJC_TEXT_STYLES.button }}
           onClick={onRemove}
         >
           Remove
@@ -1809,9 +1809,7 @@ export function StoreOtherContactMethodsEditor({ children }: { children?: React.
         style={{
           margin: 0,
           color: APK_STORE_EDIT_UI.black75,
-          fontSize: 14,
-          lineHeight: 1.25,
-          fontWeight: 600
+          ...NDJC_TEXT_STYLES.sectionTitle
         }}
       >
         Other contact methods
@@ -1868,7 +1866,7 @@ export function StoreServicesEditor({
           >
             <button
               type="button"
-              style={apkStoreEditRemoveButtonStyle}
+              style={{ ...(apkStoreEditRemoveButtonStyle), ...NDJC_TEXT_STYLES.button }}
               onClick={() => onRemove?.(index)}
               disabled={!onRemove}
             >
@@ -1907,7 +1905,7 @@ export function StoreProfileLogoPicker({
         gap: APK_STORE_EDIT_UI.labelBottomGap
       }}
     >
-      <h3 style={apkStoreEditPickerTitleStyle}>Logo</h3>
+      <h3 style={{ ...(apkStoreEditPickerTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>Logo</h3>
 
       <p
         style={{
@@ -1990,7 +1988,7 @@ export function StoreProfileCoverPicker({
         gap: APK_STORE_EDIT_UI.labelBottomGap
       }}
     >
-      <h3 style={apkStoreEditPickerTitleStyle}>Cover (up to 9 images)</h3>
+      <h3 style={{ ...(apkStoreEditPickerTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>Cover (up to 9 images)</h3>
 
       <p
         style={{

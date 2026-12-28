@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
 import {
   APK_SHOWCASE_COLOR_TOKENS,
@@ -68,18 +69,18 @@ export const APK_ANNOUNCEMENT_UI = {
   timePillPaddingY: 5,
   timePillWrapPaddingY: 6,
 
-  titleSize: 15,
-  titleLineHeight: 1.25,
-  titleWeight: 600,
-  metaSize: 12,
-  metaLineHeight: 1.2,
-  metaWeight: 500,
-  bodySize: 14,
-  bodyLineHeight: '22px',
-  bodyWeight: 400,
+  titleSize: NDJC_TEXT.sizes.body,
+  titleLineHeight: NDJC_TEXT.lineHeights.body,
+  titleWeight: NDJC_TEXT.weights.medium,
+  metaSize: NDJC_TEXT.sizes.small,
+  metaLineHeight: NDJC_TEXT.lineHeights.small,
+  metaWeight: NDJC_TEXT.weights.regular,
+  bodySize: NDJC_TEXT.sizes.body,
+  bodyLineHeight: NDJC_TEXT.lineHeights.body,
+  bodyWeight: NDJC_TEXT.weights.regular,
 
-  draftTimeSize: 13,
-  draftActionSize: 14,
+  draftTimeSize: NDJC_TEXT.sizes.small,
+  draftActionSize: NDJC_TEXT.sizes.label,
 
   expandedLineClamp: 'none',
   collapsedLineClamp: 3,
@@ -91,9 +92,9 @@ export const apkAnnouncementTimePillStyle: React.CSSProperties = {
   padding: `${APK_ANNOUNCEMENT_UI.timePillPaddingY}px ${APK_ANNOUNCEMENT_UI.timePillPaddingX}px`,
   color: APK_ANNOUNCEMENT_UI.muted,
   background: 'rgba(255, 255, 255, 0.72)',
-  fontSize: 11,
-  lineHeight: 1,
-  fontWeight: 500,
+  fontSize: NDJC_TEXT.sizes.small,
+  lineHeight: NDJC_TEXT.lineHeights.small,
+  fontWeight: NDJC_TEXT.weights.medium,
   whiteSpace: 'nowrap'
 }
 
@@ -188,8 +189,8 @@ export const apkAnnouncementExpandButtonStyle: React.CSSProperties = {
   background: 'transparent',
   boxShadow: 'none',
   fontSize: 0,
-  lineHeight: 1,
-  fontWeight: 600,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.medium,
   cursor: 'pointer',
   WebkitTapHighlightColor: 'transparent',
   touchAction: 'manipulation'

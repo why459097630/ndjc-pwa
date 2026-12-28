@@ -1,4 +1,6 @@
 'use client'
+
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcIconButton } from '../common/showcaseControls'
 import { NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
@@ -312,7 +314,7 @@ function AppointmentDetailsPage({
                 </section>
               ) : null}
 
-              {editor?.message && <p role="alert" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: 12 }}>{editor.message}</p>}
+              {editor?.message && <p role="alert" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: NDJC_TEXT.sizes.small }}>{editor.message}</p>}
               <NdjcControlPillButton
                 disabled={statusActionDisabled || !editor?.canSave}
                 isLoading={statusSubmitting || Boolean(editor?.saving)}
@@ -358,7 +360,7 @@ function BookingEmployeeField({ item, employees, loadError, selected, disabled, 
         <option value="" disabled={Boolean(item.employeeId)}>Select employee</option>
         {eligible.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
       </NdjcSelectField>
-      {!eligible.length && <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: 12 }}>No eligible employees for this service.</span>}
+      {!eligible.length && <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: NDJC_TEXT.sizes.small }}>No eligible employees for this service.</span>}
     </> : <span>{employees.find(e => e.id === item.employeeId)?.name || (item.employeeId ? 'Assigned employee' : 'Unassigned')}</span>}
   </section>
 }
@@ -590,7 +592,7 @@ export function ShowcaseAdminAppointmentManager({
                             color: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
                             fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
                             lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                            fontWeight: 600,
+                            fontWeight: NDJC_TEXT.weights.medium,
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap'

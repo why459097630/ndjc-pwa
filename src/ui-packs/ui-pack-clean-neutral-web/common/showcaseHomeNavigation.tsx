@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import {
   APK_HOME_NAV_UI
 } from './showcaseLayout'
@@ -83,8 +84,8 @@ export const apkTopSearchIconStyle: React.CSSProperties = {
   placeItems: 'center',
   color: '#111111',
   fontSize: APK_HOME_NAV_UI.searchIconSize,
-  lineHeight: 1,
-  fontWeight: 800
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.heavy
 }
 
 export const apkTopSearchInputStyle: React.CSSProperties = {
@@ -96,8 +97,8 @@ export const apkTopSearchInputStyle: React.CSSProperties = {
   color: '#111111',
   background: 'transparent',
   fontSize: APK_HOME_NAV_UI.searchFontSize,
-  lineHeight: `${APK_HOME_NAV_UI.searchFontSize}px`,
-  fontWeight: 500
+  lineHeight: NDJC_TEXT.lineHeights.body,
+  fontWeight: NDJC_TEXT.weights.medium
 }
 
 export const apkTopSearchFilterButtonStyle: React.CSSProperties = {
@@ -111,9 +112,9 @@ export const apkTopSearchFilterButtonStyle: React.CSSProperties = {
   color: '#111111',
   background: 'transparent',
   boxShadow: 'none',
-  fontSize: 12,
-  lineHeight: 1,
-  fontWeight: 700,
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.medium,
   whiteSpace: 'nowrap'
 }
 
@@ -130,8 +131,8 @@ export const apkTopSearchRoundButtonStyle: React.CSSProperties = {
   background: 'transparent',
   boxShadow: 'none',
   fontSize: APK_HOME_NAV_UI.profileIconSize,
-  lineHeight: 1,
-  fontWeight: 500,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.medium,
   boxSizing: 'border-box'
 }
 
@@ -248,9 +249,9 @@ export function SortNavEqualItem({
           color: selected ? NDJC_ADMIN_TOOL_UI.white : NDJC_ADMIN_TOOL_UI.weakText,
           background: selected ? NDJC_ADMIN_TOOL_UI.emphasis : 'transparent',
           boxShadow: 'none',
-          fontSize: 12,
-          lineHeight: 1,
-          fontWeight: selected ? 700 : 600,
+          fontSize: NDJC_TEXT.sizes.label,
+          lineHeight: NDJC_TEXT.lineHeights.label,
+          fontWeight: selected ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.medium,
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -407,7 +408,7 @@ export function TopSearchBar({
             <button
               type="button"
               className="ndjc-top-search-filter-button"
-              style={apkTopSearchFilterButtonStyle}
+              style={{ ...(apkTopSearchFilterButtonStyle), ...NDJC_TEXT_STYLES.button }}
               onClick={onFilterClick}
               aria-label="Filter"
             >

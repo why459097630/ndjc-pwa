@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
@@ -31,7 +32,7 @@ function TimeColumn({ label, values, selected, onSelect }: {
     if (container && current) container.scrollTop = current.offsetTop - container.clientHeight / 2 + current.clientHeight / 2
   }, [])
   return <div style={{ minWidth: 0, display: 'grid', gap: 8 }}>
-    <span style={{ color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, fontWeight: 600 }}>{label}</span>
+    <span style={{ color: APK_EDIT_ITEM_UI.body55, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, fontWeight: NDJC_TEXT.weights.medium }}>{label}</span>
     <div ref={list} role="group" aria-label={label} style={{
       position: 'relative', overflowY: 'auto', overscrollBehavior: 'contain', height: 'min(260px, 38dvh)',
       display: 'flex', flexDirection: 'column', gap: 4, padding: 4, scrollbarWidth: 'none', borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
@@ -39,9 +40,10 @@ function TimeColumn({ label, values, selected, onSelect }: {
     }}>
       {values.map(value => <button key={value} type="button" aria-pressed={selected === value}
         onClick={() => onSelect(value)} style={{
-          flex: '0 0 36px', border: 0, borderRadius: 10, cursor: 'pointer', fontSize: 16, fontWeight: 600,
+          flex: '0 0 36px', border: 0, borderRadius: 10, cursor: 'pointer',
           color: selected === value ? '#fff' : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
-          background: selected === value ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : 'transparent'
+          background: selected === value ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : 'transparent',
+          ...NDJC_TEXT_STYLES.button
         }}>{value}</button>)}
     </div>
   </div>
@@ -125,7 +127,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
         opacity: disabled ? 0.62 : 1, textAlign: 'left', fontFamily: 'inherit'
       }}>
       <>
-        <span style={{ fontSize: 16, fontWeight: 500 }}>{value || '—'}</span>
+        <span style={{ fontSize: NDJC_TEXT.sizes.body, fontWeight: NDJC_TEXT.weights.medium }}>{value || '—'}</span>
         <span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><ClockIcon /></span>
       </>
     </button>
@@ -141,7 +143,7 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
         overflowY: 'auto', boxSizing: 'border-box', padding: 12, borderRadius: 20,
         background: '#f8f8f7', boxShadow: '0 8px 30px rgba(0, 0, 0, 0.16)'
       }}>
-        <div style={{ fontWeight: 700, marginBottom: 12, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }}>{title}</div>
+        <div style={{ fontWeight: NDJC_TEXT.weights.bold, marginBottom: 12, color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }}>{title}</div>
         {content}
       </div>
     </div>, document.body)}

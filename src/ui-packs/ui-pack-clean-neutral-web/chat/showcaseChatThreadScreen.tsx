@@ -1,4 +1,7 @@
 'use client'
+
+import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcMenuItem } from '../common/showcaseChat'
 
 import React from 'react'
@@ -360,7 +363,8 @@ const content = (
                 <h1
                   style={{
                     ...apkConversationTitleStyle,
-                    color: APK_CHAT_UI.black85
+                    color: APK_CHAT_UI.black85,
+                    ...NDJC_TEXT_STYLES.pageTitle
                   }}
                 >
                   Selected {selectedCount}
@@ -370,7 +374,8 @@ const content = (
                   <h1
                     style={{
                       ...apkConversationTitleStyle,
-                      color: APK_CHAT_UI.black85
+                      color: APK_CHAT_UI.black85,
+                      ...NDJC_TEXT_STYLES.pageTitle
                     }}
                   >
                     {title || 'Chat'}
@@ -528,9 +533,9 @@ export function NdjcConversationTimePill({
           padding: `${APK_CHAT_UI.timePillPaddingY}px ${APK_CHAT_UI.timePillPaddingX}px`,
           color: APK_CHAT_UI.black55,
           background: 'rgba(255, 255, 255, 0.72)',
-          fontSize: 11,
-          lineHeight: 1,
-          fontWeight: 500,
+          fontSize: NDJC_TEXT.sizes.small,
+          lineHeight: NDJC_TEXT.lineHeights.small,
+          fontWeight: NDJC_TEXT.weights.medium,
           whiteSpace: 'nowrap'
         }}
       >
@@ -624,9 +629,9 @@ function NdjcComposerTextQuoteBar({
           <span
             style={{
               color: APK_CHAT_UI.black55,
-              fontSize: 11,
-              lineHeight: 1.2,
-              fontWeight: 500
+              fontSize: NDJC_TEXT.sizes.small,
+              lineHeight: NDJC_TEXT.lineHeights.small,
+              fontWeight: NDJC_TEXT.weights.medium
             }}
           >
             Replying to
@@ -635,9 +640,9 @@ function NdjcComposerTextQuoteBar({
           <strong
             style={{
               color: APK_CHAT_UI.black85,
-              fontSize: 13,
-              lineHeight: 1.25,
-              fontWeight: 600,
+              fontSize: NDJC_TEXT.sizes.label,
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.medium,
               minWidth: 0,
               maxWidth: '100%',
               whiteSpace: 'pre-wrap',
@@ -659,8 +664,7 @@ function NdjcComposerTextQuoteBar({
             borderRadius: 999,
             color: APK_CHAT_UI.black55,
             background: 'transparent',
-            fontSize: 18,
-            lineHeight: 1
+            ...NDJC_TEXT_STYLES.button
           }}
           onClick={onCancel}
           aria-label="Cancel reply"
@@ -739,8 +743,7 @@ function NdjcComposerProductQuoteBar({
           borderRadius: 999,
           color: APK_CHAT_UI.black65,
           background: 'transparent',
-          fontSize: 20,
-          lineHeight: 1
+          ...NDJC_TEXT_STYLES.button
         }}
         onClick={onCancel}
         aria-label="Cancel Quote"
@@ -1292,8 +1295,7 @@ export function ShowcaseChatThread({
                   color: APK_CHAT_UI.danger,
                   background: 'transparent',
                   boxShadow: 'none',
-                  fontSize: 18,
-                  lineHeight: 1
+                  ...NDJC_TEXT_STYLES.button
                 }}
                 onClick={actions.onDeleteSelected}
                 aria-label="Delete Selected"
@@ -1314,8 +1316,7 @@ export function ShowcaseChatThread({
                   color: APK_CHAT_UI.black65,
                   background: 'transparent',
                   boxShadow: 'none',
-                  fontSize: 18,
-                  lineHeight: 1
+                  ...NDJC_TEXT_STYLES.button
                 }}
                 onClick={actions.onExitSelection}
                 aria-label="Exit Selection"
@@ -1363,8 +1364,7 @@ export function ShowcaseChatThread({
                   color: '#ffffff',
                   background: APK_CHAT_UI.danger,
                   boxShadow: 'none',
-                  fontSize: 18,
-                  lineHeight: 1
+                  ...NDJC_TEXT_STYLES.button
                 }}
                 onClick={actions.onDeleteSelected}
                 aria-label="Delete selected"
@@ -1486,10 +1486,9 @@ export function ShowcaseChatThread({
                           color: APK_CHAT_UI.white,
                           background: 'rgba(0, 0, 0, 0.55)',
                           boxShadow: 'none',
-                          fontSize: APK_CHAT_UI.draftPreviewRemoveIconSize,
-                          lineHeight: 1,
                           cursor: 'pointer',
-                          zIndex: 2
+                          zIndex: 2,
+                          ...NDJC_TEXT_STYLES.button
                         }}
                         onPointerDown={event => {
                           event.preventDefault()
@@ -1519,9 +1518,9 @@ export function ShowcaseChatThread({
                             padding: `${APK_CHAT_UI.draftPreviewCountPaddingY}px ${APK_CHAT_UI.draftPreviewCountPaddingX}px`,
                             color: APK_CHAT_UI.white,
                             background: 'rgba(0, 0, 0, 0.45)',
-                            fontSize: 11,
-                            lineHeight: 1.2,
-                            fontWeight: 500
+                            fontSize: NDJC_TEXT.sizes.small,
+                            lineHeight: NDJC_TEXT.lineHeights.small,
+                            fontWeight: NDJC_TEXT.weights.medium
                           }}
                         >
                           {index + 1}/{previewDraftImages.length}
@@ -1560,9 +1559,9 @@ export function ShowcaseChatThread({
                     minWidth: 0,
                     margin: 0,
                     color: APK_CHAT_UI.danger,
-                    fontSize: 12,
-                    lineHeight: 1.35,
-                    fontWeight: 500,
+                    fontSize: NDJC_TEXT.sizes.small,
+                    lineHeight: NDJC_TEXT.lineHeights.small,
+                    fontWeight: NDJC_TEXT.weights.medium,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -1618,7 +1617,7 @@ export function ShowcaseChatThread({
                     color: APK_CHAT_UI.black65,
                     background: 'transparent',
                     boxShadow: 'none',
-                    lineHeight: 1
+                    lineHeight: NDJC_TEXT.lineHeights.label
                   }}
                   onClick={() => setPlusMenuExpanded(value => !value)}
                   aria-expanded={plusMenuExpanded}
@@ -1726,9 +1725,6 @@ export function ShowcaseChatThread({
                     color: canSend ? NDJC_GLOBAL_UI_TOKENS.colors.surface : NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
                     background: canSend ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
                     boxShadow: canSend ? '0 2px 6px rgba(0, 0, 0, 0.10)' : 'none',
-                    fontSize: 14,
-                    lineHeight: 1,
-                    fontWeight: 600,
                     fontFamily: 'inherit',
                     textAlign: 'center',
                     whiteSpace: 'nowrap',
@@ -1737,7 +1733,8 @@ export function ShowcaseChatThread({
                     overflow: 'hidden',
                     boxSizing: 'border-box',
                     appearance: 'none',
-                    WebkitAppearance: 'none'
+                    WebkitAppearance: 'none',
+                    ...NDJC_TEXT_STYLES.button
                   }}
                   disabled={!canSend}
                   onClick={() => {
@@ -1754,7 +1751,7 @@ export function ShowcaseChatThread({
                         height: '100%',
                         display: 'grid',
                         placeItems: 'center',
-                        lineHeight: 1,
+                        lineHeight: NDJC_TEXT.lineHeights.label,
                         textAlign: 'center'
                       }}
                     >

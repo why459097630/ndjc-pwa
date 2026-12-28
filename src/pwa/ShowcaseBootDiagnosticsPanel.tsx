@@ -1,5 +1,7 @@
 'use client'
 
+
+import { NDJC_TEXT } from '../ui-packs/ui-pack-clean-neutral-web/common/showcaseTextConfig'
 import { useEffect, useState } from 'react'
 import { formatShowcaseBootReport } from './showcaseBootDiagnostics'
 import { useBootDiagnosticsPreference } from './showcaseBootDiagnosticsPreference'
@@ -56,7 +58,7 @@ export function ShowcaseBootDiagnostics({ storeId }: { storeId: string }) {
   return (
     <aside aria-label="Startup diagnostics" style={{
       position: 'fixed', right: 12, bottom: 90, zIndex: 2147483000,
-      maxWidth: 'calc(100vw - 24px)', color: '#17212b', fontSize: 13
+      maxWidth: 'calc(100vw - 24px)', color: '#17212b', fontSize: NDJC_TEXT.sizes.label
     }}>
       <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
         style={{ background: '#fff', color: '#17212b', border: '1px solid #aab5bd', borderRadius: 8, padding: '8px 12px' }}>
@@ -65,7 +67,7 @@ export function ShowcaseBootDiagnostics({ storeId }: { storeId: string }) {
       {expanded && <div style={{ marginTop: 6, padding: 12, background: '#fff', border: '1px solid #aab5bd',
         borderRadius: 8, width: 'min(350px, calc(100vw - 24px))', boxSizing: 'border-box' }}>
         <textarea readOnly aria-label="Startup timing report" value={report}
-          style={{ display: 'block', width: '100%', height: 180, boxSizing: 'border-box', fontSize: 12, fontFamily: 'inherit' }} />
+          style={{ display: 'block', width: '100%', height: 180, boxSizing: 'border-box', fontSize: NDJC_TEXT.sizes.body, fontFamily: 'inherit' }} />
         <button type="button" onClick={() => void copyReport()} style={{ marginTop: 8 }}>Copy report</button>
         <span role="status" style={{ marginLeft: 8 }}>{copyStatus}</span>
       </div>}

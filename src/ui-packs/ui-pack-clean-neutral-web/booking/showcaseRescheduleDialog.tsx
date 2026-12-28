@@ -1,5 +1,7 @@
 'use client'
 
+import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import React from 'react'
 import type { ShowcaseRescheduleActions, ShowcaseRescheduleUiState } from '@/contracts/showcase-ui'
 import {
@@ -31,11 +33,11 @@ export function ShowcaseReschedulePanel({ state, actions, paidDeposit }: {
             disabledOptions={state.timeSlots.filter(slot => !slot.available).map(slot => slot.time)} selected={state.time}
             emptyText={state.date ? 'No available times for this date.' : 'Select an available date first.'}
             enabled={!state.submitting && Boolean(state.date)} onSelected={actions.onRescheduleTimeChange} />
-          {state.refundDeadlinePreview ? <p role="status" style={{ margin: 0, color: '#69747a', fontSize: 12, lineHeight: 1.4 }}>
+          {state.refundDeadlinePreview ? <p role="status" style={{ margin: 0, color: '#69747a', fontSize: NDJC_TEXT.sizes.small, lineHeight: NDJC_TEXT.lineHeights.small }}>
             {state.refundDeadlinePreview}{state.refundDeadlinePassed ? ' · This deadline has already passed.' : ''}
           </p> : null}
           {state.message ? <p role={state.failed ? 'alert' : 'status'} style={{ margin: 0 }}>{state.message}</p> : null}
-          {state.failed ? <button type="button" disabled={state.submitting} onClick={actions.onRefreshReschedule}>
+          {state.failed ? <button type="button" disabled={state.submitting} onClick={actions.onRefreshReschedule} style={{ ...NDJC_TEXT_STYLES.button }}>
             Retry availability
           </button> : null}
 

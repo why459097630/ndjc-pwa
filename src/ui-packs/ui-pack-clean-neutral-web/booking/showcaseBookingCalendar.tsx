@@ -1,5 +1,7 @@
 'use client'
 
+import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import React from 'react'
 import type { BookingCalendarData, BookingCalendarEntry, BookingCalendarRange } from '../../../contracts/showcase-ui/calendar'
 import type { ShowcaseAppointmentCard } from '../../../contracts/showcase-ui/booking'
@@ -285,7 +287,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
     margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: APK_EDIT_ITEM_UI.sectionCardGap, minWidth: 0 }}>
     <style>{calendarGridStyles}</style>
     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px',
-      color: colors.textMuted, fontSize: 12 }}>
+      color: colors.textMuted, fontSize: NDJC_TEXT.sizes.small }}>
       <span>Time zone · {zone}</span>
       {data && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
         <span aria-hidden style={{ width: 14, height: 12, borderRadius: 3,
@@ -312,22 +314,22 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
           <div data-booking-calendar-header style={{ display: 'grid', gridTemplateColumns: gridColumns, position: 'relative',
             zIndex: 3, background: colors.surfaceSoft, borderBottom: `1px solid ${colors.border}` }}>
             <span style={{ position: 'sticky', left: 0, zIndex: 4, background: colors.surfaceSoft,
-              display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 600, color: colors.textMuted }}>
+              display: 'grid', placeItems: 'center', fontSize: NDJC_TEXT.sizes.small, fontWeight: NDJC_TEXT.weights.medium, color: colors.textMuted }}>
               Time
             </span>
             {columns.map(c => <div key={c.key} data-calendar-date={c.date} style={{ padding: '4px 6px', minWidth: 0,
               minHeight: 48, boxSizing: 'border-box', display: 'flex', alignItems: 'center',
-              borderLeft: `1px solid ${colors.border}`, color: colors.textStrong, fontWeight: 600 }}>
+              borderLeft: `1px solid ${colors.border}`, color: colors.textStrong, fontWeight: NDJC_TEXT.weights.medium }}>
               {mode === 'week' ? <button type="button" className="ndjc-booking-calendar-day-heading" aria-label={c.title}
                 aria-current={c.date === today ? 'date' : undefined} onClick={() => {
                   onDateChange(c.date); onModeChange('day')
                 }} style={{ display: 'grid', gap: 2, width: '100%', border: 0, borderRadius: 10,
                   padding: '4px 2px', background: c.date === date ? colors.controlDisabledSurface : 'transparent',
-                  color: colors.textStrong, cursor: 'pointer', textAlign: 'center', fontSize: 12 }}>
-                <span style={{ color: colors.textMuted, fontSize: 11 }}>{c.title.split(',')[0]}</span>
-                <span style={{ fontWeight: 700 }}>{displayDate(c.date)}</span>
+                  color: colors.textStrong, cursor: 'pointer', textAlign: 'center', fontSize: NDJC_TEXT.sizes.label }}>
+                <span style={{ color: colors.textMuted, fontSize: NDJC_TEXT.sizes.small }}>{c.title.split(',')[0]}</span>
+                <span style={{ fontWeight: NDJC_TEXT.weights.bold }}>{displayDate(c.date)}</span>
               </button> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minWidth: 0 }}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 14 }}>{c.title}</span>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: NDJC_TEXT.sizes.label }}>{c.title}</span>
               </div>}
             </div>)}
           </div>
@@ -346,14 +348,14 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
               backgroundColor: colors.surfaceSoft, backgroundImage: gridLines,
               borderRight: `1px solid ${colors.border}` }}>
               {ticks.filter(t => t < max).map(t => <span key={t} style={{ position: 'absolute', top: (t - min) * minuteHeight,
-                right: 5, transform: t === min ? 'translateY(2px)' : 'translateY(-50%)', fontSize: 10, fontVariantNumeric: 'tabular-nums',
-                fontWeight: t % 60 === 0 ? 650 : 400,
+                right: 5, transform: t === min ? 'translateY(2px)' : 'translateY(-50%)', fontSize: NDJC_TEXT.sizes.small, fontVariantNumeric: 'tabular-nums',
+                fontWeight: t % 60 === 0 ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.regular,
                 color: t % 60 === 0 ? colors.textSecondary : colors.textMuted }}>{calendarMinuteText(t)}</span>)}
               {columns.some(c => c.date === today) && currentMinute >= min && currentMinute < max &&
                 <span aria-label={`Current time ${calendarMinuteText(currentMinute)}`} style={{
                   position: 'absolute', top: (currentMinute - min) * minuteHeight, right: 1,
                   transform: 'translateY(-50%)', zIndex: 3, background: colors.brandStrong, color: '#fff',
-                  borderRadius: 4, fontSize: 10, padding: '2px 3px', pointerEvents: 'none'
+                  borderRadius: 4, fontSize: NDJC_TEXT.sizes.small, padding: '2px 3px', pointerEvents: 'none'
                 }}>{calendarMinuteText(currentMinute)}</span>}
             </div>
             {columns.map(c => {
@@ -388,11 +390,12 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                       backgroundColor: background, color: colors.textStrong,
                       padding: cardHeight < 26 ? '0 3px' : '2px 6px', cursor: 'pointer',
                       display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
-                      fontSize: 12, lineHeight: 1.15 }}>
+  ...NDJC_TEXT_STYLES.button
+}}>
                     <strong style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {item.card.serviceTitle || 'General appointment'}
                     </strong>
-                    {cardHeight >= 28 && <span style={{ maxWidth: '100%', color: colors.textSecondary, fontSize: 11,
+                    {cardHeight >= 28 && <span style={{ maxWidth: '100%', color: colors.textSecondary, fontSize: NDJC_TEXT.sizes.small,
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer}</span>}
                   </button>
                 })}

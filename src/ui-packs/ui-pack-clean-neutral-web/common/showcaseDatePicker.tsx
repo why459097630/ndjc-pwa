@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
@@ -116,14 +117,16 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
     }}>
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
       <button type="button" data-calendar-year={year} onClick={() => setMonthMode(!monthMode)} aria-label={monthMode ? 'Choose year' : 'Choose month'}
-        style={{ border: 0, background: 'transparent', color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontWeight: 700, cursor: 'pointer' }}>
+        style={{ border: 0, background: 'transparent', color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,  cursor: 'pointer' , ...NDJC_TEXT_STYLES.button }}>
         {monthMode ? year : `${months[monthIndex]} ${year}`} ▾
       </button>
       <div style={{ display: 'flex', gap: 4 }}>
         {[-1, 1].map(delta => <button key={delta} type="button"
           aria-label={`${delta < 0 ? 'Previous' : 'Next'} ${monthMode ? 'year' : 'month'}`} onClick={() => move(delta)}
           style={{ width: 32, height: 32, border: 0, borderRadius: 10, background: APK_EDIT_ITEM_UI.fieldBackground,
-            color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontSize: 20, cursor: 'pointer' }}>{delta < 0 ? '‹' : '›'}</button>)}
+            color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,  cursor: 'pointer',
+  ...NDJC_TEXT_STYLES.button
+}}>{delta < 0 ? '‹' : '›'}</button>)}
       </div>
     </div>
     {monthMode ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
@@ -131,20 +134,24 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
         onClick={() => { setMonth(localDate(year, index, 1)); setMonthMode(false) }}
         style={{ minHeight: 36, border: 0, borderRadius: 10, cursor: 'pointer',
           background: index === monthIndex ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.fieldBackground,
-          color: index === monthIndex ? '#fff' : NDJC_GLOBAL_UI_TOKENS.colors.textStrong }}>{name.slice(0, 3)}</button>)}
+          color: index === monthIndex ? '#fff' : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+  ...NDJC_TEXT_STYLES.button
+}}>{name.slice(0, 3)}</button>)}
     </div> : <div data-calendar-month={`${String(year).padStart(4, '0')}-${pad(monthIndex + 1)}`}
       style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 3 }}>
       {weekdays.map(day => <span key={day} style={{ textAlign: 'center', color: APK_EDIT_ITEM_UI.body55,
-        fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, fontWeight: 600 }}>{day}</span>)}
+        fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, fontWeight: NDJC_TEXT.weights.medium }}>{day}</span>)}
       {Array.from({ length: offset }, (_, i) => <span key={`empty-${i}`} />)}
       {Array.from({ length: days }, (_, i) => {
         const date = dateValue(localDate(year, monthIndex, i + 1))
         const selected = date === value
         return <button key={date} type="button" data-calendar-day aria-label={date} aria-pressed={selected}
           onClick={() => select(date)} style={{ minWidth: 0, minHeight: 32, padding: 0, border: 0, borderRadius: 10,
-            cursor: 'pointer', fontSize: 14, fontWeight: selected || date === today ? 700 : 500,
+            cursor: 'pointer',
             color: selected ? '#fff' : NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
-            background: selected ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : date === today ? APK_EDIT_ITEM_UI.fieldBackground : 'transparent' }}>{i + 1}</button>
+            background: selected ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : date === today ? APK_EDIT_ITEM_UI.fieldBackground : 'transparent',
+  ...NDJC_TEXT_STYLES.button
+}}>{i + 1}</button>
       })}
     </div>}
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -160,7 +167,7 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
       aria-expanded={open} disabled={disabled} onClick={show} style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex',
         ...(iconOnly ? { width: compact ? 40 : 48, height: compact ? 40 : 48, padding: 0, justifyContent: 'center', flexShrink: 0 } : {}),
         ...(compact ? { minHeight: 40, border: '2px solid transparent', backgroundClip: 'padding-box' } : {}),
-        alignItems: 'center', justifyContent: iconOnly ? 'center' : 'space-between', gap: 8, fontFamily: 'inherit', fontSize: 16,
+        alignItems: 'center', justifyContent: iconOnly ? 'center' : 'space-between', gap: 8, fontFamily: 'inherit', fontSize: NDJC_TEXT.sizes.label,
         color: value ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.body55, cursor: disabled ? 'not-allowed' : 'pointer' }}>
       {!iconOnly && <span>{value || 'YYYY-MM-DD'}</span>}<span style={{ display: 'inline-flex', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}><CalendarIcon /></span>
     </button>}

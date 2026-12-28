@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import {
   APK_SHOWCASE_COLOR_TOKENS,
@@ -45,9 +46,9 @@ export const APK_MEDIA_UI = {
   fullscreenDownloadPaddingX: 4,
   fullscreenDownloadPaddingY: 2,
   fullscreenDownloadRadius: 8,
-  fullscreenDownloadTextSize: 12,
-  fullscreenDownloadTextWeight: 500,
-  fullscreenDownloadLineHeight: 1.2,
+  fullscreenDownloadTextSize: NDJC_TEXT.sizes.small,
+  fullscreenDownloadTextWeight: NDJC_TEXT.weights.medium,
+  fullscreenDownloadLineHeight: NDJC_TEXT.lineHeights.label,
   fullscreenLongPressDelayMs: 520,
   fullscreenSingleClickDelayMs: 280,
   fullscreenClickSuppressMs: 360,
@@ -62,9 +63,9 @@ export const APK_MEDIA_UI = {
   fullscreenPageIndicatorPaddingY: 6,
   fullscreenPageIndicatorBg: 'rgba(0, 0, 0, 0.35)',
   fullscreenPageIndicatorTextColor: 'rgba(255, 255, 255, 0.85)',
-  fullscreenPageIndicatorFontSize: 12,
-  fullscreenPageIndicatorFontWeight: 500,
-  fullscreenPageIndicatorLineHeight: 1,
+  fullscreenPageIndicatorFontSize: NDJC_TEXT.sizes.small,
+  fullscreenPageIndicatorFontWeight: NDJC_TEXT.weights.medium,
+  fullscreenPageIndicatorLineHeight: NDJC_TEXT.lineHeights.small,
   pressedScale: 0.965,
   shadow2: '0 2px 6px rgba(0, 0, 0, 0.10)',
   dragOverlayShadow: '0 14px 28px rgba(0, 0, 0, 0.26)',
@@ -73,8 +74,8 @@ export const APK_MEDIA_UI = {
   dragPreviewTransitionMs: 140,
   imageFailureTimeoutMs: 8000,
   imageFailureIconSize: 28,
-  imageFailureTextSize: 12,
-  imageFailureTextWeight: 600,
+  imageFailureTextSize: NDJC_TEXT.sizes.small,
+  imageFailureTextWeight: NDJC_TEXT.weights.medium,
   imageFailureTextColor: 'rgba(0, 0, 0, 0.45)',
   imageFailureIconColor: 'rgba(0, 0, 0, 0.32)',
   imageFailureGap: 6,
@@ -158,7 +159,7 @@ export const apkImageFailureTextStyle: React.CSSProperties = {
   maxWidth: '100%',
   color: APK_MEDIA_UI.imageFailureTextColor,
   fontSize: APK_MEDIA_UI.imageFailureTextSize,
-  lineHeight: 1.2,
+  lineHeight: NDJC_TEXT.lineHeights.label,
   fontWeight: APK_MEDIA_UI.imageFailureTextWeight,
   textAlign: 'center',
   wordBreak: 'break-word'
@@ -239,8 +240,8 @@ export const apkRemoveCornerButtonStyle: React.CSSProperties = {
   background: APK_MEDIA_UI.dangerBg,
   boxShadow: APK_MEDIA_UI.shadow2,
   fontSize: APK_MEDIA_UI.imageRemoveIconSize,
-  lineHeight: 1,
-  fontWeight: 800,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.heavy,
   cursor: 'pointer',
   WebkitTapHighlightColor: 'transparent',
   touchAction: 'manipulation'
@@ -338,9 +339,9 @@ export const apkFullscreenPagerButtonStyle: React.CSSProperties = {
   placeItems: 'center',
   color: APK_MEDIA_UI.white,
   background: 'rgba(0, 0, 0, 0.32)',
-  fontSize: 28,
-  lineHeight: 1,
-  fontWeight: 500
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.medium
 }
 
 export const apkFullscreenPageIndicatorStyle: React.CSSProperties = {
@@ -643,8 +644,8 @@ export function UploadTile({
           style={{
             color: APK_MEDIA_UI.uploadIconColor,
             fontSize: APK_MEDIA_UI.uploadIconSize,
-            lineHeight: 1,
-            fontWeight: 400
+            lineHeight: NDJC_TEXT.lineHeights.label,
+            fontWeight: NDJC_TEXT.weights.regular
           }}
         >
           ＋
@@ -738,7 +739,7 @@ export function ImageTile({
         <button
           type="button"
           className="ndjc-image-tile-remove"
-          style={apkRemoveCornerButtonStyle}
+          style={{ ...(apkRemoveCornerButtonStyle), ...NDJC_TEXT_STYLES.button }}
           onPointerDown={event => {
             event.preventDefault()
             event.stopPropagation()

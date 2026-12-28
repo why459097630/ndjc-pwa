@@ -1,4 +1,7 @@
 'use client'
+
+import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageContent } from '../common/showcaseLayout'
@@ -598,9 +601,9 @@ export function DetailScreen({
               <span
                 style={{
                   color: '#ffffff',
-                  fontSize: 14,
-                  lineHeight: 1.25,
-                  fontWeight: 600
+                  fontSize: NDJC_TEXT.sizes.label,
+                  lineHeight: NDJC_TEXT.lineHeights.label,
+                  fontWeight: NDJC_TEXT.weights.medium
                 }}
               >
                 No image
@@ -650,7 +653,7 @@ export function DetailScreen({
                 </span>
               ) : null}
 
-              <h1 style={apkDetailTitleStyle}>
+              <h1 style={{ ...(apkDetailTitleStyle), ...NDJC_TEXT_STYLES.pageTitle }}>
                 {state.title}
               </h1>
 
@@ -684,7 +687,7 @@ export function DetailScreen({
 
             {cleanDescription ? (
               <section className="ndjc-apk-detail-section" style={apkDetailSectionStyle}>
-                <h2 style={apkDetailSectionLabelStyle}>Description</h2>
+                <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>Description</h2>
 
                 <p
                   style={{
@@ -700,7 +703,7 @@ export function DetailScreen({
 
                 <button
                   type="button"
-                  style={apkDetailShowMoreButtonStyle}
+                  style={{ ...(apkDetailShowMoreButtonStyle), ...NDJC_TEXT_STYLES.button }}
                   onClick={() => setDescExpanded(value => !value)}
                 >
                   {descExpanded ? 'Show less' : 'Show more'}
@@ -712,7 +715,7 @@ export function DetailScreen({
               <section className="ndjc-apk-detail-section" style={apkDetailSectionStyle}>
                 {state.category?.trim() ? (
                   <>
-                    <h2 style={apkDetailSectionLabelStyle}>Category</h2>
+                    <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>Category</h2>
 
                     <div style={apkDetailTagsRowStyle}>
                       <NdjcPillButton selected>
@@ -901,7 +904,9 @@ export function LoginScreen({
             <button type="button" disabled={state.isLoading}
               onClick={() => actions.onRecoveryModeChange(state.recoveryMode === 'signIn' ? 'request' : 'signIn')}
               style={{ alignSelf: 'flex-start', background: 'transparent', border: 0, padding: 0,
-                color: APK_EDIT_ITEM_UI.body70, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, cursor: 'pointer' }}>
+                color: APK_EDIT_ITEM_UI.body70,  cursor: 'pointer',
+  ...NDJC_TEXT_STYLES.button
+}}>
               {state.recoveryMode === 'signIn' ? 'Forgot password?' : 'Back to sign in'}
             </button>
             <div style={{ height: 12, flexShrink: 0 }} />
@@ -1234,9 +1239,9 @@ export function ShowcaseStoreProfileView({
                   padding: '4px 8px',
                   color: '#FFFFFF',
                   background: 'rgba(0, 0, 0, 0.42)',
-                  fontSize: 12,
-                  lineHeight: 1,
-                  fontWeight: 650,
+                  fontSize: NDJC_TEXT.sizes.small,
+                  lineHeight: NDJC_TEXT.lineHeights.small,
+                  fontWeight: NDJC_TEXT.weights.medium,
                   pointerEvents: 'none',
                   whiteSpace: 'nowrap',
                   backdropFilter: 'blur(8px)'

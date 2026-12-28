@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import React from 'react'
 import type {
   ShowcaseEditDishActions,
@@ -462,9 +463,7 @@ export function ShowcaseEditDish({
                     color: state.imagesRequiredError
                       ? APK_EDIT_ITEM_UI.error80
                       : APK_EDIT_ITEM_UI.sectionLabelColor,
-                    fontSize: APK_EDIT_ITEM_UI.labelFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.labelLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.labelFontWeight
+                    ...NDJC_TEXT_STYLES.sectionTitle
                   }}
                 >
                   Images *

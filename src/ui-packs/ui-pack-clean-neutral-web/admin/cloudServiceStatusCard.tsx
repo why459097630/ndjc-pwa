@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import type { ShowcaseCloudStatusUi } from '@/contracts/showcase-ui/common'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, EditItemSectionTitle, EditItemBodySmallText, NdjcPillButton, NdjcStatusBadge } from '../showcaseCommonComponents'
 import { NdjcInfoValueRow } from '../common/showcaseEditItem'
@@ -32,12 +33,12 @@ export function CloudServiceStatusCard({ state, onOpen }: {
     }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <EditItemSectionTitle title="Cloud status" />
-      {onOpen && <span aria-hidden="true" style={{ color: colors.textMuted, fontSize: 20, lineHeight: 1 }}>›</span>}
+      {onOpen && <span aria-hidden="true" style={{ color: colors.textMuted, fontSize: NDJC_TEXT.sizes.section, lineHeight: NDJC_TEXT.lineHeights.body }}>›</span>}
     </div>
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm }}>
       {state.daysRemainingLabel && <strong style={{ color: colors.textStrong,
         fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-        letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing }}>{state.daysRemainingLabel}</strong>}
+        letterSpacing: NDJC_TEXT.letterSpacing }}>{state.daysRemainingLabel}</strong>}
       <NdjcStatusBadge tone={state.statusTone === 'active' ? 'positive' : state.statusTone === 'warning' ? 'warning' : 'neutral'}>
         {state.statusLabel}
       </NdjcStatusBadge>

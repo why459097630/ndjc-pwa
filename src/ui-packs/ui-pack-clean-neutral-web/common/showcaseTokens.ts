@@ -1,5 +1,7 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
+
 export const NDJC_BOTTOM_BAR_HEIGHT_CSS_VAR = '--ndjc-bottom-bar-height'
 export const NDJC_BOTTOM_BAR_RESERVE_CSS_VAR = '--ndjc-bottom-bar-reserve'
 
@@ -68,49 +70,14 @@ export const NDJC_GLOBAL_UI_TOKENS = {
   },
 
   typography: {
-    adminPageTitle: {
-      fontSize: 38,
-      lineHeight: 1.02,
-      fontWeight: 800,
-      letterSpacing: '-0.045em'
-    },
-    adminCloudTitle: {
-      fontSize: 14,
-      lineHeight: 1.3,
-      fontWeight: 600
-    },
-    adminSectionLabel: {
-      fontSize: 12,
-      lineHeight: 1.35,
-      fontWeight: 500
-    },
-    entryTitle: {
-      fontSize: 16,
-      lineHeight: 1.18,
-      fontWeight: 650,
-      pressedFontWeight: 700
-    },
-    entryDescription: {
-      fontSize: 12,
-      lineHeight: 1.25,
-      fontWeight: 400,
-      pressedFontWeight: 500
-    },
-    titleMedium: {
-      fontSize: 16,
-      lineHeight: 1.35,
-      fontWeight: 600
-    },
-    bodyMedium: {
-      fontSize: 14,
-      lineHeight: 1.45,
-      fontWeight: 400
-    },
-    bodySmall: {
-      fontSize: 12,
-      lineHeight: 1.35,
-      fontWeight: 400
-    }
+    adminPageTitle: NDJC_TEXT_STYLES.pageTitle,
+    adminCloudTitle: NDJC_TEXT_STYLES.fieldLabel,
+    adminSectionLabel: NDJC_TEXT_STYLES.fieldLabel,
+    entryTitle: { ...NDJC_TEXT_STYLES.body, fontWeight: NDJC_TEXT.weights.medium, pressedFontWeight: NDJC_TEXT.weights.bold },
+    entryDescription: { ...NDJC_TEXT_STYLES.helper, pressedFontWeight: NDJC_TEXT.weights.medium },
+    titleMedium: NDJC_TEXT_STYLES.sectionTitle,
+    bodyMedium: NDJC_TEXT_STYLES.body,
+    bodySmall: NDJC_TEXT_STYLES.helper
   },
 
   spacing: {
@@ -199,19 +166,18 @@ export const NDJC_GLOBAL_UI_TOKENS = {
       height: 24,
       radius: 999,
       paddingX: 10,
-      fontSize: 12,
-      fontWeight: 650
+      fontSize: NDJC_TEXT.sizes.small,
+      fontWeight: NDJC_TEXT.weights.medium
     },
     button: {
       height: 48,
       radius: 16,
-      fontSize: 15,
-      fontWeight: 800
+      ...NDJC_TEXT_STYLES.button
     },
     input: {
       height: 48,
       radius: 16,
-      fontSize: 15
+      fontSize: NDJC_TEXT.sizes.body
     }
   },
 
@@ -248,8 +214,8 @@ export const APK_CORE_UI = {
   fieldMinHeight: 56,
   fieldPaddingX: 14,
   fieldPaddingY: 10,
-  fieldLabelSize: 12,
-  fieldTextSize: 15,
+  fieldLabelSize: NDJC_TEXT.sizes.label,
+  fieldTextSize: NDJC_TEXT.sizes.body,
   fieldIconSize: 20,
   fieldIndicatorWidth: 1.5,
 
@@ -257,7 +223,7 @@ export const APK_CORE_UI = {
   primaryButtonRadius: 16,
   primaryButtonPaddingX: 18,
   primaryButtonPaddingY: 12,
-  primaryButtonFontSize: 16,
+  primaryButtonFontSize: NDJC_TEXT.sizes.label,
   primaryButtonPressedScale: 0.965,
   primaryButtonElevation: '0 6px 14px rgba(0, 0, 0, 0.16)',
   primaryButtonPressedElevation: '0 2px 6px rgba(0, 0, 0, 0.10)',
@@ -268,7 +234,7 @@ export const APK_CORE_UI = {
   pillRadius: 999,
   pillPaddingX: 12,
   pillPaddingY: 4,
-  pillFontSize: 12,
+  pillFontSize: NDJC_TEXT.sizes.small,
   pillBorderWidth: 0,
   pillPressedScale: 0.985,
 
@@ -282,8 +248,8 @@ export const APK_CORE_UI = {
   inlineTabPaddingY: 6,
   inlineTabSelectedColor: APK_SHOWCASE_COLOR_TOKENS.accent,
   inlineTabUnselectedColor: 'rgba(0, 0, 0, 0.55)',
-  inlineTabSelectedWeight: 600,
-  inlineTabUnselectedWeight: 500,
+  inlineTabSelectedWeight: NDJC_TEXT.weights.medium,
+  inlineTabUnselectedWeight: NDJC_TEXT.weights.medium,
 
   checkboxSize: 24,
   checkboxRadius: 7,
@@ -316,29 +282,29 @@ export const APK_CORE_UI = {
   dialogDisabledActionColor: 'rgba(0, 0, 0, 0.30)',
   dialogDestructiveActionColor: '#e53935',
   dialogElevation: '0 10px 28px rgba(0, 0, 0, 0.22)',
-  dialogTitleSize: 22,
-  dialogTitleLineHeight: 1.2,
-  dialogMessageSize: 14,
-  dialogMessageLineHeight: 1.45,
+  dialogTitleSize: NDJC_TEXT.sizes.section,
+  dialogTitleLineHeight: NDJC_TEXT.lineHeights.body,
+  dialogMessageSize: NDJC_TEXT.sizes.label,
+  dialogMessageLineHeight: NDJC_TEXT.lineHeights.label,
   dialogButtonHeight: 40,
   dialogButtonPaddingX: 12,
   dialogButtonRadius: 999,
 
   emptyVerticalPadding: 32,
   emptyGap: 4,
-  emptyTitleSize: 14,
-  emptyTitleLineHeight: 1.35,
-  emptyTitleWeight: 400,
-  emptyMessageSize: 12,
-  emptyMessageLineHeight: 1.35,
-  emptyMessageWeight: 400,
+  emptyTitleSize: NDJC_TEXT.sizes.body,
+  emptyTitleLineHeight: NDJC_TEXT.lineHeights.body,
+  emptyTitleWeight: NDJC_TEXT.weights.regular,
+  emptyMessageSize: NDJC_TEXT.sizes.small,
+  emptyMessageLineHeight: NDJC_TEXT.lineHeights.small,
+  emptyMessageWeight: NDJC_TEXT.weights.regular,
   emptyTextColor: 'rgba(0, 0, 0, 0.70)',
 
   noMoreBalancedEdgeGap: 18,
   noMorePaddingTop: 16,
   noMorePaddingBottom: 24,
-  noMoreTextSize: 12,
-  noMoreLineHeight: 1.35,
+  noMoreTextSize: NDJC_TEXT.sizes.small,
+  noMoreLineHeight: NDJC_TEXT.lineHeights.label,
   noMoreTextColor: 'rgba(0, 0, 0, 0.45)',
 
   snackbarRadius: 16,
@@ -348,8 +314,8 @@ export const APK_CORE_UI = {
   snackbarShadow: '0 1px 3px rgba(0, 0, 0, 0.18)',
   snackbarBg: '#ffffff',
   snackbarTextColor: '#111827',
-  snackbarTextSize: 14,
-  snackbarTextLineHeight: 1.35,
+  snackbarTextSize: NDJC_TEXT.sizes.label,
+  snackbarTextLineHeight: NDJC_TEXT.lineHeights.label,
 
   syncBannerRadius: 16,
   syncBannerOuterPaddingX: 12,
@@ -360,8 +326,8 @@ export const APK_CORE_UI = {
   syncBannerBg: '#ffffff',
   syncBannerTextColor: '#111827',
   syncBannerActionColor: APK_SHOWCASE_COLOR_TOKENS.primary,
-  syncBannerTextSize: 14,
-  syncBannerTextLineHeight: 1.35
+  syncBannerTextSize: NDJC_TEXT.sizes.label,
+  syncBannerTextLineHeight: NDJC_TEXT.lineHeights.label
 } as const
 
 export const APK_EDIT_ITEM_UI = {
@@ -382,18 +348,18 @@ export const APK_EDIT_ITEM_UI = {
   saveHintTop: NDJC_GLOBAL_UI_TOKENS.rhythm.bottomActionTop,
   saveButtonTop: NDJC_GLOBAL_UI_TOKENS.spacing.md,
 
-  titleFontSize: 30,
-  titleLineHeight: 1.08,
-  titleFontWeight: 800,
-  titleLetterSpacing: '-0.045em',
+  titleFontSize: NDJC_TEXT.sizes.page,
+  titleLineHeight: NDJC_TEXT.lineHeights.page,
+  titleFontWeight: NDJC_TEXT.weights.heavy,
+  titleLetterSpacing: NDJC_TEXT.letterSpacing,
 
-  sectionTitleFontSize: 16,
-  sectionTitleLineHeight: 1.3,
-  sectionTitleFontWeight: 700,
+  sectionTitleFontSize: NDJC_TEXT.sizes.section,
+  sectionTitleLineHeight: NDJC_TEXT.lineHeights.body,
+  sectionTitleFontWeight: NDJC_TEXT.weights.bold,
 
-  labelFontSize: 12,
-  labelLineHeight: 1.25,
-  labelFontWeight: 650,
+  labelFontSize: NDJC_TEXT.sizes.label,
+  labelLineHeight: NDJC_TEXT.lineHeights.label,
+  labelFontWeight: NDJC_TEXT.weights.medium,
 
   bodySmallFontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
   bodySmallLineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
@@ -423,15 +389,15 @@ export const APK_EDIT_ITEM_UI = {
   fieldFocusedBackground: 'rgba(255, 255, 255, 0.88)',
   fieldPlaceholderColor: 'rgba(71, 84, 103, 0.68)',
   fieldPlaceholderOpacity: 1,
-  fieldPlaceholderFontWeight: 500,
+  fieldPlaceholderFontWeight: NDJC_TEXT.weights.medium,
 
   submitButtonHeight: 52,
   submitButtonTopGap: 22,
   submitButtonBottomGap: 18,
   submitButtonRadius: 18,
-  submitButtonFontSize: 15,
-  submitButtonFontWeight: 800,
-  submitButtonLineHeight: 20,
+  submitButtonFontSize: NDJC_TEXT.sizes.label,
+  submitButtonFontWeight: NDJC_TEXT.weights.medium,
+  submitButtonLineHeight: NDJC_TEXT.lineHeights.label,
   submitButtonShadow: `0 12px 24px rgba(${brandRgb}, 0.18)`,
   submitButtonPressedShadow: `0 8px 18px rgba(${brandRgb}, 0.14)`,
   submitButtonDisabledBg: 'rgba(15, 23, 42, 0.08)',

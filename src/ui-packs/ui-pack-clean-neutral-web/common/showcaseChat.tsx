@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
 import {
   APK_SHOWCASE_COLOR_TOKENS,
@@ -116,8 +117,8 @@ export const APK_CHAT_UI = {
   quotedBarPaddingY: 6,
   quotedBarBorderWidth: 1,
   quoteBlockGap: 3,
-  quoteLabelSize: 12,
-  quoteTextSize: 13,
+  quoteLabelSize: NDJC_TEXT.sizes.label,
+  quoteTextSize: NDJC_TEXT.sizes.label,
   quoteRailWidth: 2,
   quoteRailHeight: 22,
   quoteRailGap: 8,
@@ -177,9 +178,9 @@ export const apkConversationTitleBlockStyle: React.CSSProperties = {
 export const apkConversationTitleStyle: React.CSSProperties = {
   margin: 0,
   color: APK_CHAT_UI.black,
-  fontSize: 18,
-  lineHeight: 1.2,
-  fontWeight: 600,
+  fontSize: NDJC_TEXT.sizes.section,
+  lineHeight: NDJC_TEXT.lineHeights.body,
+  fontWeight: NDJC_TEXT.weights.medium,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap'
@@ -188,9 +189,9 @@ export const apkConversationTitleStyle: React.CSSProperties = {
 export const apkConversationSubtitleStyle: React.CSSProperties = {
   margin: 0,
   color: APK_CHAT_UI.black55,
-  fontSize: 12,
-  lineHeight: 1.2,
-  fontWeight: 400,
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.regular,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap'
@@ -244,9 +245,9 @@ export const apkChatTextareaStyle: React.CSSProperties = {
   color: APK_CHAT_UI.black,
   background: 'transparent',
   boxShadow: 'none',
-  fontSize: 16,
-  lineHeight: 1.35,
-  fontWeight: 400,
+  fontSize: NDJC_TEXT.sizes.body,
+  lineHeight: NDJC_TEXT.lineHeights.body,
+  fontWeight: NDJC_TEXT.weights.regular,
   resize: 'none',
   overflowY: 'hidden',
   fontFamily: 'inherit',
@@ -266,9 +267,9 @@ export function apkChatToolButtonStyle(disabled?: boolean): React.CSSProperties 
     color: disabled ? APK_CHAT_UI.black55 : APK_CHAT_UI.green,
     background: disabled ? APK_CHAT_UI.softSurface : `rgba(${APK_SHOWCASE_COLOR_TOKENS.primaryRgb}, 0.12)`,
     boxShadow: 'none',
-    fontSize: 12,
-    lineHeight: 1,
-    fontWeight: 600,
+    fontSize: NDJC_TEXT.sizes.small,
+    lineHeight: NDJC_TEXT.lineHeights.small,
+    fontWeight: NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     opacity: disabled ? 0.58 : 1,
     cursor: disabled ? 'not-allowed' : 'pointer'
@@ -303,9 +304,9 @@ export function apkChatPlusMenuItemStyle(disabled?: boolean): React.CSSPropertie
     color: disabled ? APK_CHAT_UI.black45 : APK_CHAT_UI.black85,
     background: 'transparent',
     boxShadow: 'none',
-    fontSize: 14,
-    lineHeight: 1,
-    fontWeight: 400,
+    fontSize: NDJC_TEXT.sizes.label,
+    lineHeight: NDJC_TEXT.lineHeights.label,
+    fontWeight: NDJC_TEXT.weights.regular,
     textAlign: 'left',
     whiteSpace: 'nowrap',
     opacity: disabled ? 0.58 : 1,
@@ -461,9 +462,9 @@ export function apkChatMessageMenuItemStyle(danger = false): React.CSSProperties
     color: danger ? APK_CHAT_UI.danger : APK_CHAT_UI.black85,
     background: 'transparent',
     boxShadow: 'none',
-    fontSize: 14,
-    lineHeight: 1,
-    fontWeight: 500,
+    fontSize: NDJC_TEXT.sizes.label,
+    lineHeight: NDJC_TEXT.lineHeights.label,
+    fontWeight: NDJC_TEXT.weights.medium,
     textAlign: 'left',
     cursor: 'pointer'
   }
@@ -504,9 +505,9 @@ return {
 export const apkChatTextStyle: React.CSSProperties = {
   margin: 0,
   color: NDJC_GLOBAL_UI_TOKENS.colors.textBody,
-  fontSize: 15,
-  lineHeight: 1.42,
-  fontWeight: 400,
+  fontSize: NDJC_TEXT.sizes.body,
+  lineHeight: NDJC_TEXT.lineHeights.body,
+  fontWeight: NDJC_TEXT.weights.regular,
   whiteSpace: 'pre-wrap',
   overflowWrap: 'anywhere',
   wordBreak: 'break-word'
@@ -514,9 +515,9 @@ export const apkChatTextStyle: React.CSSProperties = {
 
 export const apkChatTimeTextStyle: React.CSSProperties = {
   color: APK_CHAT_UI.black55,
-  fontSize: 11,
-  lineHeight: 1.2,
-  fontWeight: 400
+  fontSize: NDJC_TEXT.sizes.small,
+  lineHeight: NDJC_TEXT.lineHeights.small,
+  fontWeight: NDJC_TEXT.weights.regular
 }
 
 export const apkChatImageButtonBaseStyle: React.CSSProperties = {
@@ -600,7 +601,7 @@ export function apkPendingProductIconButtonStyle(kind: 'close' | 'send'): React.
     background: 'transparent',
     boxShadow: 'none',
     fontSize: 0,
-    lineHeight: 1,
+    lineHeight: NDJC_TEXT.lineHeights.small,
     cursor: 'pointer',
     WebkitTapHighlightColor: 'transparent'
   }
@@ -823,8 +824,8 @@ export function NdjcMenuItem({ variant, danger = false, disabled = false, type =
       width: '100%', minHeight: 44, border: 0, padding: '0 16px', display: 'flex',
       alignItems: 'center', justifyContent: 'flex-start',
       color: disabled ? 'rgba(0, 0, 0, 0.34)' : 'rgba(0, 0, 0, 0.90)',
-      background: APK_CHAT_UI.white, boxShadow: 'none', fontSize: 14, lineHeight: 1.35,
-      fontWeight: 400, textAlign: 'left', cursor: disabled ? 'default' : 'pointer'
+      background: APK_CHAT_UI.white, boxShadow: 'none', fontSize: NDJC_TEXT.sizes.label, lineHeight: NDJC_TEXT.lineHeights.label,
+      fontWeight: NDJC_TEXT.weights.regular, textAlign: 'left', cursor: disabled ? 'default' : 'pointer'
     }
   return <button {...props} type={type} disabled={disabled} style={{ ...itemStyle, ...style }} />
 }

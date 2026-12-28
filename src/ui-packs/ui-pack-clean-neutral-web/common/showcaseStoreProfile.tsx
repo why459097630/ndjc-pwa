@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import React from 'react'
 import mapMarkerSvgAsset from '../assets/map-marker.svg'
 import {
@@ -42,17 +43,17 @@ export const APK_STORE_PROFILE_UI = {
   sectionHeaderBarWidth: 2,
   sectionHeaderBarHeight: 14,
   sectionHeaderBarRadius: 999,
-  sectionHeaderTitleSize: 14,
-  sectionHeaderTitleLineHeight: 1.25,
-  sectionHeaderTitleWeight: 500,
+  sectionHeaderTitleSize: NDJC_TEXT.sizes.section,
+  sectionHeaderTitleLineHeight: NDJC_TEXT.lineHeights.body,
+  sectionHeaderTitleWeight: NDJC_TEXT.weights.bold,
 
   contactListGap: 0,
   contactCardRadius: 16,
   contactCardPaddingX: 16,
   contactRowHeight: 48,
   contactLabelWidth: 96,
-  contactLabelSize: 14,
-  contactValueSize: 14,
+  contactLabelSize: NDJC_TEXT.sizes.label,
+  contactValueSize: NDJC_TEXT.sizes.label,
   contactDividerHeight: 1,
 
   coverHeight: 150,
@@ -84,25 +85,25 @@ export const APK_STORE_PROFILE_UI = {
   cardGap: 6,
   cardBorderWidth: 1,
 
-  sectionTitleSize: 14,
-  sectionTitleLineHeight: 1.25,
-  sectionTitleWeight: 500,
+  sectionTitleSize: NDJC_TEXT.sizes.section,
+  sectionTitleLineHeight: NDJC_TEXT.lineHeights.body,
+  sectionTitleWeight: NDJC_TEXT.weights.bold,
 
-  bodySize: 15,
-  bodyLineHeight: 1.45,
-  bodyWeight: 400,
+  bodySize: NDJC_TEXT.sizes.body,
+  bodyLineHeight: NDJC_TEXT.lineHeights.body,
+  bodyWeight: NDJC_TEXT.weights.regular,
 
-  emptyBodySize: 12,
-  emptyBodyLineHeight: '20px',
+  emptyBodySize: NDJC_TEXT.sizes.body,
+  emptyBodyLineHeight: NDJC_TEXT.lineHeights.body,
 
-  labelSize: 12,
-  labelLineHeight: 1.2,
-  labelWeight: 500,
+  labelSize: NDJC_TEXT.sizes.label,
+  labelLineHeight: NDJC_TEXT.lineHeights.label,
+  labelWeight: NDJC_TEXT.weights.medium,
 
-  readOnlyLabelSize: 12,
-  readOnlyLabelLineHeight: 1.2,
-  readOnlyValueSize: 14,
-  readOnlyValueLineHeight: 1.45,
+  readOnlyLabelSize: NDJC_TEXT.sizes.label,
+  readOnlyLabelLineHeight: NDJC_TEXT.lineHeights.label,
+  readOnlyValueSize: NDJC_TEXT.sizes.label,
+  readOnlyValueLineHeight: NDJC_TEXT.lineHeights.label,
   profileReadOnlyGap: 2,
   profileFieldGap: 6,
   errorAlpha: 0.8,
@@ -139,8 +140,8 @@ export const apkStoreSectionTitleStyle: React.CSSProperties = {
   color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
   fontSize: NDJC_GLOBAL_UI_TOKENS.typography.titleMedium.fontSize,
   lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.titleMedium.lineHeight,
-  fontWeight: 700,
-  letterSpacing: '-0.2px'
+  fontWeight: NDJC_TEXT.weights.bold,
+  letterSpacing: NDJC_TEXT.letterSpacing
 }
 
 export const apkStoreBodyTextStyle: React.CSSProperties = {
@@ -165,7 +166,7 @@ export const apkStoreLabelStyle: React.CSSProperties = {
   color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
   fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
   lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-  fontWeight: 650
+  fontWeight: NDJC_TEXT.weights.medium
 }
 
 export const apkStoreValueStyle: React.CSSProperties = {
@@ -217,7 +218,7 @@ export function StoreProfileSectionHeader({ title }: { title: string }) {
   return (
     <div style={apkStoreSectionHeaderStyle}>
       <span style={apkStoreSectionHeaderBarStyle} aria-hidden="true" />
-      <h2 style={apkStoreSectionTitleStyle}>{title}</h2>
+      <h2 style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>{title}</h2>
     </div>
   )
 }
@@ -314,9 +315,9 @@ export const apkStoreEditRemoveButtonStyle: React.CSSProperties = {
   color: APK_STORE_EDIT_UI.black55,
   background: 'transparent',
   boxShadow: 'none',
-  fontSize: 14,
-  lineHeight: 1.2,
-  fontWeight: 500,
+  fontSize: NDJC_TEXT.sizes.label,
+  lineHeight: NDJC_TEXT.lineHeights.label,
+  fontWeight: NDJC_TEXT.weights.medium,
   cursor: 'pointer'
 }
 
@@ -347,7 +348,7 @@ export const apkStoreEditPickerTitleStyle: React.CSSProperties = {
   margin: 0,
   color: APK_STORE_EDIT_UI.black90,
   fontSize: APK_STORE_EDIT_UI.pickerTitleSize,
-  lineHeight: 1.25,
+  lineHeight: NDJC_TEXT.lineHeights.label,
   fontWeight: APK_STORE_EDIT_UI.pickerTitleWeight
 }
 
@@ -355,7 +356,7 @@ export const apkStoreEditPickerHintStyle: React.CSSProperties = {
   margin: 0,
   color: APK_STORE_EDIT_UI.black55,
   fontSize: APK_STORE_EDIT_UI.pickerHintSize,
-  lineHeight: 1.35,
+  lineHeight: NDJC_TEXT.lineHeights.label,
   fontWeight: APK_STORE_EDIT_UI.pickerHintWeight
 }
 
@@ -463,8 +464,8 @@ export function StoreProfileMapPreview({
             color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
             fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.fontSize,
             lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.lineHeight,
-            fontWeight: 700,
-            letterSpacing: '-0.15px',
+            fontWeight: NDJC_TEXT.weights.bold,
+            letterSpacing: NDJC_TEXT.letterSpacing,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap'
@@ -494,7 +495,7 @@ export function StoreProfileMapPreview({
             color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
             fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
             lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-            fontWeight: 700,
+            fontWeight: NDJC_TEXT.weights.bold,
             whiteSpace: 'nowrap'
           }}
         >
@@ -776,12 +777,10 @@ export function UniversalStoreBrandHeader({
               style={{
                 margin: 0,
                 color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
-                fontSize: 22,
-                lineHeight: 1.15,
-                fontWeight: 700,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
+                whiteSpace: 'nowrap',
+                ...NDJC_TEXT_STYLES.pageTitle
               }}
             >
               {title.trim() || 'Store'}
@@ -796,9 +795,9 @@ export function UniversalStoreBrandHeader({
                   padding: `${APK_STORE_PROFILE_UI.statusPaddingY}px ${APK_STORE_PROFILE_UI.statusPaddingX}px`,
                   color: '#FFFFFF',
                   background: APK_STORE_PROFILE_UI.pink,
-                  fontSize: 12,
-                  lineHeight: 1.25,
-                  fontWeight: 500,
+                  fontSize: NDJC_TEXT.sizes.small,
+                  lineHeight: NDJC_TEXT.lineHeights.small,
+                  fontWeight: NDJC_TEXT.weights.medium,
                   whiteSpace: 'nowrap'
                 }}
               >
@@ -882,9 +881,7 @@ export function UniversalStoreAboutSection({ description }: { description?: stri
               color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
               background: 'transparent',
               boxShadow: 'none',
-              fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
-              lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-              fontWeight: 650
+              ...NDJC_TEXT_STYLES.button
             }}
             onClick={() => setExpanded(value => !value)}
           >
@@ -980,7 +977,7 @@ export function UniversalStoreAppAboutSection({
               color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
               fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
               lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-              fontWeight: 500,
+              fontWeight: NDJC_TEXT.weights.medium,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -1004,9 +1001,6 @@ export function UniversalStoreAppAboutSection({
                 : NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
               background: 'transparent',
               boxShadow: 'none',
-              fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
-              lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-              fontWeight: cleanPrivacyUrl ? 700 : 400,
               textAlign: 'right',
               textDecoration: 'none',
               overflow: 'hidden',
@@ -1014,7 +1008,8 @@ export function UniversalStoreAppAboutSection({
               whiteSpace: 'nowrap',
               cursor: cleanPrivacyUrl ? 'pointer' : 'default',
               WebkitTapHighlightColor: 'transparent',
-              touchAction: 'manipulation'
+              touchAction: 'manipulation',
+              ...NDJC_TEXT_STYLES.button
             }}
             disabled={!cleanPrivacyUrl}
             onClick={() => {
@@ -1037,14 +1032,12 @@ export function UniversalStoreAppAboutSection({
             color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
             background: 'transparent',
             boxShadow: 'none',
-            fontSize: 12,
-            lineHeight: '16px',
-            fontWeight: 500,
             textAlign: 'center',
             textDecoration: 'none',
             cursor: cleanPoweredByUrl ? 'pointer' : 'default',
             WebkitTapHighlightColor: 'transparent',
-            touchAction: 'manipulation'
+            touchAction: 'manipulation',
+            ...NDJC_TEXT_STYLES.button
           }}
           disabled={!cleanPoweredByUrl}
           onClick={() => {
@@ -1055,7 +1048,7 @@ export function UniversalStoreAppAboutSection({
           <span
             style={{
               color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-              fontWeight: 650
+              fontWeight: NDJC_TEXT.weights.medium
             }}
           >
             Think It Done
@@ -1115,8 +1108,8 @@ export function UniversalStoreLocationSection({
                   color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
                   fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.fontSize,
                   lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.lineHeight,
-                  fontWeight: 700,
-                  letterSpacing: '-0.15px'
+                  fontWeight: NDJC_TEXT.weights.bold,
+                  letterSpacing: NDJC_TEXT.letterSpacing
                 }}
               >
                 Hours
@@ -1127,7 +1120,7 @@ export function UniversalStoreLocationSection({
                   color: NDJC_GLOBAL_UI_TOKENS.colors.textBody,
                   fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
                   lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-                  fontWeight: 500,
+                  fontWeight: NDJC_TEXT.weights.medium,
                   overflowWrap: 'anywhere',
                   wordBreak: 'break-word',
                   whiteSpace: 'pre-line'
@@ -1223,7 +1216,7 @@ export function UniversalContactRow({
           color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
           fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
           lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-          fontWeight: 600,
+          fontWeight: NDJC_TEXT.weights.medium,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -1250,7 +1243,7 @@ export function UniversalContactRow({
               : NDJC_GLOBAL_UI_TOKENS.colors.textBody,
             fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.fontSize,
             lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodyMedium.lineHeight,
-            fontWeight: 500,
+            fontWeight: NDJC_TEXT.weights.medium,
             overflowWrap: 'anywhere',
             wordBreak: 'break-word',
             whiteSpace: 'normal'
@@ -1271,8 +1264,8 @@ export function UniversalContactRow({
               color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
               background: NDJC_GLOBAL_UI_TOKENS.colors.surface,
               fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
-              lineHeight: 1,
-              fontWeight: 700,
+              lineHeight: NDJC_TEXT.lineHeights.label,
+              fontWeight: NDJC_TEXT.weights.bold,
               whiteSpace: 'nowrap'
             }}
           >
@@ -1359,7 +1352,7 @@ export function ProfileReadOnlyRow({ label, value }: { label: string; value?: st
           color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
           fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
           lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-          fontWeight: 500,
+          fontWeight: NDJC_TEXT.weights.medium,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -1377,7 +1370,7 @@ export function ProfileReadOnlyRow({ label, value }: { label: string; value?: st
           color: NDJC_GLOBAL_UI_TOKENS.colors.textBody,
           fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
           lineHeight: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.lineHeight,
-          fontWeight: 500,
+          fontWeight: NDJC_TEXT.weights.medium,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -1416,9 +1409,7 @@ export function StoreProfileHeaderBlock({
         style={{
           margin: 0,
           color: APK_STORE_PROFILE_UI.black,
-          fontSize: 24,
-          lineHeight: 1.18,
-          fontWeight: 600
+          ...NDJC_TEXT_STYLES.pageTitle
         }}
       >
         {title}
@@ -1429,9 +1420,9 @@ export function StoreProfileHeaderBlock({
           style={{
             margin: 0,
             color: APK_STORE_PROFILE_UI.ink2,
-            fontSize: 14,
-            lineHeight: 1.35,
-            fontWeight: 400
+            fontSize: NDJC_TEXT.sizes.label,
+            lineHeight: NDJC_TEXT.lineHeights.label,
+            fontWeight: NDJC_TEXT.weights.regular
           }}
         >
           {subtitle}
@@ -1443,7 +1434,7 @@ export function StoreProfileHeaderBlock({
 
 export function StoreSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="ndjc-store-section-title" style={apkStoreSectionTitleStyle}>
+    <h3 className="ndjc-store-section-title" style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle }}>
       {children}
     </h3>
   )

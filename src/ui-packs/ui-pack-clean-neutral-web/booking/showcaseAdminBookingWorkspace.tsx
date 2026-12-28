@@ -1,5 +1,6 @@
 'use client'
 
+import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import React from 'react'
 import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
 import type { ShowcaseEmployee } from '@/contracts/showcase-ui/employees'
@@ -37,7 +38,7 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
   const statusOptions = mode === 'list'
     ? statusOrder.filter(status => state.statusFilterOptions.includes(status))
     : state.statusFilterOptions.filter(status => status === 'All' || isCalendarBookingStatus(status))
-  const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: 12, fontWeight: 600,
+  const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: NDJC_TEXT.sizes.label, fontWeight: NDJC_TEXT.weights.medium,
     color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }
   return <section style={{ display: 'grid', gap: 0, minWidth: 0 }}>
     <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 40px', alignItems: 'center',
