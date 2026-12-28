@@ -10,6 +10,7 @@ const { NDJC_UI_COLORS } = await import('data:text/javascript;base64,' + Buffer.
 
 test('PWA shared colors match the approved palette', () => {
   assert.deepEqual(NDJC_UI_COLORS, {
+    outerBackground: '#DCE3EA',
     pageBackground: '#F1F5F9',
     cardBackground: '#FFFFFF',
     inputBackground: '#FFFFFF',
@@ -28,5 +29,8 @@ test('shared UI tokens and page shells use the palette', async () => {
   assert.match(tokens, /fieldBackground: NDJC_UI_COLORS\.inputBackground/)
   assert.match(tokens, /dialogContainerColor: NDJC_UI_COLORS\.modalBackground/)
   assert.match(layout, /pageBg: NDJC_UI_COLORS\.pageBackground/)
+  assert.match(layout, /outerBg: NDJC_UI_COLORS\.outerBackground/)
+  assert.match(layout, /background: APK_SHELL_UI\.outerBg/)
+  assert.match(layout, /background: APK_SHELL_UI\.pageBg/)
   assert.match(chat, /pageBg: NDJC_UI_COLORS\.pageBackground/)
 })

@@ -56,7 +56,7 @@ export const APK_SHELL_UI = {
   ink: NDJC_UI_COLORS.titleText,
   muted: '#4b5563',
   mutedText: 'rgba(0, 0, 0, 0.82)',
-  systemBarFallbackBg: NDJC_UI_COLORS.pageBackground,
+  outerBg: NDJC_UI_COLORS.outerBackground,
 
   phoneViewportWidth: '100%',
   phoneViewportHeight: '100dvh',
@@ -120,7 +120,7 @@ export const apkShellScreenStyle: React.CSSProperties = {
   minHeight: APK_SHELL_UI.screenMinHeight,
   display: 'grid',
   placeItems: 'center',
-  background: APK_SHELL_UI.systemBarFallbackBg,
+  background: APK_SHELL_UI.outerBg,
   overflow: 'hidden',
   overflowX: 'hidden',
   overscrollBehavior: 'none',
