@@ -1231,7 +1231,6 @@ export function NdjcToggleRow({
         gap: 12,
         color: labelColor || APK_CORE_UI.toggleLabelColor,
         background: 'transparent',
-        opacity: enabled ? 1 : APK_CORE_UI.toggleDisabledOpacity,
         cursor: enabled ? 'pointer' : 'not-allowed',
         ...NDJC_TEXT_STYLES.fieldLabel
       }}
@@ -1240,6 +1239,7 @@ export function NdjcToggleRow({
         style={{
           minWidth: 0,
           display: 'grid',
+          opacity: enabled ? 1 : APK_CORE_UI.toggleDisabledOpacity,
           gap: description ? 3 : 0
         }}
       >
@@ -1292,8 +1292,9 @@ export function NdjcToggleRow({
           border: 0,
           borderRadius: 999,
           padding: 0,
-          background: checked ? APK_CORE_UI.toggleCheckedTrackColor : APK_CORE_UI.toggleUncheckedTrackColor,
-          boxShadow: 'none',
+          background: !enabled ? APK_CORE_UI.toggleDisabledTrackColor
+            : checked ? APK_CORE_UI.toggleCheckedTrackColor : APK_CORE_UI.toggleUncheckedTrackColor,
+          boxShadow: enabled && !checked ? `inset 0 0 0 1px ${APK_CORE_UI.toggleUncheckedBorderColor}` : 'none',
           transition: 'background 120ms ease',
           cursor: enabled ? 'pointer' : 'not-allowed'
         }}
