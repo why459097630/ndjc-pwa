@@ -7,6 +7,8 @@ import {
   APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcControlPillButton, NdjcLoadingStatus,
   EditItemHeaderText, EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText
 } from '../showcaseCommonComponents'
+import { NdjcInfoValueRow } from '../common/showcaseEditItem'
+import { NdjcStatusBadge } from '../common/showcaseFeedback'
 
 const { colors, components, rhythm, spacing, shadow } = NDJC_GLOBAL_UI_TOKENS
 
@@ -15,27 +17,6 @@ const surfaceStyle: React.CSSProperties = {
   gap: rhythm.sectionTitleToContent,
   padding: `${components.card.paddingTop}px ${components.card.paddingX}px ${components.card.paddingBottom}px`,
   borderRadius: components.card.radius, background: colors.cardBackground, boxShadow: shadow.card
-}
-
-function StatusValue({ label, value }: { label: string; value: string }) {
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between',
-      gap: spacing.sm }}>
-      <EditItemBodySmallText>{label}</EditItemBodySmallText>
-      <span style={{ color: colors.textStrong, fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-        lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight, fontWeight: 600, overflowWrap: 'anywhere' }}>{value}</span>
-    </div>
-  )
-}
-
-function RenewalBadge({ children, positive = false }: { children: React.ReactNode; positive?: boolean }) {
-  return <span style={{
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    padding: `${spacing.xxs}px ${components.badge.paddingX}px`, borderRadius: components.badge.radius,
-    background: positive ? colors.successSoft : colors.brandSoft,
-    color: positive ? colors.success : colors.brandStrong,
-    fontSize: components.badge.fontSize, fontWeight: components.badge.fontWeight, lineHeight: 1.25
-  }}>{children}</span>
 }
 
 export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUiState; actions: CloudRenewalActions }) {
@@ -77,7 +58,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                     <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm,
                       color: colors.textMuted, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>
                       {option.dailyPriceLabel}
-                      {option.isBestValue && <RenewalBadge>Best value</RenewalBadge>}
+                      {option.isBestValue && <NdjcStatusBadge tone="accent">Best value</NdjcStatusBadge>}
                     </span>
                   </span>
                 </label>
@@ -87,8 +68,8 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
 
           {(state.availability === 'scheduled' || state.availability === 'payment') && state.options.length > 0 && <section style={surfaceStyle} aria-label="After this renewal">
             <EditItemSectionTitle title="After this renewal" />
-            <StatusValue label="Renewal start" value={state.renewalStartLabel} />
-            <StatusValue label="Estimated new expiry" value={state.estimatedEndLabel} />
+            <NdjcInfoValueRow label="Renewal start" value={state.renewalStartLabel} />
+            <NdjcInfoValueRow label="Estimated new expiry" value={state.estimatedEndLabel} />
             {state.renewalBasisText && <EditItemBodySmallText>{state.renewalBasisText}</EditItemBodySmallText>}
           </section>}
 

@@ -1,4 +1,7 @@
 'use client'
+import { NdjcListContent } from '../common/showcaseLayout'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { NdjcCenteredListState } from '../common/showcaseLayout'
 
 import type { ShowcaseEmployee } from '../../../contracts/showcase-ui/employees'
 import { canAssignEmployeeToService } from '../../../features/feature-showcase-web/employees/showcaseEmployeeServiceDomain'
@@ -558,16 +561,8 @@ export function ShowcaseAdminAppointmentManager({
                 load={actions.onLoadCalendar} readCached={actions.readCachedCalendar} onOpen={actions.onOpenBookingDetails} revision={calendarRevision} />
                 : <NdjcInlineEmptyState title="Calendar unavailable" message="Refresh and try again." verticalPadding={0} />
             ) : state.initialListLoading ? <NdjcListLoadingStatus text="Loading appointments…" /> : state.items.length ? (
-              <section
+              <NdjcListContent
                 className="ndjc-admin-appointments-list-items"
-                style={{
-                  width: '100%',
-                  maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                  margin: '0 auto',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
-                }}
               >
                 {state.items.map(item => {
                   const linkedItemAvailable = Boolean(
@@ -655,27 +650,17 @@ export function ShowcaseAdminAppointmentManager({
                   endText="No more appointments"
                   onLoadMore={actions.onLoadMore}
                 />
-              </section>
+              </NdjcListContent>
             ) : (
-              <section
+              <NdjcCenteredListState
                 className="ndjc-admin-appointments-empty-wrap"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  minHeight: 0,
-                  maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                  margin: '0 auto',
-                  display: 'grid',
-                  placeItems: 'center',
-                  boxSizing: 'border-box'
-                }}
               >
                 <NdjcInlineEmptyState
                   title="No appointment requests yet"
                   message="New customer requests will appear here after customers submit a booking."
                   verticalPadding={0}
                 />
-              </section>
+              </NdjcCenteredListState>
             )}
           </section>
 
@@ -725,15 +710,10 @@ export function ShowcaseAdminAppointmentManager({
                   gap: adminAppointmentsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
                 }}
               >
-                <h1
+                <NdjcPageTitle
                   style={{
                     margin: 0,
                     color: NDJC_ADMIN_TOOL_UI.emphasis,
-                    fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                    letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                    textRendering: 'geometricPrecision',
                     transformOrigin: 'left top',
                     transform: adminAppointmentsHeaderCollapsed
                       ? 'translateY(-3px) scale(0.78)'
@@ -743,7 +723,7 @@ export function ShowcaseAdminAppointmentManager({
                   }}
                 >
                   Appointments
-                </h1>
+                </NdjcPageTitle>
 
                 <p
                   style={{

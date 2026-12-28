@@ -1,4 +1,7 @@
 'use client'
+import { EditItemErrorText } from '../common/showcaseEditItem'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
 
 import React from 'react'
 import { SHOWCASE_MIN_PASSWORD_LENGTH, validateShowcasePasswordChange } from '@/contracts/showcasePasswordRules'
@@ -85,33 +88,20 @@ export function ShowcaseChangePassword({
               alignItems: 'stretch'
             }}
           >
-            <h1
+            <NdjcPageTitle
               style={{
                 margin: 0,
                 color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
-                fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                textRendering: 'geometricPrecision'
               }}
             >
               Change password
-            </h1>
+            </NdjcPageTitle>
 
             <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
-            <p
-              style={{
-                margin: 0,
-                color: APK_EDIT_ITEM_UI.body70,
-                fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
-              }}
-            >
+            <EditItemBodyText>
               Update your credentials for this account.
-            </p>
+            </EditItemBodyText>
 
             <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
 
@@ -155,17 +145,9 @@ export function ShowcaseChangePassword({
 
             <div style={{ height: 6, flexShrink: 0 }} />
 
-            <p
-              style={{
-                margin: 0,
-                color: APK_EDIT_ITEM_UI.body55,
-                fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-              }}
-            >
+            <EditItemBodySmallText>
               Use at least 8 characters. Avoid common passwords.
-            </p>
+            </EditItemBodySmallText>
 
             <div style={{ height: APK_EDIT_ITEM_UI.fieldGap, flexShrink: 0 }} />
 
@@ -189,34 +171,17 @@ export function ShowcaseChangePassword({
 
             <div style={{ height: 4, flexShrink: 0 }} />
 
-            <p
-              style={{
-                margin: 0,
-                color: APK_EDIT_ITEM_UI.body55,
-                fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-              }}
-            >
+            <EditItemBodySmallText>
               Must match the new password.
-            </p>
+            </EditItemBodySmallText>
 
             {error ? (
               <>
                 <div style={{ height: 10, flexShrink: 0 }} />
 
-                <p
-                  className="ndjc-error-text"
-                  style={{
-                    margin: 0,
-                    color: APK_EDIT_ITEM_UI.error80,
-                    fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                  }}
-                >
+                <EditItemErrorText className="ndjc-error-text">
                   {error}
-                </p>
+                </EditItemErrorText>
               </>
             ) : null}
 

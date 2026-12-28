@@ -1,4 +1,7 @@
 'use client'
+import { NdjcListContent } from '../common/showcaseLayout'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { NdjcCenteredListState } from '../common/showcaseLayout'
 import { BookingDepositInfo, bookingDepositHistoryDisclosure } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 
@@ -682,16 +685,8 @@ return (
             }}
           >
             {state.initialListLoading ? <NdjcListLoadingStatus text="Loading bookings…" /> : state.items.length ? (
-              <section
+              <NdjcListContent
                 className="ndjc-bookings-list-items"
-                style={{
-                  width: '100%',
-                  maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                  margin: '0 auto',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
-                }}
               >
                 {state.items.map(item => (
                   <AppointmentCard
@@ -711,26 +706,17 @@ return (
                   endText="No more bookings"
                   onLoadMore={actions.onLoadMore}
                 />
-              </section>
+              </NdjcListContent>
             ) : (
-              <section
+              <NdjcCenteredListState
                 className="ndjc-bookings-empty-wrap"
-                style={{
-                  width: '100%',
-                  maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                  height: '100%',
-                  minHeight: 0,
-                  margin: '0 auto',
-                  display: 'grid',
-                  placeItems: 'center'
-                }}
               >
                 <NdjcInlineEmptyState
                   title="No bookings yet"
                   message="Your appointment requests will appear here after you submit a booking."
                   verticalPadding={0}
                 />
-              </section>
+              </NdjcCenteredListState>
             )}
           </section>
         </NdjcCustomerPullRefreshContainer>
@@ -780,15 +766,10 @@ return (
                 gap: bookingsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
               }}
             >
-              <h1
+              <NdjcPageTitle
                 style={{
                   margin: 0,
                   color: NDJC_ADMIN_TOOL_UI.emphasis,
-                  fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                  letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                  textRendering: 'geometricPrecision',
                   transformOrigin: 'left top',
                   transform: bookingsHeaderCollapsed
                     ? 'translateY(-3px) scale(0.78)'
@@ -798,7 +779,7 @@ return (
                 }}
               >
                 My bookings
-              </h1>
+              </NdjcPageTitle>
 
               <p
                 style={{

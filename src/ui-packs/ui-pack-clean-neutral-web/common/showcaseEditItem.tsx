@@ -11,6 +11,7 @@ import {
 } from './showcaseControls'
 import { NdjcSpinner } from './showcaseLayout'
 import { NDJC_ADMIN_TOOL_UI } from './showcaseAdmin'
+import { NdjcPageTitle } from './showcaseTypography'
 
 const CATEGORY_TEXT_CHIP_PADDING_X = 12
 const CATEGORY_TEXT_CHIP_FONT_SIZE = 12
@@ -564,32 +565,17 @@ export function EditItemHeaderText({
         gap: APK_EDIT_ITEM_UI.smallGap
       }}
     >
-      <h1
+      <NdjcPageTitle
         style={{
           margin: 0,
           color: APK_EDIT_ITEM_UI.black,
-          fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-          lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-          fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-          letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-          textRendering: 'geometricPrecision',
           whiteSpace: 'pre-line'
         }}
       >
         {title}
-      </h1>
+      </NdjcPageTitle>
 
-      <p
-        style={{
-          margin: 0,
-          color: APK_EDIT_ITEM_UI.body70,
-          fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-          lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-          fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
-        }}
-      >
-        {subtitle}
-      </p>
+      <EditItemBodyText>{subtitle}</EditItemBodyText>
     </section>
   )
 }
@@ -622,19 +608,7 @@ export function EditItemSectionTitle({
         {title}
       </h2>
 
-      {subtitle ? (
-        <p
-          style={{
-            margin: 0,
-            color: APK_EDIT_ITEM_UI.body55,
-            fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-            lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-            fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-          }}
-        >
-          {subtitle}
-        </p>
-      ) : null}
+      {subtitle ? <EditItemBodySmallText>{subtitle}</EditItemBodySmallText> : null}
     </section>
   )
 }
@@ -661,15 +635,26 @@ export function EditItemBodySmallText({
   )
 }
 
-export function EditItemErrorText({ children }: { children: React.ReactNode }) {
+export function EditItemBodyText({ children }: { children: React.ReactNode }) {
+  return <p style={{
+    margin: 0,
+    color: APK_EDIT_ITEM_UI.body70,
+    fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
+    lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
+    fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
+  }}>{children}</p>
+}
+
+export function EditItemErrorText({ children, style, ...props }: React.ComponentPropsWithoutRef<'p'>) {
   return (
-    <p
+    <p {...props}
       style={{
         margin: 0,
         color: APK_EDIT_ITEM_UI.error80,
         fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
         lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-        fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
+        fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight,
+        ...style
       }}
     >
       {children}
@@ -677,26 +662,35 @@ export function EditItemErrorText({ children }: { children: React.ReactNode }) {
   )
 }
 
-export const EditItemFieldBlock = React.forwardRef<HTMLElement, {
-  children: React.ReactNode
+export const EditItemFieldBlock = React.forwardRef<HTMLElement, React.ComponentPropsWithoutRef<'section'> & {
+  as?: 'section' | 'div'
+  error?: string | null
+  errorRole?: 'alert' | 'status'
 }>(function EditItemFieldBlock(
   {
-    children
+    children, as: Element = 'section', error, errorRole, className, style, ...props
   },
   ref
 ) {
+  const setRef = React.useCallback((node: HTMLElement | null) => {
+    if (typeof ref === 'function') return ref(node)
+    if (ref) ref.current = node
+  }, [ref])
   return (
-    <section
-      ref={ref}
-      className="ndjc-apk-edit-field-block"
+    <Element
+      {...props}
+      ref={setRef}
+      className={cx('ndjc-apk-edit-field-block', className)}
       style={{
         width: '100%',
         display: 'grid',
-        gap: APK_EDIT_ITEM_UI.labelGap
+        gap: APK_EDIT_ITEM_UI.labelGap,
+        ...style
       }}
     >
       {children}
-    </section>
+      {error && <EditItemErrorText role={errorRole}>{error}</EditItemErrorText>}
+    </Element>
   )
 })
 
@@ -724,6 +718,25 @@ export function EditItemSectionCard({
       {children}
     </section>
   )
+}
+
+export function EditItemSectionGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return <EditItemSectionCard>
+    <section style={{ width: '100%', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
+      <EditItemSectionTitle title={title} />
+      <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField }}>{children}</div>
+    </section>
+  </EditItemSectionCard>
+}
+
+export function NdjcInfoValueRow({ label, value }: { label: string; value: string }) {
+  return <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline',
+    justifyContent: 'space-between', gap: NDJC_GLOBAL_UI_TOKENS.spacing.sm }}>
+    <EditItemBodySmallText>{label}</EditItemBodySmallText>
+    <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong,
+      fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize, lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
+      fontWeight: 600, overflowWrap: 'anywhere' }}>{value}</span>
+  </div>
 }
 
 export function EditItemModernTextField(props: {

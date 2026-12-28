@@ -1,6 +1,9 @@
 'use client'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { EditItemBodySmallText, EditItemBodyText, EditItemErrorText } from '../common/showcaseEditItem'
 
 import React from 'react'
+import { EditItemFieldBlock, EditItemSectionTitle } from '../common/showcaseEditItem'
 import { utf8ByteLength, trimToUtf8Bytes } from '@/lib/text/utf8'
 import type {
   ShowcaseStoreProfileActions,
@@ -10,8 +13,6 @@ import {
   NDJC_GLOBAL_UI_TOKENS,
   APK_EDIT_ITEM_UI,
   APK_STORE_EDIT_UI,
-  apkStoreEditSectionTitleStyle,
-  apkStoreEditSectionSubtitleStyle,
   apkStoreEditSectionBottomSpacerStyle,
   NdjcTextField,
   NdjcUnifiedBackground,
@@ -27,14 +28,7 @@ import {
 } from '../showcaseCommonComponents'
 
 function ProfileField({
-  label,
-  value,
-  onChange,
-  multiline,
-  enabled = true,
-  isError = false,
-  errorText,
-  placeholder
+  label, value, onChange, multiline, enabled = true, isError = false, errorText, placeholder
 }: {
   label: string
   value: string
@@ -45,68 +39,17 @@ function ProfileField({
   errorText?: string | null
   placeholder?: string
 }) {
-  return (
-    <section
-      className="ndjc-apk-field-block"
-      style={{
-        width: '100%',
-        display: 'grid',
-        gap: APK_STORE_EDIT_UI.fieldGap
-      }}
-    >
-      <NdjcTextField
-        label={label}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        multiline={multiline}
-        disabled={!enabled}
-        isError={isError}
-        minLines={multiline ? 4 : 1}
-      />
-
-      {errorText ? (
-        <p
-          style={{
-            margin: 0,
-            color: APK_STORE_EDIT_UI.error80,
-            fontSize: 12,
-            lineHeight: 1.35,
-            fontWeight: 400
-          }}
-        >
-          {errorText}
-        </p>
-      ) : null}
-    </section>
-  )
+  return <EditItemFieldBlock className="ndjc-apk-field-block" style={{ gap: APK_STORE_EDIT_UI.fieldGap }} error={errorText}>
+    <NdjcTextField label={label} value={value} onChange={onChange} placeholder={placeholder}
+      multiline={multiline} disabled={!enabled} isError={isError} minLines={multiline ? 4 : 1} />
+  </EditItemFieldBlock>
 }
 
-function StoreEditSectionTitle({
-  children,
-  subtitle
-}: {
-  children: React.ReactNode
-  subtitle?: string | null
-}) {
-  return (
-    <section
-      className="ndjc-store-edit-section-title"
-      style={{
-        width: '100%',
-        display: 'grid',
-        gap: 0
-      }}
-    >
-      <h2 style={apkStoreEditSectionTitleStyle}>{children}</h2>
-
-      {subtitle?.trim() ? (
-        <p style={apkStoreEditSectionSubtitleStyle}>{subtitle}</p>
-      ) : null}
-
-      <div style={apkStoreEditSectionBottomSpacerStyle} aria-hidden="true" />
-    </section>
-  )
+function StoreEditSectionTitle({ children, subtitle }: { children: string; subtitle?: string | null }) {
+  return <section className="ndjc-store-edit-section-title" style={{ width: '100%', display: 'grid', gap: 0 }}>
+    <EditItemSectionTitle title={children} subtitle={subtitle} />
+    <div style={apkStoreEditSectionBottomSpacerStyle} aria-hidden="true" />
+  </section>
 }
 
 function StoreEditDescriptionCounterRow({
@@ -297,33 +240,20 @@ export function ShowcaseStoreProfileEdit({
               gap: 0
             }}
           >
-            <h1
+            <NdjcPageTitle
               style={{
                 margin: 0,
                 color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
-                fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                textRendering: 'geometricPrecision'
               }}
             >
               Edit Store Profile
-            </h1>
+            </NdjcPageTitle>
 
             <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
-            <p
-              style={{
-                margin: 0,
-                color: APK_EDIT_ITEM_UI.body70,
-                fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
-              }}
-            >
+            <EditItemBodyText>
               Update your public store information shown to customers.
-            </p>
+            </EditItemBodyText>
 
             <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
 
@@ -562,21 +492,13 @@ Sun: Closed`}
                 </section>
 
                 {contactRequiredError || contactDuplicateError || extraLocalError ? (
-                  <p
-                    style={{
-                      margin: 0,
-                      color: APK_EDIT_ITEM_UI.error80,
-                      fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                      lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                      fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                    }}
-                  >
+                  <EditItemErrorText>
                     {contactRequiredError
                       ? 'A contact item is incomplete (Name/Value). Please complete it or remove it before saving.'
                       : contactDuplicateError
                         ? 'This contact is already added.'
                         : extraLocalError}
-                  </p>
+                  </EditItemErrorText>
                 ) : null}
 
                 <section
@@ -727,17 +649,9 @@ Sun: Closed`}
 
             <div style={{ height: APK_EDIT_ITEM_UI.submitButtonBottomGap, flexShrink: 0 }} />
 
-            <p
-              style={{
-                margin: 0,
-                color: APK_EDIT_ITEM_UI.body55,
-                fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-              }}
-            >
+            <EditItemBodySmallText>
               Changes are saved immediately and reflected in your public profile.
-            </p>
+            </EditItemBodySmallText>
           </section>
         </section>
       </section>

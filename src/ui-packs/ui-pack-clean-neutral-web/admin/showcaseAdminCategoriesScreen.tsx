@@ -1,4 +1,6 @@
 'use client'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { EditItemSectionTitle, EditItemBodySmallText } from '../common/showcaseEditItem'
 
 import React from 'react'
 import type {
@@ -115,61 +117,30 @@ export function ShowcaseAdminCategories({
                 flexDirection: 'column'
               }}
             >
-              <h1
+              <NdjcPageTitle
                 style={{
                   margin: 0,
                   color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
-                  fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                  letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                  textRendering: 'geometricPrecision'
                 }}
               >
                 Categories
-              </h1>
+              </NdjcPageTitle>
 
               <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
-              <p
-                style={{
-                  margin: 0,
-                  color: APK_EDIT_ITEM_UI.body55,
-                  fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                }}
-              >
+              <EditItemBodySmallText>
                 Create, reorder, rename, or delete item categories.
-              </p>
+              </EditItemBodySmallText>
 
               <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
 
-              <h2
-                style={{
-                  margin: 0,
-                  color: APK_EDIT_ITEM_UI.sectionLabelColor,
-                  fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.sectionTitleLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.sectionTitleFontWeight
-                }}
-              >
-                Create category
-              </h2>
+              <EditItemSectionTitle title="Create category" />
 
               <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
-              <p
-                style={{
-                  margin: 0,
-                  color: APK_EDIT_ITEM_UI.body55,
-                  fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                }}
-              >
+              <EditItemBodySmallText>
                 Category names must be unique.
-              </p>
+              </EditItemBodySmallText>
 
               <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
 
@@ -201,31 +172,13 @@ export function ShowcaseAdminCategories({
 
               <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
 
-              <h2
-                style={{
-                  margin: 0,
-                  color: APK_EDIT_ITEM_UI.sectionLabelColor,
-                  fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.sectionTitleLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.sectionTitleFontWeight
-                }}
-              >
-                Manage categories
-              </h2>
+              <EditItemSectionTitle title="Manage categories" />
 
               <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
-              <p
-                style={{
-                  margin: 0,
-                  color: APK_EDIT_ITEM_UI.body55,
-                  fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                }}
-              >
+              <EditItemBodySmallText>
                 Select a category to rename, delete, or move it.
-              </p>
+              </EditItemBodySmallText>
 
               <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
 
@@ -333,31 +286,13 @@ export function ShowcaseAdminCategories({
 
               <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
 
-              <h2
-                style={{
-                  margin: 0,
-                  color: APK_EDIT_ITEM_UI.sectionLabelColor,
-                  fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.sectionTitleLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.sectionTitleFontWeight
-                }}
-              >
-                All categories
-              </h2>
+              <EditItemSectionTitle title="All categories" />
 
               <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
-              <p
-                style={{
-                  margin: 0,
-                  color: APK_EDIT_ITEM_UI.body55,
-                  fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                }}
-              >
+              <EditItemBodySmallText>
                 Tap a category to select it for management.
-              </p>
+              </EditItemBodySmallText>
 
               <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
 

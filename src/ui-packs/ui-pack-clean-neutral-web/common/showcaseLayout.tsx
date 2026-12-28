@@ -29,6 +29,21 @@ export type ShowcaseBottomBarTab =
 
 export const NdjcBottomBarHostContext = React.createContext<React.ReactNode>(null)
 
+export function NdjcCenteredListState({ style, ...props }: React.ComponentPropsWithoutRef<'section'>) {
+  return <section {...props} style={{
+    width: '100%', height: '100%', minHeight: 0,
+    maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth, margin: '0 auto',
+    display: 'grid', placeItems: 'center', boxSizing: 'border-box', ...style
+  }} />
+}
+
+export function NdjcListContent({ style, ...props }: React.ComponentPropsWithoutRef<'section'>) {
+  return <section {...props} style={{
+    width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth, margin: '0 auto',
+    display: 'flex', flexDirection: 'column', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xs, ...style
+  }} />
+}
+
 export const APK_SHELL_UI = {
   black: '#000000',
   white: '#ffffff',

@@ -1,4 +1,7 @@
 'use client'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+
+import { EditItemFieldBlock } from '../common/showcaseEditItem'
 
 import React from 'react'
 import type {
@@ -15,7 +18,6 @@ import {
   NDJC_GLOBAL_UI_TOKENS,
   EditItemSectionCard,
   EditItemSectionTitle,
-  EditItemErrorText,
   DeleteConfirmDialog,
   NdjcAdminEntryIcon,
   NdjcBaseDialog,
@@ -58,12 +60,8 @@ function EmployeeTrashIcon() {
 }
 
 function EmployeeField({ error, children }: { error?: string; children: React.ReactNode }) {
-  return (
-    <div data-employee-error={error ? 'true' : undefined} style={{ display: 'grid', gap: 6 }}>
-      {children}
-      {error && <EditItemErrorText>{error}</EditItemErrorText>}
-    </div>
-  )
+  return <EditItemFieldBlock as="div" data-employee-error={error ? 'true' : undefined}
+    style={{ gap: 6 }} error={error}>{children}</EditItemFieldBlock>
 }
 
 function ShiftFields({ value, onChange, errors = {}, prefix = '' }: {
@@ -177,11 +175,9 @@ function EmployeeList({
           margin: '0 auto', display: 'flex', flexDirection: 'column',
           gap: collapsed ? 4 : APK_EDIT_ITEM_UI.sectionCardGap }}>
           <div style={{ display: 'grid', gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint }}>
-            <h1 style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
-              fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-              fontWeight: APK_EDIT_ITEM_UI.titleFontWeight, letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
+            <NdjcPageTitle style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
               transformOrigin: 'left top', transform: collapsed ? 'scale(0.78)' : 'scale(1)',
-              transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)' }}>Employees</h1>
+              transition: 'transform 180ms cubic-bezier(0.2, 0, 0, 1)' }}>Employees</NdjcPageTitle>
             {!collapsed && (
               <p style={{ margin: 0, color: APK_EDIT_ITEM_UI.body70,
                 fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize, lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight }}>
@@ -349,11 +345,9 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
         boxSizing: 'border-box', WebkitOverflowScrolling: 'touch' }}>
         <div style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
           margin: '0 auto', display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>
-          <h1 style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
-            fontSize: APK_EDIT_ITEM_UI.titleFontSize, lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-            fontWeight: APK_EDIT_ITEM_UI.titleFontWeight, letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing }}>
+          <NdjcPageTitle style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary }}>
             Employee schedule
-          </h1>
+          </NdjcPageTitle>
           {message && <p role="status" style={{ margin: 0, color: APK_EDIT_ITEM_UI.body55 }}>{message}</p>}
           <>
             <fieldset disabled={busy || actions.readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: APK_EDIT_ITEM_UI.sectionCardGap }}>

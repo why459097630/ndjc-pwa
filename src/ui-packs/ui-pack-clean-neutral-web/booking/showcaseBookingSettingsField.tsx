@@ -2,7 +2,7 @@
 
 import React from 'react'
 import type { BookingSettingsIssue } from '@/contracts/showcase-ui/booking'
-import { APK_EDIT_ITEM_UI } from '../showcaseCommonComponents'
+import { EditItemFieldBlock } from '../common/showcaseEditItem'
 
 export function BookingSettingsField({ field, issue, children }: {
   field: BookingSettingsIssue['field']
@@ -10,9 +10,8 @@ export function BookingSettingsField({ field, issue, children }: {
   children: React.ReactNode
 }) {
   const invalid = issue?.field === field
-  return <div data-booking-field={field} style={{ display: 'grid', minWidth: 0, gap: 4 }}>
+  return <EditItemFieldBlock as="div" data-booking-field={field} style={{ gap: 4 }}
+    error={invalid ? issue.message : undefined} errorRole="alert">
     {children}
-    {invalid && <span role="alert" style={{ color: APK_EDIT_ITEM_UI.error80,
-      fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize }}>{issue.message}</span>}
-  </div>
+  </EditItemFieldBlock>
 }

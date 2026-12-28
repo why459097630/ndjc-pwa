@@ -1,4 +1,6 @@
 'use client'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
 
 import React from 'react'
 import type {
@@ -519,44 +521,23 @@ export function ShowcaseAdminAnnouncementEdit({
                   gap: APK_EDIT_ITEM_UI.titleToHint
                 }}
               >
-                <h1
+                <NdjcPageTitle
                   style={{
                     margin: 0,
                     color: NDJC_ADMIN_TOOL_UI.emphasis,
-                    fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                    letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                    textRendering: 'geometricPrecision'
                   }}
                 >
                   <span style={{ display: 'block' }}>Publish</span>
                   <span style={{ display: 'block' }}>announcement</span>
-                </h1>
+                </NdjcPageTitle>
 
-                <p
-                  style={{
-                    margin: 0,
-                    color: APK_EDIT_ITEM_UI.body70,
-                    fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
-                  }}
-                >
+                <EditItemBodyText>
                   Only one announcement can be published at a time.
-                </p>
+                </EditItemBodyText>
 
-                <p
-                  style={{
-                    margin: 0,
-                    color: APK_EDIT_ITEM_UI.body55,
-                    fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                  }}
-                >
+                <EditItemBodySmallText>
                   {state.draftItems.length} drafts
-                </p>
+                </EditItemBodySmallText>
               </section>
 
               <section

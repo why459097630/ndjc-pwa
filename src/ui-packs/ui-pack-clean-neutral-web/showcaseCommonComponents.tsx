@@ -1,5 +1,9 @@
 'use client'
 
+export { NdjcPageTitle } from './common/showcaseTypography'
+export { NdjcCenteredListState, NdjcListContent } from './common/showcaseLayout'
+export { EditItemBodyText, EditItemSectionGroup, NdjcInfoValueRow } from './common/showcaseEditItem'
+
 export { NdjcStatusBadge } from './common/showcaseFeedback'
 export { NdjcTimePicker } from './common/showcaseTimePicker'
 export { NdjcDatePicker } from './common/showcaseDatePicker'
@@ -635,8 +639,6 @@ import {
   apkStoreInfoLineButtonStyle,
   apkStoreCardSurfaceStyle,
   apkStoreContactCardStyle,
-  apkStoreEditSectionTitleStyle,
-  apkStoreEditSectionSubtitleStyle,
   apkStoreEditSectionBottomSpacerStyle,
   apkStoreEditColumnStyle,
   apkStoreEditRowStyle,
@@ -680,8 +682,6 @@ export {
   apkStoreInfoLineButtonStyle,
   apkStoreCardSurfaceStyle,
   apkStoreContactCardStyle,
-  apkStoreEditSectionTitleStyle,
-  apkStoreEditSectionSubtitleStyle,
   apkStoreEditSectionBottomSpacerStyle,
   apkStoreEditColumnStyle,
   apkStoreEditRowStyle,
@@ -1945,18 +1945,9 @@ export function StoreProfileLogoPicker({
       </section>
 
       {errorMessage ? (
-        <p
-          className="ndjc-error-text"
-          style={{
-            margin: 0,
-            color: APK_EDIT_ITEM_UI.error80,
-            fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-            lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-            fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-          }}
-        >
+        <EditItemErrorText className="ndjc-error-text">
           {errorMessage}
-        </p>
+        </EditItemErrorText>
       ) : null}
     </section>
   )
@@ -2032,18 +2023,9 @@ export function StoreProfileCoverPicker({
       </section>
 
       {errorMessage ? (
-        <p
-          className="ndjc-error-text"
-          style={{
-            margin: 0,
-            color: APK_EDIT_ITEM_UI.error80,
-            fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-            lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-            fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-          }}
-        >
+        <EditItemErrorText className="ndjc-error-text">
           {errorMessage}
-        </p>
+        </EditItemErrorText>
       ) : null}
     </section>
   )

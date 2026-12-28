@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { EditItemSectionGroup as SettingsGroup } from '../common/showcaseEditItem'
 import { BookingSettingsField } from './showcaseBookingSettingsField'
 import { BookingDepositSettings } from './showcaseBookingDepositSettings'
 import { bookingTimeZoneLabel, bookingTimeZoneOptions } from '@/features/feature-showcase-web/booking/showcaseBookingTimeZoneDomain'
@@ -9,18 +10,9 @@ import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState
 import {
   APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS,
   NdjcUnifiedBackground, NdjcSnackbarHost, NdjcTimePicker, NdjcSelectField, NdjcToggleRow,
-  NdjcPillButton, NdjcControlPillButton, EditItemSectionTitle, EditItemSectionCard, EditItemBodySmallText, EditItemHeaderText,
+  NdjcPillButton, NdjcControlPillButton, EditItemBodySmallText, EditItemHeaderText,
   NdjcBaseDialog, normalizeAppointmentTimeText, splitAppointmentAvailableHours
 } from '../showcaseCommonComponents'
-
-function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  return <EditItemSectionCard>
-    <section style={{ width: '100%', display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
-      <EditItemSectionTitle title={title} />
-      <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField }}>{children}</div>
-    </section>
-  </EditItemSectionCard>
-}
 
 function BookingSettingLabel({ children }: { children: React.ReactNode }) {
   return <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong, fontSize: APK_EDIT_ITEM_UI.labelFontSize,

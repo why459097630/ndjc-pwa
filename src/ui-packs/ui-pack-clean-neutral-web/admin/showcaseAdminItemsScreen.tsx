@@ -1,4 +1,6 @@
 'use client'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { EditItemBodySmallText } from '../common/showcaseEditItem'
 
 import React from 'react'
 import type {
@@ -258,15 +260,10 @@ export function ShowcaseAdminItems({
     gap: adminItemsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
   }}
 >
-<h1
+<NdjcPageTitle
   style={{
     margin: 0,
     color: NDJC_ADMIN_TOOL_UI.emphasis,
-    fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-    lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-    fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-    letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-    textRendering: 'geometricPrecision',
     transformOrigin: 'left top',
     transform: adminItemsHeaderCollapsed ? 'translateY(-3px) scale(0.78)' : 'translateY(0) scale(1)',
     willChange: 'transform',
@@ -274,7 +271,7 @@ export function ShowcaseAdminItems({
   }}
 >
   Items
-</h1>
+</NdjcPageTitle>
 
   <p
     style={{
@@ -426,17 +423,9 @@ export function ShowcaseAdminItems({
               useOuterHorizontalPadding={false}
             />
 
-            <p
-              style={{
-                margin: 0,
-                color: APK_EDIT_ITEM_UI.body55,
-                fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-              }}
-            >
+            <EditItemBodySmallText>
               Select items to delete or clear selection.
-            </p>
+            </EditItemBodySmallText>
 
             <section
               className="ndjc-admin-items-bulk-row"

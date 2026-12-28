@@ -284,22 +284,6 @@ export const APK_STORE_EDIT_UI = {
   serviceChipPaddingY: 8
 } as const
 
-export const apkStoreEditSectionTitleStyle: React.CSSProperties = {
-  margin: 0,
-  color: APK_EDIT_ITEM_UI.sectionLabelColor,
-  fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize,
-  lineHeight: APK_EDIT_ITEM_UI.sectionTitleLineHeight,
-  fontWeight: APK_EDIT_ITEM_UI.sectionTitleFontWeight
-}
-
-export const apkStoreEditSectionSubtitleStyle: React.CSSProperties = {
-  margin: `${APK_EDIT_ITEM_UI.titleToHint}px 0 0`,
-  color: APK_EDIT_ITEM_UI.body55,
-  fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-  lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-  fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-}
-
 export const apkStoreEditSectionBottomSpacerStyle: React.CSSProperties = {
   height: APK_EDIT_ITEM_UI.hintToContent
 }

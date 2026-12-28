@@ -14,6 +14,7 @@ import {
 import { APK_SHELL_UI } from './showcaseLayout'
 import { APK_EDIT_ITEM_UI } from './showcaseControls'
 import { APK_SHOWCASE_ITEM_UI } from './showcaseCatalog'
+import { NdjcPageTitle } from './showcaseTypography'
 
 export type NdjcAdminEntryIconName =
   | 'add'
@@ -494,7 +495,7 @@ export function AdminSpacer({ height }: { height: number }) {
 
 export function AdminTitleText({ children }: { children: React.ReactNode }) {
   return (
-    <h1
+    <NdjcPageTitle
       style={{
         margin: 0,
         marginLeft: NDJC_GLOBAL_UI_TOKENS.layout.titleInsetX,
@@ -507,7 +508,7 @@ export function AdminTitleText({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-    </h1>
+    </NdjcPageTitle>
   )
 }
 

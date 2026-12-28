@@ -1,4 +1,7 @@
 'use client'
+import { NdjcListContent } from '../common/showcaseLayout'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { NdjcCenteredListState } from '../common/showcaseLayout'
 
 import React from 'react'
 import { ChatQueryError } from './showcaseChatQueryError'
@@ -123,16 +126,8 @@ export function ShowcaseChatMedia({
         >
           {state.mediaPagination.error ? <ChatQueryError message={state.mediaPagination.error} onRetry={actions.onLoadMoreMediaItems} /> : null}
           {state.initialListLoading ? <NdjcListLoadingStatus text="Loading photos…" /> : mediaItems.length > 0 ? (
-            <section
+            <NdjcListContent
               className="ndjc-chat-media-gallery-groups"
-              style={{
-                width: '100%',
-                maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                margin: '0 auto',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
-              }}
             >
               {mediaByDate.map(([dayKey, itemsInDay]) => (
                 <section
@@ -247,26 +242,16 @@ export function ShowcaseChatMedia({
                 endText={state.mediaPagination.error ? "" : "No more photos"}
                 onLoadMore={actions.onLoadMoreMediaItems}
               />
-            </section>
+            </NdjcListContent>
           ) : state.mediaPagination.error ? null : !state.mediaPagination.isLoadingMore ? (
-            <section
-              style={{
-                width: '100%',
-                height: '100%',
-                minHeight: 0,
-                maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                margin: '0 auto',
-                display: 'grid',
-                placeItems: 'center',
-                boxSizing: 'border-box'
-              }}
+            <NdjcCenteredListState
             >
               <NdjcInlineEmptyState
                 title="No photos yet"
                 message="Photos shared here will appear automatically."
                 verticalPadding={0}
               />
-            </section>
+            </NdjcCenteredListState>
           ) : (
             <section
               style={{
@@ -319,15 +304,10 @@ export function ShowcaseChatMedia({
               transition: 'gap 180ms cubic-bezier(0.2, 0, 0, 1)'
             }}
           >
-            <h1
+            <NdjcPageTitle
               style={{
                 margin: 0,
                 color: NDJC_ADMIN_TOOL_UI.emphasis,
-                fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                textRendering: 'geometricPrecision',
                 transformOrigin: 'left top',
                 transform: chatMediaHeaderCollapsed
                   ? 'translateY(-3px) scale(0.78)'
@@ -337,7 +317,7 @@ export function ShowcaseChatMedia({
               }}
             >
               Shared photos
-            </h1>
+            </NdjcPageTitle>
 
             <p
               style={{

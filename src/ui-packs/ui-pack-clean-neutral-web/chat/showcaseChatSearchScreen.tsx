@@ -1,4 +1,7 @@
 'use client'
+import { NdjcListContent } from '../common/showcaseLayout'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { NdjcCenteredListState } from '../common/showcaseLayout'
 
 import React from 'react'
 import { ChatQueryError } from './showcaseChatQueryError'
@@ -108,16 +111,8 @@ export function ShowcaseChatSearchResults({
         >
           {state.searchPagination.error ? <ChatQueryError message={state.searchPagination.error} onRetry={actions.onLoadMoreSearchResults} /> : null}
           {state.initialListLoading ? <NdjcListLoadingStatus text="Loading results…" /> : results.length ? (
-            <section
+            <NdjcListContent
               className="ndjc-chat-search-results-list"
-              style={{
-                width: '100%',
-                maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                margin: '0 auto',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
-              }}
             >
               {results.map(result => {
                 const resultKey = `${result.conversationId}-${result.messageId || 'name'}-${result.createdAtText}`
@@ -240,27 +235,17 @@ export function ShowcaseChatSearchResults({
                 endText={state.searchPagination.error ? "" : "No more results"}
                 onLoadMore={actions.onLoadMoreSearchResults}
               />
-            </section>
+            </NdjcListContent>
           ) : state.searchPagination.error ? null : state.findQuery.trim() && !state.searchPagination.isLoadingMore ? (
-            <section
+            <NdjcCenteredListState
               className="ndjc-chat-search-results-empty-wrap"
-              style={{
-                width: '100%',
-                height: '100%',
-                minHeight: 0,
-                maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                margin: '0 auto',
-                display: 'grid',
-                placeItems: 'center',
-                boxSizing: 'border-box'
-              }}
             >
               <NdjcInlineEmptyState
                 title="No results found"
                 message="Try a different keyword."
                 verticalPadding={0}
               />
-            </section>
+            </NdjcCenteredListState>
           ) : state.findQuery.trim() ? (
             <section
               className="ndjc-chat-search-results-pagination-wrap"
@@ -279,25 +264,15 @@ export function ShowcaseChatSearchResults({
               />
             </section>
           ) : (
-            <section
+            <NdjcCenteredListState
               className="ndjc-chat-search-results-empty-wrap"
-              style={{
-                width: '100%',
-                height: '100%',
-                minHeight: 0,
-                maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                margin: '0 auto',
-                display: 'grid',
-                placeItems: 'center',
-                boxSizing: 'border-box'
-              }}
             >
               <NdjcInlineEmptyState
                 title="Search your chat history"
                 message="Enter a keyword to find messages in this conversation."
                 verticalPadding={0}
               />
-            </section>
+            </NdjcCenteredListState>
           )}
         </section>
 
@@ -345,15 +320,10 @@ export function ShowcaseChatSearchResults({
                 gap: chatSearchHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
               }}
             >
-              <h1
+              <NdjcPageTitle
                 style={{
                   margin: 0,
                   color: NDJC_ADMIN_TOOL_UI.emphasis,
-                  fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                  letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                  textRendering: 'geometricPrecision',
                   transformOrigin: 'left top',
                   transform: chatSearchHeaderCollapsed
                     ? 'translateY(-3px) scale(0.78)'
@@ -363,7 +333,7 @@ export function ShowcaseChatSearchResults({
                 }}
               >
                 Chat history
-              </h1>
+              </NdjcPageTitle>
 
               <p
                 style={{

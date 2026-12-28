@@ -1,4 +1,7 @@
 'use client'
+import { NdjcListContent } from '../common/showcaseLayout'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { NdjcCenteredListState } from '../common/showcaseLayout'
 
 import React from 'react'
 import { ChatQueryError } from './showcaseChatQueryError'
@@ -478,16 +481,8 @@ export function ShowcaseMerchantChatListScreen({
           >
             {pagination.error ? <ChatQueryError message={pagination.error} onRetry={actions.onLoadMore} /> : null}
             {initialLoading ? <NdjcListLoadingStatus text="Loading conversations…" /> : visibleThreads.length ? (
-              <section
+              <NdjcListContent
                 className="ndjc-merchant-chat-list-items"
-                style={{
-                  width: '100%',
-                  maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                  margin: '0 auto',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
-                }}
               >
                 {visibleThreads.map(thread => (
                   <MerchantChatThreadRow
@@ -506,20 +501,10 @@ export function ShowcaseMerchantChatListScreen({
                   endText={pagination.error ? "" : "No more conversations"}
                   onLoadMore={actions.onLoadMore}
                 />
-              </section>
+              </NdjcListContent>
             ) : pagination.error ? null : (
-              <section
+              <NdjcCenteredListState
                 className="ndjc-merchant-chat-list-empty-wrap"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  minHeight: 0,
-                  maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
-                  margin: '0 auto',
-                  display: 'grid',
-                  placeItems: 'center',
-                  boxSizing: 'border-box'
-                }}
               >
                 <NdjcInlineEmptyState
                   title={queryIsBlank ? 'No messages yet' : 'No results'}
@@ -528,7 +513,7 @@ export function ShowcaseMerchantChatListScreen({
                     : 'Try a different name.'}
                   verticalPadding={0}
                 />
-              </section>
+              </NdjcCenteredListState>
             )}
           </section>
 
@@ -576,15 +561,10 @@ export function ShowcaseMerchantChatListScreen({
                   gap: chatListHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
                 }}
               >
-                <h1
+                <NdjcPageTitle
                   style={{
                     margin: 0,
                     color: NDJC_ADMIN_TOOL_UI.emphasis,
-                    fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                    letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                    textRendering: 'geometricPrecision',
                     transformOrigin: 'left top',
                     transform: chatListHeaderCollapsed
                       ? 'translateY(-3px) scale(0.78)'
@@ -594,7 +574,7 @@ export function ShowcaseMerchantChatListScreen({
                   }}
                 >
                   Customer messages
-                </h1>
+                </NdjcPageTitle>
 
                 <p
                   style={{

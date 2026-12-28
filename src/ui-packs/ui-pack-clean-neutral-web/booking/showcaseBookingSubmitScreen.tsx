@@ -1,4 +1,5 @@
 'use client'
+import { EditItemBodyText } from '../common/showcaseEditItem'
 
 import React from 'react'
 import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
@@ -265,17 +266,9 @@ export function ShowcaseAppointmentsScreen({
                 gap: APK_EDIT_ITEM_UI.sectionCardGap
               }}
             >
-              <p
-                style={{
-                  margin: 0,
-                  color: APK_EDIT_ITEM_UI.body70,
-                  fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
-                }}
-              >
+              <EditItemBodyText>
                 Please review your booking details before sending this request.
-              </p>
+              </EditItemBodyText>
 
               <section
                 style={{
@@ -303,13 +296,7 @@ export function ShowcaseAppointmentsScreen({
                         : 'Full refund if canceled at least ' + state.depositQuote.cancel_notice_hours +
                           (state.depositQuote.cancel_notice_hours === 1 ? ' hour' : ' hours') + ' before the appointment.'}
                     </p>
-                    {state.depositQuote.available && <p style={{
-                      margin: 0,
-                      color: APK_EDIT_ITEM_UI.body55,
-                      fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                      lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                      fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                    }}>{bookingDepositPaymentDisclosure}</p>}
+                    {state.depositQuote.available && <EditItemBodySmallText>{bookingDepositPaymentDisclosure}</EditItemBodySmallText>}
                   </section>
                 )}
                 <AppointmentSubmitConfirmInfo

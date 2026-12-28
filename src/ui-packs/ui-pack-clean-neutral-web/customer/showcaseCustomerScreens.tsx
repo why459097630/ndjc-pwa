@@ -1,4 +1,7 @@
 'use client'
+import { EditItemErrorText } from '../common/showcaseEditItem'
+import { NdjcPageTitle } from '../common/showcaseTypography'
+import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
 
 import React from 'react'
 import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
@@ -835,35 +838,22 @@ export function LoginScreen({
               alignItems: 'stretch'
             }}
           >
-            <h1
+            <NdjcPageTitle
               style={{
                 margin: 0,
                 color: '#2b3033',
-                fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                textRendering: 'geometricPrecision'
               }}
             >
               {state.recoveryMode === 'signIn' ? 'Sign in' : state.recoveryMode === 'request' ? 'Reset password' : 'Set new password'}
-            </h1>
+            </NdjcPageTitle>
 
             <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
-            <p
-              style={{
-                margin: 0,
-                color: APK_EDIT_ITEM_UI.body70,
-                fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.bodyMediumFontWeight
-              }}
-            >
+            <EditItemBodyText>
               {state.recoveryMode === 'signIn' ? 'Use your account to manage content and settings.' :
                 state.recoveryMode === 'request' ? 'Enter your account email to request a recovery link.' :
                 'Enter and confirm your new password.'}
-            </p>
+            </EditItemBodyText>
 
             <div style={{ height: APK_EDIT_ITEM_UI.sectionBottom, flexShrink: 0 }} />
 
@@ -905,18 +895,9 @@ export function LoginScreen({
               <>
                 <div style={{ height: 10, flexShrink: 0 }} />
 
-                <p
-                  className="ndjc-error-text"
-                  style={{
-                    margin: 0,
-                    color: APK_EDIT_ITEM_UI.error80,
-                    fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                  }}
-                >
+                <EditItemErrorText className="ndjc-error-text">
                   {state.loginError}
-                </p>
+                </EditItemErrorText>
               </>
             ) : null}
 
@@ -1639,15 +1620,10 @@ export function ShowcaseFavoritesScreen({
                 gap: savedHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
               }}
             >
-              <h1
+              <NdjcPageTitle
                 style={{
                   margin: 0,
                   color: NDJC_ADMIN_TOOL_UI.emphasis,
-                  fontSize: APK_EDIT_ITEM_UI.titleFontSize,
-                  lineHeight: APK_EDIT_ITEM_UI.titleLineHeight,
-                  fontWeight: APK_EDIT_ITEM_UI.titleFontWeight,
-                  letterSpacing: APK_EDIT_ITEM_UI.titleLetterSpacing,
-                  textRendering: 'geometricPrecision',
                   transformOrigin: 'left top',
                   transform: savedHeaderCollapsed
                     ? 'translateY(-3px) scale(0.78)'
@@ -1657,7 +1633,7 @@ export function ShowcaseFavoritesScreen({
                 }}
               >
                 Saved
-              </h1>
+              </NdjcPageTitle>
 
               <p
                 style={{
@@ -1805,17 +1781,9 @@ export function ShowcaseFavoritesScreen({
               useOuterHorizontalPadding={false}
             />
 
-            <p
-              style={{
-                margin: 0,
-                color: APK_EDIT_ITEM_UI.body55,
-                fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-              }}
-            >
+            <EditItemBodySmallText>
               Select items to delete or clear selection.
-            </p>
+            </EditItemBodySmallText>
 
             <section
               className="ndjc-apk-favorites-bulk-row"
