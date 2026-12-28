@@ -10,7 +10,7 @@ import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcCenteredListState } from '../common/showcaseLayout'
 import { BookingDepositInfo, bookingDepositHistoryDisclosure } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
-import { bookingStatusBadgeStyle, bookingStatusFilterColor, bookingStatusSelectedStyle } from '../common/showcaseBookingStatusStyles'
+import { bookingStatusBadgeStyle, bookingStatusFilterColor, bookingStatusFilterOptions, bookingStatusFilterText, bookingStatusSelectedStyle } from '../common/showcaseBookingStatusStyles'
 
 import {
   AppointmentCatalogItemCard,
@@ -518,8 +518,8 @@ function AppointmentCard({
       bottom={
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <NdjcPillBadge selected={item.deposit?.state === 'awaiting'}
-            style={item.deposit?.state === 'awaiting' ? undefined : bookingStatusBadgeStyle(item.statusLabel)}>
-            {item.deposit?.state === 'awaiting' ? 'Awaiting payment' : appointmentStatusDisplayLabel(item)}
+            style={item.deposit?.state === 'awaiting' ? undefined : bookingStatusBadgeStyle(appointmentStatusDisplayLabel(item))}>
+            {item.deposit?.state === 'awaiting' ? 'Awaiting payment' : bookingStatusFilterText(appointmentStatusDisplayLabel(item))}
           </NdjcPillBadge>
           {item.deposit?.state === 'awaiting' && paymentTimeRemaining(item.deposit.expiresAt, paymentClock) && (
             <PaymentCountdown remaining={paymentTimeRemaining(item.deposit.expiresAt, paymentClock)!} variant="list" />
@@ -811,8 +811,9 @@ return (
 
               <AppointmentFilterRow
                 label="Status"
-                options={state.statusFilterOptions}
+                options={bookingStatusFilterOptions(state.statusFilterOptions)}
                 selected={state.selectedStatusFilter}
+                optionText={bookingStatusFilterText}
                 optionColor={bookingStatusFilterColor}
                 optionSelectedBackground={status => bookingStatusSelectedStyle(status)?.background}
                 onSelected={actions.onStatusFilterChange}

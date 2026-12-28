@@ -26,7 +26,8 @@ import { ShowcaseReschedulePanel } from './showcaseRescheduleDialog'
 import { ShowcaseBookingCalendar, safeZone, type BookingCalendarMode } from './showcaseBookingCalendar'
 import { AdminBookingWorkspace } from './showcaseAdminBookingWorkspace'
 import { calendarToday, calendarWeekStart, isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
-import { bookingEmployeeStyle, bookingStatusBadgeStyle, bookingStatusFilterText, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
+import { bookingStatusBadgeStyle, bookingStatusFilterText, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
+import { BookingEmployeeBadge } from '../common/showcaseBookingEmployeeBadge'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 import type {
@@ -604,14 +605,14 @@ export function ShowcaseAdminAppointmentManager({
                         </span>
                       }
                       bottom={
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                          <NdjcPillBadge style={bookingStatusBadgeStyle(item.statusLabel)}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, maxWidth: '100%' }}>
+                          <NdjcPillBadge style={{ ...bookingStatusBadgeStyle(appointmentStatusDisplayLabel(item)), flex: '0 0 auto' }}>
                             {bookingStatusFilterText(appointmentStatusDisplayLabel(item))}
                           </NdjcPillBadge>
-                          {(state.employeeBookingEnabled || Boolean(item.employeeId)) && (!item.employeeId || item.employeeName !== undefined) && <NdjcPillBadge tone={item.employeeId ? undefined : 'outline'}
-                            style={item.employeeId ? { ...bookingEmployeeStyle, border: '1px solid transparent' } : undefined}>
-                            {item.employeeId ? item.employeeName || 'Assigned employee' : 'Unassigned'}
-                          </NdjcPillBadge>}
+                          {(state.employeeBookingEnabled || Boolean(item.employeeId)) && (!item.employeeId || item.employeeName !== undefined) &&
+                            (item.employeeId
+                              ? <BookingEmployeeBadge name={item.employeeName || 'Assigned employee'} />
+                              : <NdjcPillBadge tone="outline">Unassigned</NdjcPillBadge>)}
                         </div>
                       }
                       trailing={

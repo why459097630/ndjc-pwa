@@ -6,7 +6,7 @@ import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState
 import type { ShowcaseEmployee } from '@/contracts/showcase-ui/employees'
 import { addCalendarDays, calendarWeekStart } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { AppointmentFilterRow } from '../common/showcaseBooking'
-import { bookingStatusFilterColor, bookingStatusFilterText, bookingStatusSelectedStyle } from '../common/showcaseBookingStatusStyles'
+import { bookingStatusFilterColor, bookingStatusFilterOptions, bookingStatusFilterText, bookingStatusSelectedStyle } from '../common/showcaseBookingStatusStyles'
 import { isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { type BookingCalendarMode } from './showcaseBookingCalendar'
 import {
@@ -34,9 +34,8 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
   const dayOptions = Array.from(new Set([today, ...state.dateFilterOptions.filter(v => v !== 'All'), date])).sort()
   const listDate = state.historyDateFilter || state.selectedDateFilter
   const listDates = Array.from(new Set(['All', ...state.dateFilterOptions, ...(state.historyDateFilter ? [state.historyDateFilter] : [])]))
-  const statusOrder = ['All', 'Pending', 'Confirmed', 'Completed', 'No-show', 'Cancelled', 'Cancelled by customer']
   const statusOptions = mode === 'list'
-    ? statusOrder.filter(status => state.statusFilterOptions.includes(status))
+    ? bookingStatusFilterOptions(state.statusFilterOptions)
     : state.statusFilterOptions.filter(status => status === 'All' || isCalendarBookingStatus(status))
   const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: NDJC_TEXT.sizes.label, fontWeight: NDJC_TEXT.weights.medium,
     color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }
