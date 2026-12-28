@@ -52,6 +52,16 @@ test('category chips use weight 600 in both states', () => {
   assert.match(render(NdjcOptionChip, { selected: false }, 'Other'), /font-weight:400/)
 })
 
+test('colored status options can use the category weight in both states', () => {
+  for (const selected of [true, false]) {
+    const html = render(NdjcOptionChip, {
+      selected, textColor: '#B45309', selectedBackground: '#B45309', fontWeight: 600
+    }, 'Pending')
+    assert.match(html, /font-weight:600/)
+    assert.match(html, new RegExp('aria-pressed="' + selected + '"'))
+  }
+})
+
 test('read-only tags have no button semantics', () => {
   const html = render(NdjcOptionTag, {}, 'Service')
   assert.match(html, /^<span/)
