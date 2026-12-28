@@ -1822,6 +1822,22 @@ export function NdjcUnifiedBackground({
             background-clip: padding-box;
           }
 
+          .ndjc-unified-background .ndjc-chat-composer-field .ndjc-modern-field-control {
+            border-color: ${NDJC_UI_COLORS.border} !important;
+          }
+
+          .ndjc-unified-background .ndjc-chat-composer-field:focus-within .ndjc-modern-field-control {
+            border-color: ${NDJC_UI_COLORS.accent} !important;
+            box-shadow: 0 0 0 2px ${NDJC_GLOBAL_UI_TOKENS.optionChip.tagBackground} !important;
+          }
+
+          .ndjc-unified-background .ndjc-conversation-body .ndjc-find-highlight,
+          .ndjc-unified-background .ndjc-chat-search-results-screen .ndjc-find-highlight {
+            background: ${NDJC_GLOBAL_UI_TOKENS.optionChip.tagBackground};
+            color: ${NDJC_UI_COLORS.titleText};
+            border-radius: 2px;
+          }
+
           .ndjc-unified-background .ndjc-pill-button {
             transform: translateZ(0) scale(1);
             transition: transform 90ms ease-out, background 120ms ease, color 120ms ease, border-color 120ms ease, opacity 120ms ease;

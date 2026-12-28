@@ -506,9 +506,11 @@ function NdjcChatImagesGridUi({
 
 function NdjcChatQuoteBlock({
   text,
+  outgoing,
   onClick
 }: {
   text: string
+  outgoing?: boolean
   onClick?: () => void
 }) {
   const cleanText = text.trim()
@@ -527,8 +529,8 @@ function NdjcChatQuoteBlock({
         padding: 0,
         display: 'block',
         textAlign: 'left',
-        color: APK_CHAT_UI.black,
-        background: APK_CHAT_UI.white,
+        color: outgoing ? APK_CHAT_UI.white : APK_CHAT_UI.black,
+        background: 'transparent',
         cursor: onClick ? 'pointer' : 'default',
         boxSizing: 'border-box'
       }}
@@ -539,14 +541,14 @@ function NdjcChatQuoteBlock({
         style={{
           width: '100%',
           minWidth: 0,
-          border: '1px solid rgba(0, 0, 0, 0.18)',
+          border: `1px solid ${outgoing ? APK_CHAT_UI.outgoingQuote : APK_CHAT_UI.incomingBubbleBorder}`,
           borderRadius: APK_CHAT_UI.quotedBarRadius,
           padding: `${APK_CHAT_UI.quotedBarPaddingY}px ${APK_CHAT_UI.quotedBarPaddingX}px ${APK_CHAT_UI.quotedBarPaddingY}px ${APK_CHAT_UI.quotedBarPaddingX + APK_CHAT_UI.quoteRailWidth + APK_CHAT_UI.quoteRailGap}px`,
           display: 'flex',
           alignItems: 'stretch',
-          color: APK_CHAT_UI.black,
-          backgroundColor: APK_CHAT_UI.white,
-          backgroundImage: `linear-gradient(to right, ${APK_CHAT_UI.brand} 0px, ${APK_CHAT_UI.brand} ${APK_CHAT_UI.quoteRailWidth}px, transparent ${APK_CHAT_UI.quoteRailWidth}px, transparent 100%)`,
+          color: outgoing ? APK_CHAT_UI.white : APK_CHAT_UI.black,
+          backgroundColor: outgoing ? APK_CHAT_UI.outgoingQuote : APK_CHAT_UI.incomingQuote,
+          backgroundImage: `linear-gradient(to right, ${outgoing ? APK_CHAT_UI.outgoingQuoteRail : APK_CHAT_UI.brand} 0px, ${outgoing ? APK_CHAT_UI.outgoingQuoteRail : APK_CHAT_UI.brand} ${APK_CHAT_UI.quoteRailWidth}px, transparent ${APK_CHAT_UI.quoteRailWidth}px, transparent 100%)`,
           backgroundRepeat: 'no-repeat',
           backgroundSize: `${APK_CHAT_UI.quoteRailWidth}px calc(100% - ${APK_CHAT_UI.quotedBarPaddingY * 2}px)`,
           backgroundPosition: `${APK_CHAT_UI.quotedBarPaddingX}px ${APK_CHAT_UI.quotedBarPaddingY}px`,
@@ -564,7 +566,7 @@ function NdjcChatQuoteBlock({
         >
           <span
             style={{
-              color: APK_CHAT_UI.black55,
+              color: outgoing ? APK_CHAT_UI.outgoingQuoteRail : APK_CHAT_UI.muted,
               fontSize: APK_CHAT_UI.quoteLabelSize,
               lineHeight: NDJC_TEXT.lineHeights.label,
               fontWeight: NDJC_TEXT.weights.medium
@@ -575,7 +577,7 @@ function NdjcChatQuoteBlock({
 
           <strong
             style={{
-              color: APK_CHAT_UI.black70,
+              color: outgoing ? APK_CHAT_UI.white : NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
               fontSize: APK_CHAT_UI.quoteTextSize,
               lineHeight: NDJC_TEXT.lineHeights.label,
               fontWeight: NDJC_TEXT.weights.medium,
@@ -787,6 +789,7 @@ function NdjcChatTextQuoteBubble({
         >
           <NdjcChatQuoteBlock
             text={cleanQuoteText}
+            outgoing={outgoing}
             onClick={onJumpToQuote}
           />
         </section>

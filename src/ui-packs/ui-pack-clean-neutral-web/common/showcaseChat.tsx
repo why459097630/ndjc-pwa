@@ -3,23 +3,24 @@
 import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
-import {
-  APK_SHOWCASE_COLOR_TOKENS,
-  NDJC_GLOBAL_UI_TOKENS
-} from './showcaseTokens'
+import { NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
 
 export const APK_CHAT_UI = {
   black: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
   white: NDJC_GLOBAL_UI_TOKENS.colors.surface,
-  brand: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+  brand: NDJC_UI_COLORS.accent,
   green: NDJC_GLOBAL_UI_TOKENS.colors.success,
-  incomingBubble: NDJC_GLOBAL_UI_TOKENS.colors.surface,
+  incomingBubble: '#E2E8F0',
   outgoingBubble: NDJC_UI_COLORS.accent,
+  incomingBubbleBorder: '#CBD5E1',
+  incomingQuote: NDJC_UI_COLORS.navigationBackground,
+  outgoingQuote: '#475AC8',
+  outgoingQuoteRail: '#CBD5FF',
   surface: NDJC_GLOBAL_UI_TOKENS.colors.surface,
   softSurface: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
   unavailableSurface: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
   danger: NDJC_GLOBAL_UI_TOKENS.colors.danger,
-  muted: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+  muted: NDJC_UI_COLORS.mutedControlText,
   black45: 'rgba(0, 0, 0, 0.70)',
   black55: 'rgba(0, 0, 0, 0.72)',
   black65: 'rgba(0, 0, 0, 0.78)',
@@ -28,7 +29,7 @@ export const APK_CHAT_UI = {
   black85: 'rgba(0, 0, 0, 0.88)',
   border08: 'rgba(0, 0, 0, 0.08)',
   border10: 'rgba(0, 0, 0, 0.10)',
-  selectedBg: `rgba(${APK_SHOWCASE_COLOR_TOKENS.accentRgb}, 0.14)`,
+  selectedBg: NDJC_GLOBAL_UI_TOKENS.optionChip.tagBackground,
 
   pageBg: NDJC_UI_COLORS.pageBackground,
   headerHeight: 58,
@@ -129,8 +130,8 @@ export const APK_CHAT_UI = {
 
   richBubblePadding: 6,
   richBubbleDefaultBorder: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.border}`,
-  richBubbleSelectedBorder: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis}`,
-  richBubbleFocusedBorder: `2px solid ${NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis}`,
+  richBubbleSelectedBorder: `1px solid ${NDJC_UI_COLORS.accent}`,
+  richBubbleFocusedBorder: `2px solid ${NDJC_UI_COLORS.accent}`,
   richBubbleMatchedBorder: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.border}`,
 
   findBarRadius: 18,
@@ -189,7 +190,7 @@ export const apkConversationTitleStyle: React.CSSProperties = {
 
 export const apkConversationSubtitleStyle: React.CSSProperties = {
   margin: 0,
-  color: APK_CHAT_UI.black55,
+  color: APK_CHAT_UI.muted,
   fontSize: NDJC_TEXT.sizes.label,
   lineHeight: NDJC_TEXT.lineHeights.label,
   fontWeight: NDJC_TEXT.weights.regular,
@@ -265,8 +266,8 @@ export function apkChatToolButtonStyle(disabled?: boolean): React.CSSProperties 
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    color: disabled ? APK_CHAT_UI.black55 : APK_CHAT_UI.green,
-    background: disabled ? APK_CHAT_UI.softSurface : `rgba(${APK_SHOWCASE_COLOR_TOKENS.primaryRgb}, 0.12)`,
+    color: disabled ? APK_CHAT_UI.muted : APK_CHAT_UI.brand,
+    background: disabled ? APK_CHAT_UI.softSurface : NDJC_GLOBAL_UI_TOKENS.optionChip.tagBackground,
     boxShadow: 'none',
     fontSize: NDJC_TEXT.sizes.small,
     lineHeight: NDJC_TEXT.lineHeights.small,
@@ -460,7 +461,7 @@ export function apkChatMessageMenuItemStyle(danger = false): React.CSSProperties
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    color: danger ? APK_CHAT_UI.danger : APK_CHAT_UI.black85,
+    color: danger ? APK_CHAT_UI.danger : NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
     background: 'transparent',
     boxShadow: 'none',
     fontSize: NDJC_TEXT.sizes.label,
@@ -489,8 +490,8 @@ return {
   width: 'fit-content',
   minWidth: 0,
   maxWidth: '100%',
-  border: outgoing && border === APK_CHAT_UI.richBubbleDefaultBorder
-    ? `1px solid ${APK_CHAT_UI.outgoingBubble}`
+  border: border === APK_CHAT_UI.richBubbleDefaultBorder
+    ? `1px solid ${outgoing ? APK_CHAT_UI.outgoingBubble : APK_CHAT_UI.incomingBubbleBorder}`
     : border,
   borderRadius: outgoing
     ? `${APK_CHAT_UI.textBubbleRadius}px ${APK_CHAT_UI.textBubbleTightRadius}px ${APK_CHAT_UI.textBubbleRadius}px ${APK_CHAT_UI.textBubbleRadius}px`
@@ -598,7 +599,7 @@ export function apkPendingProductIconButtonStyle(kind: 'close' | 'send'): React.
     padding: 0,
     display: 'grid',
     placeItems: 'center',
-    color: kind === 'send' ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+    color: kind === 'send' ? APK_CHAT_UI.brand : NDJC_UI_COLORS.mutedControlText,
     background: 'transparent',
     boxShadow: 'none',
     fontSize: 0,
@@ -621,14 +622,14 @@ export const apkPendingProductPreviewCardStyle: React.CSSProperties = {
 export const apkQuotedProductBarStyle: React.CSSProperties = {
   width: '100%',
   maxWidth: APK_CHAT_UI.bubbleMaxWidth,
-  borderLeft: `${APK_CHAT_UI.quotedBarBorderWidth}px solid ${APK_CHAT_UI.green}`,
+  borderLeft: `${APK_CHAT_UI.quotedBarBorderWidth}px solid ${APK_CHAT_UI.brand}`,
   borderRadius: APK_CHAT_UI.quotedBarRadius,
   padding: `${APK_CHAT_UI.quotedBarPaddingY}px ${APK_CHAT_UI.quotedBarPaddingX}px`,
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr) auto',
   gap: 8,
   color: APK_CHAT_UI.black,
-  background: APK_CHAT_UI.softSurface
+  background: APK_CHAT_UI.incomingQuote
 }
 
 export function apkChatQuoteBlockStyle(): React.CSSProperties {
@@ -640,7 +641,7 @@ export function apkChatQuoteBlockStyle(): React.CSSProperties {
     gridTemplateColumns: `${APK_CHAT_UI.quotedBarBorderWidth}px minmax(0, 1fr)`,
     gap: APK_CHAT_UI.quoteBlockGap,
     color: APK_CHAT_UI.black,
-    background: APK_CHAT_UI.softSurface,
+    background: APK_CHAT_UI.incomingQuote,
     boxSizing: 'border-box'
   }
 }
@@ -649,7 +650,7 @@ export const apkChatQuoteBlockRailStyle: React.CSSProperties = {
   width: APK_CHAT_UI.quotedBarBorderWidth,
   minWidth: APK_CHAT_UI.quotedBarBorderWidth,
   borderRadius: APK_CHAT_UI.quotedBarRadius,
-  background: APK_CHAT_UI.green
+  background: APK_CHAT_UI.brand
 }
 
 let ndjcChatMeasureCanvasContext: CanvasRenderingContext2D | null = null
@@ -779,8 +780,8 @@ export function apkChatRichBubbleFrameStyle(input: {
     width: '100%',
     maxWidth: '100%',
     minWidth: 0,
-    border: input.outgoing && border === APK_CHAT_UI.richBubbleDefaultBorder
-      ? `1px solid ${APK_CHAT_UI.outgoingBubble}`
+    border: border === APK_CHAT_UI.richBubbleDefaultBorder
+      ? `1px solid ${input.outgoing ? APK_CHAT_UI.outgoingBubble : APK_CHAT_UI.incomingBubbleBorder}`
       : border,
     borderRadius: bubbleShape,
     padding: APK_CHAT_UI.richBubblePadding,

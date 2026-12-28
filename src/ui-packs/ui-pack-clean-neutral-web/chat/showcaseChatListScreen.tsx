@@ -255,7 +255,7 @@ function MerchantChatThreadRow({
                 display: 'inline-grid',
                 placeItems: 'center',
                 color: NDJC_GLOBAL_UI_TOKENS.colors.surface,
-                background: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+                background: APK_CHAT_UI.outgoingBubble,
                 fontSize: NDJC_TEXT.sizes.small,
                 lineHeight: NDJC_TEXT.lineHeights.small,
                 fontWeight: NDJC_TEXT.weights.bold

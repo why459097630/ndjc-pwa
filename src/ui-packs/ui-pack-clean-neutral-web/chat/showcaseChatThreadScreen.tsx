@@ -386,7 +386,7 @@ const content = (
                     <p
                       style={{
                         ...apkConversationSubtitleStyle,
-                        color: APK_CHAT_UI.black55
+                        color: APK_CHAT_UI.muted
                       }}
                     >
                       {subtitle}
@@ -532,8 +532,8 @@ export function NdjcConversationTimePill({
         style={{
           borderRadius: APK_CHAT_UI.timePillRadius,
           padding: `${APK_CHAT_UI.timePillPaddingY}px ${APK_CHAT_UI.timePillPaddingX}px`,
-          color: APK_CHAT_UI.black55,
-          background: 'rgba(255, 255, 255, 0.72)',
+          color: NDJC_UI_COLORS.mutedControlText,
+          background: APK_CHAT_UI.incomingBubble,
           fontSize: NDJC_TEXT.sizes.small,
           lineHeight: NDJC_TEXT.lineHeights.small,
           fontWeight: NDJC_TEXT.weights.medium,
@@ -601,12 +601,12 @@ function NdjcComposerTextQuoteBar({
           gridTemplateColumns: 'minmax(0, 1fr) 32px',
           alignItems: 'stretch',
           color: APK_CHAT_UI.black,
-          backgroundColor: APK_CHAT_UI.white,
+          backgroundColor: APK_CHAT_UI.incomingQuote,
           backgroundImage: `linear-gradient(to right, ${APK_CHAT_UI.brand} 0px, ${APK_CHAT_UI.brand} ${APK_CHAT_UI.quoteRailWidth}px, transparent ${APK_CHAT_UI.quoteRailWidth}px, transparent 100%)`,
           backgroundRepeat: 'no-repeat',
           backgroundSize: `${APK_CHAT_UI.quoteRailWidth}px calc(100% - 16px)`,
           backgroundPosition: `${APK_CHAT_UI.quotedBarPaddingX}px 8px`,
-          border: '1px solid rgba(0, 0, 0, 0.18)',
+          border: `1px solid ${APK_CHAT_UI.incomingBubbleBorder}`,
           borderRadius: 12,
           boxSizing: 'border-box'
         }}
@@ -629,7 +629,7 @@ function NdjcComposerTextQuoteBar({
         >
           <span
             style={{
-              color: APK_CHAT_UI.black55,
+              color: APK_CHAT_UI.muted,
               fontSize: NDJC_TEXT.sizes.small,
               lineHeight: NDJC_TEXT.lineHeights.small,
               fontWeight: NDJC_TEXT.weights.medium
@@ -640,7 +640,7 @@ function NdjcComposerTextQuoteBar({
 
           <strong
             style={{
-              color: APK_CHAT_UI.black85,
+              color: NDJC_UI_COLORS.titleText,
               fontSize: NDJC_TEXT.sizes.label,
               lineHeight: NDJC_TEXT.lineHeights.label,
               fontWeight: NDJC_TEXT.weights.medium,
@@ -663,7 +663,7 @@ function NdjcComposerTextQuoteBar({
             alignSelf: 'center',
             border: 0,
             borderRadius: 999,
-            color: APK_CHAT_UI.black55,
+            color: APK_CHAT_UI.muted,
             background: 'transparent',
             ...NDJC_TEXT_STYLES.button
           }}
@@ -742,7 +742,7 @@ function NdjcComposerProductQuoteBar({
           height: 36,
           border: 0,
           borderRadius: 999,
-          color: APK_CHAT_UI.black65,
+          color: APK_CHAT_UI.muted,
           background: 'transparent',
           ...NDJC_TEXT_STYLES.button
         }}
@@ -1314,7 +1314,7 @@ export function ShowcaseChatThread({
                   padding: 0,
                   display: 'grid',
                   placeItems: 'center',
-                  color: APK_CHAT_UI.black65,
+                  color: APK_CHAT_UI.muted,
                   background: 'transparent',
                   boxShadow: 'none',
                   ...NDJC_TEXT_STYLES.button
@@ -1615,7 +1615,7 @@ export function ShowcaseChatThread({
                     padding: 0,
                     display: 'grid',
                     placeItems: 'center',
-                    color: APK_CHAT_UI.black65,
+                    color: NDJC_UI_COLORS.mutedControlText,
                     background: 'transparent',
                     boxShadow: 'none',
                     lineHeight: NDJC_TEXT.lineHeights.label
@@ -1705,7 +1705,7 @@ export function ShowcaseChatThread({
                   </section>
                 ) : null}
 
-                <NdjcTextField label="Message" hideLabel multiline compactMultiline nativeClassName="ndjc-chat-input" textareaRef={chatComposerTextareaRef}
+                <NdjcTextField className="ndjc-chat-composer-field" label="Message" hideLabel multiline compactMultiline nativeClassName="ndjc-chat-input" textareaRef={chatComposerTextareaRef}
                   value={state.draft} placeholder={state.inputPlaceholder || 'Message'} onChange={actions.onDraftChange} />
 
                 <button
@@ -1724,7 +1724,7 @@ export function ShowcaseChatThread({
                     display: 'grid',
                     placeItems: 'center',
                     color: canSend ? NDJC_GLOBAL_UI_TOKENS.colors.surface : NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
-                    background: canSend ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
+                    background: canSend ? APK_CHAT_UI.outgoingBubble : NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
                     boxShadow: canSend ? '0 2px 6px rgba(0, 0, 0, 0.10)' : 'none',
                     fontFamily: 'inherit',
                     textAlign: 'center',
