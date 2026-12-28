@@ -96,8 +96,10 @@ export const apkDialogSurfaceStyle: React.CSSProperties = {
   padding: APK_CORE_UI.dialogPadding,
   display: 'grid',
   gap: 18,
+  boxSizing: 'border-box',
   color: APK_CORE_UI.dialogContentColor,
   background: APK_CORE_UI.dialogContainerColor,
+  border: `1px solid ${APK_CORE_UI.dialogBorderColor}`,
   boxShadow: APK_CORE_UI.dialogElevation
 }
 

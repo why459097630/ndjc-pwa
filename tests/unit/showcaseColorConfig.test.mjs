@@ -17,6 +17,7 @@ test('PWA shared colors match the approved palette', () => {
     modalBackground: '#FFFFFF',
     navigationBackground: '#F8FAFC',
     sheetBackground: '#F8FAFC',
+    overlay: 'rgba(15, 23, 42, 0.32)',
     sheetBackdrop: 'rgba(15, 23, 42, 0.32)',
     sheetHandle: '#CBD5E1',
     accent: '#596BDB',
@@ -29,6 +30,18 @@ test('PWA shared colors match the approved palette', () => {
     sortUnselectedText: '#64748B',
     bodyText: '#334155'
   })
+})
+
+test('dialogs use the shared surface, overlay and action colors', async () => {
+  const tokens = await readFile(new URL('showcaseTokens.ts', configDir), 'utf8')
+  const feedback = await readFile(new URL('showcaseFeedback.tsx', configDir), 'utf8')
+  assert.match(tokens, /dialogBackdropColor: NDJC_UI_COLORS\.overlay/)
+  assert.match(tokens, /dialogContainerColor: NDJC_UI_COLORS\.modalBackground/)
+  assert.match(tokens, /dialogBorderColor: NDJC_UI_COLORS\.border/)
+  assert.match(tokens, /dialogMessageColor: NDJC_UI_COLORS\.bodyText/)
+  assert.match(tokens, /dialogSecondaryActionColor: NDJC_UI_COLORS\.mutedControlText/)
+  assert.match(tokens, /dialogDestructiveActionColor: NDJC_GLOBAL_UI_TOKENS\.colors\.danger/)
+  assert.match(feedback, /border: `1px solid \$\{APK_CORE_UI\.dialogBorderColor\}`/)
 })
 
 test('sheets, pickers and bottom navigation use the shared palette', async () => {

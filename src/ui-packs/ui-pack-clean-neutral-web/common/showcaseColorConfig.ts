@@ -2,6 +2,7 @@
 const accent = '#596BDB'
 const softSurface = '#F8FAFC'
 const mutedControlText = '#64748B'
+const overlay = 'rgba(15, 23, 42, 0.32)'
 
 export const NDJC_UI_COLORS = {
   outerBackground: '#DCE3EA',
@@ -11,7 +12,8 @@ export const NDJC_UI_COLORS = {
   modalBackground: '#FFFFFF',
   navigationBackground: softSurface,
   sheetBackground: softSurface,
-  sheetBackdrop: 'rgba(15, 23, 42, 0.32)',
+  overlay,
+  sheetBackdrop: overlay,
   sheetHandle: '#CBD5E1',
   accent,
   mutedControlText,
