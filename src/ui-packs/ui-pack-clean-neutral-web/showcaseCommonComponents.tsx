@@ -1,6 +1,6 @@
 'use client'
 
-import { NdjcOptionTag } from './common/showcaseOptionChip'
+import { NdjcOptionChip, NdjcOptionTag } from './common/showcaseOptionChip'
 
 import { NDJC_UI_COLORS } from './common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from './common/showcaseTextConfig'
@@ -1491,10 +1491,11 @@ export function AppointmentDatePill({
   onClick: () => void
 }) {
   return (
-    <NdjcPillButton
+    <NdjcOptionChip
       selected={selected}
       disabled={disabled}
-      variant="date"
+      style={{ minWidth: 76, padding: '0 14px', borderRadius: 16 }}
+      height={48}
       onClick={onClick}
     >
       <span
@@ -1529,7 +1530,7 @@ export function AppointmentDatePill({
                 : disabled
                   ? APK_APPOINTMENT_UI.disabledText
                   : 'currentColor',
-              opacity: selected ? 0.72 : 1,
+              opacity: 1,
               fontSize: NDJC_TEXT.sizes.small,
               lineHeight: NDJC_TEXT.lineHeights.small,
               fontWeight: NDJC_TEXT.weights.medium,
@@ -1542,7 +1543,7 @@ export function AppointmentDatePill({
           </span>
         ) : null}
       </span>
-    </NdjcPillButton>
+    </NdjcOptionChip>
   )
 }
 

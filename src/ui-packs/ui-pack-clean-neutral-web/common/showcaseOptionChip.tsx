@@ -55,7 +55,7 @@ function optionChipStyle(selected: boolean, disabled: boolean, height: number, t
 }
 
 export function NdjcOptionChip({
-  children, selected = false, disabled = false, onClick, className, height = option.height, textColor, selectedBackground
+  children, selected = false, disabled = false, onClick, className, height = option.height, textColor, selectedBackground, style
 }: {
   children: React.ReactNode
   selected?: boolean
@@ -65,12 +65,13 @@ export function NdjcOptionChip({
   height?: number
   textColor?: string
   selectedBackground?: string
+  style?: React.CSSProperties
 }) {
   return (
     <button
       type="button"
       className={cx('ndjc-pill-button', 'ndjc-option-chip', selected && 'is-selected', className)}
-      style={optionChipStyle(selected, disabled, height, textColor, selectedBackground)}
+      style={{ ...optionChipStyle(selected, disabled, height, textColor, selectedBackground), ...style }}
       disabled={disabled}
       onClick={onClick}
       aria-pressed={selected}
