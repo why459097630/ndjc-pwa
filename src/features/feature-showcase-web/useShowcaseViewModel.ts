@@ -2621,6 +2621,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   ])
 
   useEffect(() => installShowcaseBootstrapRecovery({
+      currentScreenRef,
       pendingSyncRetryInFlightRef,
       pendingSyncOperationsRef,
       applySyncOverviewFromPendingOperations,

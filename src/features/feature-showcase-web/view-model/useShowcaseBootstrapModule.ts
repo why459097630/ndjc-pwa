@@ -62,7 +62,8 @@ import {
   dishSyncOverviewState,
   selectRetryablePendingSyncOperations,
 } from '../sync/showcaseSyncDomain'
-import { type ShowcaseAppLifecycleDetail, NDJC_SHOWCASE_APP_LIFECYCLE_EVENT, readShowcaseAppLifecycleSnapshot } from '@/pwa/showcaseAppLifecycle'
+import { type ShowcaseAppLifecycleDetail, NDJC_SHOWCASE_APP_LIFECYCLE_EVENT } from '@/pwa/showcaseAppLifecycle'
+import { shouldRefreshShowcaseOnResume } from './showcaseRefreshPolicy'
 import { installShowcasePushRouter, subscribeShowcasePushRoute, consumeShowcasePushRoute, dispatchShowcasePushRouteFromLocationSearch, type ShowcasePushRoute } from '../push/showcasePushRouter'
 import { ShowcaseScreens, ShowcaseRetryOps, SyncOverviewStates } from '../ui-wiring/showcaseUiState'
 import { cleanupShowcaseBusinessCache } from '../storage/showcaseBusinessIndexedDb'
@@ -152,7 +153,7 @@ export async function recoverShowcaseAfterLifecycleResume(
   if (lifecycleRecoveryInFlightRef.current) return
 
   const now = nowMillis()
-  const minIntervalMs = source === 'manual' ? 0 : 5000
+  const minIntervalMs = source === 'manual' || source === 'online' ? 0 : 5000
 
   if (minIntervalMs > 0 && now - lastLifecycleRecoveryAtRef.current < minIntervalMs) {
     return
@@ -2206,6 +2207,7 @@ export function installShowcaseBootstrapStartup(context: ShowcaseStartupContext)
 }
 
 type ShowcaseRecoveryLifecycleContext = {
+  currentScreenRef: { current: ShowcaseScreenName }
   pendingSyncRetryInFlightRef: { current: boolean }
   pendingSyncOperationsRef: { current: PendingSyncOperation[] }
   applySyncOverviewFromPendingOperations: (operations: PendingSyncOperation[]) => void
@@ -2219,6 +2221,7 @@ type ShowcaseRecoveryLifecycleContext = {
 
 export function installShowcaseBootstrapRecovery(context: ShowcaseRecoveryLifecycleContext): (() => void) | undefined {
   const {
+    currentScreenRef,
     pendingSyncRetryInFlightRef,
     pendingSyncOperationsRef,
     applySyncOverviewFromPendingOperations,
@@ -2285,7 +2288,8 @@ export function installShowcaseBootstrapRecovery(context: ShowcaseRecoveryLifecy
 
     if (!detail || detail.phase !== 'foreground') return
 
-    if (detail.shouldRecoverFromBackground) {
+    if (detail.shouldRecoverFromBackground &&
+        shouldRefreshShowcaseOnResume(currentScreenRef.current, detail.backgroundDurationMs)) {
       void recoverShowcaseAfterLifecycleResume('foreground')
     }
     runPendingSyncIfPossible()
