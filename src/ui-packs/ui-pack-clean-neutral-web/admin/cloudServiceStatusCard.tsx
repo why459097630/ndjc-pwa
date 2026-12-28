@@ -5,7 +5,7 @@ import type { ShowcaseCloudStatusUi } from '@/contracts/showcase-ui/common'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, EditItemSectionTitle, EditItemBodySmallText, NdjcPillButton, NdjcStatusBadge } from '../showcaseCommonComponents'
 import { NdjcInfoValueRow } from '../common/showcaseEditItem'
 
-const { colors, components, rhythm, spacing, shadow } = NDJC_GLOBAL_UI_TOKENS
+const { colors, components, rhythm, spacing } = NDJC_GLOBAL_UI_TOKENS
 
 export function CloudStatusRefreshNotice({ onRetry }: { onRetry: () => void }) {
   return <div role="status" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -28,7 +28,14 @@ export function CloudServiceStatusCard({ state, onOpen }: {
     style={{
       width: '100%', minWidth: 0, boxSizing: 'border-box', display: 'grid', gap: rhythm.sectionTitleToContent,
       padding: `${components.card.paddingTop}px ${components.card.paddingX}px ${components.card.paddingBottom}px`,
-      borderRadius: components.card.radius, background: colors.cardBackground, boxShadow: shadow.card,
+      borderRadius: components.card.radius,
+      border: '1px solid rgba(224, 242, 254, 0.8)',
+      background: [
+        'radial-gradient(ellipse at top right, rgba(224, 242, 254, 0.7), transparent 52%)',
+        'radial-gradient(ellipse at bottom left, rgba(207, 250, 254, 0.5), transparent 54%)',
+        'linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 249, 255, 0.90) 100%)'
+      ].join(', '),
+      boxShadow: '0 24px 70px rgba(14, 165, 233, 0.10)',
       cursor: onOpen ? 'pointer' : undefined
     }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
