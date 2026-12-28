@@ -1,9 +1,9 @@
 'use client'
 
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
+import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import React from 'react'
 import {
-  APK_SHOWCASE_COLOR_TOKENS,
   NDJC_GLOBAL_UI_TOKENS,
   cx
 } from './showcaseTokens'
@@ -19,11 +19,11 @@ export const APK_MEDIA_UI = {
   imageRemovePadding: 6,
   imageRemoveIconSize: 14,
   uploadIconSize: 34,
-  uploadBg: 'rgba(255, 255, 255, 0.74)',
-  uploadPressedBg: 'rgba(255, 255, 255, 0.92)',
-  uploadBorder: 'rgba(15, 23, 42, 0.12)',
-  uploadPressedBorder: `rgba(${APK_SHOWCASE_COLOR_TOKENS.primaryRgb}, 0.28)`,
-  uploadIconColor: APK_SHOWCASE_COLOR_TOKENS.primary,
+  uploadBg: NDJC_UI_COLORS.inputBackground,
+  uploadPressedBg: NDJC_GLOBAL_UI_TOKENS.optionChip.tagBackground,
+  uploadBorder: NDJC_UI_COLORS.border,
+  uploadPressedBorder: NDJC_UI_COLORS.accent,
+  uploadIconColor: NDJC_UI_COLORS.accent,
   imageTileBg: '#f1f1f1',
   imagePlaceholderBg: '#f1f1f1',
   imageShimmerLight: '#f8fafc',

@@ -44,6 +44,15 @@ test('dialogs use the shared surface, overlay and action colors', async () => {
   assert.match(feedback, /border: `1px solid \$\{APK_CORE_UI\.dialogBorderColor\}`/)
 })
 
+test('image upload tiles use the shared surface and pressed palette', async () => {
+  const media = await readFile(new URL('showcaseMedia.tsx', configDir), 'utf8')
+  assert.match(media, /uploadBg: NDJC_UI_COLORS\.inputBackground/)
+  assert.match(media, /uploadPressedBg: NDJC_GLOBAL_UI_TOKENS\.optionChip\.tagBackground/)
+  assert.match(media, /uploadBorder: NDJC_UI_COLORS\.border/)
+  assert.match(media, /uploadPressedBorder: NDJC_UI_COLORS\.accent/)
+  assert.match(media, /uploadIconColor: NDJC_UI_COLORS\.accent/)
+})
+
 test('sheets, pickers and bottom navigation use the shared palette', async () => {
   const controls = await readFile(new URL('showcaseControls.tsx', configDir), 'utf8')
   const layout = await readFile(new URL('showcaseLayout.tsx', configDir), 'utf8')

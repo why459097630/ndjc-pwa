@@ -1911,7 +1911,7 @@ export function StoreProfileLogoPicker({
       <p
         style={{
           margin: 0,
-          color: NDJC_GLOBAL_UI_TOKENS.colors.textSecondary,
+          color: NDJC_UI_COLORS.mutedControlText,
           fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
           lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
           fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
@@ -1994,7 +1994,7 @@ export function StoreProfileCoverPicker({
       <p
         style={{
           margin: 0,
-          color: NDJC_GLOBAL_UI_TOKENS.colors.textSecondary,
+          color: NDJC_UI_COLORS.mutedControlText,
           fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
           lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
           fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
