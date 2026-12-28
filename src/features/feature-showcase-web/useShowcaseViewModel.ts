@@ -3025,7 +3025,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     homeBadgePollingIntervalMsRef.current = 0
   }
 
-  function startAdminHomePolling(intervalMillis = 10000): void {
+  function startAdminHomePolling(intervalMillis = 60000): void {
     if (!isBrowser()) return
 
     const safeIntervalMillis = Math.max(5000, Math.round(intervalMillis))
@@ -3043,7 +3043,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     void refreshAdminHomeCloudState(false)
 
     adminHomePollingTimerRef.current = window.setInterval(() => {
-      void refreshAdminHomeCloudState(false)
+      if (document.visibilityState === 'visible') void refreshAdminHomeCloudState(false)
     }, safeIntervalMillis)
   }
 
@@ -3115,7 +3115,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     return installShowcaseVisiblePolling({
       refresh: () => { void refreshHomeBadgeData() },
-      start: () => startHomeBadgePolling(5000),
+      start: () => startHomeBadgePolling(30000),
       stop: stopHomeBadgePolling
     })
   }, [screen, storeId, merchantSession, clientId])
@@ -3123,16 +3123,22 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     if (screen === 'MerchantChatList') {
       stopAdminHomePolling()
       startMerchantChatListDbObserve()
-      void refreshMerchantChatListInternal(false)
-      startMerchantChatListPolling(2000)
-      return
+      const dispose = installShowcaseVisiblePolling({
+        refresh: () => {},
+        start: () => startMerchantChatListPolling(15000),
+        stop: stopMerchantChatListPolling
+      })
+      return () => { dispose(); stopMerchantChatListDbObserve() }
     }
 
     if (screen === 'Admin') {
       stopMerchantChatListDbObserve()
       stopMerchantChatListPolling()
-      startAdminHomePolling(10000)
-      return
+      return installShowcaseVisiblePolling({
+        refresh: () => {},
+        start: () => startAdminHomePolling(60000),
+        stop: stopAdminHomePolling
+      })
     }
 
     stopAdminHomePolling()

@@ -724,12 +724,16 @@ export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibility
         markRuntimeConversationVisible(activeConversationId)
         setRuntimeChatVisible(true)
         postVisibleState(true)
-        void syncChat()
+        startChatDbObserve()
+        startChatPolling()
         return
       }
 
       chatReadScopeRef.current = null
+      setRuntimeChatVisible(false)
       postVisibleState(false)
+      stopChatPolling()
+      stopChatDbObserve()
     }
 
     const handleControllerChange = (): void => {
@@ -738,11 +742,16 @@ export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibility
     }
 
     if (screen === ShowcaseScreens.Chat) {
-      markRuntimeConversationVisible(activeConversationId)
-      setRuntimeChatVisible(true)
-      postVisibleState(true)
-      startChatPolling()
-      startChatDbObserve()
+      if (document.visibilityState === 'visible') {
+        markRuntimeConversationVisible(activeConversationId)
+        setRuntimeChatVisible(true)
+        postVisibleState(true)
+        startChatPolling()
+        startChatDbObserve()
+      } else {
+        setRuntimeChatVisible(false)
+        postVisibleState(false)
+      }
 
       if (isBrowser()) {
         window.document.addEventListener('visibilitychange', handleVisibilityChange)
@@ -781,15 +790,6 @@ export function useShowcaseChatVisibilityEffects(context: ShowcaseChatVisibility
     stopChatDbObserve()
     return undefined
   }, [screen, activeConversationId, clientId, chatMode])
-
-  useEffect(() => {
-    if (!isBrowser() || screen !== ShowcaseScreens.MerchantChatList) return undefined
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void refreshMerchantChatListSilently()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [screen, storeId])
 
   useEffect(() => {
     if (!isBrowser()) return undefined

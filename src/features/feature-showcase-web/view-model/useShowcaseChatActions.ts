@@ -884,6 +884,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     merchantChatListDbObserveAbortRef.current = controller
 
     const refreshFromLocalChange = () => {
+      if (document.visibilityState !== 'visible') return
       const currentScreen = screen
 
       if (currentScreen !== 'MerchantChatList' && currentScreen !== 'Admin') {
@@ -897,17 +898,6 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       signal: controller.signal
     })
 
-    window.addEventListener('focus', refreshFromLocalChange, {
-      signal: controller.signal
-    })
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        refreshFromLocalChange()
-      }
-    }, {
-      signal: controller.signal
-    })
   }
 
   function stopMerchantChatListDbObserve(): void {
@@ -968,6 +958,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
   function startChatPolling(): void {
     if (!isBrowser()) return
+    if (document.visibilityState !== 'visible') return
     if (chatPollingTimerRef.current != null) return
 
     setChatPollingEnabled(true)
@@ -977,7 +968,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     chatPollingTimerRef.current = window.setInterval(() => {
       if (document.visibilityState === 'hidden') return
       void syncChat()
-    }, 2000)
+    }, 5000)
   }
 
   function stopChatEntryPolling(): void {
