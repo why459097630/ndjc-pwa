@@ -247,9 +247,7 @@ export function NdjcAdminEntryButton({
           placeItems: 'center',
           color: blocked
             ? NDJC_GLOBAL_UI_TOKENS.colors.iconDisabled
-            : pressed
-              ? APK_SHOWCASE_COLOR_TOKENS.primaryPressed
-              : APK_SHOWCASE_COLOR_TOKENS.primary,
+            : NDJC_UI_COLORS.sectionTitleText,
           flexShrink: 0,
           transform: pressed
             ? `scale(${NDJC_GLOBAL_UI_TOKENS.motion.iconPressScale})`
