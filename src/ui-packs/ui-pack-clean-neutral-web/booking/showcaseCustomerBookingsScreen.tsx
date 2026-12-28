@@ -10,7 +10,7 @@ import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcCenteredListState } from '../common/showcaseLayout'
 import { BookingDepositInfo, bookingDepositHistoryDisclosure } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
-import { bookingStatusBadgeStyle, bookingStatusFilterColor, bookingStatusFilterOptions, bookingStatusFilterText, bookingStatusSelectedStyle } from '../common/showcaseBookingStatusStyles'
+import { bookingStatusBadgeStyle, bookingStatusFilterColor, bookingStatusFilterOptions, bookingStatusFilterSelectedBackground, bookingStatusFilterText } from '../common/showcaseBookingStatusStyles'
 
 import {
   AppointmentCatalogItemCard,
@@ -815,7 +815,7 @@ return (
                 selected={state.selectedStatusFilter}
                 optionText={bookingStatusFilterText}
                 optionColor={bookingStatusFilterColor}
-                optionSelectedBackground={status => bookingStatusSelectedStyle(status)?.background}
+                optionSelectedBackground={bookingStatusFilterSelectedBackground}
                 onSelected={actions.onStatusFilterChange}
               />
 

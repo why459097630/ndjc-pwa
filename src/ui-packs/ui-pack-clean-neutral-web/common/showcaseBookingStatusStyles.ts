@@ -53,7 +53,15 @@ export function bookingStatusBadgeStyle(status: string) {
 }
 
 export function bookingStatusFilterColor(status: string) {
-  return status === 'All' ? undefined : bookingStatusStyle(status).text
+  return status === 'Pending' || status === 'Confirmed' || status === 'Completed'
+    ? bookingStatusStyle(status).text
+    : undefined
+}
+
+export function bookingStatusFilterSelectedBackground(status: string) {
+  return status === 'Pending' || status === 'Confirmed' || status === 'Completed'
+    ? bookingStatusSelectedStyle(status)?.background
+    : undefined
 }
 
 export function bookingStatusFilterText(status: string): string {
