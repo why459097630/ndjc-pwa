@@ -10,5 +10,6 @@ export const NDJC_UI_COLORS = {
   titleText: '#0F172A',
   sectionTitleText: '#596BDB',
   adminEntryIcon: '#64748B',
+  sortUnselectedText: '#64748B',
   bodyText: '#334155'
 } as const

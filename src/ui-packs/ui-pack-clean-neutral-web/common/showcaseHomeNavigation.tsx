@@ -247,8 +247,9 @@ export function SortNavEqualItem({
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: selected ? NDJC_ADMIN_TOOL_UI.white : NDJC_ADMIN_TOOL_UI.weakText,
-          background: selected ? NDJC_ADMIN_TOOL_UI.emphasis : 'transparent',
+          color: selected ? 'var(--ndjc-sort-selected-text, ' + NDJC_ADMIN_TOOL_UI.white + ')'
+            : 'var(--ndjc-sort-text, ' + NDJC_ADMIN_TOOL_UI.weakText + ')',
+          background: selected ? 'var(--ndjc-sort-selected-bg, ' + NDJC_ADMIN_TOOL_UI.emphasis + ')' : 'transparent',
           boxShadow: 'none',
           fontSize: NDJC_TEXT.sizes.label,
           lineHeight: NDJC_TEXT.lineHeights.label,
@@ -309,6 +310,7 @@ export function SortRow({
   columns = APK_FILTER_UI.rowEqualColumns,
   variant = 'equal',
   ariaLabel = 'Sort and filter',
+  appearance,
   compact = false,
   dense = false
 }: {
@@ -316,6 +318,7 @@ export function SortRow({
   columns?: number
   variant?: 'equal' | 'segmented'
   ariaLabel?: string
+  appearance?: 'sort'
   compact?: boolean
   dense?: boolean
 }) {
@@ -335,8 +338,13 @@ export function SortRow({
           gap: 4,
           alignItems: 'center',
           borderRadius: NDJC_ADMIN_TOOL_UI.segmentedOuterRadius,
-          background: APK_EDIT_ITEM_UI.fieldBackground,
-          boxShadow: 'none'
+          background: appearance === 'sort' ? NDJC_UI_COLORS.navigationBackground : APK_EDIT_ITEM_UI.fieldBackground,
+          boxShadow: appearance === 'sort' ? `inset 0 0 0 1px ${NDJC_UI_COLORS.border}` : 'none',
+          ...(appearance === 'sort' ? {
+            '--ndjc-sort-selected-bg': NDJC_UI_COLORS.sectionTitleText,
+            '--ndjc-sort-selected-text': NDJC_UI_COLORS.cardBackground,
+            '--ndjc-sort-text': NDJC_UI_COLORS.sortUnselectedText
+          } as React.CSSProperties : {})
         }}
         role="tablist"
         aria-label={ariaLabel}

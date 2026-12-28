@@ -20,6 +20,7 @@ test('PWA shared colors match the approved palette', () => {
     titleText: '#0F172A',
     sectionTitleText: '#596BDB',
     adminEntryIcon: '#64748B',
+    sortUnselectedText: '#64748B',
     bodyText: '#334155'
   })
 })
@@ -50,4 +51,11 @@ test('admin entry icons use slate and retain the disabled color', async () => {
   const admin = await readFile(new URL('showcaseAdmin.tsx', configDir), 'utf8')
   const entry = admin.slice(admin.indexOf('export function NdjcAdminEntryButton('), admin.indexOf('export const APK_ADMIN_UI'))
   assert.match(entry, /iconDisabled\s*:\s*NDJC_UI_COLORS\.adminEntryIcon/)
+})
+
+test('segmented sorting uses the shared palette', async () => {
+  const navigation = await readFile(new URL('showcaseHomeNavigation.tsx', configDir), 'utf8')
+  assert.match(navigation, /--ndjc-sort-selected-bg/)
+  assert.match(navigation, /NDJC_UI_COLORS\.sortUnselectedText/)
+  assert.match(navigation, /NDJC_UI_COLORS\.border/)
 })

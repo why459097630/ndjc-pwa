@@ -289,6 +289,7 @@ export function ShowcaseHome({
                 columns={5}
                 variant="segmented"
                 ariaLabel="Sort home items"
+              appearance="sort"
                 compact
               >
                 <SortNavEqualItem
@@ -1686,6 +1687,7 @@ export function ShowcaseFavoritesScreen({
               columns={5}
               variant="segmented"
               ariaLabel="Sort saved items"
+              appearance="sort"
               compact
             >
               <SortNavEqualItem

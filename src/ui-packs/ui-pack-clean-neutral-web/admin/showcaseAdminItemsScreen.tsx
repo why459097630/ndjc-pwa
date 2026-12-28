@@ -354,6 +354,7 @@ export function ShowcaseAdminItems({
               columns={5}
               variant="segmented"
               ariaLabel="Sort items"
+              appearance="sort"
               compact
             >
               <SortNavEqualItem
