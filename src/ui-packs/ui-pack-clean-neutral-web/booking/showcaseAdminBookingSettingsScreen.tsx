@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcOptionChip } from '../common/showcaseOptionChip'
+
 import React from 'react'
 import { EditItemSectionGroup as SettingsGroup } from '../common/showcaseEditItem'
 import { BookingSettingsField } from './showcaseBookingSettingsField'
@@ -186,7 +188,7 @@ function BookingSettingsContent({ state, actions, editor }: {
                     }}
                   >
                     {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-                      <NdjcPillButton
+                      <NdjcOptionChip
                         key={day}
                         selected={bookingSettingsDraft.closedDays.includes(day)}
                         disabled={settingsLocked}
@@ -196,7 +198,7 @@ function BookingSettingsContent({ state, actions, editor }: {
                         }}
                       >
                         {day}
-                      </NdjcPillButton>
+                      </NdjcOptionChip>
                     ))}
                   </section>
                 </section>
@@ -252,7 +254,7 @@ function BookingSettingsContent({ state, actions, editor }: {
                     }}
                   >
                     {[30, 60, 90, 120].map(minutes => (
-                      <NdjcPillButton
+                      <NdjcOptionChip
                         key={minutes}
                         selected={bookingSettingsDraft.slotIntervalMinutes === minutes}
                         disabled={settingsLocked}
@@ -264,7 +266,7 @@ function BookingSettingsContent({ state, actions, editor }: {
                         }}
                       >
                         {minutes} min
-                      </NdjcPillButton>
+                      </NdjcOptionChip>
                     ))}
                   </section>
                 </section>

@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcOptionChip } from '../common/showcaseOptionChip'
+
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcIconButton } from '../common/showcaseControls'
@@ -46,7 +48,6 @@ import {
   APK_SHOWCASE_ITEM_UI,
   NdjcUnifiedBackground,
   NdjcSelectField,
-  NdjcPillButton,
   NdjcPillBadge,
   NdjcControlPillButton,
   NdjcFilterIconButton,
@@ -283,9 +284,10 @@ function AppointmentDetailsPage({
                 }}
               >
                 {['Pending', 'Confirmed', 'Cancelled', 'Completed', 'No-show'].map(status => (
-                  <NdjcPillButton
+                  <NdjcOptionChip
                     key={status}
                     selected={draftStatus === status}
+                    textColor={bookingStatusStyle(status).text}
                     disabled={statusActionDisabled || (status === 'No-show' && !editor?.canMarkNoShow)}
                     onClick={() => {
                       if (statusActionDisabled) return
@@ -293,7 +295,7 @@ function AppointmentDetailsPage({
                     }}
                   >
                     {status}
-                  </NdjcPillButton>
+                  </NdjcOptionChip>
                 ))}
               </section>
 

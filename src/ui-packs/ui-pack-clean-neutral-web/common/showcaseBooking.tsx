@@ -4,7 +4,7 @@ import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
 import type { ShowcaseAppointmentCard } from '@/contracts/showcase-ui'
 import { APK_CORE_UI } from './showcaseTokens'
-import { NdjcPillButton } from './showcaseControls'
+import { NdjcOptionChip } from './showcaseOptionChip'
 import { useNdjcHorizontalDragScroll } from './showcaseEditItem'
 import { NDJC_GLOBAL_UI_TOKENS, APK_EDIT_ITEM_UI } from './showcaseTokens'
 import { NdjcLinkedCatalogItemCard, NdjcItemStatusBadgeRow } from './showcaseCatalog'
@@ -457,16 +457,17 @@ export function AppointmentFilterRow({
                   whiteSpace: 'nowrap'
                 }}
               >
-<NdjcPillButton
+<NdjcOptionChip
   selected={isSelected}
   height={pillHeight}
+  textColor={optionColor?.(option)}
   onClick={() => {
     if (horizontalScroll.shouldSuppressClick()) return
     onSelected(option)
   }}
 >
-  <span style={{ color: optionColor?.(option) }}>{text}</span>
-</NdjcPillButton>
+  {text}
+</NdjcOptionChip>
               </span>
             )
           })}

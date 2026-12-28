@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcOptionChip } from '../common/showcaseOptionChip'
+
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcListContent } from '../common/showcaseLayout'
@@ -374,12 +376,12 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                     {servicesLoaded && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                         {services.map(service => (
-                          <NdjcPillButton key={service.id} selected={draft.serviceIds?.includes(service.id)}
+                          <NdjcOptionChip key={service.id} selected={draft.serviceIds?.includes(service.id)}
                             onClick={() => {
                               const ids = draft.serviceIds || []
                               setDraft({ ...draft, serviceIds: ids.includes(service.id)
                                 ? ids.filter(id => id !== service.id) : [...ids, service.id] })
-                            }}>{service.name}</NdjcPillButton>
+                            }}>{service.name}</NdjcOptionChip>
                         ))}
                         {draft.serviceIds.filter(id => !services.some(service => service.id === id)).map(id => (
                           <NdjcPillButton key={id} onClick={() => setDraft({ ...draft,
@@ -433,12 +435,12 @@ export function ShowcaseEmployeeManager({ actions }: { actions: ShowcaseEmployee
                             dateExceptions: draft.dateExceptions.filter((_, i) => i !== index) })} />
                       </div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                        <NdjcPillButton selected={exception.kind === 'off'} onClick={() => update({
+                        <NdjcOptionChip selected={exception.kind === 'off'} onClick={() => update({
                           date: exception.date, kind: 'off'
-                        })}>Day off</NdjcPillButton>
-                        <NdjcPillButton selected={exception.kind === 'work'} onClick={() => update({
+                        })}>Day off</NdjcOptionChip>
+                        <NdjcOptionChip selected={exception.kind === 'work'} onClick={() => update({
                           date: exception.date, kind: 'work', ...defaultShift()
-                        })}>Special working hours</NdjcPillButton>
+                        })}>Special working hours</NdjcOptionChip>
                       </div>
                       {exception.kind === 'work' && <ShiftFields value={exception} errors={visibleErrors}
                         prefix={'date.' + index} onChange={value =>

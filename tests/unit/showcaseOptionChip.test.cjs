@@ -1,0 +1,42 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const ts = require('typescript')
+const React = require('react')
+const { renderToStaticMarkup } = require('react-dom/server')
+
+for (const extension of ['.ts', '.tsx']) {
+  require.extensions[extension] = (module, filename) => {
+    const source = fs.readFileSync(filename, 'utf8')
+    const result = ts.transpileModule(source, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true }
+    })
+    module._compile(result.outputText, filename)
+  }
+}
+
+const { NdjcOptionChip, NdjcOptionTag } = require('../../src/ui-packs/ui-pack-clean-neutral-web/common/showcaseOptionChip.tsx')
+const { NDJC_GLOBAL_UI_TOKENS } = require('../../src/ui-packs/ui-pack-clean-neutral-web/common/showcaseTokens.ts')
+const render = (component, props, text) => renderToStaticMarkup(React.createElement(component, props, text))
+
+test('option chips expose selected and disabled states', () => {
+  const selected = render(NdjcOptionChip, { selected: true }, 'All')
+  const unselected = render(NdjcOptionChip, { disabled: true }, 'Other')
+  assert.match(selected, /aria-pressed="true"/)
+  assert.ok(selected.includes(NDJC_GLOBAL_UI_TOKENS.optionChip.selectedBackground))
+  assert.match(unselected, /aria-pressed="false"/)
+  assert.match(unselected, /disabled=""/)
+  assert.ok(unselected.includes(NDJC_GLOBAL_UI_TOKENS.optionChip.unselectedText))
+})
+
+test('status color is retained alongside the selected label', () => {
+  const html = render(NdjcOptionChip, { selected: true, textColor: '#B45309' }, 'Pending')
+  assert.ok(html.includes('background:#B45309'))
+  assert.match(html, /aria-hidden="true"/)
+})
+
+test('read-only tags have no button semantics', () => {
+  const html = render(NdjcOptionTag, {}, 'Service')
+  assert.match(html, /^<span/)
+  assert.doesNotMatch(html, /<button|aria-pressed/)
+})

@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcOptionTag } from '../common/showcaseOptionChip'
+
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
@@ -83,7 +85,6 @@ import {
   NdjcSystemBarsTransparent,
   NdjcUnifiedBackground,
   NdjcAdminEntryIcon,
-  NdjcPillButton,
   NdjcControlPillButton,
   NdjcFilterIconButton,
   NdjcToggleRow,
@@ -720,9 +721,7 @@ export function DetailScreen({
                     <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>Category</h2>
 
                     <div style={apkDetailTagsRowStyle}>
-                      <NdjcPillButton selected>
-                        {state.category}
-                      </NdjcPillButton>
+                      <NdjcOptionTag>{state.category}</NdjcOptionTag>
                     </div>
                   </>
                 ) : null}

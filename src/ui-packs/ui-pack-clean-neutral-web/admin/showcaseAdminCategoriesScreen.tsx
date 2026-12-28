@@ -1,4 +1,6 @@
 'use client'
+
+import { NdjcOptionChip, NdjcOptionTag } from '../common/showcaseOptionChip'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
@@ -15,8 +17,6 @@ import {
   APK_EDIT_ITEM_UI,
   NdjcTextField,
   NdjcUnifiedBackground,
-  NdjcPillButton,
-  NdjcPillBadge,
   NdjcControlPillButton,
   NdjcSnackbarHost,
   NdjcBaseDialog,
@@ -198,9 +198,7 @@ export function ShowcaseAdminCategories({
                   Selected category
                 </span>
 
-                <NdjcPillBadge selected={Boolean(selectedCategoryName)}>
-                  {selectedCategoryName || 'None'}
-                </NdjcPillBadge>
+                {selectedCategoryName ? <NdjcOptionTag>{selectedCategoryName}</NdjcOptionTag> : <span>None</span>}
               </section>
 
               <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
@@ -293,7 +291,7 @@ export function ShowcaseAdminCategories({
               >
                 {state.initialListLoading && <NdjcListLoadingStatus text="Loading categories…" />}
                 {state.adminCategories.map(category => (
-                  <NdjcPillButton
+                  <NdjcOptionChip
                     key={category}
                     selected={selectedCategoryName === category}
                     disabled={categorySubmitting}
@@ -303,7 +301,7 @@ export function ShowcaseAdminCategories({
                     }}
                   >
                     {category}
-                  </NdjcPillButton>
+                  </NdjcOptionChip>
                 ))}
               </section>
             </section>

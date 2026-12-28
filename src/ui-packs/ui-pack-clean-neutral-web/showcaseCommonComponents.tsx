@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcOptionTag } from './common/showcaseOptionChip'
+
 import { NDJC_UI_COLORS } from './common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from './common/showcaseTextConfig'
 import { NDJC_TEXT } from './common/showcaseTextConfig'
@@ -1701,9 +1703,7 @@ export function UniversalStoreServicesSection({ services }: { services: string[]
           role="list"
         >
           {cleanServices.map((service, index) => (
-            <NdjcPillBadge key={`${service}-${index}`} selected>
-              {service}
-            </NdjcPillBadge>
+            <NdjcOptionTag key={`${service}-${index}`}>{service}</NdjcOptionTag>
           ))}
         </div>
       ) : (

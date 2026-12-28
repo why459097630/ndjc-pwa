@@ -36,12 +36,18 @@ export const APK_SHOWCASE_COLOR_TOKENS = {
 
 export const NDJC_GLOBAL_UI_TOKENS = {
   pageTitle: NDJC_PAGE_TITLE_SPACING,
-  categoryChip: {
+  optionChip: {
+    height: 26,
+    radius: 999,
+    paddingX: 12,
+    pressedScale: 0.985,
     selectedBackground: NDJC_UI_COLORS.sectionTitleText,
     selectedText: '#FFFFFF',
     unselectedBackground: 'transparent',
     unselectedText: '#64748B',
-    pressedBackground: '#4758C4'
+    pressedBackground: '#4758C4',
+    tagBackground: '#E4E8FF',
+    tagText: '#4355C5'
   },
   colors: {
     ...NDJC_UI_COLORS,

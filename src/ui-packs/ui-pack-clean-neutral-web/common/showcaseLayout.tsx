@@ -1833,9 +1833,9 @@ export function NdjcUnifiedBackground({
             box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.20);
           }
 
-          .ndjc-unified-background .ndjc-pill-button.ndjc-category-pill:active:not(:disabled) {
-            --ndjc-category-pressed-background: ${NDJC_GLOBAL_UI_TOKENS.categoryChip.pressedBackground};
-            --ndjc-category-pressed-text: ${NDJC_GLOBAL_UI_TOKENS.categoryChip.selectedText};
+          .ndjc-unified-background .ndjc-pill-button.ndjc-option-chip:active:not(:disabled) {
+            --ndjc-option-pressed-background: ${NDJC_GLOBAL_UI_TOKENS.optionChip.pressedBackground};
+            --ndjc-option-pressed-text: ${NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText};
             filter: none;
             box-shadow: none;
           }

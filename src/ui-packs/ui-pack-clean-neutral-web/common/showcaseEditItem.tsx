@@ -14,89 +14,11 @@ import {
 import { NdjcSpinner } from './showcaseLayout'
 import { NDJC_ADMIN_TOOL_UI } from './showcaseAdmin'
 import { NdjcPageTitle } from './showcaseTypography'
+import { NdjcOptionChip } from './showcaseOptionChip'
 
 const CATEGORY_TEXT_CHIP_PADDING_X = 12
 const CATEGORY_TEXT_CHIP_FONT_SIZE = 12
 
-
-function categoryPillButtonStyle(selected?: boolean, disabled?: boolean): React.CSSProperties {
-  const colors = NDJC_GLOBAL_UI_TOKENS.categoryChip
-  const text = selected ? colors.selectedText : colors.unselectedText
-  const background = selected ? colors.selectedBackground : colors.unselectedBackground
-  return {
-    height: APK_FILTER_UI.chipHeight,
-    minHeight: APK_FILTER_UI.chipHeight,
-    flex: '0 0 auto',
-    maxWidth: 'none',
-    border: 0,
-    borderRadius: APK_FILTER_UI.chipRadius,
-    padding: `0 ${CATEGORY_TEXT_CHIP_PADDING_X}px`,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    color: `var(--ndjc-category-pressed-text, ${text})`,
-    background: `var(--ndjc-category-pressed-background, ${background})`,
-    boxShadow: 'none',
-    fontSize: CATEGORY_TEXT_CHIP_FONT_SIZE,
-    lineHeight: NDJC_TEXT.lineHeights.small,
-    fontWeight: selected ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.regular,
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    opacity: disabled ? 0.55 : 1,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    boxSizing: 'border-box',
-    WebkitTapHighlightColor: 'transparent',
-    touchAction: 'manipulation',
-    ['--ndjc-pill-pressed-scale' as string]: String(APK_FILTER_UI.chipPressedScale)
-  } as React.CSSProperties
-}
-
-function CategoryPillButton({
-  children,
-  selected,
-  onClick,
-  disabled,
-  className
-}: {
-  children: React.ReactNode
-  selected?: boolean
-  onClick?: () => void
-  disabled?: boolean
-  className?: string
-}) {
-  return (
-    <button
-      type="button"
-      className={cx('ndjc-pill-button', 'ndjc-category-pill', selected && 'is-selected', className)}
-      style={categoryPillButtonStyle(selected, disabled)}
-      disabled={disabled}
-      onClick={() => {
-        if (disabled) return
-        onClick?.()
-      }}
-      aria-pressed={selected}
-    >
-      <span
-        style={{
-          minWidth: 0,
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          height: '100%',
-          lineHeight: NDJC_TEXT.lineHeights.label,
-          transform: 'translateY(1px)',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap'
-        }}
-      >
-        {children}
-      </span>
-    </button>
-  )
-}
 
 export function useNdjcHorizontalDragScroll() {
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
@@ -348,7 +270,7 @@ onClick={() => {
                     </span>
                   </button>
                 ) : (
-                  <CategoryPillButton
+                  <NdjcOptionChip
                     selected={selectedCategory == null}
 onClick={() => {
   if (horizontalScroll.shouldSuppressClick()) return
@@ -357,7 +279,7 @@ onClick={() => {
 }}
                   >
                     All
-                  </CategoryPillButton>
+                  </NdjcOptionChip>
                 )}
               </span>
             ) : null}
@@ -411,7 +333,7 @@ onClick={() => {
                       </span>
                     </button>
                   ) : (
-                    <CategoryPillButton
+                    <NdjcOptionChip
                       selected={selected}
 onClick={() => {
   if (horizontalScroll.shouldSuppressClick()) return
@@ -420,7 +342,7 @@ onClick={() => {
 }}
                     >
                       {category}
-                    </CategoryPillButton>
+                    </NdjcOptionChip>
                   )}
                 </span>
               )
@@ -518,7 +440,7 @@ paddingBottom: 2,
             const selected = selectedCategory === category
 
             return (
-              <CategoryPillButton
+              <NdjcOptionChip
                 key={category}
                 selected={selected}
                 onClick={() => {
@@ -527,7 +449,7 @@ paddingBottom: 2,
                 }}
               >
                 {category}
-              </CategoryPillButton>
+              </NdjcOptionChip>
             )
           })}
         </div>

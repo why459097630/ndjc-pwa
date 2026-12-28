@@ -1,5 +1,7 @@
 'use client'
 
+import { NdjcOptionChip } from '../common/showcaseOptionChip'
+
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import React from 'react'
@@ -11,7 +13,6 @@ import {
   normalizeAppointmentTimeText,
   AppointmentDatePill,
   useNdjcHorizontalDragScroll,
-  NdjcPillButton
 } from '../showcaseCommonComponents'
 
 export function AppointmentDateRow({
@@ -140,7 +141,7 @@ export function AppointmentTimeGrid({
             const unavailable = disabledOptions.includes(option)
 
             return (
-              <NdjcPillButton
+              <NdjcOptionChip
                 key={option}
                 selected={active}
                 disabled={!enabled || unavailable}
@@ -151,7 +152,7 @@ export function AppointmentTimeGrid({
                 }}
               >
                 {normalized}
-              </NdjcPillButton>
+              </NdjcOptionChip>
             )
           })}
         </div>
