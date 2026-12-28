@@ -42,7 +42,7 @@ import {
   apkChatRichBubbleFrameStyle,
   NdjcPillBadge,
   NdjcShimmerImage,
-  NdjcLinkedCatalogItemCard,
+  NdjcCatalogItemCard,
   copyTextToClipboard
 } from '../showcaseCommonComponents'
 import { AppointmentCatalogItemCard } from '../showcaseBookingScreens'
@@ -68,7 +68,7 @@ function NdjcProductCardBubble({
       style={apkProductBubbleStyle}
     >
       <section style={apkChatProductCardShellStyle}>
-        <NdjcLinkedCatalogItemCard
+        <NdjcCatalogItemCard
           title={cleanTitle}
           imageUrl={cleanImageUrl}
           price={cleanPrice}
@@ -624,7 +624,7 @@ function NdjcChatQuotedProductBlock({
         overflow: 'hidden'
       }}
     >
-      <NdjcLinkedCatalogItemCard
+      <NdjcCatalogItemCard
         title={cleanTitle}
         imageUrl={cleanImageUrl}
         price={cleanPrice}

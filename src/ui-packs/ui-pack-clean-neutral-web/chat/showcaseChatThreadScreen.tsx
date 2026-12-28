@@ -36,7 +36,7 @@ import {
   ndjcHandleLoadOlderScroll,
   NdjcShimmerImage,
   NdjcFullscreenImageViewerScreen,
-  NdjcLinkedCatalogItemCard,
+  NdjcCatalogItemCard,
   NdjcChatToolButton
 } from '../showcaseCommonComponents'
 import { CustomerBookingDetails } from '../showcaseBookingScreens'
@@ -717,7 +717,7 @@ function NdjcComposerProductQuoteBar({
           overflow: 'hidden'
         }}
       >
-        <NdjcLinkedCatalogItemCard
+        <NdjcCatalogItemCard
           title={cleanTitle}
           imageUrl={cleanImageUrl}
           price={cleanPrice}
@@ -781,7 +781,7 @@ function NdjcPendingProductBar({
       <section
         style={apkPendingProductPreviewCardStyle}
       >
-        <NdjcLinkedCatalogItemCard
+        <NdjcCatalogItemCard
           title={cleanTitle}
           imageUrl={cleanImageUrl}
           price={cleanPrice}

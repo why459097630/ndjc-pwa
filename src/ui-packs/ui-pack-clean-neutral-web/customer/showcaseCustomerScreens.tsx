@@ -101,7 +101,7 @@ import {
   SortRow,
   NdjcShimmerImage,
   NdjcFullscreenImageViewerScreen,
-  NdjcLinkedCatalogItemCard,
+  NdjcCatalogItemCard,
   BgCircle,
   NdjcCustomerPullRefreshContainer,
   DishListCard,
@@ -1373,7 +1373,7 @@ function FavoriteCard({
   const canOpenDetail = Boolean(item.itemAvailable)
 
   return (
-    <NdjcLinkedCatalogItemCard
+    <NdjcCatalogItemCard
       title={item.title}
       imageUrl={item.imageUrl}
       subtitle={undefined}

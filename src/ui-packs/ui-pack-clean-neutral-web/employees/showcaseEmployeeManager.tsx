@@ -32,7 +32,7 @@ import {
   NdjcControlPillButton,
   NdjcDatePicker,
   NdjcInlineEmptyState,
-  NdjcLinkedCatalogItemCard,
+  NdjcCatalogItemCard,
   NdjcNoMoreListFooter,
   NdjcPillButton,
   NdjcLoadingStatus,
@@ -154,7 +154,7 @@ function EmployeeList({
             </div>
           )}
           {employees.map(employee => (
-            <NdjcLinkedCatalogItemCard key={employee.id} title={employee.name}
+            <NdjcCatalogItemCard key={employee.id} title={employee.name}
               mediaContent={<span style={{ display: 'grid', placeItems: 'center', color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}>
                 <NdjcAdminEntryIcon name="employees" />
               </span>}

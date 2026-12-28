@@ -2033,6 +2033,7 @@ export function StoreProfileCoverPicker({
 
 // Preserve the original card props for callers that do not supply display data.
 export function NdjcCatalogItemCard(props: React.ComponentProps<typeof CatalogItemCardView>) {
+  if (!('dish' in props)) return <CatalogItemCardView {...props} />
   const dish = props.dish
   return React.createElement(CatalogItemCardView, {
     ...props,

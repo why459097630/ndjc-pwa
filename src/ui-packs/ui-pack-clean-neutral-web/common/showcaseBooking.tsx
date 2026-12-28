@@ -7,7 +7,7 @@ import { APK_CORE_UI } from './showcaseTokens'
 import { NdjcOptionChip } from './showcaseOptionChip'
 import { useNdjcHorizontalDragScroll } from './showcaseEditItem'
 import { NDJC_GLOBAL_UI_TOKENS, APK_EDIT_ITEM_UI } from './showcaseTokens'
-import { NdjcLinkedCatalogItemCard, NdjcItemStatusBadgeRow } from './showcaseCatalog'
+import { NdjcCatalogItemCard, NdjcItemStatusBadgeRow } from './showcaseCatalog'
 import { APK_SHOWCASE_COLOR_TOKENS } from './showcaseTokens'
 
 export const APK_APPOINTMENT_UI = {
@@ -245,7 +245,7 @@ export function AppointmentCatalogItemCard({
   trailing?: React.ReactNode
 }) {
   return (
-    <NdjcLinkedCatalogItemCard
+    <NdjcCatalogItemCard
       title={title || 'General appointment'}
       imageUrl={imageUrl}
       subtitle={categoryText || undefined}

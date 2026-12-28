@@ -496,6 +496,25 @@ export const apkCatalogMediaStyle: React.CSSProperties = {
   boxSizing: 'border-box'
 }
 
+function apkCatalogItemCardStyle(pressed = false): React.CSSProperties {
+  return {
+    ...apkCatalogCardStyle(pressed),
+    borderRadius: APK_SHOWCASE_ITEM_UI.catalogItemCardRadius,
+    padding: APK_SHOWCASE_ITEM_UI.catalogItemCardPadding,
+    minHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize + APK_SHOWCASE_ITEM_UI.catalogItemCardPadding * 2
+  }
+}
+
+const apkCatalogItemMediaStyle: React.CSSProperties = {
+  ...apkCatalogMediaStyle,
+  width: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+  height: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+  minWidth: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+  minHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+  maxWidth: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+  maxHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize
+}
+
 export const apkCatalogBodyStyle: React.CSSProperties = {
   minWidth: 0,
   maxWidth: '100%',
@@ -781,7 +800,7 @@ export function NdjcHomeStyleMediaCard({
   )
 }
 
-export function NdjcCatalogItemCard({
+function CatalogProductCard({
   dish,
   selected,
   onOpen,
@@ -836,10 +855,7 @@ export function NdjcCatalogItemCard({
       role={onOpen ? 'button' : undefined}
       tabIndex={onOpen ? 0 : undefined}
       style={{
-        ...apkCatalogCardStyle(pressed),
-        borderRadius: APK_SHOWCASE_ITEM_UI.catalogItemCardRadius,
-        padding: APK_SHOWCASE_ITEM_UI.catalogItemCardPadding,
-        minHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize + APK_SHOWCASE_ITEM_UI.catalogItemCardPadding * 2,
+        ...apkCatalogItemCardStyle(pressed),
         gridTemplateColumns: `${APK_SHOWCASE_ITEM_UI.catalogItemImageSize}px minmax(0, 1fr)`,
         alignItems: 'stretch',
         cursor: onOpen ? 'pointer' : 'default',
@@ -856,15 +872,7 @@ export function NdjcCatalogItemCard({
       onClick={handleOpenClick}
       onKeyDown={handleOpenKeyDown}
     >
-      <span className="ndjc-catalog-item-media" style={{
-        ...apkCatalogMediaStyle,
-        width: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
-        height: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
-        minWidth: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
-        minHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
-        maxWidth: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
-        maxHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize
-      }}>
+      <span className="ndjc-catalog-item-media" style={apkCatalogItemMediaStyle}>
         <NdjcShimmerImage
           src={imageUrl}
           alt={title}
@@ -1048,7 +1056,8 @@ export function NdjcLinkedCatalogItemCard({
   trailing,
   middle,
   bottom,
-  titleStyle
+  titleStyle,
+  appearance = 'linked'
 }: {
   title: string
   imageUrl?: string | null
@@ -1068,7 +1077,10 @@ export function NdjcLinkedCatalogItemCard({
   middle?: React.ReactNode
   bottom?: React.ReactNode
   titleStyle?: React.CSSProperties
+  appearance?: 'linked' | 'catalog'
 }) {
+  const catalogAppearance = appearance === 'catalog'
+  const imageSize = catalogAppearance ? APK_SHOWCASE_ITEM_UI.catalogItemImageSize : APK_SHOWCASE_ITEM_UI.catalogImageSize
   const cleanTitle = title || 'Untitled item'
   const cleanPrice = String(price || '').trim()
   const cleanOriginalPrice = String(originalPrice || '').trim()
@@ -1113,7 +1125,7 @@ export function NdjcLinkedCatalogItemCard({
       role={cardPressEnabled ? 'button' : undefined}
       tabIndex={cardPressEnabled ? 0 : undefined}
       style={{
-        ...apkCatalogCardStyle(pressed),
+        ...(catalogAppearance ? apkCatalogItemCardStyle(pressed) : apkCatalogCardStyle(pressed)),
         gridTemplateColumns: catalogGridTemplateColumns,
         cursor: cardPressEnabled ? 'pointer' : 'default',
         opacity: available ? 1 : APK_SHOWCASE_ITEM_UI.disabledAlpha,
@@ -1134,13 +1146,15 @@ export function NdjcLinkedCatalogItemCard({
         className="ndjc-linked-catalog-item-main"
         style={{
           ...apkCatalogMainButtonStyle,
+          minHeight: imageSize,
+          gridTemplateColumns: `${imageSize}px minmax(0, 1fr)`,
           cursor: cardPressEnabled ? 'pointer' : 'default'
         }}
       >
         <span
           className="ndjc-catalog-item-media"
           style={{
-            ...apkCatalogMediaStyle,
+            ...(catalogAppearance ? apkCatalogItemMediaStyle : apkCatalogMediaStyle),
             display: 'grid',
             placeItems: 'center',
             background: !available ? APK_SHOWCASE_ITEM_UI.chipBg : apkCatalogMediaStyle.background,
@@ -1175,7 +1189,7 @@ export function NdjcLinkedCatalogItemCard({
           )}
         </span>
 
-        <span className="ndjc-catalog-item-body" style={apkCatalogBodyStyle}>
+        <span className="ndjc-catalog-item-body" style={{ ...apkCatalogBodyStyle, minHeight: imageSize }}>
           <strong
             className="ndjc-catalog-item-title"
             style={{
@@ -1277,6 +1291,15 @@ export function NdjcLinkedCatalogItemCard({
       ) : null}
     </article>
   )
+}
+
+export type CatalogItemCardProps =
+  | React.ComponentProps<typeof CatalogProductCard>
+  | Omit<React.ComponentProps<typeof NdjcLinkedCatalogItemCard>, 'appearance'>
+
+export function NdjcCatalogItemCard(props: CatalogItemCardProps) {
+  if ('dish' in props) return <CatalogProductCard {...props} />
+  return <NdjcLinkedCatalogItemCard {...props} appearance="catalog" />
 }
 
 export function DishListCard({
