@@ -45,14 +45,9 @@ export function bookingStatusSelectedStyle(status: string) {
 }
 
 export function bookingStatusBadgeStyle(status: string) {
-  const style = bookingStatusStyle(status)
-  const useDefaultBadgeColor = style === bookingStatusStyles['No-show'] ||
-    style === bookingStatusStyles.Cancelled || style === bookingStatusStyles['Cancelled by customer']
   return {
-    ...(useDefaultBadgeColor ? {
-      color: NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText,
-      background: NDJC_GLOBAL_UI_TOKENS.optionChip.selectedBackground
-    } : bookingStatusSelectedStyle(status) ?? { color: style.text, background: style.background }),
+    color: NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText,
+    background: bookingStatusFilterSelectedBackground(status) ?? NDJC_GLOBAL_UI_TOKENS.optionChip.selectedBackground,
     border: '1px solid transparent'
   }
 }

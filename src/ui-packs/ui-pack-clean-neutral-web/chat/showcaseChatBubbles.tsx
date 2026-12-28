@@ -1,6 +1,7 @@
 'use client'
 
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
+import { bookingStatusBadgeStyle } from '../common/showcaseBookingStatusStyles'
 import { NdjcMenuItem } from '../common/showcaseChat'
 
 import React from 'react'
@@ -233,7 +234,7 @@ function NdjcAppointmentCardBubble({
 
               <div style={{ height: 4 }} aria-hidden="true" />
 
-              <NdjcPillBadge selected allowOverflow>
+              <NdjcPillBadge selected allowOverflow style={bookingStatusBadgeStyle(cleanStatus)}>
                 {cleanStatus}
               </NdjcPillBadge>
             </>
@@ -331,7 +332,7 @@ export function NdjcPendingAppointmentBar({
 
               <div style={{ height: 4 }} aria-hidden="true" />
 
-              <NdjcPillBadge selected>
+              <NdjcPillBadge selected style={bookingStatusBadgeStyle(cleanStatus)}>
                 {cleanStatus}
               </NdjcPillBadge>
             </>

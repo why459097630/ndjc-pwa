@@ -239,7 +239,7 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
 <CustomerBookingDetailInfoLine
   label="Status"
   valueNode={(
-    <NdjcPillBadge selected>
+    <NdjcPillBadge selected style={awaitingPayment ? undefined : bookingStatusBadgeStyle(appointmentStatusDisplayLabel(item))}>
       {awaitingPayment ? 'Awaiting payment' : appointmentStatusDisplayLabel(item)}
     </NdjcPillBadge>
   )}
