@@ -79,6 +79,8 @@ export const APK_SHOWCASE_ITEM_UI = {
 
   catalogCardRadius: 14,
   catalogItemCardRadius: 16,
+  catalogItemCardPadding: 8,
+  catalogItemImageSize: 92,
   catalogCardPadding: 12,
   catalogGap: 12,
   catalogImageSize: 84,
@@ -836,7 +838,9 @@ export function NdjcCatalogItemCard({
       style={{
         ...apkCatalogCardStyle(pressed),
         borderRadius: APK_SHOWCASE_ITEM_UI.catalogItemCardRadius,
-        gridTemplateColumns: `${APK_SHOWCASE_ITEM_UI.catalogImageSize}px minmax(0, 1fr)`,
+        padding: APK_SHOWCASE_ITEM_UI.catalogItemCardPadding,
+        minHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize + APK_SHOWCASE_ITEM_UI.catalogItemCardPadding * 2,
+        gridTemplateColumns: `${APK_SHOWCASE_ITEM_UI.catalogItemImageSize}px minmax(0, 1fr)`,
         alignItems: 'stretch',
         cursor: onOpen ? 'pointer' : 'default',
         opacity: dish.isSoldOut ? APK_SHOWCASE_ITEM_UI.disabledAlpha : 1,
@@ -852,7 +856,15 @@ export function NdjcCatalogItemCard({
       onClick={handleOpenClick}
       onKeyDown={handleOpenKeyDown}
     >
-      <span className="ndjc-catalog-item-media" style={apkCatalogMediaStyle}>
+      <span className="ndjc-catalog-item-media" style={{
+        ...apkCatalogMediaStyle,
+        width: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+        height: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+        minWidth: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+        minHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+        maxWidth: APK_SHOWCASE_ITEM_UI.catalogItemImageSize,
+        maxHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize
+      }}>
         <NdjcShimmerImage
           src={imageUrl}
           alt={title}
@@ -861,7 +873,7 @@ export function NdjcCatalogItemCard({
         />
       </span>
 
-      <span className="ndjc-catalog-item-body" style={apkCatalogBodyStyle}>
+      <span className="ndjc-catalog-item-body" style={{ ...apkCatalogBodyStyle, minHeight: APK_SHOWCASE_ITEM_UI.catalogItemImageSize }}>
         <strong className="ndjc-catalog-item-title" style={apkCatalogTitleStyle}>
           {title}
         </strong>
