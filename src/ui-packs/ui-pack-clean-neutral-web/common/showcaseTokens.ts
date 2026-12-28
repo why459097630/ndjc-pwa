@@ -276,7 +276,7 @@ export const APK_CORE_UI = {
   inlineTabUnselectedWeight: NDJC_TEXT.weights.medium,
 
   checkboxSize: 24,
-  checkboxRadius: 7,
+  checkboxRadius: 6,
   checkboxCheckedColor: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
   checkboxUncheckedColor: '#b8c1be',
   checkboxCheckmarkColor: NDJC_GLOBAL_UI_TOKENS.colors.surface,

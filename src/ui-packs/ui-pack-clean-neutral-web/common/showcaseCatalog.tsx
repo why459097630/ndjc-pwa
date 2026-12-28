@@ -78,6 +78,7 @@ export const APK_SHOWCASE_ITEM_UI = {
   homeImageContentScale: 'cover',
 
   catalogCardRadius: 14,
+  catalogItemCardRadius: 16,
   catalogCardPadding: 12,
   catalogGap: 12,
   catalogImageSize: 84,
@@ -834,6 +835,7 @@ export function NdjcCatalogItemCard({
       tabIndex={onOpen ? 0 : undefined}
       style={{
         ...apkCatalogCardStyle(pressed),
+        borderRadius: APK_SHOWCASE_ITEM_UI.catalogItemCardRadius,
         gridTemplateColumns: `${APK_SHOWCASE_ITEM_UI.catalogImageSize}px minmax(0, 1fr)`,
         alignItems: 'stretch',
         cursor: onOpen ? 'pointer' : 'default',
