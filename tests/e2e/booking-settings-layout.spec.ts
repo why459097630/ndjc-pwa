@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
-test('页面大标题使用 Geist Sans，正文保持原字体', async ({ context, page }) => {
+test('页面标题、正文和控件统一使用 Geist Sans', async ({ context, page }) => {
   await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
@@ -14,7 +14,9 @@ test('页面大标题使用 Geist Sans，正文保持原字体', async ({ contex
   await expect(title).toHaveCSS('letter-spacing', '-1.35px')
   const titleFont = await title.evaluate(el => getComputedStyle(el).fontFamily)
   const bodyFont = await page.getByText('Manage online booking rules, availability, and deposits.').evaluate(el => getComputedStyle(el).fontFamily)
-  expect(bodyFont).not.toBe(titleFont)
+  expect(bodyFont).toBe(titleFont)
+  await expect(page.getByRole('button', { name: 'Save settings' })).toHaveCSS('font-family', /GeistSans/i)
+  await expect(page.getByRole('button', { name: 'Store break' })).toHaveCSS('font-family', /GeistSans/i)
 })
 
 test('预约设置按业务分组并保留开关与统一保存', async ({ context, page }) => {

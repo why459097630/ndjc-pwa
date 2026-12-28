@@ -2,6 +2,7 @@ import React from 'react'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { GeistSans } from 'geist/font/sans'
+import { NDJC_PWA_FONT_FAMILY } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseFonts'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -137,7 +138,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         overscrollBehavior: 'none',
         overscrollBehaviorY: 'none',
         background: '#ffffff',
-        fontFamily: 'var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+        fontFamily: NDJC_PWA_FONT_FAMILY
       }}
     >
       <body

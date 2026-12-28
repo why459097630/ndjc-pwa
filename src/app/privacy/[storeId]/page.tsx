@@ -1,3 +1,4 @@
+import { NDJC_PWA_FONT_FAMILY } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseFonts'
 import { readPwaPrivacyCloudProfile } from '@/lib/privacy/readPwaPrivacyCloudProfile'
 import {
   buildPwaPrivacyPolicyPageModel,
@@ -32,8 +33,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ storeI
         color: '#171717',
         boxSizing: 'border-box',
         padding: '28px 18px 44px',
-        fontFamily:
-          'var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+        fontFamily: NDJC_PWA_FONT_FAMILY
       }}
     >
       <section

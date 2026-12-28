@@ -807,7 +807,7 @@ export function NdjcChatKeyboardDebugPanel(): React.ReactElement | null {
         color: '#00ff7f',
         fontSize: 11,
         lineHeight: 1.35,
-        fontFamily: 'monospace',
+        fontFamily: 'inherit',
         pointerEvents: 'none',
         whiteSpace: 'pre-wrap'
       }}
@@ -1718,10 +1718,6 @@ export function NdjcUnifiedBackground({
 
       <style>
         {`
-          .ndjc-screen h1 {
-            font-family: var(--font-geist-sans), var(--font-inter), sans-serif;
-          }
-
           html,
           body {
             overscroll-behavior: none;
