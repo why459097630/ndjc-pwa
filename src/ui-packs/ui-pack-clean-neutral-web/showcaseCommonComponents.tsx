@@ -1556,7 +1556,7 @@ export function AppointmentTimeSettingRow({
 
 export function AppointmentDetailSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="ndjc-appointment-detail-section-title" style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
+    <h3 className="ndjc-appointment-detail-section-title" style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>
       {children}
     </h3>
   )

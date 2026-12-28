@@ -688,7 +688,7 @@ export function DetailScreen({
 
             {cleanDescription ? (
               <section className="ndjc-apk-detail-section" style={apkDetailSectionStyle}>
-                <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>Description</h2>
+                <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>Description</h2>
 
                 <p
                   style={{
@@ -716,7 +716,7 @@ export function DetailScreen({
               <section className="ndjc-apk-detail-section" style={apkDetailSectionStyle}>
                 {state.category?.trim() ? (
                   <>
-                    <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>Category</h2>
+                    <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>Category</h2>
 
                     <div style={apkDetailTagsRowStyle}>
                       <NdjcPillButton selected>

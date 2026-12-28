@@ -611,7 +611,7 @@ export function AdminSectionLabel({ children }: { children: React.ReactNode }) {
     <h2
       style={{
         margin: 0,
-        color: NDJC_UI_COLORS.titleText,
+        color: NDJC_UI_COLORS.sectionTitleText,
         ...NDJC_TEXT_STYLES.sectionTitle
       }}
     >

@@ -18,6 +18,7 @@ test('PWA shared colors match the approved palette', () => {
     navigationBackground: '#F8FAFC',
     border: '#DCE3EA',
     titleText: '#0F172A',
+    sectionTitleText: '#596BDB',
     bodyText: '#334155'
   })
 })
@@ -33,4 +34,13 @@ test('shared UI tokens and page shells use the palette', async () => {
   assert.match(layout, /background: APK_SHELL_UI\.outerBg/)
   assert.match(layout, /background: APK_SHELL_UI\.pageBg/)
   assert.match(chat, /pageBg: NDJC_UI_COLORS\.pageBackground/)
+})
+
+test('section headings use the section color without changing page titles', async () => {
+  const edit = await readFile(new URL('showcaseEditItem.tsx', configDir), 'utf8')
+  const admin = await readFile(new URL('showcaseAdmin.tsx', configDir), 'utf8')
+  const typography = await readFile(new URL('showcaseTypography.tsx', configDir), 'utf8')
+  assert.match(edit.slice(edit.indexOf('export function EditItemSectionTitle('), edit.indexOf('export function EditItemBodySmallText(')), /color: NDJC_UI_COLORS\.sectionTitleText/)
+  assert.match(admin.slice(admin.indexOf('export function AdminSectionLabel('), admin.indexOf('export function AdminBodySmallText(')), /color: NDJC_UI_COLORS\.sectionTitleText/)
+  assert.match(typography, /color: NDJC_UI_COLORS\.titleText/)
 })

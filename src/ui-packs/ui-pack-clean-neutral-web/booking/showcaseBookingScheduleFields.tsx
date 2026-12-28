@@ -32,7 +32,7 @@ export function AppointmentDateRow({
   if (!options.length) {
     return (
       <section className="ndjc-appointment-date-row" style={apkAppointmentColumnStyle}>
-        <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
+        <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>
           {title}
         </h3>
 
@@ -43,7 +43,7 @@ export function AppointmentDateRow({
 
   return (
     <section className="ndjc-appointment-date-row" style={apkAppointmentColumnStyle}>
-      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
+      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>
         {title}
       </h3>
 
@@ -117,7 +117,7 @@ export function AppointmentTimeGrid({
 }) {
   return (
     <section className="ndjc-appointment-time-grid" style={apkAppointmentColumnStyle}>
-      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
+      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>
         {title}
       </h3>
 

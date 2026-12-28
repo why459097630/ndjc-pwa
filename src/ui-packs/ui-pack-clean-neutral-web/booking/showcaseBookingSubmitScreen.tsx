@@ -50,7 +50,7 @@ function AppointmentBookingProductSection({
 }) {
   return (
     <section className="ndjc-appointment-booking-product-section" style={apkAppointmentColumnStyle}>
-      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
+      <h3 style={{ ...(apkAppointmentSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>
         Booking for
       </h3>
 

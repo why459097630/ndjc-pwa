@@ -219,7 +219,7 @@ export function StoreProfileSectionHeader({ title }: { title: string }) {
   return (
     <div style={apkStoreSectionHeaderStyle}>
       <span style={apkStoreSectionHeaderBarStyle} aria-hidden="true" />
-      <h2 style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>{title}</h2>
+      <h2 style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>{title}</h2>
     </div>
   )
 }
@@ -1435,7 +1435,7 @@ export function StoreProfileHeaderBlock({
 
 export function StoreSectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="ndjc-store-section-title" style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.titleText }}>
+    <h3 className="ndjc-store-section-title" style={{ ...(apkStoreSectionTitleStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>
       {children}
     </h3>
   )
