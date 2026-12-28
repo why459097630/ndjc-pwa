@@ -49,13 +49,20 @@ test('category chips use weight 600 in both states', () => {
     assert.match(html, /font-weight:600/)
     assert.ok(html.includes('aria-pressed="' + selected + '"'))
   }
-  assert.match(render(NdjcOptionChip, { selected: false }, 'Other'), /font-weight:400/)
+})
+
+test('option chips use weight 600 when selected, unselected or disabled', () => {
+  for (const selected of [true, false]) {
+    for (const disabled of [true, false]) {
+      assert.match(render(NdjcOptionChip, { selected, disabled }, 'Mon'), /font-weight:600/)
+    }
+  }
 })
 
 test('colored status options can use the category weight in both states', () => {
   for (const selected of [true, false]) {
     const html = render(NdjcOptionChip, {
-      selected, textColor: '#B45309', selectedBackground: '#B45309', fontWeight: 600
+      selected, textColor: '#B45309', selectedBackground: '#B45309'
     }, 'Pending')
     assert.match(html, /font-weight:600/)
     assert.match(html, new RegExp('aria-pressed="' + selected + '"'))
