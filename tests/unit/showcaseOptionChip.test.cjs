@@ -15,7 +15,7 @@ for (const extension of ['.ts', '.tsx']) {
   }
 }
 
-const { NdjcOptionChip, NdjcOptionTag } = require('../../src/ui-packs/ui-pack-clean-neutral-web/common/showcaseOptionChip.tsx')
+const { NdjcOptionChip, NdjcCategoryChip, NdjcOptionTag } = require('../../src/ui-packs/ui-pack-clean-neutral-web/common/showcaseOptionChip.tsx')
 const { NDJC_GLOBAL_UI_TOKENS } = require('../../src/ui-packs/ui-pack-clean-neutral-web/common/showcaseTokens.ts')
 const render = (component, props, text) => renderToStaticMarkup(React.createElement(component, props, text))
 
@@ -41,6 +41,15 @@ test('status selection uses its color as a background without a dot', () => {
 test('other selected options retain the default background', () => {
   const html = render(NdjcOptionChip, { selected: true }, 'No show')
   assert.ok(html.includes(NDJC_GLOBAL_UI_TOKENS.optionChip.selectedBackground))
+})
+
+test('category chips use weight 600 in both states', () => {
+  for (const selected of [true, false]) {
+    const html = render(NdjcCategoryChip, { selected }, 'Category')
+    assert.match(html, /font-weight:600/)
+    assert.ok(html.includes('aria-pressed="' + selected + '"'))
+  }
+  assert.match(render(NdjcOptionChip, { selected: false }, 'Other'), /font-weight:400/)
 })
 
 test('read-only tags have no button semantics', () => {

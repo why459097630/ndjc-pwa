@@ -20,7 +20,7 @@ const labelStyle: React.CSSProperties = {
   whiteSpace: 'nowrap'
 }
 
-function optionChipStyle(selected: boolean, disabled: boolean, height: number, textColor?: string, selectedBackground?: string): React.CSSProperties {
+function optionChipStyle(selected: boolean, disabled: boolean, height: number, textColor?: string, selectedBackground?: string, fontWeight?: number): React.CSSProperties {
   const text = selected ? option.selectedText : textColor ?? option.unselectedText
   const background = selected ? selectedBackground ?? option.selectedBackground : option.unselectedBackground
 
@@ -40,7 +40,7 @@ function optionChipStyle(selected: boolean, disabled: boolean, height: number, t
     boxShadow: 'none',
     fontSize: NDJC_TEXT.sizes.small,
     lineHeight: NDJC_TEXT.lineHeights.small,
-    fontWeight: selected ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.regular,
+    fontWeight: fontWeight ?? (selected ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.regular),
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -55,7 +55,7 @@ function optionChipStyle(selected: boolean, disabled: boolean, height: number, t
 }
 
 export function NdjcOptionChip({
-  children, selected = false, disabled = false, onClick, className, height = option.height, textColor, selectedBackground
+  children, selected = false, disabled = false, onClick, className, height = option.height, textColor, selectedBackground, fontWeight
 }: {
   children: React.ReactNode
   selected?: boolean
@@ -65,12 +65,13 @@ export function NdjcOptionChip({
   height?: number
   textColor?: string
   selectedBackground?: string
+  fontWeight?: number
 }) {
   return (
     <button
       type="button"
       className={cx('ndjc-pill-button', 'ndjc-option-chip', selected && 'is-selected', className)}
-      style={optionChipStyle(selected, disabled, height, textColor, selectedBackground)}
+      style={optionChipStyle(selected, disabled, height, textColor, selectedBackground, fontWeight)}
       disabled={disabled}
       onClick={onClick}
       aria-pressed={selected}
@@ -78,6 +79,10 @@ export function NdjcOptionChip({
       <span style={labelStyle}>{children}</span>
     </button>
   )
+}
+
+export function NdjcCategoryChip(props: React.ComponentProps<typeof NdjcOptionChip>) {
+  return <NdjcOptionChip {...props} fontWeight={NDJC_TEXT.weights.medium} />
 }
 
 export function NdjcOptionTag({ children }: { children: React.ReactNode }) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { NdjcOptionChip, NdjcOptionTag } from '../common/showcaseOptionChip'
+import { NdjcCategoryChip, NdjcOptionTag } from '../common/showcaseOptionChip'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
@@ -291,7 +291,7 @@ export function ShowcaseAdminCategories({
               >
                 {state.initialListLoading && <NdjcListLoadingStatus text="Loading categories…" />}
                 {state.adminCategories.map(category => (
-                  <NdjcOptionChip
+                  <NdjcCategoryChip
                     key={category}
                     selected={selectedCategoryName === category}
                     disabled={categorySubmitting}
@@ -301,7 +301,7 @@ export function ShowcaseAdminCategories({
                     }}
                   >
                     {category}
-                  </NdjcOptionChip>
+                  </NdjcCategoryChip>
                 ))}
               </section>
             </section>

@@ -14,7 +14,7 @@ import {
 import { NdjcSpinner } from './showcaseLayout'
 import { NDJC_ADMIN_TOOL_UI } from './showcaseAdmin'
 import { NdjcPageTitle } from './showcaseTypography'
-import { NdjcOptionChip } from './showcaseOptionChip'
+import { NdjcCategoryChip } from './showcaseOptionChip'
 
 const CATEGORY_TEXT_CHIP_PADDING_X = 12
 const CATEGORY_TEXT_CHIP_FONT_SIZE = 12
@@ -144,7 +144,7 @@ export function CategoryChipsRow({
     boxShadow: 'none',
     fontSize: CATEGORY_TEXT_CHIP_FONT_SIZE,
     lineHeight: NDJC_TEXT.lineHeights.small,
-    fontWeight: selected ? NDJC_TEXT.weights.bold : NDJC_TEXT.weights.medium,
+    fontWeight: NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -270,7 +270,7 @@ onClick={() => {
                     </span>
                   </button>
                 ) : (
-                  <NdjcOptionChip
+                  <NdjcCategoryChip
                     selected={selectedCategory == null}
 onClick={() => {
   if (horizontalScroll.shouldSuppressClick()) return
@@ -279,7 +279,7 @@ onClick={() => {
 }}
                   >
                     All
-                  </NdjcOptionChip>
+                  </NdjcCategoryChip>
                 )}
               </span>
             ) : null}
@@ -333,7 +333,7 @@ onClick={() => {
                       </span>
                     </button>
                   ) : (
-                    <NdjcOptionChip
+                    <NdjcCategoryChip
                       selected={selected}
 onClick={() => {
   if (horizontalScroll.shouldSuppressClick()) return
@@ -342,7 +342,7 @@ onClick={() => {
 }}
                     >
                       {category}
-                    </NdjcOptionChip>
+                    </NdjcCategoryChip>
                   )}
                 </span>
               )
@@ -440,7 +440,7 @@ paddingBottom: 2,
             const selected = selectedCategory === category
 
             return (
-              <NdjcOptionChip
+              <NdjcCategoryChip
                 key={category}
                 selected={selected}
                 onClick={() => {
@@ -449,7 +449,7 @@ paddingBottom: 2,
                 }}
               >
                 {category}
-              </NdjcOptionChip>
+              </NdjcCategoryChip>
             )
           })}
         </div>

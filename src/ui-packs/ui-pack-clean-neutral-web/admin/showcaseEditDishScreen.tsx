@@ -1,6 +1,6 @@
 'use client'
 
-import { NdjcOptionChip } from '../common/showcaseOptionChip'
+import { NdjcCategoryChip } from '../common/showcaseOptionChip'
 
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import React from 'react'
@@ -428,13 +428,13 @@ export function ShowcaseEditDish({
                     }}
                   >
                     {state.availableCategories.map(category => (
-                      <NdjcOptionChip
+                      <NdjcCategoryChip
                         key={category}
                         selected={state.category === category}
                         onClick={() => actions.onCategorySelected(category)}
                       >
                         {category}
-                      </NdjcOptionChip>
+                      </NdjcCategoryChip>
                     ))}
                   </section>
                 </section>
