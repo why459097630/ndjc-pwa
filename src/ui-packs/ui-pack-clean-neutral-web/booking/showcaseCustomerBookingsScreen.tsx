@@ -10,6 +10,7 @@ import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcCenteredListState } from '../common/showcaseLayout'
 import { BookingDepositInfo, bookingDepositHistoryDisclosure } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
+import { bookingStatusBadgeStyle, bookingStatusFilterColor, bookingStatusSelectedStyle } from '../common/showcaseBookingStatusStyles'
 
 import {
   AppointmentCatalogItemCard,
@@ -516,7 +517,8 @@ function AppointmentCard({
       }
       bottom={
         <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <NdjcPillBadge selected>
+          <NdjcPillBadge selected={item.deposit?.state === 'awaiting'}
+            style={item.deposit?.state === 'awaiting' ? undefined : bookingStatusBadgeStyle(item.statusLabel)}>
             {item.deposit?.state === 'awaiting' ? 'Awaiting payment' : appointmentStatusDisplayLabel(item)}
           </NdjcPillBadge>
           {item.deposit?.state === 'awaiting' && paymentTimeRemaining(item.deposit.expiresAt, paymentClock) && (
@@ -811,6 +813,8 @@ return (
                 label="Status"
                 options={state.statusFilterOptions}
                 selected={state.selectedStatusFilter}
+                optionColor={bookingStatusFilterColor}
+                optionSelectedBackground={status => bookingStatusSelectedStyle(status)?.background}
                 onSelected={actions.onStatusFilterChange}
               />
 

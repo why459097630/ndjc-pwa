@@ -6,7 +6,7 @@ import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState
 import type { ShowcaseEmployee } from '@/contracts/showcase-ui/employees'
 import { addCalendarDays, calendarWeekStart } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { AppointmentFilterRow } from '../common/showcaseBooking'
-import { bookingStatusFilterText, bookingStatusSelectedStyle, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
+import { bookingStatusFilterColor, bookingStatusFilterText, bookingStatusSelectedStyle } from '../common/showcaseBookingStatusStyles'
 import { isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { type BookingCalendarMode } from './showcaseBookingCalendar'
 import {
@@ -79,8 +79,7 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
         selected={weekStart === thisWeek ? 'This week' : ''}
         onSelected={value => onDateChange(value === 'This week' ? thisWeek : addCalendarDays(weekStart, value === 'Last week' ? -7 : 7))} />}
     <AppointmentFilterRow label="Status" rowHeight={40} pillHeight={24} options={statusOptions} selected={state.selectedStatusFilter}
-      optionText={bookingStatusFilterText} optionColor={status => status === 'All'
-        ? undefined : bookingStatusStyle(status).text}
+      optionText={bookingStatusFilterText} optionColor={bookingStatusFilterColor}
       optionSelectedBackground={status => bookingStatusSelectedStyle(status)?.background}
       onSelected={actions.onStatusFilterChange} />
     <AppointmentFilterRow label="Item" rowHeight={40} pillHeight={24} options={state.serviceFilterOptions} selected={state.selectedServiceFilter}
