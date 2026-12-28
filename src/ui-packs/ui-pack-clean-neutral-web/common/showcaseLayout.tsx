@@ -1703,6 +1703,10 @@ export function NdjcUnifiedBackground({
 
       <style>
         {`
+          .ndjc-screen h1 {
+            font-family: var(--font-geist-sans), var(--font-inter), sans-serif;
+          }
+
           html,
           body {
             overscroll-behavior: none;

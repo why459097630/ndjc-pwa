@@ -37,6 +37,7 @@
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "geist": "1.10.0",
     "next": "^16.2.6",
     "react": "latest",
     "react-dom": "latest",

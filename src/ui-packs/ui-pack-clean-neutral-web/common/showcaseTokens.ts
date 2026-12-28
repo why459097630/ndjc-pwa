@@ -71,8 +71,8 @@ export const NDJC_GLOBAL_UI_TOKENS = {
     adminPageTitle: {
       fontSize: 38,
       lineHeight: 1.02,
-      fontWeight: 760,
-      letterSpacing: '-1.1px'
+      fontWeight: 800,
+      letterSpacing: '-0.045em'
     },
     adminCloudTitle: {
       fontSize: 14,
@@ -384,8 +384,8 @@ export const APK_EDIT_ITEM_UI = {
 
   titleFontSize: 30,
   titleLineHeight: 1.08,
-  titleFontWeight: 760,
-  titleLetterSpacing: '-0.85px',
+  titleFontWeight: 800,
+  titleLetterSpacing: '-0.045em',
 
   sectionTitleFontSize: 16,
   sectionTitleLineHeight: 1.3,
