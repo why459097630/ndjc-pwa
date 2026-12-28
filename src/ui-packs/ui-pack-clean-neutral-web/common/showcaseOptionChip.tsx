@@ -20,9 +20,9 @@ const labelStyle: React.CSSProperties = {
   whiteSpace: 'nowrap'
 }
 
-function optionChipStyle(selected: boolean, disabled: boolean, height: number, textColor?: string): React.CSSProperties {
+function optionChipStyle(selected: boolean, disabled: boolean, height: number, textColor?: string, selectedBackground?: string): React.CSSProperties {
   const text = selected ? option.selectedText : textColor ?? option.unselectedText
-  const background = selected ? option.selectedBackground : option.unselectedBackground
+  const background = selected ? selectedBackground ?? option.selectedBackground : option.unselectedBackground
 
   return {
     height,
@@ -49,12 +49,13 @@ function optionChipStyle(selected: boolean, disabled: boolean, height: number, t
     boxSizing: 'border-box',
     WebkitTapHighlightColor: 'transparent',
     touchAction: 'manipulation',
-    '--ndjc-pill-pressed-scale': String(option.pressedScale)
+    '--ndjc-pill-pressed-scale': String(option.pressedScale),
+    '--ndjc-option-active-selected-background': selected && selectedBackground ? selectedBackground : undefined
   } as React.CSSProperties
 }
 
 export function NdjcOptionChip({
-  children, selected = false, disabled = false, onClick, className, height = option.height, textColor
+  children, selected = false, disabled = false, onClick, className, height = option.height, textColor, selectedBackground
 }: {
   children: React.ReactNode
   selected?: boolean
@@ -63,23 +64,18 @@ export function NdjcOptionChip({
   className?: string
   height?: number
   textColor?: string
+  selectedBackground?: string
 }) {
   return (
     <button
       type="button"
       className={cx('ndjc-pill-button', 'ndjc-option-chip', selected && 'is-selected', className)}
-      style={optionChipStyle(selected, disabled, height, textColor)}
+      style={optionChipStyle(selected, disabled, height, textColor, selectedBackground)}
       disabled={disabled}
       onClick={onClick}
       aria-pressed={selected}
     >
-      <span style={labelStyle}>
-        {selected && textColor && <span aria-hidden="true" style={{
-          width: 7, height: 7, flexShrink: 0, borderRadius: '50%', background: textColor,
-          boxShadow: '0 0 0 1px ' + option.selectedText
-        }} />}
-        {children}
-      </span>
+      <span style={labelStyle}>{children}</span>
     </button>
   )
 }

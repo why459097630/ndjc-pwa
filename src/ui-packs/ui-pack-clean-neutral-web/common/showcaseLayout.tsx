@@ -1834,7 +1834,7 @@ export function NdjcUnifiedBackground({
           }
 
           .ndjc-unified-background .ndjc-pill-button.ndjc-option-chip:active:not(:disabled) {
-            --ndjc-option-pressed-background: ${NDJC_GLOBAL_UI_TOKENS.optionChip.pressedBackground};
+            --ndjc-option-pressed-background: var(--ndjc-option-active-selected-background, ${NDJC_GLOBAL_UI_TOKENS.optionChip.pressedBackground});
             --ndjc-option-pressed-text: ${NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText};
             filter: none;
             box-shadow: none;

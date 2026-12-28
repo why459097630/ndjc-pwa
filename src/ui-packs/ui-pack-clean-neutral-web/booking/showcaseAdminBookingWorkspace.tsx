@@ -81,6 +81,8 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
     <AppointmentFilterRow label="Status" rowHeight={40} pillHeight={24} options={statusOptions} selected={state.selectedStatusFilter}
       optionText={bookingStatusFilterText} optionColor={status => status === 'All'
         ? undefined : bookingStatusStyle(status).text}
+      optionSelectedBackground={status => status === 'Pending' || status === 'Confirmed' || status === 'Completed'
+        ? bookingStatusStyle(status).text : undefined}
       onSelected={actions.onStatusFilterChange} />
     <AppointmentFilterRow label="Item" rowHeight={40} pillHeight={24} options={state.serviceFilterOptions} selected={state.selectedServiceFilter}
       onSelected={actions.onServiceFilterChange} />

@@ -353,6 +353,7 @@ export function AppointmentFilterRow({
   selected,
   optionText,
   optionColor,
+  optionSelectedBackground,
   rowHeight,
   pillHeight,
   onSelected
@@ -362,6 +363,7 @@ export function AppointmentFilterRow({
   selected: string
   optionText?: (value: string) => string
   optionColor?: (value: string) => string | undefined
+  optionSelectedBackground?: (value: string) => string | undefined
   rowHeight?: number
   pillHeight?: number
   onSelected: (value: string) => void
@@ -461,6 +463,7 @@ export function AppointmentFilterRow({
   selected={isSelected}
   height={pillHeight}
   textColor={optionColor?.(option)}
+  selectedBackground={optionSelectedBackground?.(option)}
   onClick={() => {
     if (horizontalScroll.shouldSuppressClick()) return
     onSelected(option)

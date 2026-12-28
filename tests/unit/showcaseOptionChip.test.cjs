@@ -29,10 +29,18 @@ test('option chips expose selected and disabled states', () => {
   assert.ok(unselected.includes(NDJC_GLOBAL_UI_TOKENS.optionChip.unselectedText))
 })
 
-test('status color is retained alongside the selected label', () => {
-  const html = render(NdjcOptionChip, { selected: true, textColor: '#B45309' }, 'Pending')
-  assert.ok(html.includes('background:#B45309'))
-  assert.match(html, /aria-hidden="true"/)
+test('status selection uses its color as a background without a dot', () => {
+  const html = render(NdjcOptionChip, {
+    selected: true, textColor: '#B45309', selectedBackground: '#B45309'
+  }, 'Pending')
+  assert.ok(html.includes('var(--ndjc-option-pressed-background, #B45309)'))
+  assert.ok(html.includes(NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText))
+  assert.doesNotMatch(html, /aria-hidden="true"|border-radius:50%/)
+})
+
+test('other selected options retain the default background', () => {
+  const html = render(NdjcOptionChip, { selected: true }, 'No show')
+  assert.ok(html.includes(NDJC_GLOBAL_UI_TOKENS.optionChip.selectedBackground))
 })
 
 test('read-only tags have no button semantics', () => {
