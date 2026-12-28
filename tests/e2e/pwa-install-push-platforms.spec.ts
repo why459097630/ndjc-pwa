@@ -123,21 +123,15 @@ test('商家主动开启通知后共用订阅登记商家和游客受众', async
   f.data.chat_conversations.push({ store_id: fixtureStore, client_id: defaultGuestId,
     conversation_id: 'cloud:' + fixtureStore + ':' + defaultGuestId, customer_seq: 1 })
   await mockPlatform(page, 'windows')
-  const merchantWrites: Record<string, unknown>[] = []
-  await context.route('https://ndjc-test.invalid/rest/v1/push_devices*', async route => {
-    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST,OPTIONS' }
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers, body: '{}' })
-    if (route.request().method() === 'POST') merchantWrites.push(route.request().postDataJSON())
-    return route.fulfill({ status: 201, headers, body: '' })
-  })
   const customerWrites = await capturePush(context)
+  const merchantWrites = () => customerWrites.filter(w => w.audience === 'chat_merchant' || w.audience === 'appointment_merchant')
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: 'Open app setup' }).click()
   expect(await page.evaluate(() => (window as unknown as TestWindow).__pushTest.requests)).toBe(0)
-  expect(merchantWrites).toHaveLength(0)
+  expect(merchantWrites()).toHaveLength(0)
   await page.getByRole('button', { name: 'Push notifications', exact: true }).click()
-  await expect.poll(() => merchantWrites.map(w => w.audience).sort()).toEqual(['appointment_merchant', 'chat_merchant'])
+  await expect.poll(() => merchantWrites().map(w => w.audience).sort()).toEqual(['appointment_merchant', 'chat_merchant'])
   await expect.poll(() => customerWrites.filter(w => w.action === 'register_push_device').map(w => w.audience))
     .toContain('appointment_client')
   await expect.poll(() => customerWrites.map(w => w.audience)).toContain('chat_client')
@@ -151,7 +145,7 @@ test('商家主动开启通知后共用订阅登记商家和游客受众', async
   const guestAnnouncement = customerWrites.find(w => w.audience === 'announcement_subscriber')
   expect(guestAnnouncement?.token).toBe(guestBooking?.token)
   expect(guestAnnouncement?.client_id).toBe(guestBooking?.client_id)
-  expect(merchantWrites.every(w => w.token === guestBooking?.token && w.device_install_id === guestBooking?.device_install_id)).toBe(true)
+  expect(merchantWrites().every(w => w.token === guestBooking?.token && w.device_install_id === guestBooking?.device_install_id)).toBe(true)
   await expect(page.getByText('Enable notifications to receive chat, booking, and announcement updates.')).toBeVisible()
   const closeSetup = page.getByRole('button', { name: 'Close app setup' })
   if (await closeSetup.isVisible()) await closeSetup.click()
@@ -173,10 +167,6 @@ test('商家开启通知保留游客已关闭的公告偏好', async ({ context,
     localStorage.setItem('ndjc_announcement_notifications:' + encodeURIComponent(store), '0')
   }, fixtureStore)
   const writes = await capturePush(context)
-  await context.route('https://ndjc-test.invalid/rest/v1/push_devices*', route => route.fulfill({
-    status: 201, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
-      'access-control-allow-methods': 'POST,OPTIONS' }, body: ''
-  }))
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: 'Open app setup' }).click()

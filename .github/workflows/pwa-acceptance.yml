@@ -116,7 +116,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npm run test:e2e -- tests/e2e/pwa-app-lifecycle.spec.ts tests/e2e/pwa-push-worker.spec.ts
+      - run: npm run test:e2e -- tests/e2e/pwa-app-lifecycle.spec.ts tests/e2e/pwa-push-worker.spec.ts tests/e2e/push-offline-delivery.spec.ts
         env:
           NDJC_E2E_PRODUCTION: '1'
       - name: Upload production test results

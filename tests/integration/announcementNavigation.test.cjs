@@ -37,7 +37,9 @@ test('announcement click acknowledges a ready client and navigates an unready on
 })
 
 test('activity preferences are isolated by store and legacy opt-in is not assumed', async () => {
-  const preference = await import('../../src/features/feature-showcase-web/push/announcementNotificationPreference.ts')
+  const compiled = '.cache/ndjc-catalog-tests/src/features/feature-showcase-web/push/announcementNotificationPreference.js'
+  if (!fs.existsSync(compiled)) require('node:child_process').execFileSync(process.execPath, ['scripts/compile-test-typescript.mjs'])
+  const preference = require('../../' + compiled)
   const values = new Map([['ndjc_notification_opt_in_enabled', '1']])
   const original = global.window
   const target = new EventTarget()
