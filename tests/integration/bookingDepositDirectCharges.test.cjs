@@ -10,11 +10,11 @@ const full = { id:'acct_new', country:'US', charges_enabled:true, payouts_enable
   controller:{ stripe_dashboard:{type:'full'}, fees:{payer:'account'}, losses:{payments:'stripe'} } }
 const legacy = { ...full, id:'acct_old', controller:{ stripe_dashboard:{type:'express'}, fees:{payer:'application_express'}, losses:{payments:'application'} } }
 
-function setup(initial = legacy, quote = {required:true,available:true,amount_minor:1000,currency:'usd'}) {
+function setup(initial = legacy, quote = {required:true,available:true,amount_minor:1000,currency:'usd'}, assigned = 'test', secret = 'sk_test_example') {
   let handler, row = initial ? { store_id:'store', stripe_account_id:initial.id, stripe_mode:'test',
     charges_enabled:true, payouts_enabled:true, details_submitted:true } : null
   const calls = []
-  const env = { STRIPE_SECRET_KEY:'sk_test_example', STRIPE_CONNECT_WEBHOOK_SECRET:'whsec_example',
+  const env = { STRIPE_SECRET_KEY:secret, STRIPE_CONNECT_WEBHOOK_SECRET:'whsec_example',
     NDJC_PWA_ORIGIN:'https://hub.example.com', SUPABASE_URL:'https://example.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY:'service', SUPABASE_ANON_KEY:'anon' }
   const js = ts.transpileModule(fs.readFileSync('supabase/functions/booking_payments/index.ts','utf8'),
@@ -41,6 +41,7 @@ function setup(initial = legacy, quote = {required:true,available:true,amount_mi
     if (url === 'https://api.stripe.com/v1/account_links') return json({url:'https://connect.stripe.com/setup/example'})
     if (url.includes('/booking_deposit_settings?') || url.includes('/booking_deposit_services?') ||
         url.includes('/dishes?store_id=') ) return json([])
+    if (url.includes('/rpc/ndjc_stripe_store_mode')) return json(assigned)
     if (url.includes('/rpc/ndjc_booking_deposit_quote')) return json(quote)
     if (url.includes('/dishes?') && url.includes('id=eq.')) return json([{id:dish,name:'Service'}])
     if (url.includes('/rpc/ndjc_deposit_reserve')) return json({state:'awaiting',stripe_account_id:row.stripe_account_id,
@@ -121,4 +122,21 @@ test('deposit snapshot avoids Stripe while explicit refresh verifies the account
   assert.ok(s.calls.some(([url]) => url === 'https://api.stripe.com/v1/accounts/acct_new'))
   const denied = await s.call({ action:'deposit_snapshot' })
   assert.equal(denied.status, 403)
+})
+
+
+test('quote rejects a mismatched store mode without calling Stripe', async () => {
+  const s = setup(full, { required:true, available:true, amount_minor:1000, currency:'usd', cancel_notice_hours:24 }, 'live')
+  const q = await (await s.call({ action:'quote', dishId:dish })).json()
+  assert.equal(q.required, true)
+  assert.equal(q.available, false)
+  assert.ok(!s.calls.some(([url]) => url.startsWith('https://api.stripe.com/')))
+})
+
+test('ordinary quote works without Stripe configuration', async () => {
+  const s = setup(null, { required:false }, 'live', '')
+  const r = await s.call({ action:'quote', dishId:dish })
+  assert.equal(r.status, 200)
+  assert.equal((await r.json()).required, false)
+  assert.ok(!s.calls.some(([url]) => url.includes('stripe_store_mode') || url.startsWith('https://api.stripe.com/')))
 })

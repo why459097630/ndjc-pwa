@@ -45,7 +45,6 @@ export async function expireUnpaidCheckout(id: string, p: any): Promise<string> 
 }
 export async function guestAction(req: Request, input: any, store: string) {
   const client = await requireGuest(req, store)
-  await assertStoreMode(store)
   if (input.action === 'quote') {
     if (!validId(input.dishId)) throw new Failure(400, 'invalid_dish')
     const quote = await db('rpc/ndjc_booking_deposit_quote', { p_store_id: store, p_dish_id: input.dishId },
@@ -54,9 +53,14 @@ export async function guestAction(req: Request, input: any, store: string) {
     const row = await accountRow(store)
     if (!row || !env('STRIPE_CONNECT_WEBHOOK_SECRET') || !env('NDJC_PWA_ORIGIN') ||
         !/^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) || row.stripe_mode !== mode()) return { ...quote, available: false }
+    try { await assertStoreMode(store) } catch (error) {
+      if (error instanceof Failure && error.code === 'stripe_mode_mismatch') return { ...quote, available: false }
+      throw error
+    }
     const current = await stripe('accounts/' + encodeURIComponent(row.stripe_account_id))
     return { ...quote, available: quote.available === true && accountReady(current) }
   }
+  await assertStoreMode(store)
   if (input.action === 'cancel_checkout' || input.action === 'resume_checkout') {
     if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
     const bookings = await db('appointment_requests?id=eq.' + input.bookingId + '&store_id=eq.' +

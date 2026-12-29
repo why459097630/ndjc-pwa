@@ -385,6 +385,8 @@ async function guestAction(req: Request, input: any, store: string) {
     const row = await accountRow(store)
     if (!row || !env('STRIPE_CONNECT_WEBHOOK_SECRET') || !env('NDJC_PWA_ORIGIN') ||
         !/^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) || row.stripe_mode !== mode()) return { ...quote, available: false }
+    const assignedMode = await db('rpc/ndjc_stripe_store_mode', { p_store: store })
+    if (assignedMode !== mode()) return { ...quote, available: false }
     const current = await stripe('accounts/' + encodeURIComponent(row.stripe_account_id))
     return { ...quote, available: quote.available === true && accountReady(current) }
   }
