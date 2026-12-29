@@ -1346,14 +1346,14 @@ export function NdjcToggleRow({
 export const NDJC_ADMIN_TOOL_UI = {
   emphasis: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
   actionGradient: 'linear-gradient(90deg, #ad46ff 0%, #e12afb 50%, #f6339a 100%)',
-  actionGlow: '0 6px 20px rgba(236, 72, 153, 0.26), 0 3px 12px rgba(168, 85, 247, 0.20)',
   weakText: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
   disabledBg: NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
   white: NDJC_GLOBAL_UI_TOKENS.colors.surface,
   segmentedOuterRadius: 14,
   segmentedInnerRadius: 11,
   actionButtonRadius: 14,
-  actionButtonHeight: 32
+  actionButtonHeight: 44,
+  secondaryButtonHeight: 32
 } as const
 
 export function apkAdminActionButtonStyle(
@@ -1379,6 +1379,7 @@ export function apkAdminActionButtonStyle(
     color: enabled ? NDJC_ADMIN_TOOL_UI.white : NDJC_ADMIN_TOOL_UI.weakText,
     background: enabled ? NDJC_ADMIN_TOOL_UI.emphasis : NDJC_ADMIN_TOOL_UI.disabledBg,
     boxShadow: 'none',
+    filter: enabled && pressed ? 'brightness(0.94)' : undefined,
     fontSize: NDJC_TEXT.sizes.small,
     lineHeight: NDJC_TEXT.lineHeights.small,
     fontWeight: NDJC_TEXT.weights.medium,
@@ -1411,7 +1412,7 @@ export function apkControlPillButtonStyle(
       ...apkAdminActionButtonStyle(selected, disabled, fullWidth, pressed),
       ...(selected && !disabled ? {
         background: NDJC_ADMIN_TOOL_UI.actionGradient,
-        boxShadow: NDJC_ADMIN_TOOL_UI.actionGlow
+        boxShadow: 'none'
       } : {})
     }
   }
@@ -1419,6 +1420,8 @@ export function apkControlPillButtonStyle(
   if (tone === 'adminSecondary') {
     return {
       ...apkAdminActionButtonStyle(true, disabled, fullWidth, pressed),
+      height: NDJC_ADMIN_TOOL_UI.secondaryButtonHeight,
+      minHeight: NDJC_ADMIN_TOOL_UI.secondaryButtonHeight,
       background: disabled ? NDJC_ADMIN_TOOL_UI.disabledBg : NDJC_ADMIN_TOOL_UI.white,
       color: disabled ? NDJC_ADMIN_TOOL_UI.weakText : NDJC_ADMIN_TOOL_UI.emphasis
     }
