@@ -59,7 +59,7 @@ export const APK_SHOWCASE_ITEM_UI = {
   homeOriginalWeight: NDJC_TEXT.weights.medium,
   homeOriginalAlpha: 0.72,
   homePriceGap: 6,
-  homeFavoriteSize: 18,
+  homeFavoriteSize: 34,
   homeFavoriteIconSize: 18,
   homeFavoriteTop: 6,
   homeFavoriteRight: 6,
@@ -182,21 +182,26 @@ export function ApkHiddenBadgeIcon() {
 
 export function NdjcItemStatusBadge({
   text,
-  variant = 'pick'
+  variant = 'pick',
+  highlightPick = false
 }: {
   text: string
   variant?: 'pick' | 'hidden' | 'deposit'
+  highlightPick?: boolean
 }) {
   const isHidden = variant === 'hidden'
   const isDeposit = variant === 'deposit'
+  const isHighlightedPick = variant === 'pick' && highlightPick
   const textColor = isDeposit ? NDJC_GLOBAL_UI_TOKENS.colors.depositBadgeText
-    : isHidden ? NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText : NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
+    : isHidden ? NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText
+      : isHighlightedPick ? NDJC_GLOBAL_UI_TOKENS.optionChip.tagText : NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
 
   return (
     <span
       style={{
         ...apkHomeBadgeStyle,
-        background: isDeposit ? NDJC_GLOBAL_UI_TOKENS.colors.depositBadgeBackground : NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
+        background: isDeposit ? NDJC_GLOBAL_UI_TOKENS.colors.depositBadgeBackground
+          : isHighlightedPick ? NDJC_GLOBAL_UI_TOKENS.optionChip.tagBackground : NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
         color: textColor
       }}
     >
@@ -217,11 +222,13 @@ export function NdjcItemStatusBadge({
 export function NdjcItemStatusBadgeRow({
   recommended,
   hidden,
-  depositText
+  depositText,
+  highlightPick = false
 }: {
   recommended?: boolean
   hidden?: boolean
   depositText?: string
+  highlightPick?: boolean
 }) {
   if (!recommended && !hidden && !depositText) return null
 
@@ -237,7 +244,7 @@ export function NdjcItemStatusBadgeRow({
       }}
     >
       {recommended ? (
-        <NdjcItemStatusBadge text={APK_SHOWCASE_ITEM_UI.homeBadgeText} />
+        <NdjcItemStatusBadge text={APK_SHOWCASE_ITEM_UI.homeBadgeText} highlightPick={highlightPick} />
       ) : null}
       {depositText && <NdjcItemStatusBadge text={depositText} variant="deposit" />}
 
@@ -421,15 +428,18 @@ export const apkHomeFavoriteOverlayStyle: React.CSSProperties = {
   right: APK_SHOWCASE_ITEM_UI.homeFavoriteRight,
   width: APK_SHOWCASE_ITEM_UI.homeFavoriteSize,
   height: APK_SHOWCASE_ITEM_UI.homeFavoriteSize,
+  borderRadius: '50%',
+  background: APK_SHOWCASE_ITEM_UI.imageAreaBg,
+  pointerEvents: 'none',
   display: 'grid',
   placeItems: 'center'
 }
 
 export const apkHomeFavoriteIconStyle: React.CSSProperties = {
-  width: APK_SHOWCASE_ITEM_UI.homeFavoriteSize,
-  height: APK_SHOWCASE_ITEM_UI.homeFavoriteSize,
+  width: APK_SHOWCASE_ITEM_UI.homeFavoriteIconSize,
+  height: APK_SHOWCASE_ITEM_UI.homeFavoriteIconSize,
   display: 'block',
-  color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+  color: NDJC_GLOBAL_UI_TOKENS.colors.sectionTitleText,
   background: APK_SHOWCASE_ITEM_UI.transparent,
   lineHeight: NDJC_TEXT.lineHeights.label,
   flex: '0 0 auto'
@@ -764,7 +774,7 @@ export function NdjcHomeStyleMediaCard({
 
               <div style={apkHomeBadgeSlotStyle}>
                 {cleanBadgeText ? (
-                  <NdjcItemStatusBadge text={cleanBadgeText} />
+                  <NdjcItemStatusBadge text={cleanBadgeText} highlightPick />
                 ) : (
                   <span style={{ height: 22 }} aria-hidden="true" />
                 )}
@@ -919,6 +929,7 @@ function CatalogProductCard({
               recommended={dish.isRecommended}
               hidden={dish.isHidden}
               depositText={depositText}
+              highlightPick
             />
           </span>
 
