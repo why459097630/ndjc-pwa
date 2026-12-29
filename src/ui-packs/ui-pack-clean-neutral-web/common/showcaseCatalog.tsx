@@ -59,7 +59,7 @@ export const APK_SHOWCASE_ITEM_UI = {
   homeOriginalWeight: NDJC_TEXT.weights.medium,
   homeOriginalAlpha: 0.72,
   homePriceGap: 6,
-  homeFavoriteSize: 30,
+  homeFavoriteSize: 18,
   homeFavoriteIconSize: 18,
   homeFavoriteTop: 6,
   homeFavoriteRight: 6,
@@ -428,9 +428,6 @@ export const apkHomeFavoriteOverlayStyle: React.CSSProperties = {
   right: APK_SHOWCASE_ITEM_UI.homeFavoriteRight,
   width: APK_SHOWCASE_ITEM_UI.homeFavoriteSize,
   height: APK_SHOWCASE_ITEM_UI.homeFavoriteSize,
-  borderRadius: '50%',
-  background: APK_SHOWCASE_ITEM_UI.imageAreaBg,
-  pointerEvents: 'none',
   display: 'grid',
   placeItems: 'center'
 }
@@ -439,7 +436,7 @@ export const apkHomeFavoriteIconStyle: React.CSSProperties = {
   width: APK_SHOWCASE_ITEM_UI.homeFavoriteIconSize,
   height: APK_SHOWCASE_ITEM_UI.homeFavoriteIconSize,
   display: 'block',
-  color: NDJC_GLOBAL_UI_TOKENS.colors.sectionTitleText,
+  color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
   background: APK_SHOWCASE_ITEM_UI.transparent,
   lineHeight: NDJC_TEXT.lineHeights.label,
   flex: '0 0 auto'
@@ -774,7 +771,7 @@ export function NdjcHomeStyleMediaCard({
 
               <div style={apkHomeBadgeSlotStyle}>
                 {cleanBadgeText ? (
-                  <NdjcItemStatusBadge text={cleanBadgeText} highlightPick />
+                  <NdjcItemStatusBadge text={cleanBadgeText} />
                 ) : (
                   <span style={{ height: 22 }} aria-hidden="true" />
                 )}
