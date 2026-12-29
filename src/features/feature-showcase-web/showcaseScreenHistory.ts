@@ -102,7 +102,12 @@ export class ShowcaseScreenHistory<Context> {
     const owned = entry?.session === this.session
     if (this.pendingIndex !== null && owned && entry.index === this.pendingIndex) {
       this.pendingIndex = null
-      this.sync(this.latest)
+      // Another back may have been accepted while the browser was moving.
+      if (entry.index !== this.stack.index) {
+        this.move(entry.index, this.stack.index)
+      } else {
+        this.sync(this.latest)
+      }
       return
     }
     this.pendingIndex = null

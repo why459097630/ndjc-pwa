@@ -104,3 +104,15 @@ test('same screen different item and updated context', () => {
   f.back(); f.flush()
   assert.equal(f.history.previous.screen, 'Home')
 })
+
+test('rapid consecutive in-app backs settle at the latest accepted page', () => {
+  const f = fixture()
+  f.visit('Detail', 'a'); f.visit('Chat'); f.visit('Detail', 'b')
+  f.back(); f.back(); f.back()
+  assert.deepEqual(f.moves, [-1])
+  f.flush()
+  assert.deepEqual(f.moves, [-2])
+  f.flush()
+  assert.equal(f.position, 0)
+  assert.equal(f.history.previous, null)
+})
