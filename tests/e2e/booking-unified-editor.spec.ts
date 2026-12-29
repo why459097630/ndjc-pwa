@@ -140,10 +140,10 @@ test('未来预约不能标记 No-show，取消时丢弃改期草稿 @BOOKADMIN-
   test.setTimeout(120000)
   const { f, schedule } = await openEditor(context, page)
   await expect(page.getByText('No-show: Available once the appointment starts.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'No-show', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'No show', exact: true })).toBeDisabled()
   await expect(page.getByText(/Cancelling a paid booking automatically refunds/)).toBeVisible()
   await schedule.getByRole('button', { name: '11:00', exact: true }).click()
-  await page.getByRole('button', { name: 'Cancelled', exact: true }).click()
+  await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
   await expect(schedule).toHaveCount(0)
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
   await expect.poll(() => f.requests.filter(r => r.path.endsWith('/ndjc_save_booking_changes')).length).toBe(1)
@@ -152,4 +152,35 @@ test('未来预约不能标记 No-show，取消时丢弃改期草稿 @BOOKADMIN-
   expect(calls[0].body).not.toHaveProperty('p_preferred_date')
   expect(calls[0].body).not.toHaveProperty('p_preferred_time')
   expect(f.data.appointment_requests[0].preferred_time).toBe('10:00')
+})
+
+test('预约详情状态选项与管理筛选顺序、文案和颜色一致', async ({ context, page }) => {
+  await openEditor(context, page)
+  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
+  const filter = page.locator('.ndjc-appointment-filter-row').filter({
+    has: page.locator('.ndjc-appointment-filter-label', { hasText: /^Status$/ })
+  })
+  const names = ['Pending', 'Confirmed', 'Completed', 'No show', 'Merchant canceled']
+  const colors = new Map<string, string>()
+  for (const name of names) {
+    const option = filter.getByRole('button', { name, exact: true })
+    await option.click()
+    await expect(option).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(() => option.evaluate(el => getComputedStyle(el).backgroundColor)).toMatch(/^rgb\(/)
+    colors.set(name, await option.evaluate(el => getComputedStyle(el).backgroundColor))
+  }
+  await filter.getByRole('button', { name: 'All', exact: true }).click()
+  await page.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true }).first().click()
+  const detail = page.locator('.ndjc-appointment-detail-content')
+  const options = detail.locator('.ndjc-appointment-detail-action-card button.ndjc-option-chip')
+  await expect(options).toHaveText(names)
+  for (const name of names) {
+    const option = detail.getByRole('button', { name, exact: true })
+    if (await option.isEnabled()) {
+      await option.click()
+      await expect(option).toHaveCSS('background-color', colors.get(name)!)
+    }
+  }
+  await expect(detail.locator('.ndjc-pill-badge').filter({ hasText: /^Pending$/ }))
+    .toHaveCSS('background-color', colors.get('Pending')!)
 })

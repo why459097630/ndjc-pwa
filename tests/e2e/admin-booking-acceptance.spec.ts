@@ -29,13 +29,13 @@ test('商家取消后顾客刷新看到取消状态 @BOOKADMIN-04', async ({ bro
     await page.getByRole('tab', { name: 'Day', exact: true }).click()
     await selectDate(page, page.getByLabel('Go to date'), date)
     await page.getByRole('button', { name: /Cancel Customer, Test Haircut/ }).click()
-    await page.getByRole('button', { name: 'Cancelled', exact: true }).click()
+    await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect.poll(() => f.data.appointment_requests[0].status).toBe('cancelled')
     expect(f.data.appointment_requests[0].cancelled_by).toBe('merchant')
     await guest.reload()
     await guest.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
-    await expect(guest.locator('.ndjc-bookings-list-items').getByText('Cancelled', { exact: true }).first()).toBeVisible()
+    await expect(guest.locator('.ndjc-bookings-list-items').getByText('Merchant canceled', { exact: true }).first()).toBeVisible()
   } finally { await guestContext.close() }
 })
 

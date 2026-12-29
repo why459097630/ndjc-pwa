@@ -26,7 +26,13 @@ import { ShowcaseReschedulePanel } from './showcaseRescheduleDialog'
 import { ShowcaseBookingCalendar, safeZone, type BookingCalendarMode } from './showcaseBookingCalendar'
 import { AdminBookingWorkspace } from './showcaseAdminBookingWorkspace'
 import { calendarToday, calendarWeekStart, isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
-import { bookingStatusBadgeStyle, bookingStatusFilterText, bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
+import {
+  bookingStatusBadgeStyle,
+  bookingStatusFilterColor,
+  bookingStatusFilterOptions,
+  bookingStatusFilterSelectedBackground,
+  bookingStatusFilterText
+} from '../common/showcaseBookingStatusStyles'
 import { BookingEmployeeBadge } from '../common/showcaseBookingEmployeeBadge'
 import { BookingDepositInfo } from './showcaseBookingDepositInfo'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
@@ -180,8 +186,8 @@ function AppointmentDetailsPage({
               <CustomerBookingDetailInfoLine
                 label="Status"
                 valueNode={(
-                  <NdjcPillBadge selected>
-                    {displayStatusLabel}
+                  <NdjcPillBadge style={bookingStatusBadgeStyle(displayStatusLabel)}>
+                    {bookingStatusFilterText(displayStatusLabel)}
                   </NdjcPillBadge>
                 )}
               />
@@ -285,18 +291,22 @@ function AppointmentDetailsPage({
                   gap: 8
                 }}
               >
-                {['Pending', 'Confirmed', 'Cancelled', 'Completed', 'No-show'].map(status => (
+                {bookingStatusFilterOptions([
+                  'Pending', 'Confirmed', 'Cancelled', 'Completed', 'No-show',
+                  ...(customerCancelledLock ? ['Cancelled by customer'] : [])
+                ]).map(status => (
                   <NdjcOptionChip
                     key={status}
-                    selected={draftStatus === status}
-                    textColor={bookingStatusStyle(status).text}
+                    selected={(customerCancelledLock ? displayStatusLabel : draftStatus) === status}
+                    textColor={bookingStatusFilterColor(status)}
+                    selectedBackground={bookingStatusFilterSelectedBackground(status)}
                     disabled={statusActionDisabled || (status === 'No-show' && !editor?.canMarkNoShow)}
                     onClick={() => {
                       if (statusActionDisabled) return
                       adminActions.onBookingStatusDraftChange(status)
                     }}
                   >
-                    {status}
+                    {bookingStatusFilterText(status)}
                   </NdjcOptionChip>
                 ))}
               </section>

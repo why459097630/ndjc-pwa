@@ -65,12 +65,12 @@ for (const [label, status, group] of [['Confirmed', 'confirmed', 'G-X44'], ['Com
       await expect(guest.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first()).toBeVisible()
       await calendar(page)
       await page.getByRole('button', { name: /Booking Guest/ }).click()
-      await page.getByRole('button', { name: label, exact: true }).click()
+      await page.getByRole('button', { name: label === 'No-show' ? 'No show' : label, exact: true }).click()
       await page.getByRole('button', { name: 'Save changes' }).click()
       await expect.poll(() => f.data.appointment_requests[0].status).toBe(status)
       await guest.reload()
       await guest.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()
-      await expect(guest.locator('.ndjc-bookings-list-items').getByText(label, { exact: true }).first()).toBeVisible()
+      await expect(guest.locator('.ndjc-bookings-list-items').getByText(label === 'No-show' ? 'No show' : label, { exact: true }).first()).toBeVisible()
     } finally { await gc.close() }
   })
 }
