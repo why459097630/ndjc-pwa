@@ -2,20 +2,16 @@
 
 import React from 'react'
 import { NdjcTwoColumnGrid } from './showcaseLayout'
-import { NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
+import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
 import { NDJC_TEXT_STYLES } from './showcaseTextConfig'
 
 const colors = NDJC_GLOBAL_UI_TOKENS.colors
 const buttonColors = {
-  border: '#94A3B8',
-  text: '#334155',
-  pressed: '#E2E8F0',
-  disabledText: '#94A3B8'
+  pressed: '#E2E8F0'
 } as const
 
-function BulkActionButton({ children, danger = false, disabled, onClick }: {
+function BulkActionButton({ children, disabled, onClick }: {
   children: React.ReactNode
-  danger?: boolean
   disabled: boolean
   onClick: () => void
 }) {
@@ -35,14 +31,10 @@ function BulkActionButton({ children, danger = false, disabled, onClick }: {
     style={{
       ...NDJC_TEXT_STYLES.button,
       width: '100%', height: 36, minWidth: 0, borderRadius: 10,
-      border: `1px solid ${disabled ? buttonColors.pressed : danger ? colors.danger : buttonColors.border}`,
+      border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${disabled ? buttonColors.pressed : APK_EDIT_ITEM_UI.fieldBorderColor}`,
       boxSizing: 'border-box', boxShadow: 'none',
-      background: disabled ? buttonColors.pressed : danger
-        ? (down ? colors.danger : colors.surface)
-        : (down ? buttonColors.pressed : colors.surface),
-      color: disabled ? buttonColors.disabledText : danger
-        ? (down ? colors.surface : colors.danger)
-        : buttonColors.text,
+      background: disabled ? buttonColors.pressed : down ? buttonColors.pressed : APK_EDIT_ITEM_UI.fieldBackground,
+      color: disabled ? colors.disabledText : colors.bodyText,
       cursor: disabled ? 'not-allowed' : 'pointer',
       touchAction: 'manipulation',
       transition: 'background 120ms ease, color 120ms ease, border-color 120ms ease'
@@ -59,6 +51,6 @@ export function NdjcBulkSelectionActions({ selectedCount, onClear, onDelete, cla
   const disabled = selectedCount <= 0
   return <NdjcTwoColumnGrid className={className}>
     <BulkActionButton disabled={disabled} onClick={onClear}>Clear</BulkActionButton>
-    <BulkActionButton danger disabled={disabled} onClick={onDelete}>Delete {selectedCount}</BulkActionButton>
+    <BulkActionButton disabled={disabled} onClick={onDelete}>Delete {selectedCount}</BulkActionButton>
   </NdjcTwoColumnGrid>
 }

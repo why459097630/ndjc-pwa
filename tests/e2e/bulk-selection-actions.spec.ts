@@ -17,15 +17,15 @@ async function checkBulkActions(page: Page) {
     await expect(button).toHaveCSS('box-shadow', 'none')
     await expect(button).toHaveCSS('font-weight', '600')
     await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(button).toHaveCSS('border-color', 'rgb(220, 227, 234)')
+    await expect(button).toHaveCSS('color', 'rgb(51, 65, 85)')
   }
-  await expect(clear).toHaveCSS('border-color', 'rgb(148, 163, 184)')
-  await expect(clear).toHaveCSS('color', 'rgb(51, 65, 85)')
-  await expect(selectedRemove).toHaveCSS('border-color', 'rgb(180, 35, 42)')
-  await expect(selectedRemove).toHaveCSS('color', 'rgb(180, 35, 42)')
-  await selectedRemove.dispatchEvent('pointerdown')
-  await expect(selectedRemove).toHaveCSS('background-color', 'rgb(180, 35, 42)')
-  await expect(selectedRemove).toHaveCSS('color', 'rgb(255, 255, 255)')
-  await selectedRemove.dispatchEvent('pointercancel')
+  for (const button of [clear, selectedRemove]) {
+    await button.dispatchEvent('pointerdown')
+    await expect(button).toHaveCSS('background-color', 'rgb(226, 232, 240)')
+    await expect(button).toHaveCSS('color', 'rgb(51, 65, 85)')
+    await button.dispatchEvent('pointercancel')
+  }
   await clear.click()
   await expect(remove).toBeDisabled()
   await expect(remove).toHaveCSS('background-color', 'rgb(226, 232, 240)')
