@@ -10,7 +10,7 @@ test('预约设置保存按钮使用通用主操作样式', async ({ context, pa
   const save = page.getByRole('button', { name: 'Save settings', exact: true })
   await expect(save).toBeVisible()
   await expect(save).toHaveCSS('height', '44px')
-  await expect(save).toHaveCSS('border-radius', '14px')
+  await expect(save).toHaveCSS('border-radius', '12px')
   await expect(save).toHaveCSS('box-shadow', 'none')
   await expect(save).toHaveCSS('font-size', '14px')
   await expect(save).toHaveCSS('font-weight', '600')

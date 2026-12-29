@@ -12,8 +12,8 @@ async function checkBulkActions(page: Page) {
   await expect(clear).toBeEnabled()
   await expect(selectedRemove).toBeEnabled()
   for (const button of [clear, selectedRemove]) {
-    await expect(button).toHaveCSS('height', '36px')
-    await expect(button).toHaveCSS('border-radius', '10px')
+    await expect(button).toHaveCSS('height', '44px')
+    await expect(button).toHaveCSS('border-radius', '12px')
     await expect(button).toHaveCSS('box-shadow', 'none')
     await expect(button).toHaveCSS('font-weight', '600')
     await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)')

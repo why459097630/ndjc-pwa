@@ -1351,9 +1351,8 @@ export const NDJC_ADMIN_TOOL_UI = {
   white: NDJC_GLOBAL_UI_TOKENS.colors.surface,
   segmentedOuterRadius: 14,
   segmentedInnerRadius: 11,
-  actionButtonRadius: 14,
-  actionButtonHeight: 44,
-  secondaryButtonHeight: 36
+  actionButtonRadius: 12,
+  actionButtonHeight: 44
 } as const
 
 export function apkAdminActionButtonStyle(
@@ -1380,8 +1379,8 @@ export function apkAdminActionButtonStyle(
     background: enabled ? NDJC_ADMIN_TOOL_UI.emphasis : NDJC_ADMIN_TOOL_UI.disabledBg,
     boxShadow: 'none',
     filter: enabled && pressed ? 'brightness(0.94)' : undefined,
-    fontSize: NDJC_TEXT.sizes.small,
-    lineHeight: NDJC_TEXT.lineHeights.small,
+    fontSize: NDJC_TEXT.sizes.label,
+    lineHeight: NDJC_TEXT.lineHeights.label,
     fontWeight: NDJC_TEXT.weights.medium,
     whiteSpace: 'nowrap',
     overflow: 'hidden',
@@ -1420,9 +1419,9 @@ export function apkControlPillButtonStyle(
   if (tone === 'adminSecondary') {
     return {
       ...apkAdminActionButtonStyle(true, disabled, fullWidth, pressed),
-      height: NDJC_ADMIN_TOOL_UI.secondaryButtonHeight,
-      minHeight: NDJC_ADMIN_TOOL_UI.secondaryButtonHeight,
-      borderRadius: 10,
+      height: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
+      minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
+      borderRadius: NDJC_ADMIN_TOOL_UI.actionButtonRadius,
       border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${disabled ? '#E2E8F0' : APK_EDIT_ITEM_UI.fieldBorderColor}`,
       background: disabled || pressed ? '#E2E8F0' : APK_EDIT_ITEM_UI.fieldBackground,
       color: disabled ? NDJC_GLOBAL_UI_TOKENS.colors.disabledText : NDJC_GLOBAL_UI_TOKENS.colors.bodyText,

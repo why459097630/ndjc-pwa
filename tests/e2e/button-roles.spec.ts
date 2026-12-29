@@ -3,8 +3,9 @@ import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
 async function expectSecondary(button: Locator) {
-  await expect(button).toHaveCSS('height', '36px')
-  await expect(button).toHaveCSS('border-radius', '10px')
+  await expect(button).toHaveCSS('height', '44px')
+  await expect(button).toHaveCSS('border-radius', '12px')
+  await expect(button).toHaveCSS('font-size', '14px')
   await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(button).toHaveCSS('border-color', 'rgb(220, 227, 234)')
   await expect(button).toHaveCSS('color', 'rgb(51, 65, 85)')
@@ -40,7 +41,7 @@ test('公告编辑与批量操作使用对应按钮样式', async ({ context, pa
   await page.getByRole('button', { name: 'New', exact: true }).click()
   const saveDraft = page.getByRole('button', { name: 'Save draft' })
   await expect(saveDraft).toBeDisabled()
-  await expect(saveDraft).toHaveCSS('height', '36px')
+  await expect(saveDraft).toHaveCSS('height', '44px')
   await expect(saveDraft).toHaveCSS('background-color', 'rgb(226, 232, 240)')
   await expectSecondary(page.getByRole('button', { name: 'Collapse' }))
   await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeDisabled()
