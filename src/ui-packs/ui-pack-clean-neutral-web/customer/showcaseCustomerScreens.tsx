@@ -8,7 +8,7 @@ import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcSearchIcon } from '../common/showcaseLayout'
-import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
+import { NdjcBulkSelectionActions } from '../common/showcaseBulkSelectionActions'
 import { NdjcPageContent, NdjcListContent } from '../common/showcaseLayout'
 import { EditItemErrorText } from '../common/showcaseEditItem'
 import { NdjcPageTitle } from '../common/showcaseTypography'
@@ -1433,7 +1433,6 @@ export function ShowcaseFavoritesScreen({
   state: ShowcaseFavoritesUiState
   actions: ShowcaseFavoritesActions
 }) {
-  const hasSelection = state.selectedIds.length > 0
   const savedListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const {
     collapsed: savedHeaderCollapsed,
@@ -1722,35 +1721,12 @@ export function ShowcaseFavoritesScreen({
               Select items to delete or clear selection.
             </EditItemBodySmallText>
 
-            <NdjcTwoColumnGrid
+            <NdjcBulkSelectionActions
               className="ndjc-apk-favorites-bulk-row"
-            >
-              <NdjcControlPillButton
-                disabled={!hasSelection}
-                active={hasSelection}
-                tone="adminAction"
-                fullWidth
-                onClick={() => {
-                  if (!hasSelection) return
-                  actions.onClearSelection()
-                }}
-              >
-                Clear
-              </NdjcControlPillButton>
-
-              <NdjcControlPillButton
-                disabled={!hasSelection}
-                active={hasSelection}
-                tone="adminAction"
-                fullWidth
-                onClick={() => {
-                  if (!hasSelection) return
-                  actions.onDeleteSelected()
-                }}
-              >
-                Delete {state.selectedIds.length}
-              </NdjcControlPillButton>
-            </NdjcTwoColumnGrid>
+              selectedCount={state.selectedIds.length}
+              onClear={actions.onClearSelection}
+              onDelete={actions.onDeleteSelected}
+            />
           </section>
         </NdjcCollapsibleWorkspaceHeader>
 

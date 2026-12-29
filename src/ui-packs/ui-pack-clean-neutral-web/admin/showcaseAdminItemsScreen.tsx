@@ -4,7 +4,7 @@ import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '.
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NdjcSearchIcon, NdjcListContent } from '../common/showcaseLayout'
-import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
+import { NdjcBulkSelectionActions } from '../common/showcaseBulkSelectionActions'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText } from '../common/showcaseEditItem'
 
@@ -24,7 +24,6 @@ import {
   NdjcTextField,
   NdjcSnackbarHost,
   NdjcUnifiedBackground,
-  NdjcControlPillButton,
   NdjcFilterIconButton,
   NdjcToggleRow,
   NdjcSelectionCheckbox,
@@ -389,29 +388,12 @@ export function ShowcaseAdminItems({
               Select items to delete or clear selection.
             </EditItemBodySmallText>
 
-            <NdjcTwoColumnGrid
+            <NdjcBulkSelectionActions
               className="ndjc-admin-items-bulk-row"
-            >
-              <NdjcControlPillButton
-                disabled={selectedCount <= 0}
-                active={selectedCount > 0}
-                tone="adminAction"
-                fullWidth
-                onClick={actions.onClearSelectedDishes}
-              >
-                Clear
-              </NdjcControlPillButton>
-
-              <NdjcControlPillButton
-                disabled={selectedCount <= 0}
-                active={selectedCount > 0}
-                tone="adminAction"
-                fullWidth
-                onClick={() => setShowDeleteSelectedConfirm(true)}
-              >
-                Delete {selectedCount}
-              </NdjcControlPillButton>
-            </NdjcTwoColumnGrid>
+              selectedCount={selectedCount}
+              onClear={actions.onClearSelectedDishes}
+              onDelete={() => setShowDeleteSelectedConfirm(true)}
+            />
           </section>
         </NdjcCollapsibleWorkspaceHeader>
         </NdjcAdminPullRefreshContainer>
