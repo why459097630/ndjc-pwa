@@ -3,112 +3,104 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const ts = require('typescript')
 const Module = require('node:module')
-
-const filename = 'src/features/feature-showcase-web/showcaseScreenHistory.ts'
-const compiled = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
-}).outputText
-const loaded = new Module(filename, module)
-loaded._compile(compiled, filename)
-const { ShowcaseScreenHistory, SHOWCASE_HISTORY_KEY, readShowcaseHistoryEntry } = loaded.exports
-
-function fixture(initial = 'Home') {
-  const entries = []
+const path = require('node:path')
+const root = path.resolve('src/features/feature-showcase-web')
+const cache = new Map()
+function load(name) {
+  if (cache.has(name)) return cache.get(name).exports
+  const filename = path.join(root, name + '.ts')
+  const compiled = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
+  }).outputText
+  const loaded = new Module(filename, module)
+  cache.set(name, loaded)
+  loaded.require = spec => spec.startsWith('./') ? load(spec.slice(2)) : require(spec)
+  loaded._compile(compiled, filename)
+  return loaded.exports
+}
+const { ShowcaseScreenHistory, SHOWCASE_HISTORY_KEY, readShowcaseHistoryEntry } = load('showcaseScreenHistory')
+const entry = (screen, id = '') => ({ screen, key: id ? screen + ':' + id : screen, context: { id } })
+function fixture(initial = entry('Home')) {
+  const entries = [], moves = []
   let position = 0
-  const moves = []
-  const wrap = entry => ({ __NA: true, [SHOWCASE_HISTORY_KEY]: entry })
+  const wrap = e => ({ __NA: true, [SHOWCASE_HISTORY_KEY]: e })
   const adapter = {
     read: () => entries[position],
-    replace: entry => { entries[position] = wrap(entry) },
-    push: entry => { entries.splice(position + 1); entries.push(wrap(entry)); position++ },
+    replace: e => { entries[position] = wrap(e) },
+    push: e => { entries.splice(position + 1); entries.push(wrap(e)); position++ },
     go: delta => moves.push(delta)
   }
-  const history = new ShowcaseScreenHistory(adapter, 'session', initial)
-  const pop = (delta, onBack = () => {}) => {
+  const history = new ShowcaseScreenHistory(adapter, 'session', entry('Home'), initial)
+  const pop = (delta, back = () => { throw Error('unexpected back') }) => {
     position += delta
     assert.ok(position >= 0 && position < entries.length)
-    history.popState(entries[position], onBack)
+    history.popState(entries[position], back)
   }
-  const flush = (onBack = () => { throw Error('unexpected business back') }) => {
-    assert.ok(moves.length)
-    pop(moves.shift(), onBack)
-  }
-  return { history, entries, moves, pop, flush, get position() { return position } }
+  const flush = (back) => { assert.ok(moves.length); pop(moves.shift(), back) }
+  const visit = (screen, id) => history.sync(entry(screen, id))
+  const back = () => { const target = history.back(); if (target) history.sync(target) }
+  return { history, entries, moves, pop, flush, visit, back, get position() { return position } }
 }
 
-test('invalid browser state is never treated as owned', () => {
+test('invalid browser state is never owned', () => {
   assert.equal(readShowcaseHistoryEntry(null), null)
   assert.equal(readShowcaseHistoryEntry({ [SHOWCASE_HISTORY_KEY]: { session: 's', index: -1, screen: 'Home' } }), null)
 })
 
-test('in-app back moves to the actual previous entry without a second business back', () => {
+test('tab revisits preserve the full path and browser back', () => {
   const f = fixture()
-  f.history.screenChanged('Detail')
-  f.history.screenChanged('Appointments')
-  f.history.screenChanged('Detail')
-  assert.deepEqual(f.moves, [-1])
-  f.flush()
-  assert.equal(f.position, 1)
-  assert.equal(f.entries[1][SHOWCASE_HISTORY_KEY].screen, 'Detail')
-  f.history.screenChanged('Home')
-  f.flush()
-  assert.equal(f.position, 0)
-})
-
-test('system back uses the business target and does not insert Home', () => {
-  const f = fixture()
-  f.history.screenChanged('Detail')
-  f.history.screenChanged('Appointments')
-  let count = 0
-  f.pop(-1, () => { count++; f.history.screenChanged('Detail') })
-  assert.equal(count, 1)
-  assert.equal(f.position, 1)
+  for (const screen of ['Detail', 'Announcements', 'CustomerBookings', 'Announcements']) f.visit(screen)
+  assert.equal(f.position, 4)
+  f.pop(-1, f.back)
+  assert.equal(f.history.previous.screen, 'Announcements')
+  f.pop(-1, f.back)
+  f.pop(-1, f.back)
+  assert.equal(f.entries[f.position][SHOWCASE_HISTORY_KEY].screen, 'Detail')
   assert.deepEqual(f.moves, [])
-  f.history.screenChanged('Chat')
-  assert.equal(f.entries[2][SHOWCASE_HISTORY_KEY].screen, 'Chat')
 })
 
-test('a blocked edit restores the original entry without invoking back twice', () => {
+test('in-app back restores nested item context and synchronizes browser once', () => {
   const f = fixture()
-  f.history.screenChanged('Admin')
-  f.history.screenChanged('Edit')
-  let count = 0
-  f.pop(-1, () => { count++ })
+  f.visit('Detail', 'a'); f.visit('Chat'); f.visit('Detail', 'b')
+  f.back(); assert.deepEqual(f.moves, [-1]); f.flush()
+  assert.equal(f.history.previous.context.id, 'a')
+  f.back(); f.flush()
+  assert.equal(f.entries[f.position][SHOWCASE_HISTORY_KEY].screen, 'Detail')
+})
+
+test('blocked edit restores browser position without a second back', () => {
+  const f = fixture()
+  f.visit('Admin'); f.visit('Edit')
+  let calls = 0
+  f.pop(-1, () => { calls++ })
   assert.deepEqual(f.moves, [1])
   f.flush()
   assert.equal(f.position, 2)
-  assert.equal(count, 1)
+  assert.equal(calls, 1)
 })
 
-test('direct entry has a safe return boundary and browser forward does not bypass business state', () => {
-  const f = fixture('Chat')
-  assert.equal(f.position, 1)
-  f.pop(-1, () => f.history.screenChanged('Home'))
-  f.pop(1)
-  assert.deepEqual(f.moves, [-1])
-  f.flush()
+test('direct entry, home reset, and browser forward boundaries', () => {
+  const f = fixture(entry('Chat'))
+  f.visit('Detail', 'a'); f.visit('Home')
+  assert.deepEqual(f.moves, [-2]); f.flush()
+  f.pop(1); assert.deepEqual(f.moves, [-1]); f.flush()
   assert.equal(f.position, 0)
 })
 
-test('pending browser movement reconciles a newer screen change', () => {
+test('authentication removes protected history and replaces login on success', () => {
   const f = fixture()
-  f.history.screenChanged('Detail')
-  f.history.screenChanged('Appointments')
-  f.history.screenChanged('Detail')
-  f.history.screenChanged('Chat')
-  f.flush()
-  assert.equal(f.entries[f.position][SHOWCASE_HISTORY_KEY].screen, 'Chat')
+  f.visit('Admin'); f.visit('AdminItems'); f.visit('Login')
+  assert.deepEqual(f.moves, [-2]); f.flush()
+  assert.equal(f.entries[f.position][SHOWCASE_HISTORY_KEY].screen, 'Login')
+  f.visit('Admin')
+  assert.equal(f.history.previous.screen, 'Home')
+  assert.equal(f.entries[f.position][SHOWCASE_HISTORY_KEY].screen, 'Admin')
 })
 
-test('opening another detail from chat creates a new forward entry', () => {
+test('same screen different item and updated context', () => {
   const f = fixture()
-  f.history.screenChanged('Detail', true)
-  f.history.screenChanged('Chat', true)
-  f.history.screenChanged('Detail', true)
-  assert.deepEqual(f.moves, [])
-  assert.equal(f.position, 3)
-  assert.deepEqual(f.entries.map(entry => entry[SHOWCASE_HISTORY_KEY].screen), ['Home', 'Detail', 'Chat', 'Detail'])
-  f.pop(-1, () => f.history.screenChanged('Chat'))
+  f.visit('Detail', 'a'); f.visit('Detail', 'b')
   assert.equal(f.position, 2)
-  assert.deepEqual(f.moves, [])
+  f.back(); f.flush()
+  assert.equal(f.history.previous.screen, 'Home')
 })

@@ -178,6 +178,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   setPendingDeleteDishId: StateSetter
   setPreviousScreen: StateSetter
   setScreen: StateSetter
+  setScreenBack: (screen: ShowcaseScreenName) => void
   setSearchQuery: StateSetter
   setSelectedCategory: StateSetter
   setSelectedDishId: StateSetter
@@ -425,6 +426,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setPendingDeleteDishId,
     setPreviousScreen,
     setScreen,
+    setScreenBack,
     setSearchQuery,
     setSelectedCategory,
     setSelectedDishId,
@@ -821,7 +823,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
   function closeFavorites(): void {
     setFavoritesSelectedIds([])
-    setScreen(ShowcaseScreens.Home)
+    setScreenBack(ShowcaseScreens.Home)
   }
 
   function currentHomeDishCloudFilters(input: Partial<DishCloudQueryFilters> = {}): DishCloudQueryFilters {
@@ -1713,10 +1715,10 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
         if (backTarget === 'Detail') {
           setSelectedDishId(selected.id)
-          setScreen('Detail')
+          setScreenBack('Detail')
         } else {
           setSelectedDishId(null)
-          setScreen(backTarget)
+          setScreenBack(backTarget)
         }
 
         setPreviousScreen('Admin')

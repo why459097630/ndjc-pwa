@@ -39,6 +39,10 @@ export class ShowcaseNavigationStack<Context> {
     return this.current
   }
 
+  replace(entry: ShowcaseNavigationEntry<Context>): void {
+    this.entries[this.index] = entry
+  }
+
   reset(home: ShowcaseNavigationEntry<Context>): void {
     this.entries = [home]
   }

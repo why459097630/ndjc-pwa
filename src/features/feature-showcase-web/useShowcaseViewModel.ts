@@ -4,6 +4,7 @@ import { SHOWCASE_CACHE_WRITE_FAILED } from './storage/showcaseCacheDiagnostics'
 import { useBootDiagnosticsPreference } from '@/pwa/showcaseBootDiagnosticsPreference'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useShowcaseScreenHistory } from './useShowcaseScreenHistory'
 import { buildCatalogFirstPagePaginationState } from './catalog/showcaseCatalogDomain'
 import { installShowcaseVisiblePolling } from './view-model/showcaseStartupTasks'
 import { employeeScheduleFieldErrors } from './employees/showcaseEmployeeScheduleDomain'
@@ -266,9 +267,7 @@ function saveAdminUnreadMessageCountLocally(storeId: string, count: number): voi
   writeJson(adminUnreadMessageCountStorageKey(storeId), safeCount)
 }
 
-export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): ShowcaseUiModel & {
-  forwardNavigationRef: { current: string | null }
-} {
+export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): ShowcaseUiModel {
   const storeId = normalizeStoreId(input.storeId)
   const bootDiagnostics = useBootDiagnosticsPreference(storeId)
   const assemblyAppName = normalizeNullableText(input.appName)
@@ -308,7 +307,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const defaultChatUiState = useMemo(() => createDefaultShowcaseChatUiState(), [])
 
   const [screen, setScreen] = useState<ShowcaseScreenName>(input.initialScreen || defaultUiState.screen)
-  const forwardNavigationRef = useRef<string | null>(null)
+  const backNavigationRef = useRef<((fallback: string) => void) | null>(null)
+  function setScreenBack(fallback: ShowcaseScreenName): void {
+    if (backNavigationRef.current) backNavigationRef.current(fallback)
+    else setScreen(fallback)
+  }
   const [bookingDetailsItem, setBookingDetailsItem] = useState<ShowcaseAppointmentCard | null>(null)
   const [previousScreen, setPreviousScreen] = useState<ShowcaseScreenName>(defaultUiState.screen)
   const [editDishPendingExitTarget, setEditDishPendingExitTarget] = useState<'back' | 'home' | null>(null)
@@ -1000,14 +1003,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     storeProfileRefreshRef.current = { storeId, sequence: 0 }
   }
   const detailBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
-  const detailBackTargetsRef = useRef<ShowcaseScreenName[]>([])
-
-  useEffect(() => {
-    if (screen === ShowcaseScreens.Home) {
-      detailBackTargetsRef.current = []
-      detailBackTargetRef.current = ShowcaseScreens.Home
-    }
-  }, [screen])
   const appointmentDetailBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const appointmentBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const merchantChatListBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
@@ -1641,6 +1636,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setChatSearchPagination,
     setPreviousScreen,
     setScreen,
+    setScreenBack,
     bottomNavigationActions,
     buildChatProductClipboardPayload,
     copyText,
@@ -1878,7 +1874,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     const openResolvedDetail = (dish: DemoDish): void => {
       if (screen !== ShowcaseScreens.Detail) {
-        detailBackTargetsRef.current.push(detailBackTargetRef.current)
         detailBackTargetRef.current = screen
       }
 
@@ -1903,7 +1898,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       setDetailImageIndex(0)
       setStatusMessage(null)
       setPreviousScreen(screen)
-      if (screen !== 'Detail') forwardNavigationRef.current = 'Detail'
       setScreen('Detail')
     }
 
@@ -1983,13 +1977,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function backFromDetail(): void {
     const target = detailBackTargetRef.current || ShowcaseScreens.Home
-    detailBackTargetRef.current = detailBackTargetsRef.current.pop() || ShowcaseScreens.Home
 
     setSelectedDishId(null)
     setDetailImageIndex(0)
     setPreviousScreen(ShowcaseScreens.Home)
     setStatusMessage('Back from detail pressed')
-    setScreen(target)
+    setScreenBack(target)
   }
 
   function backFromChat(): void {
@@ -2023,7 +2016,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     if (isReturningToChatSearchResults) {
       setChatFindQuery(chatSearchQueryBeforeOpenRef.current)
       setPreviousScreen(chatBackTargetBeforeSearchRef.current || ShowcaseScreens.MerchantChatList)
-      setScreen(ShowcaseScreens.ChatSearchResults)
+      setScreenBack(ShowcaseScreens.ChatSearchResults)
       return
     }
 
@@ -2036,17 +2029,17 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       void refreshChatEntryDotOnce()
     }
 
-    setScreen(target)
+    setScreenBack(target)
   }
 
   function backFromCustomerBookings(): void {
-    setScreen(ShowcaseScreens.Home)
+    setScreenBack(ShowcaseScreens.Home)
   }
 
   function backFromMerchantChatList(): void {
     stopMerchantChatListDbObserve()
     stopMerchantChatListPolling()
-    setScreen(merchantChatListBackTargetRef.current)
+    setScreenBack(merchantChatListBackTargetRef.current)
   }
 
   function closeMerchantChatListToHome(): void {
@@ -2062,7 +2055,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setChangePasswordConfirmDraft('')
     setChangePasswordError(null)
     setChangePasswordSuccess(null)
-    setScreen(changePasswordBackTargetRef.current)
+    setScreenBack(changePasswordBackTargetRef.current)
   }
 
   function backFromAdmin(): void {
@@ -2071,7 +2064,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       screen === 'AdminCategories' ||
       screen === 'AdminAnnouncementEdit'
     ) {
-      setScreen('Admin')
+      setScreenBack('Admin')
       void refreshAdminHomeCloudState(false)
       return
     }
@@ -2080,24 +2073,24 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       snapshotCurrentChatContext()
       void restoreClientChatContext()
       setLoginError(null)
-      setScreen('Home')
+      setScreenBack('Home')
       return
     }
 
     snapshotCurrentChatContext()
     void restoreClientChatContext()
     setLoginError(null)
-    setScreen('Home')
+    setScreenBack('Home')
   }
 
   function backFromAdminEmployeeManager(): void {
-    setScreen('Admin')
+    setScreenBack('Admin')
     void refreshAdminHomeCloudState(false)
   }
 
   function backFromAdminAppointmentManager(): void {
     setAppointmentsRefreshing(false)
-    setScreen('Admin')
+    setScreenBack('Admin')
     void refreshAdminHomeCloudState(false)
   }
 
@@ -2118,7 +2111,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       : 'Admin'
 
     setPreviousScreen('Admin')
-    setScreen(target)
+    setScreenBack(target)
   }
 
   function backFromAppointments(): void {
@@ -2127,7 +2120,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
     if (safeTarget === ShowcaseScreens.Detail) {
       if (!appointmentSourceDishId) {
-        setScreen(ShowcaseScreens.Home)
+        setScreenBack(ShowcaseScreens.Home)
         setPreviousScreen(ShowcaseScreens.Home)
         return
       }
@@ -2137,22 +2130,26 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     } else {
       setPreviousScreen(ShowcaseScreens.Home)
     }
-    setScreen(safeTarget)
+    setScreenBack(safeTarget)
   }
 
   function handleShowcaseBack(): boolean {
     if (screen === ShowcaseScreens.AdminBookingSettings && bookingSettingsEditor.requestExit('back')) return true
     if (screen === ShowcaseScreens.AdminBookingDetails && merchantBookingEditor.requestExit({ kind: 'back' })) return true
     if (screen === ShowcaseScreens.CustomerBookingDetails || screen === ShowcaseScreens.AdminBookingDetails) {
-      setScreen(screen === ShowcaseScreens.CustomerBookingDetails
+      setScreenBack(screen === ShowcaseScreens.CustomerBookingDetails
         ? ShowcaseScreens.CustomerBookings : ShowcaseScreens.AdminAppointmentManager)
       setBookingDetailsItem(null)
       setRescheduleDraft(null)
       setRescheduleError(null)
       return true
     }
+    if (screen === ShowcaseScreens.StoreProfileView || screen === ShowcaseScreens.Login) {
+      setScreenBack(ShowcaseScreens.Home)
+      return true
+    }
     if (screen === 'AdminCloudRenewal') {
-      setScreen('Admin')
+      setScreenBack('Admin')
       void refreshAdminHomeCloudState(false)
       return true
     }
@@ -2247,7 +2244,6 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setChatStatusMessage(null)
     setChatOpeningState(true)
     setRuntimeChatVisible(true)
-    if (screen !== ShowcaseScreens.Chat) forwardNavigationRef.current = ShowcaseScreens.Chat
     setScreen(ShowcaseScreens.Chat)
 
     try {
@@ -2945,6 +2941,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setPendingDeleteDishId,
     setPreviousScreen,
     setScreen,
+    setScreenBack,
     setSearchQuery,
     setSelectedCategory,
     setSelectedDishId,
@@ -3541,6 +3538,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setPublicAnnouncementsPagination,
     setPushTargetAnnouncementId,
     setScreen,
+    setScreenBack,
     setSeenAnnouncementIds,
     setStatusMessage,
     setStoreMerchantSessionFromAuthSession,
@@ -4156,7 +4154,8 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     deleteAppOwnedLocalFileUri,
     storeProfileDraftForUi,
     setPreviousScreen,
-    setScreen
+    setScreen,
+    setScreenBack,
   })
 
   const cloudStatusUi = cloudStatusToUi(cloudStatus?.storeId === storeId ? cloudStatus : null, storeId)
@@ -5337,9 +5336,48 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     return () => navigator.serviceWorker.removeEventListener('message', onNotification)
   }, [storeId, clientId, screen, isAdminLoggedIn])
 
+  const navigationContext = {
+    dishId: selectedDishId, detailImageIndex, appointmentSourceDishId, bookingDetailsItem,
+    detailTarget: detailBackTargetRef.current,
+    appointmentTarget: appointmentBackTargetRef.current,
+    appointmentDetailTarget: appointmentDetailBackTargetRef.current,
+    chatTarget: chatBackTargetRef.current,
+    chatSearchTarget: chatSearchBackTargetRef.current,
+    chatBeforeSearch: chatBackTargetBeforeSearchRef.current,
+    chatMediaTarget: chatMediaBackTargetRef.current,
+    storeProfileTarget: storeProfileBackTargetRef.current,
+    announcementsTarget: announcementsBackTargetRef.current,
+    passwordTarget: changePasswordBackTargetRef.current,
+    merchantChatTarget: merchantChatListBackTargetRef.current
+  }
+  const navigationKey = screen === ShowcaseScreens.Detail ? 'Detail:' + (selectedDishId || '') :
+    screen === ShowcaseScreens.Appointments ? 'Appointments:' + (appointmentSourceDishId || '') :
+    screen === ShowcaseScreens.CustomerBookingDetails || screen === ShowcaseScreens.AdminBookingDetails
+      ? screen + ':' + (bookingDetailsItem?.id || '') : screen
+  backNavigationRef.current = useShowcaseScreenHistory({
+    screen, key: navigationKey, context: navigationContext
+  }, handleShowcaseBack, target => {
+    const context = target.context
+    setSelectedDishId(target.screen === 'Home' ? null : context.dishId)
+    setDetailImageIndex(context.detailImageIndex)
+    setAppointmentSourceDishId(context.appointmentSourceDishId)
+    setBookingDetailsItem(target.screen === 'CustomerBookingDetails' || target.screen === 'AdminBookingDetails'
+      ? context.bookingDetailsItem : null)
+    detailBackTargetRef.current = context.detailTarget
+    appointmentBackTargetRef.current = context.appointmentTarget
+    appointmentDetailBackTargetRef.current = context.appointmentDetailTarget
+    chatBackTargetRef.current = context.chatTarget
+    chatSearchBackTargetRef.current = context.chatSearchTarget
+    chatBackTargetBeforeSearchRef.current = context.chatBeforeSearch
+    chatMediaBackTargetRef.current = context.chatMediaTarget
+    storeProfileBackTargetRef.current = context.storeProfileTarget
+    announcementsBackTargetRef.current = context.announcementsTarget
+    changePasswordBackTargetRef.current = context.passwordTarget
+    merchantChatListBackTargetRef.current = context.merchantChatTarget
+  }, value => setScreen(value as ShowcaseScreenName))
+
   return {
     screen,
-    forwardNavigationRef,
     showcaseWiring,
     offlineStatus,
     cloudRenewal: {

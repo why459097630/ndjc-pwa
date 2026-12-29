@@ -74,6 +74,7 @@ type ShowcaseStoreProfileActionsContext = {
   setLastSyncAt: StateSetter
   setPreviousScreen: StateSetter
   setScreen: StateSetter
+  setScreenBack: (screen: ShowcaseScreenName) => void
   storeProfileServices: any[]
   storeProfileExtraContacts: any[]
   draftStoreProfileExtraContacts: any[]
@@ -184,7 +185,8 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     deleteAppOwnedLocalFileUri,
     storeProfileDraftForUi,
     setPreviousScreen,
-    setScreen
+    setScreen,
+    setScreenBack
   } = context
 
   function backFromStoreProfile(): void {
@@ -197,7 +199,7 @@ export function createShowcaseStoreProfileActions(context: ShowcaseStoreProfileA
     setStoreProfileSaveSuccess(false)
     setStatusMessage(null)
     writePersistedStoreProfileDraft(storeId, null)
-    setScreen(storeProfileBackTargetRef.current || ShowcaseScreens.Home)
+    setScreenBack(storeProfileBackTargetRef.current || ShowcaseScreens.Home)
   }
 
   function requestStoreProfileExit(target: 'back' | 'home'): void {

@@ -127,6 +127,7 @@ type ShowcaseAnnouncementActionsContext = {
   setPublicAnnouncementsPagination: StateSetter<ShowcasePaginationRuntimeStateLike>
   setPushTargetAnnouncementId: StateSetter<string | null>
   setScreen: StateSetter<ShowcaseScreenName>
+  setScreenBack: (screen: ShowcaseScreenName) => void
   setSeenAnnouncementIds: StateSetter<string[]>
   setStatusMessage: StateSetter<string | null>
   setStoreMerchantSessionFromAuthSession: (session: MerchantAuthSession) => void
@@ -227,6 +228,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     setPublicAnnouncementsPagination,
     setPushTargetAnnouncementId,
     setScreen,
+    setScreenBack,
     setSeenAnnouncementIds,
     setStatusMessage,
     setStoreMerchantSessionFromAuthSession,
@@ -245,7 +247,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
   function backFromAnnouncements(): void {
     announcementPushFocusRef.current = null
     setFocusedAnnouncementId(null)
-    setScreen(announcementsBackTargetRef.current || ShowcaseScreens.Home)
+    setScreenBack(announcementsBackTargetRef.current || ShowcaseScreens.Home)
   }
 
   function startAnnouncementsEntryPolling(): void {
@@ -1433,7 +1435,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
   function discardAdminAnnouncementDraftAndBack(): void {
     clearAdminAnnouncementComposerState()
-    setScreen('Admin')
+    setScreenBack('Admin')
     void refreshAdminHomeCloudState(false)
   }
 

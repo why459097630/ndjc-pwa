@@ -2,10 +2,8 @@
 
 import { useLayoutEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
-import type { ShowcaseScreenName } from './showcaseUiContract'
-import {
-  SHOWCASE_HISTORY_KEY, ShowcaseScreenHistory, type ShowcaseHistoryEntry
-} from './showcaseScreenHistory'
+import { SHOWCASE_HISTORY_KEY, ShowcaseScreenHistory, type ShowcaseHistoryEntry } from './showcaseScreenHistory'
+import type { ShowcaseNavigationEntry } from './showcaseNavigationStack'
 
 function writeHistory(entry: ShowcaseHistoryEntry, replace: boolean): void {
   const current = window.history.state
@@ -17,42 +15,47 @@ function writeHistory(entry: ShowcaseHistoryEntry, replace: boolean): void {
   else window.history.pushState(state, '', window.location.href)
 }
 
-export function useShowcaseScreenHistory(
-  screen: ShowcaseScreenName,
+export function useShowcaseScreenHistory<Context>(
+  entry: ShowcaseNavigationEntry<Context>,
   onBack: () => boolean,
-  forwardNavigationRef: { current: string | null }
-): void {
-  const current = useRef({ screen, onBack })
-  const history = useRef<ShowcaseScreenHistory | null>(null)
+  restore: (entry: ShowcaseNavigationEntry<Context>) => void,
+  setScreen: (screen: string) => void
+): (fallback: string) => void {
+  const current = useRef({ entry, onBack, restore, setScreen })
+  const history = useRef<ShowcaseScreenHistory<Context> | null>(null)
 
   useLayoutEffect(() => {
-    current.current = { screen, onBack }
-  }, [screen, onBack])
+    current.current = { entry, onBack, restore, setScreen }
+    history.current?.sync(entry)
+  })
 
   useLayoutEffect(() => {
+    const initial = current.current.entry
+    const home = { ...initial, screen: 'Home', key: 'Home' }
     const session = window.crypto?.randomUUID?.() ?? String(Date.now()) + '-' + Math.random().toString(36).slice(2)
     const controller = history.current ?? new ShowcaseScreenHistory({
       read: () => window.history.state,
-      replace: entry => writeHistory(entry, true),
-      push: entry => writeHistory(entry, false),
+      replace: value => writeHistory(value, true),
+      push: value => writeHistory(value, false),
       go: delta => window.history.go(delta)
-    }, session, current.current.screen)
+    }, session, home, initial)
     history.current = controller
-
     const onPopState = (event: PopStateEvent) => {
       controller.popState(event.state, () => {
         flushSync(() => { current.current.onBack() })
       })
     }
     window.addEventListener('popstate', onPopState)
-    return () => {
-      window.removeEventListener('popstate', onPopState)
-    }
+    return () => { window.removeEventListener('popstate', onPopState) }
   }, [])
 
-  useLayoutEffect(() => {
-    const forward = forwardNavigationRef.current === screen
-    forwardNavigationRef.current = null
-    history.current?.screenChanged(screen, forward)
-  }, [screen, forwardNavigationRef])
+  return (fallback: string) => {
+    const target = history.current?.back()
+    if (!target) {
+      current.current.setScreen(fallback)
+      return
+    }
+    current.current.restore(target)
+    current.current.setScreen(target.screen)
+  }
 }

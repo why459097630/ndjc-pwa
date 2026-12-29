@@ -156,6 +156,7 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   setPendingAppointmentForChat: (appointment: ShowcaseChatAppointmentShare | null) => void
   setPreviousScreen: Dispatch<SetStateAction<ShowcaseScreenName>>
   setScreen: Dispatch<SetStateAction<ShowcaseScreenName>>
+  setScreenBack: (screen: ShowcaseScreenName) => void
   setStatusMessage: Dispatch<SetStateAction<string | null>>
   showSnackbar: (message: string) => void
   storeId: string
@@ -291,6 +292,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
     setChatSearchPagination,
     setPreviousScreen,
     setScreen,
+    setScreenBack,
   } = ctx
 
   async function applyLocalChatMessagesFirst(conversationIdInput: string): Promise<boolean> {
@@ -2808,7 +2810,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
     applyChatDomainInteractionState(domainState)
     setPreviousScreen(chatBackTargetBeforeSearchRef.current)
-    setScreen(ShowcaseScreens.Chat)
+    setScreenBack(ShowcaseScreens.Chat)
     void syncChat()
   }
 
@@ -3086,7 +3088,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       isLoadingMore: false
     })
     setPreviousScreen(chatBackTargetBeforeSearchRef.current)
-    setScreen(chatSearchBackTargetRef.current)
+    setScreenBack(chatSearchBackTargetRef.current)
     void syncChat()
   }
 
@@ -3342,7 +3344,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
       isLoadingMore: false
     })
     setPreviousScreen(chatBackTargetRef.current || ShowcaseScreens.Home)
-    setScreen(chatMediaBackTargetRef.current)
+    setScreenBack(chatMediaBackTargetRef.current)
     void syncChat()
   }
 

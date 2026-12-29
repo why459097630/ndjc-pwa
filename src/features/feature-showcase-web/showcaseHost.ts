@@ -5,7 +5,6 @@ import { ensureShowcaseGuestSession } from './auth/showcaseGuestIdentity'
 import { markShowcaseBoot } from '@/pwa/showcaseBootDiagnostics'
 import type { ShowcaseUiRenderer } from '@/contracts/showcase-ui'
 import { useShowcaseViewModel } from './useShowcaseViewModel'
-import { useShowcaseScreenHistory } from './useShowcaseScreenHistory'
 import type {
   ShowcaseScreenName,
   ShowcaseStoreUnavailableUiState,
@@ -380,7 +379,6 @@ function ShowcaseHostRuntime({ input, guestClientId, guestUnavailable }: { input
     input.registerSwipeBackHandler
   )
 
-  useShowcaseScreenHistory(viewModel.screen, viewModel.handleShowcaseBack, viewModel.forwardNavigationRef)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
