@@ -16,37 +16,42 @@ export function useShowcaseBookingDeposit(repository: ShowcaseCloudRepository, s
   dishId: string | null, phase: string | null, initialQuote?: BookingDepositQuote) {
   const key = JSON.stringify([storeId, clientId, dishId])
   const cache = useRef(new ShowcaseReadCache<BookingDepositQuote>(24))
+  const pending = useRef(new Map<string, Promise<BookingDepositQuote>>())
   const [revision, retry] = useState(0)
-  const [result, setResult] = useState<{ key: string; token: string; quote: BookingDepositQuote | null; failed: boolean } | null>(null)
-  const transition = useRef({ key, phase, number: 0 })
-  if (transition.current.key !== key || transition.current.phase !== phase) {
-    transition.current = { key, phase, number: transition.current.number + 1 }
-  }
-  const token = JSON.stringify([key, phase, revision, transition.current.number])
-  const cached = result?.key === key ? result.quote : cache.current.get(key) ?? null
-  useEffect(() => {
-    cache.current.clear()
-    setResult(null)
-  }, [storeId, clientId])
+  const [result, setResult] = useState<{ key: string; phase: string; revision: number; failed: boolean } | null>(null)
+  const quote = phase ? cache.current.get(key) ?? initialQuote ?? null : null
+  const current = result?.key === key && result.phase === phase && result.revision === revision ? result : null
+
   useEffect(() => {
     if (!phase || !dishId || !clientId) return
+    let request = pending.current.get(key)
+    if (!request) {
+      const version = cache.current.version()
+      request = repository.fetchDepositQuote(storeId, clientId, dishId).then(value => {
+        const next = parseBookingDepositQuote(value)
+        cache.current.set(key, next, version)
+        return next
+      })
+      pending.current.set(key, request)
+      const clear = () => { if (pending.current.get(key) === request) pending.current.delete(key) }
+      void request.then(clear, clear)
+    }
     let active = true
-    const version = cache.current.version()
-    void repository.fetchDepositQuote(storeId, clientId, dishId).then(value => {
-      const quote = parseBookingDepositQuote(value)
-      if (!active) return
-      cache.current.set(key, quote, version)
-      setResult({ key, token, quote, failed: false })
-    }).catch(() => {
-      if (active) setResult(previous => ({
-        key, token, quote: previous?.key === key ? previous.quote : cache.current.get(key) ?? null, failed: true
-      }))
+    void request.then(() => {
+      if (active) setResult({ key, phase, revision, failed: false })
+    }, () => {
+      if (active) setResult({ key, phase, revision, failed: true })
     })
     return () => { active = false }
-  }, [repository, storeId, clientId, dishId, phase, key, token])
-  const current = result?.token === token ? result : null
-  return { quote: phase ? cached ?? initialQuote ?? null : null, failed: Boolean(phase && current?.failed),
-    verified: Boolean(phase && current && !current.failed && current.quote), retry: () => retry(n => n + 1) }
+  }, [repository, storeId, clientId, dishId, phase, key, revision])
+
+  const verified = Boolean(phase && current && !current.failed)
+  const failed = Boolean(phase && current?.failed)
+  // An off snapshot can start the normal flow. Submission always fetches a fresh
+  // quote and the database independently rejects unpaid deposit bookings.
+  const canAttempt = Boolean(quote && (!quote.required || verified && quote.available && quote.amount_minor != null))
+  return { quote, failed, verified, canAttempt, loading: Boolean(phase && dishId && !quote && !failed),
+    retry: () => retry(n => n + 1) }
 }
 
 export function redirectToBookingCheckout(value: unknown) {

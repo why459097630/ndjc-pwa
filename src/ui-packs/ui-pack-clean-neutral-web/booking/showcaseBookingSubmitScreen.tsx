@@ -28,6 +28,7 @@ import {
   NdjcPillButton,
   NdjcControlPillButton,
   NdjcBaseDialog,
+  NdjcListLoadingStatus,
   MutedText,
   EditItemSpacer,
   EditItemHeaderText,
@@ -377,7 +378,13 @@ export function ShowcaseAppointmentsScreen({
               flexDirection: 'column'
             }}
           >
-            <section
+            {state.depositQuoteLoading ? <NdjcListLoadingStatus text="Loading booking details…" /> :
+              !state.depositQuote && state.depositQuoteFailed ? (
+                <section style={apkAppointmentWarningBoxStyle} role="status">
+                  <MutedText>Booking details could not be verified. Please contact the business or retry.</MutedText>
+                  {actions.onRetryDepositQuote && <NdjcPillButton onClick={actions.onRetryDepositQuote}>Retry booking details</NdjcPillButton>}
+                </section>
+              ) : <section
               className="ndjc-appointment-form-card-column"
               style={{
                 width: '100%',
@@ -543,16 +550,14 @@ export function ShowcaseAppointmentsScreen({
                 </NdjcPillButton>
               ) : null}
 
-              {state.depositQuote?.required && state.depositQuote.amount_minor != null && <MutedText>
-                Deposit · {formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency)} {state.depositQuote.currency.toUpperCase()}
-                {state.depositQuote.available ? ' · Payment required to reserve.' : ' · Online payments are currently unavailable.'}
-              </MutedText>}
-              {state.depositQuote?.required && state.depositQuote.available && state.depositQuote.amount_minor != null &&
-                <EditItemBodySmallText>{bookingDepositPaymentDisclosure}</EditItemBodySmallText>}
-              {state.depositQuote?.required && state.depositQuote.amount_minor == null && <MutedText>Booking deposit is being configured. Booking currently unavailable.</MutedText>}
-              {state.depositQuoteFailed && actions.onRetryDepositQuote && <NdjcPillButton onClick={actions.onRetryDepositQuote}>
-                Retry deposit details
-              </NdjcPillButton>}
+              {state.depositQuote?.required && state.depositQuote.available && state.depositQuote.amount_minor != null && !state.depositQuoteFailed && <>
+                <MutedText>Deposit · {formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency)} {state.depositQuote.currency.toUpperCase()} · Payment required to reserve.</MutedText>
+                <EditItemBodySmallText>{bookingDepositPaymentDisclosure}</EditItemBodySmallText>
+              </>}
+              {state.depositQuote?.required && (!state.depositQuote.available || state.depositQuote.amount_minor == null || state.depositQuoteFailed) &&
+                <MutedText>Booking deposit is currently unavailable. Please contact the business to book.</MutedText>}
+              {state.depositQuoteFailed && state.depositQuote?.required && actions.onRetryDepositQuote &&
+                <NdjcPillButton onClick={actions.onRetryDepositQuote}>Retry deposit details</NdjcPillButton>}
               {state.errorMessage ? (
                 <p
                   style={{
@@ -588,7 +593,7 @@ export function ShowcaseAppointmentsScreen({
                 onSubmit={() => setShowSubmitConfirmDialog(true)}
               />
               </EditItemSectionCard>
-            </section>
+            </section>}
           </section>
         </section>
       </section>

@@ -59,7 +59,7 @@ type ShowcaseBookingActionsContext = {
   isWriteAllowed: boolean
   setUnavailableBookingDish: Dispatch<SetStateAction<{ storeId: string; id: string } | null>>
   depositQuote: BookingDepositQuote | null
-  depositQuoteVerified: boolean
+  depositQuoteCanAttempt: boolean
   bookingItemVerified: boolean
   retryDepositQuote: () => void
   calendarRequestsRef: { current: { storeId: string; rows: Map<string, CloudAppointmentRequest> } }
@@ -175,7 +175,7 @@ type ShowcaseBookingUiActionsInput = {
 export function createShowcaseBookingActions(context: ShowcaseBookingActionsContext) {
 const {
     depositQuote,
-    depositQuoteVerified,
+    depositQuoteCanAttempt,
     bookingItemVerified,
     retryDepositQuote,
     setRescheduleDraft,
@@ -493,7 +493,7 @@ const {
         return
       }
 
-      if (!depositQuoteVerified) {
+      if (!depositQuoteCanAttempt) {
         setAppointmentError('Please verify the deposit details before submitting.')
         return
       }

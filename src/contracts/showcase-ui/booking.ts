@@ -79,6 +79,7 @@ export type ShowcaseAppointmentsUiState = {
   canSubmit: boolean
   depositQuote?: import('./bookingPayments').BookingDepositQuote | null
   depositQuoteFailed?: boolean
+  depositQuoteLoading?: boolean
   bookingItemStatus?: 'checking' | 'available' | 'unavailable' | 'error'
   isSubmitting: boolean
 

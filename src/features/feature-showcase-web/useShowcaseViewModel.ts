@@ -3241,7 +3241,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     mergeDishEntities,
     setUnavailableBookingDish,
     depositQuote: bookingDeposit.quote,
-    depositQuoteVerified: bookingDeposit.verified,
+    depositQuoteCanAttempt: bookingDeposit.canAttempt,
     bookingItemVerified: bookingItemStatus === 'available',
     retryDepositQuote: bookingDeposit.retry,
     calendarRequestsRef,
@@ -4287,7 +4287,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const detailState = { ...resolveCatalogImageFields(rawDetailState, resolveCatalogImage),
     imageUrls: rawDetailState.imageUrls.map(url => resolveCatalogImage(url) || ''),
     imageDisplayUrls: rawDetailState.imageDisplayUrls?.map(url => resolveCatalogImage(url) || ''),
-    depositQuote: detailDeposit.quote, depositQuoteFailed: detailDeposit.failed }
+    depositQuote: detailDeposit.quote, depositQuoteFailed: detailDeposit.failed && !detailDeposit.quote }
 
   const storeProfileState = buildShowcaseStoreProfileUiState({
     bottomBarState,
@@ -4368,10 +4368,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     product: baseAppointmentsState.product ? resolveCatalogImageFields(baseAppointmentsState.product, resolveCatalogImage) : null,
     timeSlots: bookingTimeSlots,
     depositQuote: bookingDeposit.quote,
-    depositQuoteFailed: bookingDeposit.failed,
+    depositQuoteFailed: bookingDeposit.failed && bookingDeposit.quote?.required !== false,
+    depositQuoteLoading: bookingDeposit.loading,
     bookingItemStatus,
-    canSubmit: baseAppointmentsState.canSubmit && bookingItemStatus === 'available' && !availabilityFailed && bookingDeposit.verified && Boolean(bookingDeposit.quote) &&
-      (!bookingDeposit.quote?.required || bookingDeposit.quote.available),
+    canSubmit: baseAppointmentsState.canSubmit && bookingItemStatus === 'available' && !availabilityFailed && bookingDeposit.canAttempt,
   }
 
   const listLoading = screen === 'AdminItems' ? adminItemsLoading
