@@ -6,6 +6,77 @@ const NDJC_CACHE_PREFIX = 'ndjc-pwa-'
 const NDJC_OFFLINE_URL = '/offline.html'
 const NDJC_NAVIGATION_CACHE_LIMIT = 30
 
+// Local, bounded diagnostics contain no notification text, subscription or account IDs.
+const NDJC_PUSH_DIAGNOSTICS_DB = 'ndjc-push-diagnostics'
+const NDJC_PUSH_DIAGNOSTICS_LIMIT = 100
+
+function ndjcRecordPushDiagnostic(record) {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(false)
+  return new Promise(resolve => {
+    let finished = false
+    const finish = value => {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    // Diagnostics must never delay delivery indefinitely if storage is blocked.
+    const timer = setTimeout(() => finish(false), 1500)
+    let request
+    try { request = indexedDB.open(NDJC_PUSH_DIAGNOSTICS_DB, 1) } catch { finish(false); return }
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains('events')) {
+        request.result.createObjectStore('events', { autoIncrement: true })
+      }
+    }
+    request.onerror = request.onblocked = () => finish(false)
+    request.onsuccess = () => {
+      const db = request.result
+      if (finished) { db.close(); return }
+      try {
+        const transaction = db.transaction('events', 'readwrite')
+        const events = transaction.objectStore('events')
+        events.add(record)
+        const count = events.count()
+        count.onsuccess = () => {
+          if (count.result <= NDJC_PUSH_DIAGNOSTICS_LIMIT) return
+          const cursor = events.openCursor()
+          let remaining = count.result - NDJC_PUSH_DIAGNOSTICS_LIMIT
+          cursor.onsuccess = () => {
+            if (!cursor.result || remaining <= 0) return
+            cursor.result.delete()
+            remaining--
+            if (remaining > 0) cursor.result.continue()
+          }
+        }
+        transaction.oncomplete = () => { db.close(); finish(true) }
+        transaction.onerror = transaction.onabort = () => { db.close(); finish(false) }
+      } catch { db.close(); finish(false) }
+    }
+  })
+}
+
+function ndjcPushDiagnosticType(payload) {
+  const type = ndjcPushTypeForRoute(payload)
+  return ['chat', 'chat_message', 'message', 'appointment', 'booking', 'bookings',
+    'appointment_created', 'appointment_status', 'appointment_reminder', 'appointment_cancelled',
+    'announcement', 'announcements'].includes(type) ? type : 'other'
+}
+
+function ndjcPushDiagnosticErrorName(error) {
+  const name = error && error.name
+  return ['AbortError', 'InvalidStateError', 'NotAllowedError', 'SecurityError',
+    'TypeError', 'DataError', 'UnknownError'].includes(name) ? name : 'Error'
+}
+
+function ndjcPushDisplayFailureReason(error) {
+  const message = String(error && error.message || '').toLowerCase()
+  if ((typeof Notification !== 'undefined' && Notification.permission !== 'granted') ||
+      /permission|not allowed|not granted/.test(message)) return 'notification-permission-unavailable'
+  if (error && error.name === 'TypeError') return 'notification-options-or-type-error'
+  return 'show-notification-rejected'
+}
+
 const NDJC_APP_SHELL_URLS = [
   NDJC_OFFLINE_URL,
   '/icons/icon-192.png',
@@ -588,6 +659,11 @@ self.addEventListener('message', event => {
     return
   }
 
+  if (payload.type === 'NDJC_PUSH_DIAGNOSTICS_VERSION') {
+    if (event.ports && event.ports[0]) event.ports[0].postMessage({ version: NDJC_SW_VERSION })
+    return
+  }
+
   if (payload.type === 'NDJC_SKIP_WAITING') {
     self.skipWaiting()
     return
@@ -611,42 +687,45 @@ function ndjcNeedsMerchantPushAccess(payload) {
   return privateType && !role && audience !== 'chat_client' && audience !== 'appointment_client'
 }
 
-function ndjcHasMerchantPushAccess(payload) {
+function ndjcHasMerchantPushAccess(payload, details) {
   if (!ndjcNeedsMerchantPushAccess(payload)) return Promise.resolve(true)
   const storeId = ndjcPayloadStoreId(payload)
-  if (!storeId || typeof indexedDB === 'undefined') return Promise.resolve(false)
+  const denied = reason => { if (details) details.merchant = reason; return false }
+  if (!storeId) return Promise.resolve(denied('missing-store-id'))
+  if (typeof indexedDB === 'undefined') return Promise.resolve(denied('merchant-storage-unavailable'))
   return new Promise(resolve => {
     let request
-    try { request = indexedDB.open('ndjc-merchant-push-access', 1) } catch { resolve(false); return }
+    try { request = indexedDB.open('ndjc-merchant-push-access', 1) } catch { resolve(denied('merchant-storage-unavailable')); return }
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains('stores')) request.result.createObjectStore('stores')
     }
-    request.onerror = request.onblocked = () => resolve(false)
+    request.onerror = request.onblocked = () => resolve(denied('merchant-storage-unavailable'))
     request.onsuccess = () => {
       const db = request.result
       try {
         const transaction = db.transaction('stores', 'readonly')
         const read = transaction.objectStore('stores').get(storeId)
-        read.onsuccess = () => resolve(read.result === true)
-        read.onerror = () => resolve(false)
+        read.onsuccess = () => resolve(read.result === true || denied('merchant-access-not-granted'))
+        read.onerror = () => resolve(denied('merchant-storage-unavailable'))
         transaction.oncomplete = transaction.onerror = transaction.onabort = () => db.close()
-      } catch { db.close(); resolve(false) }
+      } catch { db.close(); resolve(denied('merchant-storage-unavailable')) }
     }
   })
 }
 
 // Local notification settings also apply while server cleanup is offline.
-function ndjcHasLocalNotificationAccess(payload) {
+function ndjcHasLocalNotificationAccess(payload, details) {
   const storeId = ndjcPayloadStoreId(payload)
   if (!storeId) return Promise.resolve(true)
-  if (typeof indexedDB === 'undefined') return Promise.resolve(false)
+  const denied = reason => { if (details) details.local = reason; return false }
+  if (typeof indexedDB === 'undefined') return Promise.resolve(denied('local-storage-unavailable'))
   return new Promise(resolve => {
     let request
-    try { request = indexedDB.open('ndjc-notification-push-access', 1) } catch { resolve(false); return }
+    try { request = indexedDB.open('ndjc-notification-push-access', 1) } catch { resolve(denied('local-storage-unavailable')); return }
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains('stores')) request.result.createObjectStore('stores')
     }
-    request.onerror = request.onblocked = () => resolve(false)
+    request.onerror = request.onblocked = () => resolve(denied('local-storage-unavailable'))
     request.onsuccess = () => {
       const db = request.result
       try {
@@ -655,12 +734,15 @@ function ndjcHasLocalNotificationAccess(payload) {
         read.onsuccess = () => {
           const preference = read.result || {}
           const type = ndjcPushTypeForRoute(payload)
-          resolve(preference.enabled !== false &&
-            (!['announcement', 'announcements'].includes(type) || preference.announcements !== false))
+          if (preference.enabled === false) { resolve(denied('notifications-disabled')); return }
+          if (['announcement', 'announcements'].includes(type) && preference.announcements === false) {
+            resolve(denied('announcements-disabled')); return
+          }
+          resolve(true)
         }
-        read.onerror = () => resolve(false)
+        read.onerror = () => resolve(denied('local-storage-unavailable'))
         transaction.oncomplete = transaction.onerror = transaction.onabort = () => db.close()
-      } catch { db.close(); resolve(false) }
+      } catch { db.close(); resolve(denied('local-storage-unavailable')) }
     }
   })
 }
@@ -807,10 +889,29 @@ self.addEventListener('push', event => {
     ? ndjcBuildChatPushMessage(notificationPayload, title, body)
     : null
 
+  // A trace identifies only this invocation, without exposing message or account IDs.
+  const trace = Math.random().toString(36).slice(2) + '-' + Date.now().toString(36)
+  const diagnosticStore = ndjcPayloadStoreId(notificationPayload)
+  const diagnosticType = ndjcPushDiagnosticType(notificationPayload)
+  const record = (phase, reason, errorName) => ndjcRecordPushDiagnostic({
+    trace, time: Date.now(), storeId: diagnosticStore, type: diagnosticType,
+    version: NDJC_SW_VERSION, phase, reason: reason || '', errorName: errorName || ''
+  })
+  const received = record('received')
+  const accessDetails = {}
+  let stage = 'access'
+
   event.waitUntil(
-    ndjcHasNotificationAccess(notificationPayload)
-      .then(allowed => {
-        if (!allowed) return false
+    Promise.all([
+      ndjcHasLocalNotificationAccess(notificationPayload, accessDetails),
+      ndjcHasMerchantPushAccess(notificationPayload, accessDetails)
+    ])
+      .then(async ([local, merchant]) => {
+        if (!local || !merchant) {
+          await record('skipped', !local ? (accessDetails.local || 'local-access-denied') : (accessDetails.merchant || 'merchant-access-denied'))
+          return false
+        }
+        stage = 'broadcast'
         if (!chatPushMessage) {
           return ndjcBroadcastToWindowClients({
             type: 'NDJC_NOTIFICATION_RECEIVED',
@@ -834,7 +935,9 @@ self.addEventListener('push', event => {
       })
       .then(async allowed => {
         if (allowed === false) return null
+        stage = 'visibility'
         if (shouldSuppressVisibleChatNotification && await ndjcHasVisibleChatWindow(notificationPayload)) {
+          await record('skipped', 'visible-chat-conversation')
           console.log('[NDJC_SW_SUPPRESS_VISIBLE_CHAT_NOTIFICATION]', {
             reason: 'visible_chat_conversation',
             conversation_id: ndjcPayloadConversationId(notificationPayload),
@@ -843,20 +946,21 @@ self.addEventListener('push', event => {
           return null
         }
 
-        return self.registration.showNotification(title, options).then(() => {
-          console.log('[NDJC_SW_SHOW_NOTIFICATION_OK]', {
-            title,
-            body
-          })
-          return null
-        })
+        stage = 'show'
+        await self.registration.showNotification(title, options)
+        await record('display-request-accepted')
+        console.log('[NDJC_SW_SHOW_NOTIFICATION_OK]', { title, body })
+        return null
       })
-      .catch(error => {
+      .catch(async error => {
+        await record(stage === 'show' ? 'display-failed' : 'processing-failed',
+          stage === 'show' ? ndjcPushDisplayFailureReason(error) : stage, ndjcPushDiagnosticErrorName(error))
         console.error('[NDJC_SW_SHOW_NOTIFICATION_ERROR]', {
           name: error && error.name ? error.name : null,
           message: error && error.message ? error.message : String(error)
         })
       })
+      .finally(() => received)
   )
 })
 

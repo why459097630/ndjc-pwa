@@ -654,6 +654,11 @@ export function NdjcNotificationOptInPanel({
                   {settingsError || 'Notification changes could not be synced. Please retry.'}
                 </p>
               ) : null}
+              <NdjcSecondaryButton onClick={() => {
+                const url = new URL(window.location.href)
+                url.searchParams.set('ndjc_push_debug', '1')
+                window.location.assign(url.toString())
+              }}>Push diagnostics</NdjcSecondaryButton>
               {!busy && (!blocked || cleanupPending) && (Boolean(settingsError) || (cleanupPending && failed) || (failed && notificationsEnabled)) ? (
                 <NdjcSecondaryButton onClick={onRetry}>Retry</NdjcSecondaryButton>
               ) : null}
