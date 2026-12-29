@@ -1,10 +1,11 @@
 'use client'
 
-import { createElement, Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createElement, Fragment, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { ensureShowcaseGuestSession } from './auth/showcaseGuestIdentity'
 import { markShowcaseBoot } from '@/pwa/showcaseBootDiagnostics'
 import type { ShowcaseUiRenderer } from '@/contracts/showcase-ui'
 import { useShowcaseViewModel } from './useShowcaseViewModel'
+import { useShowcaseScreenHistory } from './useShowcaseScreenHistory'
 import type {
   ShowcaseScreenName,
   ShowcaseStoreUnavailableUiState,
@@ -13,7 +14,6 @@ import type {
 
 const NDJC_SHOWCASE_SCREEN_CHANGE_EVENT = 'ndjc:showcase-screen-change'
 const NDJC_SHOWCASE_CURRENT_SCREEN_KEY = '__ndjc_showcase_current_screen__'
-const NDJC_SHOWCASE_HISTORY_GUARD_STATE_KEY = '__ndjc_showcase_history_guard__'
 
 export type ShowcaseHostInput = {
   routeId?: string | null
@@ -26,123 +26,15 @@ export type ShowcaseHostInput = {
   ui: ShowcaseUiRenderer
 }
 
-function isShowcaseRootScreen(screen: ShowcaseScreenName): boolean {
-  return screen === 'Home'
-}
-
-function readCurrentHistoryState(): Record<string, unknown> {
-  if (typeof window === 'undefined') return {}
-
-  const state = window.history.state
-
-  if (!state || typeof state !== 'object' || Array.isArray(state)) {
-    return {}
-  }
-
-  return state as Record<string, unknown>
-}
-
-function pushShowcaseHistoryGuard(): void {
-  if (typeof window === 'undefined') return
-
-  const currentState = readCurrentHistoryState()
-
-  if (currentState[NDJC_SHOWCASE_HISTORY_GUARD_STATE_KEY] === true) {
-    return
-  }
-
-  window.history.pushState(
-    {
-      ...currentState,
-      [NDJC_SHOWCASE_HISTORY_GUARD_STATE_KEY]: true
-    },
-    '',
-    window.location.href
-  )
-}
-
 function useShowcaseSwipeBackHandler(
   handler: (() => boolean) | null,
   registerSwipeBackHandler: ShowcaseHostInput['registerSwipeBackHandler']
 ): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!handler || !registerSwipeBackHandler) return
 
     return registerSwipeBackHandler(handler)
   }, [handler, registerSwipeBackHandler])
-}
-
-function useShowcaseSystemBackGuard(input: {
-  screen: ShowcaseScreenName
-  onBack: () => boolean
-}): void {
-  const screenRef = useRef(input.screen)
-  const onBackRef = useRef(input.onBack)
-  const forwardingExitRef = useRef(false)
-
-  useEffect(() => {
-    screenRef.current = input.screen
-  }, [input.screen])
-
-  useEffect(() => {
-    onBackRef.current = input.onBack
-  }, [input.onBack])
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    if (!isShowcaseRootScreen(input.screen)) {
-      pushShowcaseHistoryGuard()
-    }
-  }, [input.screen])
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-
-    const handlePopState = () => {
-      if (forwardingExitRef.current) {
-        return
-      }
-
-      const currentScreen = screenRef.current
-
-      if (isShowcaseRootScreen(currentScreen)) {
-        forwardingExitRef.current = true
-
-        window.setTimeout(() => {
-          window.history.back()
-        }, 0)
-
-        return
-      }
-
-      const handledByBusinessBack = onBackRef.current() === true
-
-      if (!handledByBusinessBack) {
-        forwardingExitRef.current = true
-
-        window.setTimeout(() => {
-          window.history.back()
-        }, 0)
-
-        return
-      }
-
-      window.setTimeout(() => {
-        forwardingExitRef.current = false
-
-        if (!isShowcaseRootScreen(screenRef.current)) {
-          pushShowcaseHistoryGuard()
-        }
-      }, 120)
-    }
-
-    window.addEventListener('popstate', handlePopState)
-
-    return () => {
-      window.removeEventListener('popstate', handlePopState)
-    }
-  }, [])
 }
 
 export function routeToShowcaseScreen(routeIdInput?: string | null): ShowcaseScreenName {
@@ -488,10 +380,7 @@ function ShowcaseHostRuntime({ input, guestClientId, guestUnavailable }: { input
     input.registerSwipeBackHandler
   )
 
-  useShowcaseSystemBackGuard({
-    screen: viewModel.screen,
-    onBack: viewModel.handleShowcaseBack
-  })
+  useShowcaseScreenHistory(viewModel.screen, viewModel.handleShowcaseBack)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
