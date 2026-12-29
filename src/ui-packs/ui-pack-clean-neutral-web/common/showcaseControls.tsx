@@ -1353,7 +1353,7 @@ export const NDJC_ADMIN_TOOL_UI = {
   segmentedInnerRadius: 11,
   actionButtonRadius: 14,
   actionButtonHeight: 44,
-  secondaryButtonHeight: 32
+  secondaryButtonHeight: 36
 } as const
 
 export function apkAdminActionButtonStyle(
@@ -1422,8 +1422,11 @@ export function apkControlPillButtonStyle(
       ...apkAdminActionButtonStyle(true, disabled, fullWidth, pressed),
       height: NDJC_ADMIN_TOOL_UI.secondaryButtonHeight,
       minHeight: NDJC_ADMIN_TOOL_UI.secondaryButtonHeight,
-      background: disabled ? NDJC_ADMIN_TOOL_UI.disabledBg : NDJC_ADMIN_TOOL_UI.white,
-      color: disabled ? NDJC_ADMIN_TOOL_UI.weakText : NDJC_ADMIN_TOOL_UI.emphasis
+      borderRadius: 10,
+      border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${disabled ? '#E2E8F0' : APK_EDIT_ITEM_UI.fieldBorderColor}`,
+      background: disabled || pressed ? '#E2E8F0' : APK_EDIT_ITEM_UI.fieldBackground,
+      color: disabled ? NDJC_GLOBAL_UI_TOKENS.colors.disabledText : NDJC_GLOBAL_UI_TOKENS.colors.bodyText,
+      filter: undefined
     }
   }
 
@@ -1527,7 +1530,12 @@ export function NdjcControlPillButton({
       onPointerUp={() => setPressed(false)}
       onPointerCancel={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
-      aria-pressed={isActive}
+      onKeyDown={event => {
+        if (!blocked && (event.key === ' ' || event.key === 'Enter')) setPressed(true)
+      }}
+      onKeyUp={() => setPressed(false)}
+      onBlur={() => setPressed(false)}
+      aria-pressed={tone === 'adminAction' || tone === 'adminSecondary' ? undefined : isActive}
     >
       {isLoading && <NdjcSpinner size={16} stroke={2} />}
       <span
@@ -1542,6 +1550,17 @@ export function NdjcControlPillButton({
       </span>
     </button>
   )
+}
+
+export function NdjcSecondaryButton(props: {
+  children: React.ReactNode
+  className?: string
+  onClick?: () => void
+  disabled?: boolean
+  isLoading?: boolean
+  fullWidth?: boolean
+}) {
+  return <NdjcControlPillButton {...props} tone="adminSecondary" />
 }
 
 export function NdjcSelectionCheckbox({

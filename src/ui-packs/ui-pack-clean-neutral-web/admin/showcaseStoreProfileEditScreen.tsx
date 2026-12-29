@@ -1,4 +1,6 @@
 'use client'
+
+import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText, EditItemErrorText } from '../common/showcaseEditItem'
@@ -357,9 +359,8 @@ export function ShowcaseStoreProfileEdit({
                 <span aria-hidden="true" />
                 <span aria-hidden="true" />
 
-                <NdjcControlPillButton
-                  active
-                  tone="adminAction"
+                <NdjcSecondaryButton
+
                   fullWidth
                   disabled={!serviceDraft.trim()}
                   onClick={() => {
@@ -371,7 +372,7 @@ export function ShowcaseStoreProfileEdit({
                   }}
                 >
                   Add
-                </NdjcControlPillButton>
+                </NdjcSecondaryButton>
               </section>
             </section>
 
@@ -503,9 +504,8 @@ Sun: Closed`}
                   <span aria-hidden="true" />
                   <span aria-hidden="true" />
 
-                  <NdjcControlPillButton
-                    active
-                    tone="adminAction"
+                  <NdjcSecondaryButton
+
                     fullWidth
                     disabled={!extraNewName.trim() || !extraNewValue.trim()}
                     onClick={() => {
@@ -520,7 +520,7 @@ Sun: Closed`}
                     }}
                   >
                     Add
-                  </NdjcControlPillButton>
+                  </NdjcSecondaryButton>
                 </section>
               </section>
               </StoreExtraContactsEditor>
@@ -592,14 +592,13 @@ Sun: Closed`}
 
             <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
-            <NdjcControlPillButton
-              tone="adminAction"
+            <NdjcSecondaryButton
               fullWidth
               disabled={state.isSaving || state.isRefreshing}
               onClick={actions.onRefresh}
             >
               {state.isRefreshing ? 'Refreshing...' : 'Refresh profile'}
-            </NdjcControlPillButton>
+            </NdjcSecondaryButton>
 
             <div style={{ height: APK_EDIT_ITEM_UI.fieldGap, flexShrink: 0 }} />
 

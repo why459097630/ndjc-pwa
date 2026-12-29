@@ -1,5 +1,6 @@
 'use client'
 
+import { NdjcSecondaryButton } from '../common/showcaseControls'
 import React from 'react'
 import type {
   ShowcaseAnnouncementsActions,
@@ -95,7 +96,7 @@ export function ShowcaseAnnouncementsScreen({
         {state.announcementLoadError ? (
           <>
             <NdjcInlineEmptyState title="Unable to load announcements" message={state.announcementLoadError} verticalPadding={0} />
-            <NdjcControlPillButton tone="adminAction" onClick={actions.onRefresh}>Try again</NdjcControlPillButton>
+            <NdjcSecondaryButton onClick={actions.onRefresh}>Try again</NdjcSecondaryButton>
           </>
         ) : null}
         {state.unavailableAnnouncementId ? (

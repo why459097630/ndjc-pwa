@@ -1,5 +1,6 @@
 'use client'
 
+import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
@@ -307,10 +308,10 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
                   onClick={() => { void onContinuePayment?.(item.id) }}>
                   {isCancelling ? 'Please wait...' : 'Continue payment'}
                 </NdjcControlPillButton>
-                <NdjcControlPillButton tone="adminAction" fullWidth disabled={isCancelling}
+                <NdjcSecondaryButton fullWidth disabled={isCancelling}
                   onClick={() => setCancelConfirmOpen(true)}>
                   Cancel payment reservation
-                </NdjcControlPillButton>
+                </NdjcSecondaryButton>
               </section>
             </EditItemSectionCard>
           ) : null}

@@ -1,7 +1,9 @@
 'use client'
 
+import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
+import { NdjcBulkSelectionActions } from '../common/showcaseBulkSelectionActions'
 import { NdjcTwoColumnGrid, NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
@@ -552,10 +554,9 @@ export function ShowcaseAdminAnnouncementEdit({
                   alignItems: 'center'
                 }}
               >
-                <NdjcControlPillButton
+                <NdjcSecondaryButton
                   disabled={!canStartNewAnnouncement}
-                  active={canStartNewAnnouncement}
-                  tone="adminAction"
+
                   fullWidth
                   onClick={() => {
                     if (!canStartNewAnnouncement) return
@@ -564,7 +565,7 @@ export function ShowcaseAdminAnnouncementEdit({
                   }}
                 >
                   New
-                </NdjcControlPillButton>
+                </NdjcSecondaryButton>
 
                 <NdjcControlPillButton
                   disabled={!canPublishAnnouncement}
@@ -699,11 +700,9 @@ export function ShowcaseAdminAnnouncementEdit({
                 <NdjcTwoColumnGrid
                   className="ndjc-admin-announcement-editor-action-row"
                 >
-                  <NdjcControlPillButton
+                  <NdjcSecondaryButton
                     disabled={!state.canSaveDraft || state.isSubmitting}
                     isLoading={state.submittingAction === 'save'}
-                    active={state.canSaveDraft && !state.isSubmitting}
-                    tone="adminAction"
                     fullWidth
                     onClick={() => {
                       if (state.isSubmitting) return
@@ -711,12 +710,11 @@ export function ShowcaseAdminAnnouncementEdit({
                     }}
                   >
                     {state.submittingAction === 'save' ? 'Saving...' : 'Save draft'}
-                  </NdjcControlPillButton>
+                  </NdjcSecondaryButton>
 
-                  <NdjcControlPillButton
+                  <NdjcSecondaryButton
                     disabled={state.isSubmitting}
-                    active={!state.isSubmitting}
-                    tone="adminAction"
+
                     fullWidth
                     onClick={() => {
                       if (state.isSubmitting) return
@@ -724,44 +722,22 @@ export function ShowcaseAdminAnnouncementEdit({
                     }}
                   >
                     Collapse
-                  </NdjcControlPillButton>
+                  </NdjcSecondaryButton>
                 </NdjcTwoColumnGrid>
               </section>
             ) : null}
 
-            <section
+            <NdjcBulkSelectionActions
               className="ndjc-admin-announcement-selection-tools"
-              style={{
-                width: '100%',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: APK_EDIT_ITEM_UI.fieldGap,
-                alignItems: 'center'
+              selectedCount={state.selectedIds.length}
+              deleteDisabled={!state.canDeleteSelected || state.isSubmitting}
+              deleteLabel={state.submittingAction === 'delete' ? 'Deleting...' : deleteText}
+              onClear={actions.onClearSelection}
+              onDelete={() => {
+                if (state.isSubmitting) return
+                setShowDeleteDraftConfirm(true)
               }}
-            >
-              <NdjcControlPillButton
-                disabled={!state.selectedIds.length}
-                active={Boolean(state.selectedIds.length)}
-                tone="adminAction"
-                fullWidth
-                onClick={actions.onClearSelection}
-              >
-                Clear
-              </NdjcControlPillButton>
-
-              <NdjcControlPillButton
-                disabled={!state.canDeleteSelected || state.isSubmitting}
-                active={state.canDeleteSelected && !state.isSubmitting}
-                tone="adminAction"
-                fullWidth
-                onClick={() => {
-                  if (state.isSubmitting) return
-                  setShowDeleteDraftConfirm(true)
-                }}
-              >
-                {state.submittingAction === 'delete' ? 'Deleting...' : deleteText}
-              </NdjcControlPillButton>
-            </section>
+            />
           </section>
         </section>
 

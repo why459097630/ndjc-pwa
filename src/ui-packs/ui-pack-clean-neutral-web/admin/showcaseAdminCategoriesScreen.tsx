@@ -1,5 +1,6 @@
 'use client'
 
+import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NdjcCategoryChip, NdjcOptionTag } from '../common/showcaseOptionChip'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageContent } from '../common/showcaseLayout'
@@ -206,10 +207,9 @@ export function ShowcaseAdminCategories({
               <NdjcTwoColumnGrid
                 className="ndjc-apk-admin-categories-action-row"
               >
-                <NdjcControlPillButton
+                <NdjcSecondaryButton
                   disabled={!selectedCategoryName || categorySubmitting}
-                  active={Boolean(selectedCategoryName) && !categorySubmitting}
-                  tone="adminAction"
+
                   fullWidth
                   onClick={() => {
                     if (categorySubmitting) return
@@ -222,12 +222,11 @@ export function ShowcaseAdminCategories({
                   }}
                 >
                   {categorySubmittingAction === 'rename' ? 'Renaming...' : 'Rename'}
-                </NdjcControlPillButton>
+                </NdjcSecondaryButton>
 
-                <NdjcControlPillButton
+                <NdjcSecondaryButton
                   disabled={!selectedCategoryName || categorySubmitting}
-                  active={Boolean(selectedCategoryName) && !categorySubmitting}
-                  tone="adminAction"
+
                   fullWidth
                   onClick={() => {
                     if (categorySubmitting) return
@@ -238,34 +237,33 @@ export function ShowcaseAdminCategories({
                   }}
                 >
                   {categorySubmittingAction === 'delete' ? 'Deleting...' : 'Delete'}
-                </NdjcControlPillButton>
+                </NdjcSecondaryButton>
               </NdjcTwoColumnGrid>
 
               <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
               <NdjcTwoColumnGrid>
-                <NdjcControlPillButton
+                <NdjcSecondaryButton
                   disabled={selectedIndex <= 0 || categorySubmitting}
-                  active={selectedIndex > 0 && !categorySubmitting}
-                  tone="adminAction"
+
                   fullWidth
                   onClick={() => {
                     if (selectedCategoryName && selectedIndex > 0 && !categorySubmitting) actions.onMoveCategory(selectedCategoryName, -1)
                   }}
                 >
                   Move up
-                </NdjcControlPillButton>
-                <NdjcControlPillButton
+                </NdjcSecondaryButton>
+                <NdjcSecondaryButton
                   disabled={selectedIndex < 0 || selectedIndex >= state.adminCategories.length - 1 || categorySubmitting}
-                  active={selectedIndex >= 0 && selectedIndex < state.adminCategories.length - 1 && !categorySubmitting}
-                  tone="adminAction"
+
+
                   fullWidth
                   onClick={() => {
                     if (selectedCategoryName && selectedIndex < state.adminCategories.length - 1 && !categorySubmitting) actions.onMoveCategory(selectedCategoryName, 1)
                   }}
                 >
                   Move down
-                </NdjcControlPillButton>
+                </NdjcSecondaryButton>
               </NdjcTwoColumnGrid>
 
               <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />

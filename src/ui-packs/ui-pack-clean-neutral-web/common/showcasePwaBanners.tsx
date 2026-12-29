@@ -1,5 +1,6 @@
 'use client'
 
+import { NdjcSecondaryButton } from './showcaseControls'
 import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import type {
@@ -282,15 +283,14 @@ export function NdjcPwaUpdateBanner({
               boxSizing: 'border-box'
             }}
           >
-            <NdjcControlPillButton
+            <NdjcSecondaryButton
               className="ndjc-pwa-update-secondary-button"
-              active
-              tone="adminAction"
+
               onClick={onDismiss}
               disabled={refreshing}
             >
               Later
-            </NdjcControlPillButton>
+            </NdjcSecondaryButton>
 
             <NdjcControlPillButton
               className="ndjc-pwa-update-primary-button"
@@ -655,7 +655,7 @@ export function NdjcNotificationOptInPanel({
                 </p>
               ) : null}
               {!busy && (!blocked || cleanupPending) && (Boolean(settingsError) || (cleanupPending && failed) || (failed && notificationsEnabled)) ? (
-                <NdjcControlPillButton tone="adminAction" onClick={onRetry}>Retry</NdjcControlPillButton>
+                <NdjcSecondaryButton onClick={onRetry}>Retry</NdjcSecondaryButton>
               ) : null}
             </div>
           </section>

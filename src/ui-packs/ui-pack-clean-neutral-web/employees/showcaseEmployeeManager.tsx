@@ -1,5 +1,6 @@
 'use client'
 
+import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
 
 import { NdjcOptionChip } from '../common/showcaseOptionChip'
@@ -142,9 +143,9 @@ function EmployeeList({
           {loadFailed && (
             <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
               <p role="alert" style={{ margin: 0 }}>Unable to load employees.</p>
-              <NdjcControlPillButton tone="adminAction" active fullWidth disabled={busy} onClick={onRetry}>
+              <NdjcSecondaryButton fullWidth disabled={busy} onClick={onRetry}>
                 Retry
-              </NdjcControlPillButton>
+              </NdjcSecondaryButton>
             </div>
           )}
           {(!busy || loaded) && !loadFailed && !employees.length && (

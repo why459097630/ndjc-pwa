@@ -1127,8 +1127,7 @@ export function SheetHeader({
 
         {showAction && onClear ? (
           <NdjcControlPillButton
-            active
-            tone="adminAction"
+            tone="text"
             onClick={onClear}
           >
             {clearText}
