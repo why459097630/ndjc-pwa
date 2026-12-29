@@ -680,10 +680,9 @@ export function DetailScreen({
                 )}
               </div>
               {state.depositQuote?.required && <p role="status" style={{ margin: '8px 0 0' }}>
-                {state.depositQuote.amount_minor != null
+                {state.depositQuote.available && state.depositQuote.amount_minor != null
                   ? 'Booking deposit · ' + formatDepositAmount(state.depositQuote.amount_minor, state.depositQuote.currency) + ' ' + state.depositQuote.currency.toUpperCase()
                   : 'Booking deposit is currently unavailable. Please contact the business to book.'}
-                {!state.depositQuote.available && ' · Please contact the business to book.'}
               </p>}
               {state.depositQuoteFailed && <p role="status">Unable to load booking deposit details.</p>}
             </section>

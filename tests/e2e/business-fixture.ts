@@ -136,7 +136,7 @@ export function filterRows(input: Row[], params: URLSearchParams): Row[] {
 }
 
 export async function installBusinessFixture(context: BrowserContext, options: {
-  guestId?: string; sharedData?: Record<string, Row[]>
+  guestId?: string; sharedData?: Record<string, Row[]>; omitCatalogDepositQuotes?: boolean
 } = {}) {
   const base = await installCloudFixture(context, { ...options, catalogDepositQuote: (dish, data) => {
     const settings = data.fixture_deposit_settings?.[0]
@@ -478,7 +478,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         const quote = settings?.enabled && (dish.booking_deposit_required ?? Boolean(service))
           ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
               cancel_notice_hours: settings.cancel_notice_hours } : { required: false }
-        return { ...dish, deposit_quote: quote }
+        return options.omitCatalogDepositQuotes ? dish : { ...dish, deposit_quote: quote }
       }) : page)
     }
     if (method === 'POST' && path === '/rest/v1/rpc/ndjc_notification_receipts') {
@@ -552,7 +552,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         const quote = settings?.enabled && (dish.booking_deposit_required ?? Boolean(service))
           ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
               cancel_notice_hours: settings.cancel_notice_hours } : { required: false }
-        return { ...dish, deposit_quote: quote }
+        return options.omitCatalogDepositQuotes ? dish : { ...dish, deposit_quote: quote }
       }) : page)
     }
     if (['/rest/v1/rpc/ndjc_public_catalog_page', '/rest/v1/rpc/ndjc_public_catalog_with_deposits'].includes(path) && method === 'POST') {
@@ -591,7 +591,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         const quote = settings?.enabled && (dish.booking_deposit_required ?? Boolean(service))
           ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
               cancel_notice_hours: settings.cancel_notice_hours } : { required: false }
-        return { ...dish, deposit_quote: quote }
+        return options.omitCatalogDepositQuotes ? dish : { ...dish, deposit_quote: quote }
       }) : page)
     }
     if (['/rest/v1/rpc/ndjc_admin_catalog_page', '/rest/v1/rpc/ndjc_admin_deposit_catalog_page'].includes(path) && method === 'POST') {
@@ -631,7 +631,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         const quote = settings?.enabled && (dish.booking_deposit_required ?? Boolean(service))
           ? { required: true, available: amount !== null, amount_minor: amount, currency: settings.currency,
               cancel_notice_hours: settings.cancel_notice_hours } : { required: false }
-        return { ...dish, deposit_quote: quote }
+        return options.omitCatalogDepositQuotes ? dish : { ...dish, deposit_quote: quote }
       }) : page)
     }
     if (['/rest/v1/rpc/ndjc_save_catalog_item', '/rest/v1/rpc/ndjc_save_catalog_item_with_deposit'].includes(path) && method === 'POST') {

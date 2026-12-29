@@ -12,7 +12,11 @@ test('定金付款前预约不可见，取消和超时后可重新预约，付�
     route.fulfill({ contentType: 'text/html', body: '<p>Stripe checkout</p>' }))
   const base = '/pwa/' + fixtureStore
   async function book(p: Page) {
-    await p.goto(base)
+    if (new URL(p.url()).pathname === base) {
+      await p.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Home' }).click()
+    } else {
+      await p.goto(base, { waitUntil: 'domcontentloaded' })
+    }
     await p.getByText('Test Haircut', { exact: true }).click()
     await p.getByRole('button', { name: 'Book appointment' }).click()
     await p.getByRole('button', { name: /Today/ }).first().click()
@@ -50,7 +54,6 @@ test('定金付款前预约不可见，取消和超时后可重新预约，付�
     await expect(page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true })).toHaveCount(0)
     const second = await book(page)
     // Simulate closing Checkout and the server's expiration job.
-    await page.goto(base)
     f.data.fixture_deposits[1].state = 'expired'
     const hold = f.data.appointment_requests.find(r => r.id === second)!
     hold.status = 'cancelled'

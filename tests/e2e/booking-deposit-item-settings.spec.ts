@@ -81,9 +81,9 @@ test('缺少金额时顾客不能提交预约', async ({ context, page }) => {
   f.data.fixture_deposit_services = []
   await page.goto('/pwa/' + fixtureStore)
   await page.getByText('Test Haircut', { exact: true }).click()
-  await expect(page.getByText(/Booking deposit is being configured/)).toBeVisible()
+  await expect(page.getByText(/Booking deposit is currently unavailable. Please contact the business/)).toBeVisible()
   await page.getByRole('button', { name: 'Book appointment' }).click()
-  await expect(page.getByText(/Booking deposit is being configured/)).toBeVisible()
+  await expect(page.getByText(/Booking deposit is currently unavailable. Please contact the business/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Submit request' })).toBeDisabled()
   expect(f.data.appointment_requests).toHaveLength(0)
 })

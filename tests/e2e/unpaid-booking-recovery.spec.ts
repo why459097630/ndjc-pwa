@@ -29,7 +29,7 @@ test('退出付款后可继续原会话，取消释放占位且商家看不到�
   await page.getByRole('link', { name: 'Return to bookings' }).click()
   await expect(page.getByText('Awaiting payment', { exact: true }).first()).toBeVisible()
   const listCountdown = page.locator('.ndjc-bookings-list-items').getByText(/^\d{2,}:\d{2}$/)
-  await expect(listCountdown).toHaveCSS('font-size', '13px')
+  await expect(listCountdown).toHaveCSS('font-size', '14px')
   await expect(listCountdown).toHaveCSS('font-variant-numeric', 'tabular-nums')
   await page.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).click()
   await expect(page.getByText(/Complete payment within/)).toBeVisible()

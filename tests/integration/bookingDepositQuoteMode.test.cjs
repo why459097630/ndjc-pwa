@@ -35,14 +35,23 @@ test('quote availability follows the assigned store mode without disabling the d
   } finally { await db.close() }
 })
 
-test('Vercel normal quotes do not depend on Stripe configuration or mode', async () => {
+test('Vercel quotes isolate ordinary bookings and verify the store mode before Stripe', async () => {
   const calls = []
   const env = { NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL:'https://example.supabase.co', APP_CLOUD_SUPABASE_SERVICE_ROLE_KEY:'service', NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY:'anon' }
+  let quote = { required:false }
+  let assigned = 'live'
+  const account = { stripe_account_id:'acct_example', stripe_mode:'test' }
   const fetch = async (url, opts) => {
     calls.push(url)
     if (url.endsWith('/auth/v1/user')) return Response.json({ id:'guest', is_anonymous:true })
     if (url.includes('/rpc/can_chat_public_store')) return Response.json(true)
-    if (url.includes('/rpc/ndjc_booking_deposit_quote')) return Response.json({ required:false })
+    if (url.includes('/rpc/ndjc_booking_deposit_quote')) return Response.json(quote)
+    if (url.includes('/store_payment_accounts?')) return Response.json([account])
+    if (url.includes('/rpc/ndjc_stripe_store_mode')) return Response.json(assigned)
+    if (url.startsWith('https://api.stripe.com/v1/accounts/')) return Response.json({
+      charges_enabled:true, payouts_enabled:true, details_submitted:true,
+      controller:{ stripe_dashboard:{type:'full'}, fees:{payer:'account'}, losses:{payments:'stripe'} }
+    })
     throw Error('Unexpected request: ' + url)
   }
   const modules = {}
@@ -57,7 +66,18 @@ test('Vercel normal quotes do not depend on Stripe configuration or mode', async
     return module.exports
   }
   const req = new Request('https://hub.example.com', { headers:{ authorization:'Bearer guest-token', 'x-ndjc-client-id':'guest' } })
-  const result = await load('payments').guestAction(req, { action:'quote', dishId:'00000000-0000-4000-8000-000000000020' }, 'a')
+  const guestAction = load('payments').guestAction
+  const getQuote = () => guestAction(req, { action:'quote', dishId:'00000000-0000-4000-8000-000000000020' }, 'a')
+  const result = await getQuote()
   assert.equal(result.required, false)
   assert.ok(!calls.some(url => url.includes('stripe')))
+  quote = { required:true, available:true, amount_minor:1000, currency:'usd', cancel_notice_hours:24 }
+  env.STRIPE_SECRET_KEY = 'sk_test_example'
+  env.STRIPE_CONNECT_WEBHOOK_SECRET = 'whsec_example'
+  env.NDJC_PWA_ORIGIN = 'https://hub.example.com'
+  assert.equal((await getQuote()).available, false)
+  assert.ok(!calls.some(url => url.startsWith('https://api.stripe.com/')))
+  assigned = 'test'
+  assert.equal((await getQuote()).available, true)
+  assert.ok(calls.some(url => url.startsWith('https://api.stripe.com/')))
 })
