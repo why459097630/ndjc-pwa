@@ -201,7 +201,7 @@ export function DetailFavoriteIcon({
       focusable="false"
       style={{
         display: 'block',
-        color: 'currentColor'
+        color: selected ? NDJC_UI_COLORS.accent : 'currentColor'
       }}
     >
       {selected ? (
@@ -247,19 +247,19 @@ export const apkDetailHeroActionItemStyle: React.CSSProperties = {
   display: 'grid'
 }
 
-export function apkDetailHeroActionButtonStyle(pressed = false): React.CSSProperties {
+export function apkDetailHeroActionButtonStyle(pressed = false, primary = false): React.CSSProperties {
   return {
     width: '100%',
     minHeight: 44,
-    border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${APK_EDIT_ITEM_UI.fieldBorderColor}`,
+    border: `${APK_EDIT_ITEM_UI.fieldBorderWidth}px solid ${primary ? NDJC_UI_COLORS.accent : APK_EDIT_ITEM_UI.fieldBorderColor}`,
     borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
     padding: `0 ${APK_EDIT_ITEM_UI.fieldPaddingX}px`,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-    background: APK_EDIT_ITEM_UI.fieldBackground,
+    color: primary ? NDJC_UI_COLORS.cardBackground : NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
+    background: primary ? (pressed ? '#4758C4' : NDJC_UI_COLORS.accent) : APK_EDIT_ITEM_UI.fieldBackground,
     boxShadow: 'none',
     cursor: 'pointer',
     transform: pressed ? 'scale(0.985)' : 'scale(1)',
@@ -284,13 +284,15 @@ export function NdjcDetailHeroActionButton({
   label,
   ariaLabel,
   icon,
-  onClick
+  onClick,
+  primary = false
 }: {
   label: string
   ariaLabel: string
   pressedLabel?: string
   icon: React.ReactNode
   onClick: () => void
+  primary?: boolean
 }) {
   const [pressed, setPressed] = React.useState(false)
 
@@ -302,7 +304,7 @@ export function NdjcDetailHeroActionButton({
     <div style={apkDetailHeroActionItemStyle}>
       <button
         type="button"
-        style={apkDetailHeroActionButtonStyle(pressed)}
+        style={apkDetailHeroActionButtonStyle(pressed, primary)}
         onPointerDown={() => setPressed(true)}
         onPointerUp={releasePressState}
         onPointerCancel={releasePressState}

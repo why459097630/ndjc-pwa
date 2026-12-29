@@ -943,13 +943,15 @@ export function NdjcCardBackButton({
   label = 'Back',
   icon,
   iconOnly = false,
-  iconTint = '#111111'
+  iconTint = '#111111',
+  imageSurface = false
 }: {
   onClick?: () => void
   label?: string
   icon?: React.ReactNode
   iconOnly?: boolean
   iconTint?: string
+  imageSurface?: boolean
 }) {
   const [pressed, setPressed] = React.useState(false)
   const resolvedIcon = icon || <NdjcBackArrowSvgIcon />
@@ -972,7 +974,13 @@ export function NdjcCardBackButton({
       onClick={onClick}
       aria-label={label}
     >
-      <span style={apkBackButtonIconWrapStyle}>
+      <span style={imageSurface ? {
+        ...apkBackButtonIconWrapStyle,
+        width: 32,
+        height: 32,
+        borderRadius: '50%',
+        background: 'rgba(255, 255, 255, 0.92)'
+      } : apkBackButtonIconWrapStyle}>
         {resolvedIcon}
       </span>
     </button>
@@ -1569,6 +1577,7 @@ export function NdjcUnifiedBackground({
     onHome?: () => void
     iconOnly?: boolean
     iconTint?: string
+    imageSurface?: boolean
   } | null
   snackbar?: React.ReactNode
   bottomBar?: React.ReactNode
@@ -1927,6 +1936,7 @@ export function NdjcUnifiedBackground({
                   onClick={topNav.onBack}
                   iconOnly={topNav.iconOnly}
                   iconTint={topNav.iconTint}
+                  imageSurface={topNav.imageSurface}
                 />
               ) : (
                 <span
@@ -1948,6 +1958,7 @@ export function NdjcUnifiedBackground({
   icon={<NdjcHomeOutlineIcon color={topNav.iconTint || '#111111'} />}
   iconOnly={topNav.iconOnly}
   iconTint={topNav.iconTint || '#111111'}
+  imageSurface={topNav.imageSurface}
 />
               ) : (
                 <span
