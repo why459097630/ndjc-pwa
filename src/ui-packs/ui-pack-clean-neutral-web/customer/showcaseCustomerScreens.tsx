@@ -563,7 +563,7 @@ export function DetailScreen({
               >
                 {cleanImages.map((url, index) => (
                   <button
-                    key={`${url}-${index}`}
+                    key={`${state.dishId}-${index}`}
                     type="button"
                     className="ndjc-apk-detail-image-button"
                     draggable={false}
@@ -597,6 +597,7 @@ export function DetailScreen({
                       alt={state.title || 'Item image'}
                       placeholderCornerRadius={0}
                       contentScale="cover"
+                      retainPrevious
                     />
                   </button>
                 ))}

@@ -385,7 +385,8 @@ export function NdjcShimmerImage({
   sizes,
   blurDataUrl,
   backgroundColor = APK_MEDIA_UI.imagePlaceholderBg,
-  showShimmer = true
+  showShimmer = true,
+  retainPrevious = false
 }: {
   src?: string | null
   alt: string
@@ -401,12 +402,15 @@ export function NdjcShimmerImage({
   blurDataUrl?: string | null
   backgroundColor?: string
   showShimmer?: boolean
+  retainPrevious?: boolean
 }) {
   const cleanSrc = src?.trim() || ''
   const cleanBlurDataUrl = isInlineBlurDataUrl(blurDataUrl) ? blurDataUrl.trim() : ''
   const imageRef = React.useRef<HTMLImageElement | null>(null)
   const [loaded, setLoaded] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
+  const [lastLoadedSrc, setLastLoadedSrc] = React.useState('')
+  const retainedSrc = retainPrevious && cleanSrc && lastLoadedSrc && lastLoadedSrc !== cleanSrc ? lastLoadedSrc : ''
 
   React.useEffect(() => {
     let cancelled = false
@@ -427,6 +431,7 @@ export function NdjcShimmerImage({
     if (currentImage?.complete && currentImage.naturalWidth > 0) {
       setLoaded(true)
       setFailed(false)
+      if (retainPrevious) setLastLoadedSrc(cleanSrc)
       return () => {
         cancelled = true
       }
@@ -445,6 +450,7 @@ export function NdjcShimmerImage({
       window.clearTimeout(failureTimer)
       setLoaded(true)
       setFailed(false)
+      if (retainPrevious) setLastLoadedSrc(cleanSrc)
     }
 
     probeImage.onerror = () => {
@@ -462,7 +468,7 @@ export function NdjcShimmerImage({
       probeImage.onload = null
       probeImage.onerror = null
     }
-  }, [cleanSrc])
+  }, [cleanSrc, retainPrevious])
 
   return (
     <span
@@ -476,7 +482,11 @@ export function NdjcShimmerImage({
     >
       <style>{apkImageShimmerKeyframes}</style>
 
-      {!loaded && !failed ? (
+      {retainedSrc ? (
+        <img key={retainedSrc} src={retainedSrc} alt="" aria-hidden="true" draggable={false}
+          style={{ ...apkImageFillStyle, objectFit: contentScale, background: backgroundColor }} />
+      ) : null}
+      {!loaded && !failed && !retainedSrc ? (
         <span
           className="ndjc-shimmer-image-placeholder"
           style={{
@@ -499,7 +509,7 @@ export function NdjcShimmerImage({
         </span>
       ) : null}
 
-      {failed ? (
+      {failed && !retainedSrc ? (
         <span
           className="ndjc-shimmer-image-failed"
           style={{
@@ -551,6 +561,7 @@ export function NdjcShimmerImage({
 
       {cleanSrc && !failed ? (
         <img
+          key={cleanSrc}
           ref={imageRef}
           className="ndjc-shimmer-image"
           draggable={false}
@@ -558,7 +569,7 @@ export function NdjcShimmerImage({
             ...apkImageFillStyle,
             objectFit: contentScale,
             background: backgroundColor,
-            opacity: loaded ? 1 : 0,
+            opacity: loaded && (!retainPrevious || lastLoadedSrc === cleanSrc) ? 1 : 0,
             userSelect: 'none',
             WebkitUserSelect: 'none',
             WebkitTouchCallout: 'none'
@@ -574,6 +585,7 @@ export function NdjcShimmerImage({
           onLoad={() => {
             setLoaded(true)
             setFailed(false)
+            if (retainPrevious) setLastLoadedSrc(cleanSrc)
           }}
           onError={() => {
             setLoaded(false)
