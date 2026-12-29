@@ -139,7 +139,7 @@ export function createNoopAdminActions(
     onAddCategory: async () => false,
     onDeleteCategory: noopString,
     onRenameCategory: async () => false,
-    onMoveCategory: noop,
+    onReorderCategories: async () => false,
     onOpenItemsManager: noop,
     onOpenCategoriesManager: noop,
     onOpenStoreProfile: noop,

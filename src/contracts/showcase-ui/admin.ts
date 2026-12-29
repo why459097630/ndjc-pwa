@@ -130,7 +130,7 @@ export type ShowcaseAdminActions = {
   onAddCategory: (value: string) => Promise<boolean>
   onDeleteCategory: (value: string) => void
   onRenameCategory: (oldName: string, newName: string) => Promise<boolean>
-  onMoveCategory: (name: string, direction: -1 | 1) => void
+  onReorderCategories: (order: string[]) => Promise<boolean>
 
   onOpenItemsManager: () => void
   onOpenCategoriesManager: () => void

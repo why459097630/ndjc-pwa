@@ -1,20 +1,18 @@
 import { test, expect } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
+import { openCategoryScreen } from './category-test-helpers'
 import { installBusinessFixture, signIn } from './business-fixture'
 
 test('G-X13 分类排序保存后联动首页、商品编辑与重新打开管理页', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
-  await page.getByRole('button', { name: /^Categories/ }).click()
-  const up = page.getByRole('button', { name: 'Move up' })
-  const down = page.getByRole('button', { name: 'Move down' })
-  await expect(up).toBeDisabled()
-  await page.getByRole('button', { name: 'Care', exact: true }).click()
-  await expect(down).toBeDisabled()
-  await up.click()
+  await openCategoryScreen(page)
+  const care = page.getByRole('button', { name: 'Care', exact: true })
+  await care.click()
+  await care.press('Alt+ArrowUp')
   await expect.poll(() => f.data.categories.find(r => r.id === 'cat-care')?.sort_order).toBe(1)
-  await expect(up).toBeDisabled()
+  await expect(care).toHaveAttribute('aria-pressed', 'true')
   await page.goBack()
   await page.getByRole('button', { name: /^Items/ }).click()
   await page.getByRole('button', { name: /Test Haircut/ }).first().click()
@@ -34,15 +32,17 @@ test('G-X13 分类排序失败时保留原顺序并允许重试', async ({ conte
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
-  await page.getByRole('button', { name: /^Categories/ }).click()
+  await openCategoryScreen(page)
   await page.getByRole('button', { name: 'Hair', exact: true }).click()
   f.failNext('POST', '/rest/v1/rpc/ndjc_reorder_categories')
-  await page.getByRole('button', { name: 'Move down' }).click()
+  const hair = page.getByRole('button', { name: 'Hair', exact: true })
+  await hair.press('Alt+ArrowDown')
   await expect.poll(() => f.requests.filter(r => r.path.endsWith('/ndjc_reorder_categories')).length).toBe(1)
-  await expect(page.getByRole('button', { name: 'Move down' })).toBeEnabled()
+  await expect(hair).toBeEnabled()
   expect(f.data.categories.find(r => r.id === 'cat-hair')?.sort_order).toBe(1)
-  await page.getByRole('button', { name: 'Move down' }).click()
+  await hair.press('Alt+ArrowDown')
   await expect.poll(() => f.data.categories.find(r => r.id === 'cat-hair')?.sort_order).toBe(2)
+
 })
 
 test('商品编辑仅有实际变更时提示，恢复原值后直接返回 @EDIT-04', async ({ context, page }) => {
@@ -66,33 +66,61 @@ test('商品编辑仅有实际变更时提示，恢复原值后直接返回 @EDI
 })
 
 
-test('分类选择位于管理操作上方且切换时保持工作区位置', async ({ context, page }) => {
+test('分类胶囊纵向排列，切换选中不改变工作区位置', async ({ context, page }) => {
   await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
-  await page.getByRole('button', { name: /^Categories/ }).click()
-
+  await openCategoryScreen(page)
   const choices = page.locator('.ndjc-apk-admin-categories-flow-row')
-  const selected = page.locator('.ndjc-apk-admin-categories-selected-row')
   const actions = page.locator('.ndjc-apk-admin-categories-action-row')
-  await expect(choices.getByRole('button', { name: 'Hair', exact: true })).toBeVisible()
-  const positions = () => page.evaluate(() => {
-    const scroll = document.querySelector('.ndjc-apk-admin-categories-scroll-column')!
-    return ['.ndjc-apk-admin-categories-flow-row', '.ndjc-apk-admin-categories-selected-row',
-      '.ndjc-apk-admin-categories-action-row'].map(selector => {
-      const element = document.querySelector(selector)!
-      return element.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop
-    })
+  const hair = choices.getByRole('button', { name: 'Hair', exact: true })
+  const care = choices.getByRole('button', { name: 'Care', exact: true })
+  await expect(hair).toBeVisible()
+  const positions = () => choices.evaluate(element => {
+    const scroll = element.closest('.ndjc-apk-admin-categories-scroll-column')!
+    return [element, ...element.querySelectorAll('[data-reorder-key]'),
+      document.querySelector('.ndjc-apk-admin-categories-action-row')!].map(node => ({
+      top: node.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop,
+      width: node.getBoundingClientRect().width
+    }))
   })
   const before = await positions()
-  expect(before[0]).toBeLessThan(before[1])
-  expect(before[1]).toBeLessThan(before[2])
-  await choices.getByRole('button', { name: 'Hair', exact: true }).click()
-  await expect(selected).toContainText('Hair')
-  await expect(choices.getByRole('button', { name: 'Hair', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await choices.getByRole('button', { name: 'Care', exact: true }).click()
-  await expect(selected).toContainText('Care')
+  expect(before[1].top).toBeLessThan(before[2].top)
+  expect(before[1].width).toBeCloseTo(before[0].width, 0)
+  expect(before[3].top).toBeLessThan(before[0].top)
+  await hair.click()
+  await expect(hair).toHaveAttribute('aria-pressed', 'true')
+  await care.click()
+  await expect(care).toHaveAttribute('aria-pressed', 'true')
   await expect(actions.getByRole('button', { name: 'Rename' })).toBeEnabled()
-  const after = await positions()
-  for (let i = 0; i < before.length; i++) expect(after[i]).toBeCloseTo(before[i], 0)
+  expect(await positions()).toEqual(before)
+})
+
+test('长按分类后拖动保存顺序', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await openCategoryScreen(page)
+  const hair = page.getByRole('button', { name: 'Hair', exact: true })
+  const care = page.getByRole('button', { name: 'Care', exact: true })
+  await expect(hair).toBeVisible()
+  await care.scrollIntoViewIfNeeded()
+  const from = (await hair.boundingBox())!
+  const to = (await care.boundingBox())!
+  const x = from.x + from.width / 2
+  const y = from.y + from.height / 2
+  const end = to.y + to.height / 2 + 8
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  await page.waitForTimeout(550)
+  await expect(hair).toHaveAttribute('aria-pressed', 'true')
+  for (let step = 1; step <= 10; step++) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove', touchPoints: [{ x, y: y + (end - y) * step / 10 }]
+    })
+    await page.waitForTimeout(20)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(() => f.data.categories.find(r => r.id === 'cat-hair')?.sort_order).toBe(2)
+  await cdp.detach()
 })

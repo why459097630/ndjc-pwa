@@ -207,7 +207,7 @@ type ShowcaseAdminCatalogActions = Pick<ShowcaseAdminActions,
   | 'onAddCategory'
   | 'onDeleteCategory'
   | 'onRenameCategory'
-  | 'onMoveCategory'
+  | 'onReorderCategories'
   | 'onOpenItemsManager'
   | 'onOpenCategoriesManager'
   | 'onAddNewDish'
@@ -1458,43 +1458,44 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     return runCategoryMutation('rename', from, to)
   }
 
-  async function moveCategory(name: string, direction: -1 | 1): Promise<void> {
-    if (!isWriteAllowed) { showSnackbar('Store is read-only.'); return }
-    if (categorySubmittingAction || guardOfflineWriteOperation()) return
-    const index = categories.findIndex(category => category.name === name)
-    const target = index + direction
-    if (index < 0 || target < 0 || target >= categories.length) return
+  async function reorderCategories(order: string[]): Promise<boolean> {
+    if (!isWriteAllowed) { showSnackbar('Store is read-only.'); return false }
+    if (categorySubmittingAction || guardOfflineWriteOperation()) return false
+    const byName = new Map(categories.map(category => [category.name, category]))
+    if (order.length !== categories.length || new Set(order).size !== order.length ||
+      order.some(name => !byName.has(name))) return false
+    if (order.every((name, index) => name === categories[index].name)) return true
     if (categories.some(category => category.id.startsWith('local-category-'))) {
       showSnackbar('Refresh categories from cloud before reordering.')
-      return
+      return false
     }
     const expectedIds = categories.map(category => category.id)
-    const orderedIds = [...expectedIds]
-    ;[orderedIds[index], orderedIds[target]] = [orderedIds[target], orderedIds[index]]
+    const ordered = order.map((name, index) => ({ ...byName.get(name)!, sortOrder: index + 1 }))
+    const orderedIds = ordered.map(category => category.id)
     setCategorySubmittingAction('reorder')
     try {
       const session = await ensureValidMerchantSessionLoadedForCloud()
       if (!session) {
         showSnackbar(merchantSessionEnsureSnackbarMessage())
-        return
+        return false
       }
       setStoreMerchantSessionFromAuthSession(session)
       bindMerchantSessionToRepository(repository)
       const result = await repository.reorderCategories({ storeId, expectedIds, orderedIds })
-      if (result.ok) {
-        const ordered = orderedIds.map((id, position) => ({
-          ...categories.find(category => category.id === id)!,
-          sortOrder: position + 1
-        }))
-        setCategories(ordered)
-        saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(ordered))
-      } else {
+      if (!result.ok) {
         showSnackbar(result.errorMessage || 'Update category order failed.')
+        await reloadMerchantCategories()
+        return false
       }
-      await reloadMerchantCategories()
+      setCategories(ordered)
+      saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(ordered))
+      // A refresh failure must not undo a committed order.
+      try { await reloadMerchantCategories() } catch { /* Keep the committed order. */ }
+      return true
     } catch {
       showSnackbar('Unable to confirm category order. Refresh before retrying.')
-      await reloadMerchantCategories()
+      try { await reloadMerchantCategories() } catch { /* Preserve the current list. */ }
+      return false
     } finally {
       setCategorySubmittingAction(null)
     }
@@ -2994,9 +2995,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       onDeleteCategory: value => {
         void requestDeleteCategory(value)
       },
-      onMoveCategory: (name, direction) => {
-        void moveCategory(name, direction)
-      },
+      onReorderCategories: order => reorderCategories(order),
       onRenameCategory: (oldName, newName) => renameCategory(oldName, newName),
       onOpenItemsManager: () => {
         void openAdminItemsScreen()
@@ -3063,7 +3062,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     requestDeleteCategory,
     confirmDeleteCategory,
     renameCategory,
-    moveCategory,
+    reorderCategories,
     saveDishFromEditForm,
     deleteDish,
     visibleDishes,

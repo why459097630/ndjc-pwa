@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
+import { openCategoryScreen } from './category-test-helpers'
 import { installBusinessFixture, signIn } from './business-fixture'
 
 const mutation = '/rest/v1/rpc/ndjc_mutate_category'
@@ -8,7 +9,7 @@ const reorder = '/rest/v1/rpc/ndjc_reorder_categories'
 async function openCategories(page: Page) {
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
-  await page.getByRole('button', { name: /^Categories/ }).click()
+  await openCategoryScreen(page)
   await expect(page.getByRole('button', { name: 'Hair', exact: true })).toBeVisible()
 }
 
@@ -50,8 +51,9 @@ test('分类重命名失败保留弹窗，成功后保持选中并联动商品�
   expect(f.data.categories.find(r => r.id === 'cat-hair')?.name).toBe('Hair')
   await dialog.getByRole('button', { name: 'Rename' }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.locator('.ndjc-apk-admin-categories-selected-row')).toContainText('Hair Studio')
-  await page.getByRole('button', { name: 'Move down' }).click()
+  const renamed = page.getByRole('button', { name: 'Hair Studio', exact: true })
+  await expect(renamed).toHaveAttribute('aria-pressed', 'true')
+  await renamed.press('Alt+ArrowDown')
   await expect.poll(() => f.data.categories.find(r => r.id === 'cat-hair')?.sort_order).toBe(2)
   await page.goBack()
   await page.getByRole('button', { name: /^Items/ }).click()
@@ -75,7 +77,7 @@ test('空分类删除取消和确认后清除选中，刷新后仍不存在', as
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('button', { name: 'Empty', exact: true })).toHaveCount(0)
-  await expect(page.locator('.ndjc-apk-admin-categories-selected-row')).toContainText('None')
+  await expect(page.locator('.ndjc-apk-admin-categories-flow-row [aria-pressed="true"]')).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Hair', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Empty', exact: true })).toHaveCount(0)
@@ -102,7 +104,7 @@ test('另一设备已改名时拒绝旧请求并更新首页筛选', async ({ co
   await page.getByRole('button', { name: 'Hair', exact: true }).click()
   await expect(page.getByText('Test Haircut', { exact: true })).toBeVisible()
   await signIn(page)
-  await page.getByRole('button', { name: /^Categories/ }).click()
+  await openCategoryScreen(page)
   const dialog = await selectAndRename(page, 'Hair', 'My change')
   const category = f.data.categories.find(r => r.id === 'cat-hair')!
   category.name = 'Remote change'
@@ -124,11 +126,12 @@ test('另一设备调整顺序时拒绝旧排序并显示最新顺序', async ({
   await page.getByRole('button', { name: 'Hair', exact: true }).click()
   f.data.categories.find(r => r.id === 'cat-hair')!.sort_order = 2
   f.data.categories.find(r => r.id === 'cat-care')!.sort_order = 1
-  await page.getByRole('button', { name: 'Move down' }).click()
+  await page.getByRole('button', { name: 'Hair', exact: true }).press('Alt+ArrowDown')
   await expect.poll(() => f.requests.filter(r => r.path === reorder).length).toBe(1)
-  await expect(page.getByRole('button', { name: 'Move up' })).toBeEnabled()
+  const hair = page.getByRole('button', { name: 'Hair', exact: true })
+  await expect(hair).toBeEnabled()
   expect(f.data.categories.find(r => r.id === 'cat-hair')?.sort_order).toBe(2)
-  await page.getByRole('button', { name: 'Move up' }).click()
+  await hair.press('Alt+ArrowUp')
   await expect.poll(() => f.data.categories.find(r => r.id === 'cat-hair')?.sort_order).toBe(1)
 })
 

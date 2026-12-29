@@ -1,7 +1,8 @@
 'use client'
 
 import { NdjcSecondaryButton } from '../common/showcaseControls'
-import { NdjcCategoryChip } from '../common/showcaseOptionChip'
+import { NdjcReorderCategoryChip } from '../common/showcaseReorderCategoryChip'
+import { useLongPressVerticalReorder } from '@/core/interactions/useLongPressVerticalReorder'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
@@ -41,11 +42,16 @@ export function ShowcaseAdminCategories({
 
   const categorySubmittingAction = state.categorySubmittingAction
   const categorySubmitting = Boolean(categorySubmittingAction)
-  const selectedIndex = selectedCategoryName ? state.adminCategories.indexOf(selectedCategoryName) : -1
+  const reorder = useLongPressVerticalReorder({
+    items: state.adminCategories,
+    disabled: categorySubmitting,
+    onDragStart: setSelectedCategoryName,
+    onReorder: actions.onReorderCategories
+  })
 
   React.useEffect(() => {
-    if (!categorySubmitting && selectedCategoryName && selectedIndex < 0) setSelectedCategoryName(null)
-  }, [categorySubmitting, selectedCategoryName, selectedIndex])
+    if (!categorySubmitting && selectedCategoryName && !state.adminCategories.includes(selectedCategoryName)) setSelectedCategoryName(null)
+  }, [categorySubmitting, selectedCategoryName, state.adminCategories])
 
   React.useEffect(() => {
     if (dialogFeedbackRequested && state.snackbarMessage) setDialogFeedback(state.snackbarMessage)
@@ -170,88 +176,17 @@ export function ShowcaseAdminCategories({
               <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
               <EditItemBodySmallText>
-                Select a category to rename, delete, or move it.
+                Tap to select a category. Hold and drag to reorder.
               </EditItemBodySmallText>
 
               <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
 
-              <section
-                className="ndjc-apk-admin-categories-flow-row"
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: APK_EDIT_ITEM_UI.chipGap
-                }}
-              >
-                {state.initialListLoading && <NdjcListLoadingStatus text="Loading categories…" />}
-                {state.adminCategories.map(category => (
-                  <NdjcCategoryChip
-                    key={category}
-                    selected={selectedCategoryName === category}
-                    disabled={categorySubmitting}
-                    style={{
-                      maxWidth: '100%',
-                      ...(selectedCategoryName === category ? {} : {
-                        background: `var(--ndjc-option-pressed-background, ${APK_EDIT_ITEM_UI.fieldBackground})`
-                      })
-                    }}
-                    onClick={() => {
-                      if (categorySubmitting) return
-                      setSelectedCategoryName(category)
-                    }}
-                  >
-                    {category}
-                  </NdjcCategoryChip>
-                ))}
-              </section>
-
-              <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
-
-              <section
-                className="ndjc-apk-admin-categories-selected-row"
-                style={{
-                  width: '100%',
-                  height: 28,
-                  minHeight: 28,
-                  flexShrink: 0,
-                  boxSizing: 'border-box',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                  gap: 8
-                }}
-              >
-                <span
-                  style={{
-                    flexShrink: 0,
-                    color: APK_EDIT_ITEM_UI.body55,
-                    fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                  }}
-                >
-                  Selected category
-                </span>
-
-                <span
-                  title={selectedCategoryName ?? undefined}
-                  style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                >
-                  {selectedCategoryName ?? 'None'}
-                </span>
-              </section>
-
-              <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
-
-              <NdjcTwoColumnGrid
-                className="ndjc-apk-admin-categories-action-row"
-              >
+              <NdjcTwoColumnGrid className="ndjc-apk-admin-categories-action-row">
                 <NdjcSecondaryButton
-                  disabled={!selectedCategoryName || categorySubmitting}
+                  disabled={!selectedCategoryName || categorySubmitting || reorder.busy}
                   fullWidth
                   onClick={() => {
-                    if (categorySubmitting) return
+                    if (categorySubmitting || reorder.busy) return
                     const name = selectedCategoryName
                     if (!name) return
                     clearDialogFeedback()
@@ -264,10 +199,10 @@ export function ShowcaseAdminCategories({
                 </NdjcSecondaryButton>
 
                 <NdjcSecondaryButton
-                  disabled={!selectedCategoryName || categorySubmitting}
+                  disabled={!selectedCategoryName || categorySubmitting || reorder.busy}
                   fullWidth
                   onClick={() => {
-                    if (categorySubmitting) return
+                    if (categorySubmitting || reorder.busy) return
                     const name = selectedCategoryName
                     if (!name) return
                     clearDialogFeedback()
@@ -278,30 +213,34 @@ export function ShowcaseAdminCategories({
                 </NdjcSecondaryButton>
               </NdjcTwoColumnGrid>
 
-              <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
+              <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
 
-              <NdjcTwoColumnGrid>
-                <NdjcSecondaryButton
-                  disabled={selectedIndex <= 0 || categorySubmitting}
-                  fullWidth
-                  onClick={() => {
-                    if (selectedCategoryName && selectedIndex > 0 && !categorySubmitting) actions.onMoveCategory(selectedCategoryName, -1)
-                  }}
-                >
-                  Move up
-                </NdjcSecondaryButton>
-                <NdjcSecondaryButton
-                  disabled={selectedIndex < 0 || selectedIndex >= state.adminCategories.length - 1 || categorySubmitting}
-
-                  fullWidth
-                  onClick={() => {
-                    if (selectedCategoryName && selectedIndex < state.adminCategories.length - 1 && !categorySubmitting) actions.onMoveCategory(selectedCategoryName, 1)
-                  }}
-                >
-                  Move down
-                </NdjcSecondaryButton>
-              </NdjcTwoColumnGrid>
-
+              <div
+                ref={reorder.containerRef}
+                role="group"
+                aria-label="Categories. Hold to reorder, or use Alt and the arrow keys."
+                className="ndjc-apk-admin-categories-flow-row"
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: APK_EDIT_ITEM_UI.chipGap
+                }}
+              >
+                {state.initialListLoading && <NdjcListLoadingStatus text="Loading categories…" />}
+                {reorder.items.map(category => (
+                  <NdjcReorderCategoryChip
+                    key={category}
+                    name={category}
+                    selected={selectedCategoryName === category}
+                    dragging={reorder.activeKey === category}
+                    offsetY={reorder.activeKey === category ? reorder.offsetY : 0}
+                    disabled={categorySubmitting || reorder.busy}
+                    onSelect={() => setSelectedCategoryName(category)}
+                  />
+                ))}
+              </div>
             </section>
           </NdjcPageContent>
           </section>
