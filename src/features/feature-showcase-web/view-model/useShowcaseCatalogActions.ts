@@ -71,6 +71,7 @@ type ShowcaseCatalogActionsContext = Pick<ReturnType<typeof useShowcaseCatalogSt
   mergeDishEntities: (items: DemoDish[]) => void
   setPendingSyncOperations: (operations: PendingSyncOperation[]) => void
   adminCategoriesRefreshInFlightRef: { current: boolean }
+  categoryWriteRuntimeRef: MutableRefLike<{ busy: boolean; revision: number; orderUncertain: boolean }>
   setAdminItemsLoading: (loading: boolean) => void
   setAdminCategoriesLoading: (loading: boolean) => void
   isMerchantLoggedInInStoreSession: () => boolean
@@ -265,6 +266,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     backToAdminFromEdit,
     setPendingSyncOperations,
     adminCategoriesRefreshInFlightRef,
+    categoryWriteRuntimeRef,
     isMerchantLoggedInInStoreSession,
     merchantSession,
     selectedCategory,
@@ -715,7 +717,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setPendingSyncOperations(buildPendingDishSyncOperations(localDishes, nowMillis))
     }
 
-    if (localManualCategories.length) {
+    if (localManualCategories.length && !categories.length) {
       setCategories(manualCategoryNamesToCloudCategories(localManualCategories))
     }
 
@@ -727,9 +729,10 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   async function refreshAdminCategoriesData(background = false): Promise<void> {
-    if (adminCategoriesRefreshInFlightRef.current) return
+    if (adminCategoriesRefreshInFlightRef.current || categoryWriteRuntimeRef.current.busy) return
 
     adminCategoriesRefreshInFlightRef.current = true
+    const categoryRevision = categoryWriteRuntimeRef.current.revision
     if (!background) ctx.setAdminCategoriesLoading(true)
 
     ndjcTrace('ENTER refreshAdminCategoriesData', {
@@ -766,6 +769,8 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
       setCloudStatus(serviceStatus)
       setIsWriteAllowed(serviceStatus ? serviceStatus.isWriteAllowed : await repository.isStoreWriteAllowed(storeId))
+      if (categoryRevision !== categoryWriteRuntimeRef.current.revision || categoryWriteRuntimeRef.current.busy) return
+      categoryWriteRuntimeRef.current.orderUncertain = false
       setCategories(cloudCategories)
 
       saveManualCategoriesToStorage(storeId, effectiveManualCategories)
@@ -806,7 +811,7 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     setScreen('AdminCategories')
 
     const local = loadManualCategoriesFromStorage(storeId)
-    if (local.length) setCategories(manualCategoryNamesToCloudCategories(local))
+    if (local.length && !categories.length) setCategories(manualCategoryNamesToCloudCategories(local))
     void refreshAdminCategoriesData()
   }
 
@@ -1340,22 +1345,29 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     }
   }
 
+  function applyRefreshedCategories(refreshed: CloudCategory[], previousCategories: CloudCategory[], reconcile: boolean): void {
+    setCategories(refreshed)
+    saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(refreshed))
+    if (reconcile) {
+      let changed = false
+      for (const previous of previousCategories) {
+        const current = refreshed.find(item => item.id === previous.id)
+        if (current?.name !== previous.name) {
+          updateCategoryReferences(previous.name, current?.name ?? null)
+          changed = true
+        }
+      }
+      if (changed) refreshCatalogViewsAfterCategoryChange()
+    }
+  }
+
   async function reloadMerchantCategories(reconcile = true): Promise<boolean> {
+    const revision = categoryWriteRuntimeRef.current.revision
     try {
       const refreshed = await repository.fetchCategories(storeId, true)
-      setCategories(refreshed)
-      saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(refreshed))
-      if (reconcile) {
-        let changed = false
-        for (const previous of categories) {
-          const current = refreshed.find(item => item.id === previous.id)
-          if (current?.name !== previous.name) {
-            updateCategoryReferences(previous.name, current?.name ?? null)
-            changed = true
-          }
-        }
-        if (changed) refreshCatalogViewsAfterCategoryChange()
-      }
+      if (revision !== categoryWriteRuntimeRef.current.revision) return false
+      categoryWriteRuntimeRef.current.orderUncertain = false
+      applyRefreshedCategories(refreshed, categories, reconcile)
       return true
     } catch {
       showSnackbar('Unable to refresh categories. Pull to refresh and try again.')
@@ -1363,17 +1375,37 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     }
   }
 
+  async function refreshCategoriesSilently(revision: number, previousCategories: CloudCategory[]): Promise<void> {
+    try {
+      const refreshed = await repository.fetchCategories(storeId, true)
+      const runtime = categoryWriteRuntimeRef.current
+      if (runtime.revision !== revision || runtime.busy) return
+      runtime.orderUncertain = false
+      applyRefreshedCategories(refreshed, previousCategories, true)
+    } catch {
+      // Keep the confirmed local order when a background refresh fails.
+    }
+  }
+
+  function categoryWriteAvailable(): boolean {
+    if (!categoryWriteRuntimeRef.current.busy) return true
+    showSnackbar('A category change is saving. Please try again shortly.')
+    return false
+  }
+
   async function runCategoryMutation(
     action: 'create' | 'rename' | 'delete', oldName: string | null, name: string | null
   ): Promise<boolean> {
     if (!isWriteAllowed) { showSnackbar('Store is read-only.'); return false }
-    if (categorySubmittingAction || guardOfflineWriteOperation()) return false
+    if (!categoryWriteAvailable() || guardOfflineWriteOperation()) return false
     const category = oldName == null ? null : categories.find(item => item.name === oldName)
     if (action !== 'create' && (!category || category.id.startsWith('local-category-'))) {
       showSnackbar('Refresh categories from cloud before making changes.')
       return false
     }
     if (action !== 'delete' && !name?.trim()) return false
+    categoryWriteRuntimeRef.current.busy = true
+    const revision = ++categoryWriteRuntimeRef.current.revision
     setCategorySubmittingAction(action === 'create' ? 'add' : action)
     try {
       const session = await ensureValidMerchantSessionLoadedForCloud()
@@ -1414,14 +1446,15 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       setStatusMessage(null)
       setLastSyncAt(nowMillis())
       refreshCatalogViewsAfterCategoryChange()
-      // A failed refresh must not turn a committed mutation into a failed save.
-      await reloadMerchantCategories(false)
+      // Refresh after releasing the write lock.
+      void refreshCategoriesSilently(revision, next)
       return true
     } catch {
       showSnackbar('Unable to confirm the category change. Refresh before retrying.')
       await reloadMerchantCategories()
       return false
     } finally {
+      categoryWriteRuntimeRef.current.busy = false
       setCategorySubmittingAction(null)
     }
   }
@@ -1442,7 +1475,6 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
   }
 
   async function confirmDeleteCategory(): Promise<void> {
-    if (categorySubmittingAction) return
     const name = adminPendingDeleteCategory?.name.trim()
     if (!name) {
       setAdminPendingDeleteCategory(null)
@@ -1460,7 +1492,11 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
 
   async function reorderCategories(order: string[]): Promise<boolean> {
     if (!isWriteAllowed) { showSnackbar('Store is read-only.'); return false }
-    if (categorySubmittingAction || guardOfflineWriteOperation()) return false
+    if (!categoryWriteAvailable() || guardOfflineWriteOperation()) return false
+    if (categoryWriteRuntimeRef.current.orderUncertain) {
+      showSnackbar('Refresh categories to verify the previous order before sorting again.')
+      return false
+    }
     const byName = new Map(categories.map(category => [category.name, category]))
     if (order.length !== categories.length || new Set(order).size !== order.length ||
       order.some(name => !byName.has(name))) return false
@@ -1472,7 +1508,29 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
     const expectedIds = categories.map(category => category.id)
     const ordered = order.map((name, index) => ({ ...byName.get(name)!, sortOrder: index + 1 }))
     const orderedIds = ordered.map(category => category.id)
+    const runtime = categoryWriteRuntimeRef.current
+    runtime.busy = true
+    const revision = ++runtime.revision
     setCategorySubmittingAction('reorder')
+
+    async function verifyOrder(): Promise<boolean> {
+      try {
+        const refreshed = await repository.fetchCategories(storeId, true)
+        const confirmed = refreshed.length === orderedIds.length &&
+          refreshed.every((category, index) => category.id === orderedIds[index])
+        runtime.orderUncertain = false
+        applyRefreshedCategories(refreshed, categories, true)
+        if (!confirmed) showSnackbar('Category order was not saved. The current cloud order is shown.')
+        return confirmed
+      } catch {
+        // The write may have succeeded. Preserve the proposed order until it can be verified.
+        runtime.orderUncertain = true
+        setCategories(ordered)
+        showSnackbar('Unable to confirm category order. Pull to refresh before sorting again.')
+        return false
+      }
+    }
+
     try {
       const session = await ensureValidMerchantSessionLoadedForCloud()
       if (!session) {
@@ -1481,22 +1539,29 @@ export function createShowcaseCatalogActions(ctx: ShowcaseCatalogActionsContext)
       }
       setStoreMerchantSessionFromAuthSession(session)
       bindMerchantSessionToRepository(repository)
-      const result = await repository.reorderCategories({ storeId, expectedIds, orderedIds })
+      let result: Awaited<ReturnType<typeof repository.reorderCategories>>
+      try {
+        result = await repository.reorderCategories({ storeId, expectedIds, orderedIds })
+      } catch {
+        return await verifyOrder()
+      }
       if (!result.ok) {
+        if (result.errorCode === 0 || (result.errorCode != null && result.errorCode >= 500)) {
+          return await verifyOrder()
+        }
         showSnackbar(result.errorMessage || 'Update category order failed.')
-        await reloadMerchantCategories()
+        void refreshCategoriesSilently(revision, categories)
         return false
       }
       setCategories(ordered)
       saveManualCategoriesToStorage(storeId, cloudCategoriesToManualCategoryNames(ordered))
-      // A refresh failure must not undo a committed order.
-      try { await reloadMerchantCategories() } catch { /* Keep the committed order. */ }
+      void refreshCategoriesSilently(revision, ordered)
       return true
     } catch {
-      showSnackbar('Unable to confirm category order. Refresh before retrying.')
-      try { await reloadMerchantCategories() } catch { /* Preserve the current list. */ }
+      showSnackbar('Unable to start category order saving. Please try again.')
       return false
     } finally {
+      runtime.busy = false
       setCategorySubmittingAction(null)
     }
   }

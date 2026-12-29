@@ -379,6 +379,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
   const adminItemsRefreshInFlightRef = useRef(false)
 
   const adminCategoriesRefreshInFlightRef = useRef(false)
+  const categoryWriteRuntimeRef = useRef({ busy: false, revision: 0, orderUncertain: false })
 
   const mergeDishEntities = useCallback((itemsInput: DemoDish[]): void => {
     const items = itemsInput.filter(item => String(item.id || '').trim())
@@ -587,6 +588,7 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
     adminItemsCloudFiltersRef,
     adminItemsRefreshInFlightRef,
     adminCategoriesRefreshInFlightRef,
+    categoryWriteRuntimeRef,
     mergeDishEntities,
     getDishEntityById,
     persistFavoritesState,

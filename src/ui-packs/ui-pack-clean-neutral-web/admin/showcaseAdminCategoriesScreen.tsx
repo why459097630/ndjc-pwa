@@ -42,12 +42,23 @@ export function ShowcaseAdminCategories({
 
   const categorySubmittingAction = state.categorySubmittingAction
   const categorySubmitting = Boolean(categorySubmittingAction)
+  const mutationSubmitting = categorySubmitting && categorySubmittingAction !== 'reorder'
+  const [showSaving, setShowSaving] = React.useState(false)
   const reorder = useLongPressVerticalReorder({
     items: state.adminCategories,
     disabled: categorySubmitting,
     onDragStart: setSelectedCategoryName,
     onReorder: actions.onReorderCategories
   })
+
+  React.useEffect(() => {
+    if (!reorder.busy) {
+      setShowSaving(false)
+      return
+    }
+    const timer = window.setTimeout(() => setShowSaving(true), 300)
+    return () => window.clearTimeout(timer)
+  }, [reorder.busy])
 
   React.useEffect(() => {
     if (!categorySubmitting && selectedCategoryName && !state.adminCategories.includes(selectedCategoryName)) setSelectedCategoryName(null)
@@ -154,12 +165,12 @@ export function ShowcaseAdminCategories({
               <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
               <NdjcControlPillButton
-                disabled={!newCategory.trim() || categorySubmitting}
-                active={Boolean(newCategory.trim()) && !categorySubmitting}
+                disabled={!newCategory.trim() || mutationSubmitting}
+                active={Boolean(newCategory.trim()) && !mutationSubmitting}
                 tone="adminAction"
                 fullWidth
                 onClick={async () => {
-                  if (categorySubmitting) return
+                  if (mutationSubmitting) return
                   const submitted = newCategory
                   if (await actions.onAddCategory(submitted)) {
                     setNewCategory(current => current === submitted ? '' : current)
@@ -171,7 +182,12 @@ export function ShowcaseAdminCategories({
 
               <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
 
-              <EditItemSectionTitle title="Manage categories" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <EditItemSectionTitle title="Manage categories" />
+                {reorder.busy && showSaving ? (
+                  <div role="status" style={{ whiteSpace: 'nowrap' }}><EditItemBodySmallText>Saving...</EditItemBodySmallText></div>
+                ) : null}
+              </div>
 
               <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
 
@@ -183,10 +199,10 @@ export function ShowcaseAdminCategories({
 
               <NdjcTwoColumnGrid className="ndjc-apk-admin-categories-action-row">
                 <NdjcSecondaryButton
-                  disabled={!selectedCategoryName || categorySubmitting || reorder.busy}
+                  disabled={!selectedCategoryName || mutationSubmitting}
                   fullWidth
                   onClick={() => {
-                    if (categorySubmitting || reorder.busy) return
+                    if (mutationSubmitting) return
                     const name = selectedCategoryName
                     if (!name) return
                     clearDialogFeedback()
@@ -199,10 +215,10 @@ export function ShowcaseAdminCategories({
                 </NdjcSecondaryButton>
 
                 <NdjcSecondaryButton
-                  disabled={!selectedCategoryName || categorySubmitting || reorder.busy}
+                  disabled={!selectedCategoryName || mutationSubmitting}
                   fullWidth
                   onClick={() => {
-                    if (categorySubmitting || reorder.busy) return
+                    if (mutationSubmitting) return
                     const name = selectedCategoryName
                     if (!name) return
                     clearDialogFeedback()
@@ -235,7 +251,7 @@ export function ShowcaseAdminCategories({
                     name={category}
                     selected={selectedCategoryName === category}
                     dragging={reorder.activeKey === category}
-                    disabled={categorySubmitting || reorder.busy}
+                    disabled={mutationSubmitting}
                     onSelect={() => setSelectedCategoryName(category)}
                   />
                 ))}
@@ -253,10 +269,10 @@ export function ShowcaseAdminCategories({
           title="Rename category"
           confirmText="Rename"
           dismissText="Cancel"
-          confirmEnabled={renameTo.trim().length > 0 && renameTo.trim() !== renameFrom && !categorySubmitting}
+          confirmEnabled={renameTo.trim().length > 0 && renameTo.trim() !== renameFrom && !mutationSubmitting}
           confirmLoading={categorySubmittingAction === 'rename'}
           onConfirmClick={async () => {
-            if (categorySubmitting) return
+            if (mutationSubmitting) return
             const nextName = renameTo.trim()
             setDialogFeedbackRequested(true)
             if (await actions.onRenameCategory(renameFrom, nextName)) {
@@ -265,11 +281,11 @@ export function ShowcaseAdminCategories({
             }
           }}
           onDismissClick={() => {
-            if (categorySubmitting) return
+            if (mutationSubmitting) return
             closeRenameDialog()
           }}
           onDismissRequest={() => {
-            if (categorySubmitting) return
+            if (mutationSubmitting) return
             closeRenameDialog()
           }}
           textContent={
@@ -297,20 +313,20 @@ export function ShowcaseAdminCategories({
           confirmText="Delete"
           dismissText="Cancel"
           destructiveConfirm
-          confirmEnabled={!categorySubmitting}
+          confirmEnabled={!mutationSubmitting}
           confirmLoading={categorySubmittingAction === 'delete'}
           onConfirmClick={() => {
-            if (categorySubmitting) return
+            if (mutationSubmitting) return
             setDialogFeedbackRequested(true)
             actions.onConfirmPendingDeleteCategory()
           }}
           onDismissClick={() => {
-            if (categorySubmitting) return
+            if (mutationSubmitting) return
             clearDialogFeedback()
             actions.onDismissCategoryDeleteDialogs()
           }}
           onDismissRequest={() => {
-            if (categorySubmitting) return
+            if (mutationSubmitting) return
             clearDialogFeedback()
             actions.onDismissCategoryDeleteDialogs()
           }}

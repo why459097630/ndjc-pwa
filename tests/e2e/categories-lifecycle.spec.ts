@@ -138,8 +138,10 @@ test('另一设备调整顺序时拒绝旧排序并显示最新顺序', async ({
 test('写入成功后刷新失败仍保留已保存分类', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await openCategories(page)
+  const categoryReads = () => f.requests.filter(r => r.method === 'GET' && r.path === '/rest/v1/categories').length
+  const readsBefore = categoryReads()
   f.failAlways('GET', '/rest/v1/categories')
-  // Capture the short-lived snackbar while the cloud refresh is in progress.
+  // Observe any blocking refresh error while the background request runs.
   await page.evaluate(() => {
     const root = document.documentElement
     new MutationObserver(() => {
@@ -151,8 +153,9 @@ test('写入成功后刷新失败仍保留已保存分类', async ({ context, pa
   await page.getByPlaceholder('Enter category name').fill('Saved despite refresh')
   await page.getByRole('button', { name: 'Add category' }).click()
   await expect(page.getByRole('button', { name: 'Saved despite refresh', exact: true })).toBeVisible()
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.categoryRefreshNotice || ''))
-    .toContain('Unable to refresh categories')
+  await expect.poll(categoryReads).toBeGreaterThan(readsBefore)
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => document.documentElement.dataset.categoryRefreshNotice || '')).toBe('')
   expect(f.data.categories.some(r => r.name === 'Saved despite refresh')).toBeTruthy()
   f.clearFailure('GET', '/rest/v1/categories')
 })

@@ -302,6 +302,7 @@ export function useLongPressVerticalReorder({
 
     function pointerDown(event: PointerEvent) {
       if (event.pointerType === 'touch' || event.button !== 0) return
+      suppressedKey = null
       start(event.target, event.clientX, event.clientY, event.pointerId, 'pointer')
     }
     function pointerMove(event: PointerEvent) {
@@ -315,6 +316,7 @@ export function useLongPressVerticalReorder({
       if (g?.kind === 'pointer' && g.inputId === event.pointerId) finish(event.type === 'pointercancel', event.clientY)
     }
     function touchStart(event: TouchEvent) {
+      suppressedKey = null
       if (event.touches.length !== 1) { finish(true); return }
       const touch = event.changedTouches[0]
       if (touch) start(event.target, touch.clientX, touch.clientY, touch.identifier, 'touch')
