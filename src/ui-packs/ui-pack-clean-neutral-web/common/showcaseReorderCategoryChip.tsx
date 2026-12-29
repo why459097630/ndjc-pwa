@@ -6,12 +6,11 @@ import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
 import { NDJC_TEXT } from './showcaseTextConfig'
 
 export function NdjcReorderCategoryChip({
-  name, selected, dragging, offsetY, disabled, onSelect
+  name, selected, dragging, disabled, onSelect
 }: {
   name: string
   selected: boolean
   dragging: boolean
-  offsetY: number
   disabled: boolean
   onSelect: () => void
 }) {
@@ -21,7 +20,8 @@ export function NdjcReorderCategoryChip({
       style={{
         position: 'relative',
         zIndex: dragging ? 2 : 0,
-        transform: dragging ? `translateY(${offsetY}px)` : undefined,
+        transform: dragging ? 'translate3d(0, var(--ndjc-reorder-offset-y, 0px), 0)' : undefined,
+        willChange: dragging ? 'transform' : undefined,
         userSelect: 'none',
         WebkitUserSelect: 'none',
         WebkitTouchCallout: 'none'

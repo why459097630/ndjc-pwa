@@ -114,12 +114,47 @@ test('长按分类后拖动保存顺序', async ({ context, page }) => {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
   await page.waitForTimeout(550)
   await expect(hair).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() => {
+    const probe = {
+      reads: 0, animations: 0,
+      rect: Element.prototype.getBoundingClientRect,
+      animate: Element.prototype.animate
+    }
+    ;(window as Window & { reorderProbe?: typeof probe }).reorderProbe = probe
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.matches('[data-reorder-key], .ndjc-apk-admin-categories-flow-row')) probe.reads++
+      return probe.rect.call(this)
+    }
+    Element.prototype.animate = function (...args: Parameters<Element['animate']>) {
+      if (this.matches('[data-reorder-key]')) probe.animations++
+      return probe.animate.apply(this, args)
+    }
+  })
+  // Movement within the same row should use cached geometry.
+  for (let step = 1; step <= 5; step++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + step * 2 }] })
+    await page.waitForTimeout(25)
+  }
+  const reads = await page.evaluate(() =>
+    (window as Window & { reorderProbe?: { reads: number } }).reorderProbe!.reads)
+  expect(reads).toBe(0)
   for (let step = 1; step <= 10; step++) {
     await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchMove', touchPoints: [{ x, y: y + (end - y) * step / 10 }]
+      type: 'touchMove', touchPoints: [{ x, y: y + 10 + (end - y - 10) * step / 10 }]
     })
     await page.waitForTimeout(20)
   }
+  const animationCount = await page.evaluate(() => {
+    const win = window as Window & {
+      reorderProbe?: { animations: number; rect: typeof Element.prototype.getBoundingClientRect; animate: typeof Element.prototype.animate }
+    }
+    const probe = win.reorderProbe!
+    Element.prototype.getBoundingClientRect = probe.rect
+    Element.prototype.animate = probe.animate
+    delete win.reorderProbe
+    return probe.animations
+  })
+  expect(animationCount).toBeGreaterThan(0)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await expect.poll(() => f.data.categories.find(r => r.id === 'cat-hair')?.sort_order).toBe(2)
   await cdp.detach()

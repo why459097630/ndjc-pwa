@@ -235,7 +235,6 @@ export function ShowcaseAdminCategories({
                     name={category}
                     selected={selectedCategoryName === category}
                     dragging={reorder.activeKey === category}
-                    offsetY={reorder.activeKey === category ? reorder.offsetY : 0}
                     disabled={categorySubmitting || reorder.busy}
                     onSelect={() => setSelectedCategoryName(category)}
                   />
