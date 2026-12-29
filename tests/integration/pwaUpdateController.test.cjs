@@ -25,7 +25,7 @@ test('service worker takeover reloads only after this tab requests activation', 
   }).outputText
   vm.runInNewContext(source, {
     exports, window, navigator: { serviceWorker }, Date, console,
-    require: () => ({
+    require: name => name === './showcaseBootDiagnostics' ? { recordShowcaseBootEvent() {} } : ({
       registerServiceWorker: async options => { update = options.onUpdateAvailable; return worker },
       checkServiceWorkerForUpdate: async () => worker,
       activateWaitingServiceWorker: () => true

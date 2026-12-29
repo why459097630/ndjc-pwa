@@ -24,13 +24,25 @@ export function markShowcaseBoot(phase: BootPhase): void {
 
 type EarlyBootState = {
   events: Array<{ name: string; time: number }>
+  previous?: Array<{ name: string; time: number }>
+  record?: (name: 'launch-queue' | 'app-update-reload') => void
   scriptErrors: number
 }
 
 const earlyEventNames = new Set([
   'html-script', 'initial-visible', 'initial-hidden', 'visible', 'hidden',
-  'pageshow', 'pageshow-restored', 'pagehide'
+  'pageshow', 'pageshow-restored', 'pagehide', 'launch-queue', 'app-update-reload'
 ])
+
+export function recordShowcaseBootEvent(name: 'launch-queue' | 'app-update-reload'): void {
+  if (typeof window === 'undefined') return
+  try {
+    const state = (window as Window & { __ndjcBootEarly?: EarlyBootState }).__ndjcBootEarly
+    state?.record?.(name)
+  } catch {
+    // Diagnostics must never interrupt navigation or updates.
+  }
+}
 
 function appendEarlyBootDetails(lines: string[]): void {
   // Resource timing measures fetches, including cache hits. It cannot measure JS execution.
@@ -63,11 +75,20 @@ function appendEarlyBootDetails(lines: string[]): void {
       lines.push('Early ' + event.name + ': ' + Math.round(event.time))
     }
   }
+  for (const event of Array.isArray(state.previous) ? state.previous : []) {
+    if (event && earlyEventNames.has(event.name) && Number.isFinite(event.time)) {
+      lines.push('Previous document ' + event.name + ': ' + Math.round(event.time))
+    }
+  }
 }
 
 export function formatShowcaseBootReport(longTasks: readonly number[] = []): string {
   if (typeof performance === 'undefined') return 'Startup timing unavailable.'
   const lines: string[] = ['NDJC startup timings (ms from navigation start)']
+  if (typeof document !== 'undefined') {
+    const discarded = (document as Document & { wasDiscarded?: boolean }).wasDiscarded
+    lines.push('Document was discarded: ' + (typeof discarded === 'boolean' ? (discarded ? 'yes' : 'no') : 'unavailable'))
+  }
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
   if (navigation) {
     lines.push('Navigation type: ' + navigation.type)

@@ -11,18 +11,34 @@ export const showcaseBootEarlyScript = String.raw`
       try { enabled = localStorage.getItem('ndjc:boot-diagnostics:' + decodeURIComponent(store)) === '1' } catch (_) {}
     }
     if (!enabled) return;
-    var state = { events: [], scriptErrors: 0 };
+    var traceKey = 'ndjc:previous-document-boot-trace';
+    var previous = [];
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(traceKey) || '[]');
+      if (Array.isArray(saved)) previous = saved;
+      sessionStorage.removeItem(traceKey);
+    } catch (_) {}
+    var state = { events: [], previous: previous, scriptErrors: 0 };
     window.__ndjcBootEarly = state;
     function record(name) {
-      if (state.events.length < 20) state.events.push({ name: name, time: performance.now() });
+      if (state.events.length >= 20) state.events.shift();
+      state.events.push({ name: name, time: performance.now() });
     }
+    function save() {
+      try { sessionStorage.setItem(traceKey, JSON.stringify(state.events)); } catch (_) {}
+    }
+    state.record = function (name) {
+      if (name !== 'launch-queue' && name !== 'app-update-reload') return;
+      record(name);
+      if (name === 'app-update-reload') save();
+    };
     record('html-script');
     record(document.visibilityState === 'visible' ? 'initial-visible' : 'initial-hidden');
     document.addEventListener('visibilitychange', function () {
       record(document.visibilityState === 'visible' ? 'visible' : 'hidden');
     });
     window.addEventListener('pageshow', function (event) { record(event.persisted ? 'pageshow-restored' : 'pageshow') });
-    window.addEventListener('pagehide', function () { record('pagehide') });
+    window.addEventListener('pagehide', function () { record('pagehide'); save(); });
     window.addEventListener('error', function (event) {
       if (event.target && event.target.tagName === 'SCRIPT') state.scriptErrors++;
     }, true);

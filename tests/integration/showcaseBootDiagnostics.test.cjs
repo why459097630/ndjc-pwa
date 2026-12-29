@@ -40,7 +40,7 @@ test('startup marks are safe on the server and deduplicated in the browser', () 
   assert.doesNotMatch(report, /https?:|store_id|token/)
 })
 
-function runEarlyScript({ search = '', pathname = '/pwa/store_123', saved = false, storageFails = false } = {}) {
+function runEarlyScript({ search = '', pathname = '/pwa/store_123', saved = false, storageFails = false, trace = new Map() } = {}) {
   const source = fs.readFileSync('src/pwa/showcaseBootEarlyScript.ts', 'utf8')
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
   const exports = {}
@@ -57,7 +57,8 @@ function runEarlyScript({ search = '', pathname = '/pwa/store_123', saved = fals
     return saved ? '1' : null
   } }
   vm.runInNewContext(exports.showcaseBootEarlyScript, {
-    window, document, performance, localStorage, URLSearchParams, location: { search, pathname }
+    window, document, performance, localStorage, URLSearchParams, location: { search, pathname },
+    sessionStorage: { getItem: key => trace.get(key), setItem: (key, value) => trace.set(key, value), removeItem: key => trace.delete(key) }
   })
   return { window, document, events, marks, storageKeys }
 }
@@ -73,6 +74,20 @@ test('early startup tracing is opt-in and survives blocked storage', () => {
   const saved = runEarlyScript({ saved: true })
   assert.deepEqual(saved.storageKeys, ['ndjc:boot-diagnostics:store_123'])
   assert.equal(saved.window.__ndjcBootEarly.events[1].name, 'initial-visible')
+})
+
+test('opt-in tracing distinguishes app reloads from previous document lifecycle', () => {
+  const trace = new Map()
+  const first = runEarlyScript({ saved: true, trace })
+  first.window.__ndjcBootEarly.record('launch-queue')
+  first.window.__ndjcBootEarly.record('app-update-reload')
+  first.events.pagehide()
+  const next = runEarlyScript({ saved: true, trace })
+  const names = Array.from(next.window.__ndjcBootEarly.previous, event => event.name)
+  assert.ok(names.includes('launch-queue'))
+  assert.ok(names.includes('app-update-reload'))
+  assert.ok(names.includes('pagehide'))
+  assert.equal(trace.size, 0)
 })
 
 test('early tracing records visibility and script failures without URLs', () => {

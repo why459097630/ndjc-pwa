@@ -3,6 +3,7 @@ import {
   checkServiceWorkerForUpdate,
   registerServiceWorker
 } from './registerServiceWorker'
+import { recordShowcaseBootEvent } from './showcaseBootDiagnostics'
 
 type PwaUpdateControllerState = {
   updateAvailable: boolean
@@ -103,6 +104,7 @@ export function createPwaUpdateController(): PwaUpdateController {
     if (disposed || reloadStarted || typeof window === 'undefined') return
 
     reloadStarted = true
+    recordShowcaseBootEvent('app-update-reload')
     window.location.reload()
   }
 

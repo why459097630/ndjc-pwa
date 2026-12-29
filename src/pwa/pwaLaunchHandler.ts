@@ -1,3 +1,5 @@
+import { recordShowcaseBootEvent } from './showcaseBootDiagnostics'
+
 type LaunchParams = { targetURL?: string }
 type LaunchWindow = Window & {
   launchQueue?: { setConsumer: (consumer: (params: LaunchParams) => void) => void }
@@ -34,6 +36,7 @@ export function installPwaLaunchHandler(
   const initialUrl = window.location.href
   let firstLaunch = true
   queue.setConsumer(({ targetURL }) => {
+    recordShowcaseBootEvent('launch-queue')
     // The initial document already processes its own URL during startup.
     const initial = firstLaunch
     firstLaunch = false

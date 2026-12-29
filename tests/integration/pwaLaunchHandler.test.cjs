@@ -9,7 +9,8 @@ function loadHandler(window) {
     compilerOptions: { module: ts.ModuleKind.CommonJS }
   }).outputText
   const exports = {}
-  vm.runInNewContext(source, { exports, window, URL, URLSearchParams })
+  vm.runInNewContext(source, { exports, window, URL, URLSearchParams,
+    require: () => ({ recordShowcaseBootEvent() {} }) })
   return exports
 }
 
