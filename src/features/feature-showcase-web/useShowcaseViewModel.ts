@@ -2604,7 +2604,9 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     tryLoadFromCloud
   ])
 
-  const retryPendingSync = useCallback(async (): Promise<void> => runShowcaseRetryPendingSync(getShowcaseCloudLifecycleContext()), [
+  const retryPendingSync = useCallback(async (): Promise<void> => runShowcaseRetryPendingSync(
+    getShowcaseCloudLifecycleContext(), () => refreshCurrentPageRef.current(true)
+  ), [
     adminAnnouncementDraftItems,
     appointmentAvailableHoursText,
     appointmentBookingWindowDays,

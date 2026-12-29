@@ -56,6 +56,7 @@ import {
 import { runShowcaseLocalCacheMaintenance } from '../storage/showcaseLocalCacheMaintenance'
 import { scheduleShowcaseStartupMaintenance } from './showcaseStartupTasks'
 import { markShowcaseBoot } from '@/pwa/showcaseBootDiagnostics'
+import { installPwaLaunchHandler } from '@/pwa/pwaLaunchHandler'
 import {
   shouldAttemptPendingSyncOperation,
   type PendingSyncOperation,
@@ -64,7 +65,7 @@ import {
 } from '../sync/showcaseSyncDomain'
 import { type ShowcaseAppLifecycleDetail, NDJC_SHOWCASE_APP_LIFECYCLE_EVENT } from '@/pwa/showcaseAppLifecycle'
 import { shouldRefreshShowcaseOnResume } from './showcaseRefreshPolicy'
-import { installShowcasePushRouter, subscribeShowcasePushRoute, consumeShowcasePushRoute, dispatchShowcasePushRouteFromLocationSearch, type ShowcasePushRoute } from '../push/showcasePushRouter'
+import { installShowcasePushRouter, subscribeShowcasePushRoute, consumeShowcasePushRoute, dispatchShowcasePushRouteFromLocationSearch, isShowcasePushLaunchSearch, type ShowcasePushRoute } from '../push/showcasePushRouter'
 import { ShowcaseScreens, ShowcaseRetryOps, SyncOverviewStates } from '../ui-wiring/showcaseUiState'
 import { cleanupShowcaseBusinessCache } from '../storage/showcaseBusinessIndexedDb'
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from 'react'
@@ -1402,10 +1403,11 @@ export async function runShowcaseRefreshHomeMainData(context: ShowcaseCloudLifec
   }
 }
 
-export async function runShowcaseRetryPendingSync(context: ShowcaseCloudLifecycleContext): Promise<void> {
+export async function runShowcaseRetryPendingSync(
+  context: ShowcaseCloudLifecycleContext, refreshCurrentPage: () => Promise<void>
+): Promise<void> {
   const {
     pendingSyncOperations,
-    loadFromCloud,
     applySyncOverviewFromPendingOperations,
     setSyncOverviewState,
     setSyncErrorMessage,
@@ -1449,7 +1451,7 @@ export async function runShowcaseRetryPendingSync(context: ShowcaseCloudLifecycl
   const retryableOperations = selectRetryablePendingSyncOperations(pendingSyncOperations, now, nowMillis)
 
   if (!pendingSyncOperations.length) {
-    await loadFromCloud(ShowcaseRetryOps.RetryPendingSync)
+    await refreshCurrentPage()
     return
   }
 
@@ -1561,7 +1563,8 @@ export async function runShowcaseRetryPendingSync(context: ShowcaseCloudLifecycl
   }
 
   setSyncOverviewState(SyncOverviewStates.Idle)
-  await loadFromCloud(ShowcaseRetryOps.RetryPendingSync)
+  // Retrying writes must not reload all screens or replace their drafts.
+  await refreshCurrentPage()
 }
 
 export type PendingShowcasePushRoute = {
@@ -2350,6 +2353,10 @@ export function installShowcaseBootstrapPushRoutes(context: ShowcasePushSubscrip
     void pushHandler(viewModelRoute).then(() => {
       consumeShowcasePushRoute(route)
     })
+  })
+
+  installPwaLaunchHandler(isShowcasePushLaunchSearch, search => {
+    dispatchShowcasePushRouteFromLocationSearch(search)
   })
 
   if (!pushLocationSearchConsumedRef.current) {

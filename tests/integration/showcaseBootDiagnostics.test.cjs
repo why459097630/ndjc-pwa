@@ -15,7 +15,7 @@ function loadDiagnostics(browser, resources = []) {
       if (type === 'resource') return resources
       if (type === 'mark') return marks
       if (type === 'paint') return [{ name: 'first-contentful-paint', startTime: 42 }]
-      if (type === 'navigation') return [{ responseStart: 10, responseEnd: 20, domContentLoadedEventEnd: 30 }]
+      if (type === 'navigation') return [{ type: 'reload', responseStart: 10, responseEnd: 20, domContentLoadedEventEnd: 30 }]
       return []
     }
   }
@@ -35,6 +35,7 @@ test('startup marks are safe on the server and deduplicated in the browser', () 
   const report = diagnostics.formatShowcaseBootReport([75, 120])
   assert.equal((report.match(/react-ready:/g) || []).length, 1)
   assert.match(report, /first-contentful-paint: 42/)
+  assert.match(report, /Navigation type: reload/)
   assert.match(report, /Long tasks: 2, longest: 120/)
   assert.doesNotMatch(report, /https?:|store_id|token/)
 })

@@ -363,6 +363,7 @@ export async function buildStorePwaManifest(storeIdInput: unknown) {
     start_url: startUrl,
     scope,
     display: 'standalone',
+    launch_handler: { client_mode: 'focus-existing' },
     gcm_sender_id: '103953800507',
     orientation: 'portrait',
     background_color: profile.backgroundColor,

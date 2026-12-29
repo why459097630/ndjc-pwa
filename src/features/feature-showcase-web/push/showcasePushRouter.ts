@@ -154,6 +154,13 @@ function hasPushRouteParams(params: URLSearchParams): boolean {
   return pushParamKeys.some(key => params.has(key))
 }
 
+// Payment and authentication callbacks can also contain status or source.
+// Only intercept launches that identify a notification route explicitly.
+export function isShowcasePushLaunchSearch(params: URLSearchParams): boolean {
+  return ['push_type', 'pushType', 'ndjcPushType', 'conversation_id', 'conversationId',
+    'announcement_id', 'announcementId', 'appointment_id', 'appointmentId'].some(key => params.has(key))
+}
+
 function clearPushRouteParamsFromLocation(): void {
   if (typeof window === 'undefined') return
 

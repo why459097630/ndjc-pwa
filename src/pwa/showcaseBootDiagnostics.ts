@@ -70,6 +70,7 @@ export function formatShowcaseBootReport(longTasks: readonly number[] = []): str
   const lines: string[] = ['NDJC startup timings (ms from navigation start)']
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
   if (navigation) {
+    lines.push('Navigation type: ' + navigation.type)
     lines.push('Navigation response start: ' + Math.round(navigation.responseStart))
     lines.push('HTML response end: ' + Math.round(navigation.responseEnd))
     lines.push('DOM content loaded: ' + Math.round(navigation.domContentLoadedEventEnd))

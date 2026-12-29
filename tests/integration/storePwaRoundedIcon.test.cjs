@@ -64,7 +64,8 @@ test('manifest uses rounded any icons and preserves original maskable icons', as
     maskable_512_url: mask512
   }] })
   try {
-    const { icons } = await manifest.buildStorePwaManifest('store_000001')
+    const { icons, launch_handler } = await manifest.buildStorePwaManifest('store_000001')
+    assert.equal(launch_handler.client_mode, 'focus-existing')
     assert.match(icons[0].src, /rounded-icon\/any-192\?v=/)
     assert.match(icons[1].src, /rounded-icon\/any-512\?v=/)
     assert.equal(icons[2].src, mask192)
