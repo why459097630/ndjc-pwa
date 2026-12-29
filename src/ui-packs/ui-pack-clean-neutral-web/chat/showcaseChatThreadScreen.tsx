@@ -151,7 +151,11 @@ export function NdjcConversationPageScaffold({
 
 React.useLayoutEffect(() => {
   const body = bodyRef.current
-  if (!body || contentPreserveScrollAnchorKey == null) return
+  if (!body) return
+  if (contentPreserveScrollAnchorKey == null) {
+    preserveScrollAnchorRef.current = null
+    return
+  }
 
   const previous = preserveScrollAnchorRef.current
   const nextScrollHeight = body.scrollHeight
@@ -175,131 +179,60 @@ React.useLayoutEffect(() => {
   }
 }, [contentPreserveScrollAnchorKey, children])
 
+// Only an explicit new signal (for example, sending a message) may animate.
+// A signal already present when the page mounts belongs to an earlier action.
+const lastScrollSignalRef = React.useRef(contentForceScrollToBottomSignal)
+
 React.useLayoutEffect(() => {
-  if (contentScrollKey == null || !contentAutoScrollToBottom) return
+  const signalChanged = lastScrollSignalRef.current !== contentForceScrollToBottomSignal
+  lastScrollSignalRef.current = contentForceScrollToBottomSignal
+
+  const forceScroll = signalChanged && Boolean(contentForceScrollToBottomSignal)
+  if (contentScrollKey == null || (!contentAutoScrollToBottom && !forceScroll)) return
 
   const body = bodyRef.current
   if (!body) return
 
-  let cancelled = false
-  let activeCancelScroll: (() => void) | null = null
+  let cancelAnimation: (() => void) | null = null
   let firstTimeoutId: number | null = null
   let secondTimeoutId: number | null = null
 
-  const scrollToBottom = (durationMs = 220) => {
-    if (cancelled) return
-
-    if (activeCancelScroll) {
-      activeCancelScroll()
-      activeCancelScroll = null
-    }
-
-    activeCancelScroll = animateScrollBodyToBottom(body, durationMs)
-  }
-
-  const scheduleScrollToBottom = () => {
-    scrollToBottom(220)
-
-    if (firstTimeoutId == null) {
-      firstTimeoutId = window.setTimeout(() => {
-        firstTimeoutId = null
-        scrollToBottom(180)
-      }, 80)
-    }
-
-    if (secondTimeoutId == null) {
-      secondTimeoutId = window.setTimeout(() => {
-        secondTimeoutId = null
-        scrollToBottom(160)
-      }, 180)
-    }
-  }
-
-  scheduleScrollToBottom()
-
-  window.addEventListener('ndjc:keyboard-viewport-change', scheduleScrollToBottom)
-
-  return () => {
-    cancelled = true
-
-    if (activeCancelScroll) {
-      activeCancelScroll()
-      activeCancelScroll = null
-    }
-
-    if (firstTimeoutId != null) {
-      window.clearTimeout(firstTimeoutId)
-    }
-
-    if (secondTimeoutId != null) {
-      window.clearTimeout(secondTimeoutId)
-    }
-
-    window.removeEventListener('ndjc:keyboard-viewport-change', scheduleScrollToBottom)
-  }
-}, [contentScrollKey, contentAutoScrollToBottom])
-
-React.useLayoutEffect(() => {
-  if (!contentForceScrollToBottomSignal) return
-
-  const body = bodyRef.current
-  if (!body) return
-
-  let cancelled = false
-  let activeCancelScroll: (() => void) | null = null
-  let firstTimeoutId: number | null = null
-  let secondTimeoutId: number | null = null
-  let thirdTimeoutId: number | null = null
-
-  const scrollToBottom = (durationMs = 300) => {
-    if (cancelled) return
-
-    if (activeCancelScroll) {
-      activeCancelScroll()
-      activeCancelScroll = null
-    }
-
-    activeCancelScroll = animateScrollBodyToBottom(body, durationMs)
-  }
-
-  scrollToBottom(300)
-
-  firstTimeoutId = window.setTimeout(() => {
-    firstTimeoutId = null
-    scrollToBottom(240)
-  }, 90)
-
-  secondTimeoutId = window.setTimeout(() => {
-    secondTimeoutId = null
-    scrollToBottom(200)
-  }, 210)
-
-  thirdTimeoutId = window.setTimeout(() => {
-    thirdTimeoutId = null
+  const distanceToBottom = () => Math.max(0, body.scrollHeight - body.clientHeight) - body.scrollTop
+  const jumpToBottom = () => {
     body.scrollTop = Math.max(0, body.scrollHeight - body.clientHeight)
-  }, 380)
+  }
+
+  const settleAtBottom = () => {
+    // Layout can change after images or the keyboard resize. Do not pull the
+    // reader back if they have already scrolled away from the bottom.
+    if (Math.abs(distanceToBottom()) <= 120) jumpToBottom()
+  }
+
+  const handleViewportChange = () => {
+    cancelAnimation?.()
+    jumpToBottom()
+  }
+
+  const distance = distanceToBottom()
+  if (forceScroll && Math.abs(distance) <= 120) {
+    cancelAnimation = animateScrollBodyToBottom(body, 220)
+  } else {
+    // Initial render, cached/cloud messages and long jumps must be positioned
+    // before paint so the user never sees the conversation slide past.
+    jumpToBottom()
+    firstTimeoutId = window.setTimeout(settleAtBottom, 80)
+    secondTimeoutId = window.setTimeout(settleAtBottom, 180)
+  }
+
+  window.addEventListener('ndjc:keyboard-viewport-change', handleViewportChange)
 
   return () => {
-    cancelled = true
-
-    if (activeCancelScroll) {
-      activeCancelScroll()
-      activeCancelScroll = null
-    }
-
-    if (firstTimeoutId != null) {
-      window.clearTimeout(firstTimeoutId)
-    }
-
-    if (secondTimeoutId != null) {
-      window.clearTimeout(secondTimeoutId)
-    }
-
-    if (thirdTimeoutId != null) {
-      window.clearTimeout(thirdTimeoutId)
-    }
+    cancelAnimation?.()
+    if (firstTimeoutId != null) window.clearTimeout(firstTimeoutId)
+    if (secondTimeoutId != null) window.clearTimeout(secondTimeoutId)
+    window.removeEventListener('ndjc:keyboard-viewport-change', handleViewportChange)
   }
-}, [contentForceScrollToBottomSignal])
+}, [contentScrollKey, contentAutoScrollToBottom, contentForceScrollToBottomSignal])
 
 const content = (
   <section
@@ -1134,10 +1067,7 @@ export function ShowcaseChatThread({
     state.quotedMessageId || 'no-quote'
   ].join('|')
 
-  const chatPreserveScrollAnchorKey = [
-    state.messages[0]?.id || 'empty',
-    state.messages.length
-  ].join('|')
+  const chatPreserveScrollAnchorKey = state.messages[0]?.id || null
 
   const chatHasPendingMessageJump = Boolean(
     state.scrollToMessageId?.trim() &&
@@ -1280,7 +1210,7 @@ export function ShowcaseChatThread({
         contentPaddingBottom={0}
         contentPaddingX={APK_CHAT_UI.bodyPaddingX}
         verticalItemSpacing={APK_CHAT_UI.messageRowGap}
-        contentScrollKey={chatScrollKey}
+        contentScrollKey={chatShouldBlockAutoScrollToBottom ? null : chatScrollKey}
         contentAutoScrollToBottom={chatShouldAutoScrollToBottom}
         contentForceScrollToBottomSignal={state.scrollToBottomSignal}
         contentPreserveScrollAnchorKey={chatPreserveScrollAnchorKey}
