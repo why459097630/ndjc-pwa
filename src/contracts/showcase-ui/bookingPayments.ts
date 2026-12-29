@@ -83,6 +83,11 @@ export function parseBookingDepositQuote(value: unknown): BookingDepositQuote {
   return q as BookingDepositQuote
 }
 
+// Cached catalog records can predate deposit quotes. Unknown data must stay unknown.
+export function readBookingDepositQuote(value: unknown): BookingDepositQuote | undefined {
+  try { return parseBookingDepositQuote(value) } catch { return undefined }
+}
+
 export function parseDepositRuleValue(value: string, mode: DepositMode, currency: string): number | null {
   if (mode === 'fixed') return parseDepositAmount(value, currency)
   if (!/^\d+$/.test(value.trim())) return null

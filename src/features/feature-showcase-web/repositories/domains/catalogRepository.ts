@@ -21,11 +21,7 @@ import { firstNonBlankJsonString, jsonBoolean, jsonNullableNumber, jsonNullableS
 import { parseIsoMillis } from '../../showcaseDateTime'
 import { resolveShowcaseDisplayLanguage } from '../../showcaseI18n'
 import { normalizeDishBookingDurationMinutes } from '../../showcaseModels'
-import { parseBookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
-
-function publicDepositQuote(value: unknown) {
-  try { return parseBookingDepositQuote(value) } catch { return undefined }
-}
+import { readBookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
 
 type CatalogRepositoryContext = {
   requireStoreId: (storeId: string | null | undefined) => string
@@ -109,7 +105,7 @@ export class CatalogRepository {
       bookingDepositAmountSet: jsonBoolean(raw, 'booking_deposit_amount_set', false),
       bookingDepositMode: raw.booking_deposit_mode === 'fixed' || raw.booking_deposit_mode === 'percent' ? raw.booking_deposit_mode : 'default',
       bookingDepositValue: jsonNullableNumber(raw, 'booking_deposit_value'),
-      bookingDepositQuote: publicDepositQuote(raw.deposit_quote),
+      bookingDepositQuote: readBookingDepositQuote(raw.deposit_quote),
       recommended: jsonBoolean(raw, 'recommended', jsonBoolean(raw, 'is_recommended', false)),
       soldOut: jsonBoolean(raw, 'sold_out', jsonBoolean(raw, 'is_sold_out', false)),
       hidden: jsonBoolean(raw, 'hidden', jsonBoolean(raw, 'is_hidden', false)),

@@ -20,6 +20,7 @@
   },
   "include": [
     "tests/unit/showcaseReadCache.test.ts",
+    "tests/unit/bookingDepositCache.test.ts",
     "tests/unit/bookingPagedRefresh.test.ts",
     "tests/unit/customerBookingCache.test.ts",
     "tests/unit/storeProfileDomain.test.ts",

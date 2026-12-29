@@ -1,3 +1,4 @@
+import { readBookingDepositQuote } from '@/contracts/showcase-ui/bookingPayments'
 import { parseImageVariantMap } from './showcaseImageVariantMap'
 import { pickDisplayText } from './showcaseI18n'
 
@@ -305,6 +306,7 @@ export function createDefaultDemoDish(input: Partial<DemoDish> & Pick<DemoDish, 
     originalPrice: Number.isFinite(Number(input.originalPrice)) ? Number(input.originalPrice) : 0,
     discountPrice: rawDiscountPrice != null && Number.isFinite(rawDiscountPrice) ? rawDiscountPrice : null,
     bookingDurationMinutes: normalizeDishBookingDurationMinutes(input.bookingDurationMinutes),
+    bookingDepositQuote: readBookingDepositQuote(input.bookingDepositQuote),
     bookingDepositRequired: Boolean(input.bookingDepositRequired),
     bookingDepositAmountSet: Boolean(input.bookingDepositAmountSet),
     bookingDepositMode: input.bookingDepositMode ?? 'default',
@@ -624,6 +626,7 @@ export function loadDishesFromStorage(storeId: string): DemoDish[] {
         originalPrice: normalizeStorageNumber(record.originalPrice, 0),
         discountPrice: record.discountPrice == null ? null : normalizeStorageNumber(record.discountPrice, 0),
         bookingDurationMinutes: normalizeDishBookingDurationMinutes(record.bookingDurationMinutes),
+        bookingDepositQuote: readBookingDepositQuote(record.bookingDepositQuote),
         bookingDepositRequired: Boolean(record.bookingDepositRequired),
         bookingDepositAmountSet: Boolean(record.bookingDepositAmountSet),
         bookingDepositMode: record.bookingDepositMode === 'fixed' || record.bookingDepositMode === 'percent' ? record.bookingDepositMode : 'default',
@@ -660,6 +663,7 @@ export function saveDishesToStorage(storeId: string, dishes: DemoDish[]): void {
       originalPrice: normalizeStorageNumber(dish.originalPrice, 0),
       discountPrice: dish.discountPrice == null ? null : normalizeStorageNumber(dish.discountPrice, 0),
       bookingDurationMinutes: normalizeDishBookingDurationMinutes(dish.bookingDurationMinutes),
+      bookingDepositQuote: readBookingDepositQuote(dish.bookingDepositQuote),
       bookingDepositRequired: Boolean(dish.bookingDepositRequired),
       bookingDepositAmountSet: Boolean(dish.bookingDepositAmountSet),
       bookingDepositMode: dish.bookingDepositMode ?? 'default',
