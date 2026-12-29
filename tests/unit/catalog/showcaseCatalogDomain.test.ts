@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { catalogImageStoragePath } from '../../../src/features/feature-showcase-web/catalog/showcaseCatalogImagePath'
 import { defaultServiceDepositDraft, serviceDepositDraftFromItem, serviceDepositInput,
   resolveServiceDeposit, serviceDepositPreview } from '../../../src/features/feature-showcase-web/catalog/showcaseServiceDepositDomain'
 import {
@@ -38,6 +39,17 @@ function makeDish(id: string, input: Partial<DemoDish> = {}): DemoDish {
     name: input.name ?? id
   })
 }
+
+test('catalog image paths renew signed URLs only for the configured origin and bucket', () => {
+  const base = 'https://example.supabase.co'
+  const path = 'store_1/items/photo 1.png'
+  assert.equal(catalogImageStoragePath(base + '/storage/v1/object/public/dish-images/store_1/items/photo%201.png', base), path)
+  assert.equal(catalogImageStoragePath(base + '/storage/v1/object/sign/dish-images/store_1/items/photo%201.png?token=old', base), path)
+  assert.equal(catalogImageStoragePath('https://other.supabase.co/storage/v1/object/sign/dish-images/store_1/a?token=x', base), null)
+  assert.equal(catalogImageStoragePath(base + '/storage/v1/object/sign/chat-images/store_1/a?token=x', base), null)
+  assert.equal(catalogImageStoragePath(base + '/storage/v1/object/sign/dish-images/store_1/%ZZ', base), null)
+  assert.equal(catalogImageStoragePath(base + '/storage/v1/object/sign/dish-images/store_1/a%2F..%2Fb', base), null)
+})
 
 test('catalog sorting preserves the original array and keeps the existing default order', () => {
   const items = [

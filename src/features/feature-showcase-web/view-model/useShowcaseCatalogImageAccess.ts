@@ -7,20 +7,10 @@ import { getShowcaseScopedAuthorization } from '../auth/showcaseGuestIdentity'
 import { resolveShowcaseSupabaseAnonKey, resolveShowcaseSupabaseUrl } from '../showcaseCloudConfig'
 import { StoreScopedCloudClient } from '../showcaseStoreScopedCloudClient'
 import { imageVariantUrls } from '../showcaseImageVariantMap'
+import { catalogImageStoragePath } from '../catalog/showcaseCatalogImagePath'
 import { signShowcaseImagePaths, useScopedSignedImageUrls } from './useScopedSignedImageUrls'
 
 const variantFields = ['originalUrl', 'largeUrl', 'mediumUrl', 'thumbUrl', 'blurDataUrl'] as const
-
-export function catalogImageStoragePath(value: string | null | undefined, base: string): string | null {
-  if (!value || !base) return null
-  try {
-    const url = new URL(value)
-    const prefix = '/storage/v1/object/public/dish-images/'
-    if (url.origin !== new URL(base).origin || !url.pathname.startsWith(prefix)) return null
-    const path = decodeURIComponent(url.pathname.slice(prefix.length))
-    return path && !path.split('/').some(part => !part || part === '.' || part === '..') ? path : null
-  } catch { return null }
-}
 
 export function catalogImageFieldUrls(item: {
   imageUrl?: string | null; imageUri?: string | null; imagePreviewUrl?: string | null

@@ -912,11 +912,17 @@ export function ShowcaseChatThread({
   } | null>(null)
   const draftImageClickSuppressUntilRef = React.useRef(0)
   const [activeFlashMessageId, setActiveFlashMessageId] = React.useState<string | null>(null)
-  const [appointmentDetailsItem, setAppointmentDetailsItem] = React.useState<ShowcaseAppointmentCard | null>(null)
+  const [appointmentDetailsSelection, setAppointmentDetailsSelection] = React.useState<ShowcaseChatAppointmentShare | null>(null)
+  const liveAppointmentDetails = appointmentDetailsSelection
+    ? state.messages.find(message => message.appointment?.appointmentId === appointmentDetailsSelection.appointmentId)?.appointment
+      || (state.pendingAppointment?.appointmentId === appointmentDetailsSelection.appointmentId ? state.pendingAppointment : null)
+      || appointmentDetailsSelection
+    : null
+  const appointmentDetailsItem = liveAppointmentDetails ? chatAppointmentShareToCard(liveAppointmentDetails) : null
   const [activeMessageMenuId, setActiveMessageMenuId] = React.useState<string | null>(null)
 
   const closeAppointmentDetailsSheet = React.useCallback(() => {
-    setAppointmentDetailsItem(null)
+    setAppointmentDetailsSelection(null)
   }, [])
 
   const previewDraftImages = React.useMemo(() => {
@@ -1115,7 +1121,7 @@ export function ShowcaseChatThread({
   }
 
   function openAppointmentShareDetails(appointment: ShowcaseChatAppointmentShare): void {
-    setAppointmentDetailsItem(chatAppointmentShareToCard(appointment))
+    setAppointmentDetailsSelection(appointment)
   }
 
   const [chatIsNearBottom, setChatIsNearBottom] = React.useState(true)

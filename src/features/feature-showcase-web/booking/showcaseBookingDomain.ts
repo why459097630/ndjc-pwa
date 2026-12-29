@@ -226,6 +226,18 @@ export function hydrateChatAppointmentShareFromCard(
   }
 }
 
+// Older shares can retain a product ID without an image snapshot. Recover only
+// the image, leaving the shared appointment's status and other fields intact.
+export function hydrateChatAppointmentImageFromDish(
+  appointment: ShowcaseChatAppointmentShare,
+  dish: DemoDish | null
+): ShowcaseChatAppointmentShare {
+  if (appointment.imageUrl?.trim() || !dish || dish.id !== appointment.sourceDishId?.trim()) return appointment
+  const imageUrl = selectDishImageUrl(dish, 'list')
+  if (!imageUrl) return appointment
+  return { ...appointment, imageUrl, imageVariants: dish.imageVariants ?? createRemoteOnlyShowcaseImageVariants(imageUrl) }
+}
+
 export function adminAppointmentStatusFilterForPushType(pushTypeInput?: string | null): string {
   const pushType = String(pushTypeInput || '').trim().toLowerCase()
 

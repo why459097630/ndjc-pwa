@@ -53,6 +53,7 @@ import {
   encodeAppointmentPriceSnapshotFromDish,
   filterAppointmentCards,
   hydrateChatAppointmentShareFromCard,
+  hydrateChatAppointmentImageFromDish,
   indexAppointmentCards,
   mergeAppointmentLinkedDishes,
   matchesAppointmentStatusAndService,
@@ -285,6 +286,20 @@ describe('booking', () => {
     assert.equal(result.imageUrl, 'photo')
     assert.equal(result.note, 'Changed')
     assert.equal(share.statusLabel, 'Pending')
+  })
+
+  test('missing appointment images recover from the matching product without changing the share', () => {
+    const share = { ...buildPendingAppointmentFromCard(card), imageUrl: null, imageVariants: null }
+    const dish = makeDish('cut', { imageUrls: ['current-photo'] })
+    const recovered = hydrateChatAppointmentImageFromDish(share, dish)
+    assert.equal(recovered.imageUrl, 'current-photo')
+    assert.equal(recovered.statusLabel, share.statusLabel)
+    assert.equal(recovered.title, share.title)
+    assert.equal(share.imageUrl, null)
+    assert.equal(hydrateChatAppointmentImageFromDish(share, makeDish('other', { imageUrls: ['other-photo'] })), share)
+    assert.equal(hydrateChatAppointmentImageFromDish(share, null), share)
+    const snapshot = { ...share, imageUrl: 'historical-photo' }
+    assert.equal(hydrateChatAppointmentImageFromDish(snapshot, dish), snapshot)
   })
 
   test('booking price snapshots round trip and keep legacy and malformed values', () => {

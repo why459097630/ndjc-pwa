@@ -211,6 +211,7 @@ import {
   buildPendingAppointmentFromCard,
   defaultAppointmentSettings,
   encodeAppointmentPriceSnapshotFromDish,
+  hydrateChatAppointmentImageFromDish,
   hydrateChatAppointmentShareFromCard,
   pendingAppointmentCount,
   sortedAppointmentsForStorage
@@ -1374,8 +1375,34 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     role: chatMode === 'Merchant' ? 'merchant' : 'user',
     productsById: activeChatProductMap,
     selectedIds: chatSelectedMessageIds,
-    hydrateAppointment: appointment => hydrateChatAppointmentShareFromCard(appointment, appointmentCardsById)
-  }), [activeChatProductMap, chatMessages, chatSelectedMessageIds, chatMode, appointmentCardsById])
+    hydrateAppointment: appointment => {
+      const card = hydrateChatAppointmentShareFromCard(appointment, appointmentCardsById)
+      return hydrateChatAppointmentImageFromDish(card, dishEntitiesById[card.sourceDishId?.trim() || ''] || null)
+    }
+  }), [activeChatProductMap, chatMessages, chatSelectedMessageIds, chatMode, appointmentCardsById, dishEntitiesById])
+
+  const chatPendingAppointmentWithImage = useMemo(() => chatPendingAppointment
+    ? hydrateChatAppointmentImageFromDish(chatPendingAppointment, dishEntitiesById[chatPendingAppointment.sourceDishId?.trim() || ''] || null)
+    : null, [chatPendingAppointment, dishEntitiesById])
+
+  // Appointment shares carry their linked product ID separately from product
+  // messages. Fetch missing products through the existing store-scoped repository.
+  const missingChatAppointmentDishIdsKey = JSON.stringify(Array.from(new Set([
+    ...chatUiMessages.map(message => !message.appointment?.imageUrl?.trim() ? message.appointment?.sourceDishId?.trim() || '' : ''),
+    !chatPendingAppointment?.imageUrl?.trim() ? chatPendingAppointment?.sourceDishId?.trim() || '' : ''
+  ].filter(id => id && !dishEntitiesById[id]))).sort())
+
+  useEffect(() => {
+    const ids = JSON.parse(missingChatAppointmentDishIdsKey) as string[]
+    if (!ids.length) return
+    let current = true
+    void repository.fetchDishesByIds(storeId, ids).then(items => {
+      if (current) mergeDishEntities(items)
+    }).catch(() => {
+      // Keep the shared snapshot when the product cannot be fetched.
+    })
+    return () => { current = false }
+  }, [missingChatAppointmentDishIdsKey, repository, storeId, mergeDishEntities])
 
   useEffect(() => {
     const query = chatFindQuery.trim()
@@ -4181,7 +4208,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       ...customerAppointmentCards.flatMap(catalogImageFieldUrls),
       ...appointmentCards.flatMap(catalogImageFieldUrls),
       ...filteredAdminAppointmentCards.flatMap(catalogImageFieldUrls),
-      ...[activeProductForAppointment, chatPendingProduct, chatPendingAppointment].flatMap(item =>
+      ...[activeProductForAppointment, chatPendingProduct, chatPendingAppointmentWithImage].flatMap(item =>
         item ? catalogImageFieldUrls(item) : []),
       ...chatUiMessages.flatMap(message => [message.product, message.appointment, message.quoteDisplay?.product]
         .flatMap(item => item ? catalogImageFieldUrls(item) : [])),
@@ -4532,7 +4559,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const secureChatState = {
     ...chatState,
     pendingProduct: chatState.pendingProduct ? resolveCatalogImageFields(chatState.pendingProduct, resolveCatalogImage) : null,
-    pendingAppointment: chatState.pendingAppointment ? resolveCatalogImageFields(chatState.pendingAppointment, resolveCatalogImage) : null,
+    pendingAppointment: chatPendingAppointmentWithImage ? resolveCatalogImageFields(chatPendingAppointmentWithImage, resolveCatalogImage) : null,
     composerQuoteDisplay: chatState.composerQuoteDisplay ? { ...chatState.composerQuoteDisplay,
       product: chatState.composerQuoteDisplay.product ? resolveCatalogImageFields(chatState.composerQuoteDisplay.product, resolveCatalogImage) : null
     } : chatState.composerQuoteDisplay,

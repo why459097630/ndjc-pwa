@@ -10,6 +10,7 @@ import { selectImageVariantUrl } from '../showcaseImageVariants'
 import { variantsForImageUrl } from '../showcaseImageVariantMap'
 import { type ShowcaseCatalogItem } from '@/contracts/showcase-ui/catalog'
 import {
+  useCallback,
   useEffect,
   useRef,
   useState
@@ -379,13 +380,13 @@ export function useShowcaseCatalogState(storeId: string, previewMode: boolean | 
 
   const adminCategoriesRefreshInFlightRef = useRef(false)
 
-  function mergeDishEntities(itemsInput: DemoDish[]): void {
+  const mergeDishEntities = useCallback((itemsInput: DemoDish[]): void => {
     const items = itemsInput.filter(item => String(item.id || '').trim())
 
     if (!items.length) return
 
     setDishEntitiesById(current => mergeCatalogEntitiesById(current, items))
-  }
+  }, [])
 
   function getDishEntityById(dishIdInput: string | null | undefined): DemoDish | null {
     return getCatalogEntityById(dishEntitiesById, dishIdInput)
