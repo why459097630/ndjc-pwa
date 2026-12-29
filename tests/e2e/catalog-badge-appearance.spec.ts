@@ -22,7 +22,7 @@ test('Home 收藏仅在已保存时显示，Pick 使用蓝紫胶囊', async ({ c
   await expect(heart).toBeVisible()
   await expect(heart).toHaveCSS('color', 'rgb(89, 107, 219)')
   await expect(heart.locator('..')).toHaveCSS('border-radius', '50%')
-  await expect(heart.locator('..')).toHaveCSS('width', '34px')
+  await expect(heart.locator('..')).toHaveCSS('width', '30px')
   await expect(other.locator('.ndjc-apk-dish-fav')).toHaveCount(0)
 })
 

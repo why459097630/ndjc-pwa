@@ -59,7 +59,7 @@ export const APK_SHOWCASE_ITEM_UI = {
   homeOriginalWeight: NDJC_TEXT.weights.medium,
   homeOriginalAlpha: 0.72,
   homePriceGap: 6,
-  homeFavoriteSize: 34,
+  homeFavoriteSize: 30,
   homeFavoriteIconSize: 18,
   homeFavoriteTop: 6,
   homeFavoriteRight: 6,
