@@ -31,6 +31,7 @@ export class ShowcaseScreenHistory {
   private screen: string
   private pendingIndex: number | null = null
   private handlingBack = false
+  private forwardRequested = false
 
   constructor(
     private readonly adapter: ShowcaseHistoryAdapter,
@@ -66,8 +67,11 @@ export class ShowcaseScreenHistory {
   }
 
   private syncScreen(): void {
-    if (this.handlingBack || this.pendingIndex !== null || this.entries[this.index] === this.screen) return
-    const previous = this.previousIndex(this.screen, this.index)
+    if (this.handlingBack || this.pendingIndex !== null) return
+    const forward = this.forwardRequested
+    this.forwardRequested = false
+    if (this.entries[this.index] === this.screen) return
+    const previous = forward ? -1 : this.previousIndex(this.screen, this.index)
     if (previous >= 0) {
       this.moveTo(previous)
       return
@@ -77,8 +81,9 @@ export class ShowcaseScreenHistory {
     this.adapter.push(this.entry(this.index))
   }
 
-  screenChanged(screen: string): void {
+  screenChanged(screen: string, forward = false): void {
     this.screen = screen
+    this.forwardRequested = forward
     this.syncScreen()
   }
 

@@ -266,7 +266,9 @@ function saveAdminUnreadMessageCountLocally(storeId: string, count: number): voi
   writeJson(adminUnreadMessageCountStorageKey(storeId), safeCount)
 }
 
-export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): ShowcaseUiModel {
+export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): ShowcaseUiModel & {
+  forwardNavigationRef: { current: string | null }
+} {
   const storeId = normalizeStoreId(input.storeId)
   const bootDiagnostics = useBootDiagnosticsPreference(storeId)
   const assemblyAppName = normalizeNullableText(input.appName)
@@ -306,6 +308,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const defaultChatUiState = useMemo(() => createDefaultShowcaseChatUiState(), [])
 
   const [screen, setScreen] = useState<ShowcaseScreenName>(input.initialScreen || defaultUiState.screen)
+  const forwardNavigationRef = useRef<string | null>(null)
   const [bookingDetailsItem, setBookingDetailsItem] = useState<ShowcaseAppointmentCard | null>(null)
   const [previousScreen, setPreviousScreen] = useState<ShowcaseScreenName>(defaultUiState.screen)
   const [editDishPendingExitTarget, setEditDishPendingExitTarget] = useState<'back' | 'home' | null>(null)
@@ -997,6 +1000,14 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     storeProfileRefreshRef.current = { storeId, sequence: 0 }
   }
   const detailBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
+  const detailBackTargetsRef = useRef<ShowcaseScreenName[]>([])
+
+  useEffect(() => {
+    if (screen === ShowcaseScreens.Home) {
+      detailBackTargetsRef.current = []
+      detailBackTargetRef.current = ShowcaseScreens.Home
+    }
+  }, [screen])
   const appointmentDetailBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const appointmentBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
   const merchantChatListBackTargetRef = useRef<ShowcaseScreenName>(ShowcaseScreens.Home)
@@ -1866,7 +1877,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     if (!id) return
 
     const openResolvedDetail = (dish: DemoDish): void => {
-      detailBackTargetRef.current = screen
+      if (screen !== ShowcaseScreens.Detail) {
+        detailBackTargetsRef.current.push(detailBackTargetRef.current)
+        detailBackTargetRef.current = screen
+      }
 
       const clickedDish = {
         ...dish,
@@ -1889,6 +1903,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       setDetailImageIndex(0)
       setStatusMessage(null)
       setPreviousScreen(screen)
+      if (screen !== 'Detail') forwardNavigationRef.current = 'Detail'
       setScreen('Detail')
     }
 
@@ -1968,6 +1983,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
 
   function backFromDetail(): void {
     const target = detailBackTargetRef.current || ShowcaseScreens.Home
+    detailBackTargetRef.current = detailBackTargetsRef.current.pop() || ShowcaseScreens.Home
 
     setSelectedDishId(null)
     setDetailImageIndex(0)
@@ -2231,6 +2247,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     setChatStatusMessage(null)
     setChatOpeningState(true)
     setRuntimeChatVisible(true)
+    if (screen !== ShowcaseScreens.Chat) forwardNavigationRef.current = ShowcaseScreens.Chat
     setScreen(ShowcaseScreens.Chat)
 
     try {
@@ -5322,6 +5339,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
 
   return {
     screen,
+    forwardNavigationRef,
     showcaseWiring,
     offlineStatus,
     cloudRenewal: {

@@ -380,7 +380,7 @@ function ShowcaseHostRuntime({ input, guestClientId, guestUnavailable }: { input
     input.registerSwipeBackHandler
   )
 
-  useShowcaseScreenHistory(viewModel.screen, viewModel.handleShowcaseBack)
+  useShowcaseScreenHistory(viewModel.screen, viewModel.handleShowcaseBack, viewModel.forwardNavigationRef)
 
   useEffect(() => {
     if (typeof window === 'undefined') return

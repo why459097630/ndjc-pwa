@@ -99,3 +99,16 @@ test('pending browser movement reconciles a newer screen change', () => {
   f.flush()
   assert.equal(f.entries[f.position][SHOWCASE_HISTORY_KEY].screen, 'Chat')
 })
+
+test('opening another detail from chat creates a new forward entry', () => {
+  const f = fixture()
+  f.history.screenChanged('Detail', true)
+  f.history.screenChanged('Chat', true)
+  f.history.screenChanged('Detail', true)
+  assert.deepEqual(f.moves, [])
+  assert.equal(f.position, 3)
+  assert.deepEqual(f.entries.map(entry => entry[SHOWCASE_HISTORY_KEY].screen), ['Home', 'Detail', 'Chat', 'Detail'])
+  f.pop(-1, () => f.history.screenChanged('Chat'))
+  assert.equal(f.position, 2)
+  assert.deepEqual(f.moves, [])
+})

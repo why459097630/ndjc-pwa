@@ -17,7 +17,11 @@ function writeHistory(entry: ShowcaseHistoryEntry, replace: boolean): void {
   else window.history.pushState(state, '', window.location.href)
 }
 
-export function useShowcaseScreenHistory(screen: ShowcaseScreenName, onBack: () => boolean): void {
+export function useShowcaseScreenHistory(
+  screen: ShowcaseScreenName,
+  onBack: () => boolean,
+  forwardNavigationRef: { current: string | null }
+): void {
   const current = useRef({ screen, onBack })
   const history = useRef<ShowcaseScreenHistory | null>(null)
 
@@ -47,6 +51,8 @@ export function useShowcaseScreenHistory(screen: ShowcaseScreenName, onBack: () 
   }, [])
 
   useLayoutEffect(() => {
-    history.current?.screenChanged(screen)
-  }, [screen])
+    const forward = forwardNavigationRef.current === screen
+    forwardNavigationRef.current = null
+    history.current?.screenChanged(screen, forward)
+  }, [screen, forwardNavigationRef])
 }
