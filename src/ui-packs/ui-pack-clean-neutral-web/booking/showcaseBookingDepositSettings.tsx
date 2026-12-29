@@ -22,7 +22,7 @@ export function BookingDepositSettings({ settings, readOnly = false, bookingEnab
       {status && <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.fieldToField }}>
         <NdjcToggleRow label="Require deposits"
           checked={settings.enabled}
-          enabled={!busy && !readOnly && ready && ((settings.canEnable && bookingEnabled) || settings.enabled)} onChange={settings.setEnabled} />
+          enabled={!busy && !readOnly && (settings.enabled || (settings.canEnable && bookingEnabled))} onChange={settings.setEnabled} />
         <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
           {!ready ? <EditItemBodySmallText>{!status.connected
             ? 'Connect a verified Stripe account in Payment settings to enable deposits.'
@@ -30,6 +30,9 @@ export function BookingDepositSettings({ settings, readOnly = false, bookingEnab
               : 'Complete Stripe account verification in Payment settings to enable deposits.'}</EditItemBodySmallText>
             : <EditItemBodySmallText>{bookingEnabled ? 'Apply deposits to services marked in the item editor.' : 'Enable appointment booking first.'}</EditItemBodySmallText>}
         </div>
+        {status.settings?.enabled && !settings.enabled && <EditItemBodySmallText>
+          Invalid edits and currency changes are discarded when turning off deposits.
+        </EditItemBodySmallText>}
         {(settings.enabled || !ready || Boolean(settings.validationIssue)) && <>
         <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
           <NdjcSelectField label="Currency" value={settings.currency} disabled={fieldsDisabled}

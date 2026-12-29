@@ -42,6 +42,7 @@ function setup(initial = legacy, quote = {required:true,available:true,amount_mi
     if (url.includes('/booking_deposit_settings?') || url.includes('/booking_deposit_services?') ||
         url.includes('/dishes?store_id=') ) return json([])
     if (url.includes('/rpc/ndjc_stripe_store_mode')) return json(assigned)
+    if (url.includes('/rpc/ndjc_save_deposit_rules')) return json(null)
     if (url.includes('/rpc/ndjc_booking_deposit_quote')) return json(quote)
     if (url.includes('/dishes?') && url.includes('id=eq.')) return json([{id:dish,name:'Service'}])
     if (url.includes('/rpc/ndjc_deposit_reserve')) return json({state:'awaiting',stripe_account_id:row.stripe_account_id,
@@ -139,4 +140,20 @@ test('ordinary quote works without Stripe configuration', async () => {
   assert.equal(r.status, 200)
   assert.equal((await r.json()).required, false)
   assert.ok(!s.calls.some(([url]) => url.includes('stripe_store_mode') || url.startsWith('https://api.stripe.com/')))
+})
+
+test('authorized merchants can disable deposits without Stripe or with a mode mismatch', async () => {
+  const rule = { action:'save_deposit_rules', enabled:false, currency:'usd', cancelNoticeHours:24,
+    mode:'fixed', value:2000, expectedVersion:null }
+  for (const s of [setup(null, undefined, 'live', ''), setup(full, undefined, 'live', 'sk_live_example')]) {
+    const response = await s.call(rule, true)
+    assert.equal(response.status, 200)
+    const write = s.calls.find(([url]) => url.includes('/rpc/ndjc_save_deposit_rules'))
+    assert.equal(JSON.parse(write[1].body).p_enabled, false)
+    assert.ok(!s.calls.some(([url]) => url.includes('stripe_store_mode') || url.startsWith('https://api.stripe.com/')))
+    assert.equal((await s.call({ ...rule, enabled:true }, true)).status, 409)
+  }
+  const guest = setup(null, undefined, 'live', '')
+  assert.equal((await guest.call(rule)).status, 403)
+  assert.ok(!guest.calls.some(([url]) => url.includes('/rpc/ndjc_save_deposit_rules')))
 })

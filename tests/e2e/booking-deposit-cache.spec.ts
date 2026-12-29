@@ -109,6 +109,44 @@ test('账户未就绪时禁止开启定金', async ({ context, page }) => {
   await expect(page.getByLabel('Full refund notice (hours)')).toBeDisabled()
 })
 
+test('Stripe 异常时仍可关闭并保存定金，关闭后不能再次开启', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'eur', cancel_notice_hours: 36,
+    default_mode: 'fixed', default_value: 1500 }]
+  f.data.fixture_payment_status = [{ configured: false, connected: true, chargesEnabled: false,
+    payoutsEnabled: false, detailsSubmitted: false }]
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Booking settings/ }).click()
+  const deposits = page.getByRole('button', { name: /Require deposits/ })
+  await expect(deposits).toBeEnabled()
+  await deposits.click()
+  await page.getByRole('button', { name: 'Save settings', exact: true }).click()
+  await expect(page.getByText('Settings saved.', { exact: true })).toBeVisible()
+  expect(f.data.fixture_deposit_settings[0]).toMatchObject({ enabled: false, currency: 'eur',
+    cancel_notice_hours: 36, default_mode: 'fixed', default_value: 1500 })
+  await expect(deposits).toBeDisabled()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: /^Booking settings/ }).click()
+  await expect(page.getByRole('button', { name: /Require deposits/ })).toBeDisabled()
+})
+
+test('关闭定金不受未保存的无效规则阻止，保留已保存规则', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_deposit_settings = [{ enabled: true, currency: 'eur', cancel_notice_hours: 36,
+    default_mode: 'fixed', default_value: 1500 }]
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Booking settings/ }).click()
+  await page.getByLabel('Full refund notice (hours)').fill('169')
+  await page.getByRole('button', { name: /Require deposits/ }).click()
+  await expect(page.getByText('Invalid edits and currency changes are discarded when turning off deposits.')).toBeVisible()
+  await page.getByRole('button', { name: 'Save settings', exact: true }).click()
+  await expect(page.getByText('Settings saved.', { exact: true })).toBeVisible()
+  expect(f.data.fixture_deposit_settings[0]).toMatchObject({ enabled: false, currency: 'eur',
+    cancel_notice_hours: 36, default_mode: 'fixed', default_value: 1500 })
+})
+
 test('未绑定收款账户时展示禁用的押金设置', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_payment_status = [{ configured: false, connected: false }]

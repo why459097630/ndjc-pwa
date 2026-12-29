@@ -6,6 +6,7 @@ const ts = require('typescript')
 
 function setup({ key = 'sk_live_example', assigned = 'live', account = null, authorized = true } = {}) {
   const calls = []
+  const writes = []
   const env = { STRIPE_SECRET_KEY: key, STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_example',
     NDJC_PWA_ORIGIN: 'https://hub.example.com', NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL: 'https://example.supabase.co',
     APP_CLOUD_SUPABASE_SERVICE_ROLE_KEY: 'service', NEXT_PUBLIC_APP_CLOUD_SUPABASE_PUBLISHABLE_KEY: 'anon' }
@@ -18,6 +19,10 @@ function setup({ key = 'sk_live_example', assigned = 'live', account = null, aut
     if (url.includes('/rpc/ndjc_stripe_store_mode')) return json(assigned)
     if (url.includes('/store_payment_accounts?')) return json(account ? [account] : [])
     if (url.includes('/booking_deposit_settings?')) return json([{ enabled: false, currency: 'eur', cancel_notice_hours: 36 }])
+    if (url.includes('/rpc/ndjc_save_deposit_rules') || url.includes('/rpc/ndjc_save_deposit_globals')) {
+      writes.push(JSON.parse(options.body))
+      return json(null)
+    }
     throw Error('Unexpected request: ' + url)
   }
   const modules = {}
@@ -35,10 +40,10 @@ function setup({ key = 'sk_live_example', assigned = 'live', account = null, aut
     return module.exports
   }
   const { merchantAction } = load('accounts')
-  const call = action => merchantAction(new Request('https://hub.example.com/api/booking-payments', {
+  const call = (action, enabled = true) => merchantAction(new Request('https://hub.example.com/api/booking-payments', {
     method: 'POST', headers: { Authorization: 'Bearer merchant-token' }
-  }), { action, enabled: true }, 'store')
-  return { call, calls }
+  }), { action, enabled, currency: 'eur', cancelNoticeHours: 36, mode: 'fixed', value: 2000, expectedVersion: null }, 'store')
+  return { call, calls, writes }
 }
 
 test('snapshot remains readable without Stripe configuration', async () => {
@@ -71,4 +76,30 @@ test('snapshot preserves authorization and ready state', async () => {
   assert.equal(result.configured, true)
   assert.equal(result.connected, true)
   assert.ok(!s.calls.some(url => url.includes('api.stripe.com')))
+})
+
+test('authorized merchants can disable without Stripe configuration or with a mode mismatch', async () => {
+  for (const options of [{ key: '' }, { key: 'sk_test_example', assigned: 'live' }]) {
+    const s = setup(options)
+    assert.equal((await s.call('save_deposit_rules', false)).ok, true)
+    assert.equal(s.writes.length, 1)
+    assert.equal(s.writes[0].p_enabled, false)
+    assert.equal(s.writes[0].p_store_id, 'store')
+    assert.equal(s.writes[0].p_expected_version, null)
+    assert.ok(!s.calls.some(url => url.includes('stripe_store_mode') || url.includes('api.stripe.com')))
+    await assert.rejects(s.call('save_deposit_rules', true))
+  }
+})
+
+test('disabling deposits still requires merchant authorization', async () => {
+  const s = setup({ key: '', authorized: false })
+  await assert.rejects(s.call('save_deposit_rules', false), error => error.code === 'store_access_denied')
+  assert.equal(s.writes.length, 0)
+})
+
+test('legacy deposit settings can also be disabled without Stripe', async () => {
+  const s = setup({ key: '' })
+  assert.equal((await s.call('save_deposit_globals', false)).ok, true)
+  assert.equal(s.writes[0].p_enabled, false)
+  await assert.rejects(s.call('save_deposit_globals', true), error => error.code === 'stripe_not_configured')
 })

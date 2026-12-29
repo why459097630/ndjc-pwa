@@ -159,7 +159,10 @@ async function paymentAccountAction(input: any, store: string, current: any) {
 export async function merchantAction(req: Request, input: any, store: string) {
   await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status'].includes(input.action))
   // Reading saved settings must work before Stripe is configured for this store.
-  if (input.action !== 'deposit_snapshot') await assertStoreMode(store)
+  // Disabling deposits does not use Stripe. Keep authorization and the database
+  // version check, while allowing merchants to turn off an unavailable service.
+  const disablingDeposits = ['save_deposit_rules', 'save_deposit_globals'].includes(input.action) && input.enabled === false
+  if (input.action !== 'deposit_snapshot' && !disablingDeposits) await assertStoreMode(store)
   let account = await accountRow(store)
   if (['payment_accounts_status','create_stripe_account','resume_stripe_account','activate_stripe_account','cancel_stripe_account'].includes(input.action))
     return await paymentAccountAction(input, store, account)

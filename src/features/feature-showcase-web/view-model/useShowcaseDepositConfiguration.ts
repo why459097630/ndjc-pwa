@@ -144,7 +144,9 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
       : formatDepositAmount(status?.settings?.default_value ?? (status?.settings?.currency === 'jpy' ? 20 : 2000), status?.settings?.currency ?? 'usd'))
   ))
 
-  const validationIssue: DepositSettingsController['validationIssue'] = !globalsDirty ? null
+  // Turning deposits off must remain possible even if an unsaved rule is invalid.
+  const disablingDeposits = status?.settings?.enabled === true && !enabled
+  const validationIssue: DepositSettingsController['validationIssue'] = !globalsDirty || disablingDeposits ? null
     : parseDepositRuleValue(value, mode, currency) === null
       ? { field: 'depositValue', message: 'Enter a valid default deposit amount or percentage.' }
       : !/^\d+$/.test(hours) || Number(hours) > 168
@@ -162,13 +164,21 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
     if (!validateGlobals()) return false
     if (!globalsDirty) return true
     if (!status || !scope) return false
-    const notice = Number(hours)
+    // Disabling must not be blocked by invalid drafts or currency conflicts with service rules.
+    const invalidDraft = parseDepositRuleValue(value, mode, currency) === null || !/^\d+$/.test(hours) || Number(hours) > 168
+    const saved = disablingDeposits && (invalidDraft || currency !== status.settings?.currency) ? status.settings : null
+    const nextCurrency = saved?.currency ?? currency
+    const nextMode = saved?.default_mode ?? mode
+    const nextValue = saved ? saved.default_value ?? (nextMode === 'percent' ? 20 : nextCurrency === 'jpy' ? 20 : 2000)
+      : parseDepositRuleValue(value, nextMode, nextCurrency)
+    const notice = saved?.cancel_notice_hours ?? Number(hours)
+    if (nextValue === null) return false
     requestSequence.current++
     setBusy(true); setMessage('')
     try {
-      await action('save_deposit_rules', { enabled, currency, cancelNoticeHours: notice, mode, value: parseDepositRuleValue(value, mode, currency), expectedVersion: status.settingsVersion ?? null })
+      await action('save_deposit_rules', { enabled, currency: nextCurrency, cancelNoticeHours: notice, mode: nextMode, value: nextValue, expectedVersion: status.settingsVersion ?? null })
       if (scopeRef.current !== scope) return false
-      applyStatus({ ...status, settings: { enabled, currency, cancel_notice_hours: notice, default_mode: mode, default_value: parseDepositRuleValue(value, mode, currency)! } })
+      applyStatus({ ...status, settings: { enabled, currency: nextCurrency, cancel_notice_hours: notice, default_mode: nextMode, default_value: nextValue } })
       setDraft(null)
       try {
         await refreshVersion()
