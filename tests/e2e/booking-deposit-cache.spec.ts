@@ -101,8 +101,27 @@ test('账户未就绪时禁止开启定金', async ({ context, page }) => {
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Booking settings/ }).click()
+  await expect(page.getByText('Complete Stripe account verification in Payment settings to enable deposits.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Require deposits/ })).toBeDisabled()
+  await expect(page.getByLabel('Currency')).toBeDisabled()
+  await expect(page.getByLabel('Default deposit method')).toBeDisabled()
+  await expect(page.getByLabel('Default deposit amount')).toBeDisabled()
+  await expect(page.getByLabel('Full refund notice (hours)')).toBeDisabled()
+})
+
+test('未绑定收款账户时展示禁用的押金设置', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_payment_status = [{ configured: false, connected: false }]
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByText('Connect a verified Stripe account in Payment settings to enable deposits.')).toBeVisible()
   await expect(page.getByRole('button', { name: /Require deposits/ })).toBeDisabled()
+  await expect(page.getByLabel('Currency')).toBeDisabled()
+  await expect(page.getByLabel('Default deposit method')).toBeDisabled()
+  await expect(page.getByLabel('Default deposit amount')).toBeDisabled()
+  await expect(page.getByLabel('Full refund notice (hours)')).toBeDisabled()
+  await expect(page.getByText('Unable to sync deposit settings. Please retry.')).toBeHidden()
 })
 
 test('退出商户清除押金缓存，切换商户不显示旧设置', async ({ context, page }) => {

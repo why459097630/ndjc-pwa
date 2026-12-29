@@ -158,7 +158,8 @@ async function paymentAccountAction(input: any, store: string, current: any) {
 }
 export async function merchantAction(req: Request, input: any, store: string) {
   await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status'].includes(input.action))
-  await assertStoreMode(store)
+  // Reading saved settings must work before Stripe is configured for this store.
+  if (input.action !== 'deposit_snapshot') await assertStoreMode(store)
   let account = await accountRow(store)
   if (['payment_accounts_status','create_stripe_account','resume_stripe_account','activate_stripe_account','cancel_stripe_account'].includes(input.action))
     return await paymentAccountAction(input, store, account)
@@ -172,7 +173,16 @@ export async function merchantAction(req: Request, input: any, store: string) {
       settingsVersion: settings[0]?.updated_at ?? null, dishes: dishes.slice(0, 500), tooManyDishes: dishes.length > 500 }
   }
   if (input.action === 'deposit_status' || input.action === 'deposit_snapshot') {
-    const configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
+    let configured = /^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY')) && Boolean(env('STRIPE_CONNECT_WEBHOOK_SECRET')) && Boolean(env('NDJC_PWA_ORIGIN'))
+    if (input.action === 'deposit_snapshot' && configured) {
+      try {
+        await assertStoreMode(store)
+        if (account && account.stripe_mode !== mode()) configured = false
+      } catch (error) {
+        if (error instanceof Failure && error.code === 'stripe_mode_mismatch') configured = false
+        else throw error
+      }
+    }
     if (input.action === 'deposit_status' && account && configured) account = await syncAccount(store, account)
     const settings = await db('booking_deposit_settings?store_id=eq.' + encodeURIComponent(store) + '&select=*')
     return { configured, ...publicAccount(account), settings: settings[0] || null, settingsVersion: settings[0]?.updated_at ?? null }
