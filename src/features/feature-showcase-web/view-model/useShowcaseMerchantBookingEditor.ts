@@ -17,8 +17,7 @@ type BookingBaseline = {
 export function useShowcaseMerchantBookingEditor(
   item: ShowcaseAppointmentCard | null,
   schedule: ShowcaseRescheduleUiState | null,
-  onEmployeeChange: (id: string) => void,
-  onResetSchedule: () => void
+  onEmployeeChange: (id: string) => void
 ) {
   const [baseline, setBaseline] = useState<BookingBaseline | null>(null)
   const [status, setStatus] = useState('Pending')
@@ -70,11 +69,12 @@ export function useShowcaseMerchantBookingEditor(
   const scheduleChanged = Boolean(current && activeSchedule &&
     (activeSchedule.date !== current.date || activeSchedule.time !== current.time))
   const employeeChanged = Boolean(current && employeeId !== current.employeeId)
+  const scheduleEditable = ['Pending', 'Confirmed'].includes(status)
   const dirty = Boolean(current && !savedRef.current &&
-    (status !== current.status || employeeChanged || scheduleChanged))
+    (status !== current.status || (scheduleEditable && (employeeChanged || scheduleChanged))))
   dirtyRef.current = dirty
 
-  const validSchedule = !scheduleChanged && !employeeChanged ||
+  const validSchedule = !scheduleEditable || !scheduleChanged && !employeeChanged ||
     Boolean(activeSchedule?.date && activeSchedule.time && activeSchedule.timeOptions.includes(activeSchedule.time))
   const canSave = Boolean(current?.updatedAt && dirty && validSchedule && !saving)
 
@@ -96,11 +96,6 @@ export function useShowcaseMerchantBookingEditor(
     if (value === 'No-show' && !canMarkNoShow) return
     setStatus(value)
     setMessage('')
-    if (current && !['Pending', 'Confirmed'].includes(value)) {
-      onResetSchedule()
-      setEmployeeId(current.employeeId)
-      onEmployeeChange(current.employeeId)
-    }
   }
 
   function changeEmployee(value: string) {
@@ -129,8 +124,8 @@ export function useShowcaseMerchantBookingEditor(
     setSaving(true)
     setMessage('')
     try {
-      const ok = await submit(current.id, status, employeeChanged ? employeeId : null, current.updatedAt,
-        scheduleChanged && activeSchedule ? { date: activeSchedule.date, time: activeSchedule.time } : undefined)
+      const ok = await submit(current.id, status, scheduleEditable && employeeChanged ? employeeId : null, current.updatedAt,
+        scheduleEditable && scheduleChanged && activeSchedule ? { date: activeSchedule.date, time: activeSchedule.time } : undefined)
       if (ok) {
         allowExit()
         return true

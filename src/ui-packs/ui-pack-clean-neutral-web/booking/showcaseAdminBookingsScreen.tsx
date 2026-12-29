@@ -246,10 +246,13 @@ function AppointmentDetailsPage({
           </section>
         </EditItemSectionCard>
 
-        {adminActions && rescheduleActions && item.canReschedule && !readOnly && ['Pending', 'Confirmed'].includes(draftStatus) ? (
+        {adminActions && rescheduleActions ? (
           <ShowcaseReschedulePanel
             state={rescheduleState?.bookingId === item.id ? rescheduleState : null}
             actions={rescheduleActions} paidDeposit={item.deposit?.state === 'paid'}
+            disabled={statusActionDisabled || !editor || editor.saving || !item.canReschedule || !['Pending', 'Confirmed'].includes(draftStatus)}
+            currentOnly={!item.canReschedule || readOnly}
+            bookingDate={item.preferredDate} bookingTime={item.preferredTime}
           />
         ) : null}
 
@@ -368,15 +371,22 @@ function BookingEmployeeField({ item, employees, loadError, selected, disabled, 
   const value = eligible.some(e => e.id === selected) ? selected : ''
   return <section style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.fieldGap }}>
     <EditItemSectionTitle title="Assigned employee" subtitle="Choose an employee who can provide this service." />
+    {!item.canReschedule ? (
+      <NdjcSelectField label="Assign employee" hideLabel value={item.employeeId || ''} disabled onChange={() => {}}>
+        <option value={item.employeeId || ''}>{item.employeeName || employees.find(e => e.id === item.employeeId)?.name ||
+          (item.employeeId ? 'Assigned employee' : 'Unassigned')}</option>
+      </NdjcSelectField>
+    ) : <>
     {selected && !eligible.some(e => e.id === selected) && <span>{employees.find(e => e.id === selected)?.name || 'Employee unavailable'}</span>}
-    {loadError && !employees.length ? <span role="status">Unable to load employees.</span> : item.canReschedule ? <>
+    {loadError && !employees.length ? <span role="status">Unable to load employees.</span> : <>
       <NdjcSelectField label="Assign employee" hideLabel value={value} disabled={disabled || !eligible.length}
         onChange={value => { if (value) onChange(value) }}>
         <option value="" disabled={Boolean(item.employeeId)}>Select employee</option>
         {eligible.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
       </NdjcSelectField>
       {!eligible.length && <span style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: NDJC_TEXT.sizes.small }}>No eligible employees for this service.</span>}
-    </> : <span>{employees.find(e => e.id === item.employeeId)?.name || (item.employeeId ? 'Assigned employee' : 'Unassigned')}</span>}
+    </>}
+    </>}
   </section>
 }
 
