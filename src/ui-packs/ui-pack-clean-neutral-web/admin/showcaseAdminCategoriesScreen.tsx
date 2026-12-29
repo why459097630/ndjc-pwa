@@ -1,7 +1,7 @@
 'use client'
 
 import { NdjcSecondaryButton } from '../common/showcaseControls'
-import { NdjcCategoryChip, NdjcOptionTag } from '../common/showcaseOptionChip'
+import { NdjcCategoryChip } from '../common/showcaseOptionChip'
 import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
 import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
@@ -176,10 +176,45 @@ export function ShowcaseAdminCategories({
               <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
 
               <section
+                className="ndjc-apk-admin-categories-flow-row"
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: APK_EDIT_ITEM_UI.chipGap
+                }}
+              >
+                {state.initialListLoading && <NdjcListLoadingStatus text="Loading categories…" />}
+                {state.adminCategories.map(category => (
+                  <NdjcCategoryChip
+                    key={category}
+                    selected={selectedCategoryName === category}
+                    disabled={categorySubmitting}
+                    style={{
+                      maxWidth: '100%',
+                      ...(selectedCategoryName === category ? {} : {
+                        background: `var(--ndjc-option-pressed-background, ${APK_EDIT_ITEM_UI.fieldBackground})`
+                      })
+                    }}
+                    onClick={() => {
+                      if (categorySubmitting) return
+                      setSelectedCategoryName(category)
+                    }}
+                  >
+                    {category}
+                  </NdjcCategoryChip>
+                ))}
+              </section>
+
+              <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
+
+              <section
                 className="ndjc-apk-admin-categories-selected-row"
                 style={{
                   width: '100%',
+                  height: 28,
                   minHeight: 28,
+                  flexShrink: 0,
                   boxSizing: 'border-box',
                   display: 'flex',
                   alignItems: 'center',
@@ -199,7 +234,12 @@ export function ShowcaseAdminCategories({
                   Selected category
                 </span>
 
-                {selectedCategoryName ? <NdjcOptionTag>{selectedCategoryName}</NdjcOptionTag> : <span>None</span>}
+                <span
+                  title={selectedCategoryName ?? undefined}
+                  style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                >
+                  {selectedCategoryName ?? 'None'}
+                </span>
               </section>
 
               <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
@@ -209,7 +249,6 @@ export function ShowcaseAdminCategories({
               >
                 <NdjcSecondaryButton
                   disabled={!selectedCategoryName || categorySubmitting}
-
                   fullWidth
                   onClick={() => {
                     if (categorySubmitting) return
@@ -226,7 +265,6 @@ export function ShowcaseAdminCategories({
 
                 <NdjcSecondaryButton
                   disabled={!selectedCategoryName || categorySubmitting}
-
                   fullWidth
                   onClick={() => {
                     if (categorySubmitting) return
@@ -245,7 +283,6 @@ export function ShowcaseAdminCategories({
               <NdjcTwoColumnGrid>
                 <NdjcSecondaryButton
                   disabled={selectedIndex <= 0 || categorySubmitting}
-
                   fullWidth
                   onClick={() => {
                     if (selectedCategoryName && selectedIndex > 0 && !categorySubmitting) actions.onMoveCategory(selectedCategoryName, -1)
@@ -256,7 +293,6 @@ export function ShowcaseAdminCategories({
                 <NdjcSecondaryButton
                   disabled={selectedIndex < 0 || selectedIndex >= state.adminCategories.length - 1 || categorySubmitting}
 
-
                   fullWidth
                   onClick={() => {
                     if (selectedCategoryName && selectedIndex < state.adminCategories.length - 1 && !categorySubmitting) actions.onMoveCategory(selectedCategoryName, 1)
@@ -266,42 +302,6 @@ export function ShowcaseAdminCategories({
                 </NdjcSecondaryButton>
               </NdjcTwoColumnGrid>
 
-              <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
-
-              <EditItemSectionTitle title="All categories" />
-
-              <div style={{ height: APK_EDIT_ITEM_UI.titleToHint, flexShrink: 0 }} />
-
-              <EditItemBodySmallText>
-                Tap a category to select it for management.
-              </EditItemBodySmallText>
-
-              <div style={{ height: APK_EDIT_ITEM_UI.hintToContent, flexShrink: 0 }} />
-
-              <section
-                className="ndjc-apk-admin-categories-flow-row"
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: APK_EDIT_ITEM_UI.chipGap
-                }}
-              >
-                {state.initialListLoading && <NdjcListLoadingStatus text="Loading categories…" />}
-                {state.adminCategories.map(category => (
-                  <NdjcCategoryChip
-                    key={category}
-                    selected={selectedCategoryName === category}
-                    disabled={categorySubmitting}
-                    onClick={() => {
-                      if (categorySubmitting) return
-                      setSelectedCategoryName(category)
-                    }}
-                  >
-                    {category}
-                  </NdjcCategoryChip>
-                ))}
-              </section>
             </section>
           </NdjcPageContent>
           </section>

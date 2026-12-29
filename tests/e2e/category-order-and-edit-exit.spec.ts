@@ -64,3 +64,35 @@ test('商品编辑仅有实际变更时提示，恢复原值后直接返回 @EDI
   await expect(page.getByPlaceholder('Search by item name')).toBeVisible()
   expect(f.data.dishes.find(r => r.id === 'dish-hair')?.name).toBe('Test Haircut')
 })
+
+
+test('分类选择位于管理操作上方且切换时保持工作区位置', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: /^Categories/ }).click()
+
+  const choices = page.locator('.ndjc-apk-admin-categories-flow-row')
+  const selected = page.locator('.ndjc-apk-admin-categories-selected-row')
+  const actions = page.locator('.ndjc-apk-admin-categories-action-row')
+  await expect(choices.getByRole('button', { name: 'Hair', exact: true })).toBeVisible()
+  const positions = () => page.evaluate(() => {
+    const scroll = document.querySelector('.ndjc-apk-admin-categories-scroll-column')!
+    return ['.ndjc-apk-admin-categories-flow-row', '.ndjc-apk-admin-categories-selected-row',
+      '.ndjc-apk-admin-categories-action-row'].map(selector => {
+      const element = document.querySelector(selector)!
+      return element.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop
+    })
+  })
+  const before = await positions()
+  expect(before[0]).toBeLessThan(before[1])
+  expect(before[1]).toBeLessThan(before[2])
+  await choices.getByRole('button', { name: 'Hair', exact: true }).click()
+  await expect(selected).toContainText('Hair')
+  await expect(choices.getByRole('button', { name: 'Hair', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await choices.getByRole('button', { name: 'Care', exact: true }).click()
+  await expect(selected).toContainText('Care')
+  await expect(actions.getByRole('button', { name: 'Rename' })).toBeEnabled()
+  const after = await positions()
+  for (let i = 0; i < before.length; i++) expect(after[i]).toBeCloseTo(before[i], 0)
+})
