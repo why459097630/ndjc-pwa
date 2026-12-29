@@ -371,6 +371,15 @@ function isInlineBlurDataUrl(value?: string | null): value is string {
 }
 
 
+function sameSignedImage(previous: string, next: string): boolean {
+  try {
+    const a = new URL(previous)
+    const b = new URL(next)
+    return a.origin === b.origin && a.pathname === b.pathname &&
+      /^\/storage\/v1\/object\/sign\/(dish|chat|announcement)-images\//.test(a.pathname)
+  } catch { return false }
+}
+
 export function NdjcShimmerImage({
   src,
   alt,
@@ -410,7 +419,8 @@ export function NdjcShimmerImage({
   const [loaded, setLoaded] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
   const [lastLoadedSrc, setLastLoadedSrc] = React.useState('')
-  const retainedSrc = retainPrevious && cleanSrc && lastLoadedSrc && lastLoadedSrc !== cleanSrc ? lastLoadedSrc : ''
+  const retainedSrc = retainPrevious && cleanSrc && lastLoadedSrc !== cleanSrc &&
+    sameSignedImage(lastLoadedSrc, cleanSrc) ? lastLoadedSrc : ''
 
   React.useEffect(() => {
     let cancelled = false
@@ -418,6 +428,7 @@ export function NdjcShimmerImage({
     if (!cleanSrc) {
       setLoaded(false)
       setFailed(true)
+      setLastLoadedSrc('')
       return () => {
         cancelled = true
       }
@@ -741,6 +752,7 @@ export function ImageTile({
       >
         <NdjcShimmerImage
           src={cleanSrc}
+          retainPrevious
           alt={label}
           placeholderCornerRadius={APK_MEDIA_UI.imageEditRadius}
           contentScale="cover"

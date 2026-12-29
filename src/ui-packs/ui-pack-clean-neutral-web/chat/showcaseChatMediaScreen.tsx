@@ -177,12 +177,12 @@ export function ShowcaseChatMedia({
                       gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
                     }}
                   >
-                    {itemsInDay.map(item => {
+                    {itemsInDay.map((item, index) => {
                       const startIndex = allImagesSorted.indexOf(item.url)
 
                       return (
                         <button
-                          key={`${item.messageId}-${item.url}`}
+                          key={`${item.messageId}-${index}`}
                           type="button"
                           className="ndjc-chat-media-gallery-tile"
                           style={{
@@ -225,6 +225,7 @@ export function ShowcaseChatMedia({
                         >
                           <NdjcShimmerImage
                             src={item.url}
+                            retainPrevious
                             alt="Shared photo"
                             placeholderCornerRadius={APK_SHOWCASE_ITEM_UI.catalogCardRadius}
                             contentScale="cover"

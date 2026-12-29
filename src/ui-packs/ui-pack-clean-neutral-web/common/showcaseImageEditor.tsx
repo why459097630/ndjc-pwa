@@ -880,7 +880,7 @@ export function NdjcFullscreenImageViewerScreen({
 
               return (
                 <section
-                  key={`${url}-${index}`}
+                  key={index}
                   className="ndjc-fullscreen-image-pager-page"
                   style={{
                     position: 'relative',
@@ -948,6 +948,7 @@ export function NdjcFullscreenImageViewerScreen({
                   >
                     <NdjcShimmerImage
                       src={url}
+                      retainPrevious
                       alt="Preview"
                       placeholderCornerRadius={0}
                       contentScale="contain"

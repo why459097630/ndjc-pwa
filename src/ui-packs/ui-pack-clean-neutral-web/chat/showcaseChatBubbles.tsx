@@ -428,6 +428,7 @@ function NdjcChatSingleImageBubble({
     >
       <NdjcShimmerImage
         src={url}
+        retainPrevious
         alt="Chat image"
         placeholderCornerRadius={APK_CHAT_UI.imageRadius}
         contentScale="cover"
@@ -478,7 +479,7 @@ function NdjcChatImagesGridUi({
     >
       {cleanUrls.map((url, index) => (
         <div
-          key={`${url}-${index}`}
+          key={index}
           className="ndjc-chat-image-bubble-row"
           style={{
             width: '100%',

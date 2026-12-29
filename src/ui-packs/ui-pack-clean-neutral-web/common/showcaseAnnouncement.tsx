@@ -364,6 +364,7 @@ export function AnnouncementFeedCard({
           >
             <NdjcShimmerImage
               src={cleanCoverUrl}
+              retainPrevious
               alt="Announcement cover"
               className="ndjc-announcement-cover-image"
               placeholderCornerRadius={APK_ANNOUNCEMENT_UI.feedImageRadius}

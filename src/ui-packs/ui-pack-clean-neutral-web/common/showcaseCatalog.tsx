@@ -719,6 +719,7 @@ export function NdjcHomeStyleMediaCard({
           {cleanImageUrl ? (
             <NdjcShimmerImage
               src={cleanImageUrl}
+              retainPrevious
               alt={title}
               placeholderCornerRadius={APK_SHOWCASE_ITEM_UI.homeImageRadius}
               contentScale={APK_SHOWCASE_ITEM_UI.homeImageContentScale}
@@ -875,6 +876,7 @@ function CatalogProductCard({
       <span className="ndjc-catalog-item-media" style={apkCatalogItemMediaStyle}>
         <NdjcShimmerImage
           src={imageUrl}
+          retainPrevious
           alt={title}
           placeholderCornerRadius={APK_SHOWCASE_ITEM_UI.catalogImageRadius}
           contentScale="cover"
@@ -1165,6 +1167,7 @@ export function NdjcLinkedCatalogItemCard({
           {mediaContent != null ? mediaContent : available ? (
             <NdjcShimmerImage
               src={resolvedImageUrl}
+              retainPrevious
               alt={cleanTitle}
               placeholderCornerRadius={APK_SHOWCASE_ITEM_UI.catalogImageRadius}
               contentScale="cover"
