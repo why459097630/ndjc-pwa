@@ -459,10 +459,8 @@ export function DetailScreen({
     ? Math.min(Math.max(state.safeImageIndex, 0), cleanImages.length - 1)
     : 0
   const imageStripRef = React.useRef<HTMLDivElement | null>(null)
-  const descriptionRef = React.useRef<HTMLParagraphElement | null>(null)
   const [currentIndex, setCurrentIndex] = React.useState(safeStartIndex)
   const [descExpanded, setDescExpanded] = React.useState(false)
-  const [descriptionOverflows, setDescriptionOverflows] = React.useState(false)
   const [imagePreview, setImagePreview] = React.useState<{
     images: string[]
     startIndex: number
@@ -498,28 +496,13 @@ export function DetailScreen({
   const hasDiscount = Boolean(state.discountPrice?.trim())
   const cleanDescription = state.description.trim()
 
-  React.useLayoutEffect(() => {
-    const node = descriptionRef.current
-    if (!node || descExpanded) return
-    const measure = () => setDescriptionOverflows(node.scrollHeight > node.clientHeight + 1)
-    measure()
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
-    observer?.observe(node)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [cleanDescription, descExpanded])
-
   return (
 <NdjcUnifiedBackground
   topNav={{
     onBack: actions.onBack,
     onHome: actions.onBackToHome,
     iconOnly: true,
-    iconTint: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-    imageSurface: true
+    iconTint: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
   }}
 >
       <section className="ndjc-apk-detail" style={apkDetailRootStyle}>
@@ -660,7 +643,6 @@ export function DetailScreen({
                 <NdjcDetailHeroActionButton
                   label="Book"
                   ariaLabel="Book appointment"
-                  primary
                   icon={<NdjcAdminEntryIcon name="appointments" />}
                   onClick={actions.onBookAppointment}
                 />
@@ -710,10 +692,9 @@ export function DetailScreen({
 
             {cleanDescription ? (
               <section className="ndjc-apk-detail-section" style={apkDetailSectionStyle}>
-                <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.bodyText }}>Description</h2>
+                <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>Description</h2>
 
                 <p
-                  ref={descriptionRef}
                   style={{
                     ...apkDetailDescriptionStyle,
                     display: descExpanded ? 'block' : '-webkit-box',
@@ -725,13 +706,13 @@ export function DetailScreen({
                   {cleanDescription}
                 </p>
 
-                {descriptionOverflows || descExpanded ? <button
+                <button
                   type="button"
                   style={{ ...(apkDetailShowMoreButtonStyle), ...NDJC_TEXT_STYLES.button }}
                   onClick={() => setDescExpanded(value => !value)}
                 >
                   {descExpanded ? 'Show less' : 'Show more'}
-                </button> : null}
+                </button>
               </section>
             ) : null}
 
@@ -739,7 +720,7 @@ export function DetailScreen({
               <section className="ndjc-apk-detail-section" style={apkDetailSectionStyle}>
                 {state.category?.trim() ? (
                   <>
-                    <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.bodyText }}>Category</h2>
+                    <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>Category</h2>
 
                     <div style={apkDetailTagsRowStyle}>
                       <NdjcOptionTag>{state.category}</NdjcOptionTag>
