@@ -1,4 +1,5 @@
 import webpush from "npm:web-push@3.6.7";
+import { loadStorePushNotificationIcon } from "./pushNotificationIcon.ts";
 import { isAllowedAnnouncementPushToken } from "./announcementPushEndpoint.ts";
 
 const WEB_PUSH_TOKEN_PREFIX = "webpush:";
@@ -77,7 +78,7 @@ function buildWebPushPayload(title: string, body: string, data?: Record<string, 
     notification: {
       title: safeData.title,
       body: safeData.body,
-      icon: safeData.icon || "/icons/icon-192.png",
+      icon: safeData.notification_icon || safeData.icon || "/icons/icon-192.png",
       badge: safeData.badge || "/icons/icon-192.png",
     },
     data: safeData,
@@ -160,6 +161,13 @@ export async function sendToPushDevice(
     };
   }
 
-  return await sendToWebPush(token, title, body, platform, data, ttlSeconds);
+  const storeId = String(data?.store_id || data?.storeId || "").trim();
+  const icon = await loadStorePushNotificationIcon(
+    storeId,
+    Deno.env.get("SUPABASE_URL") || "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
+  );
+  const pushData = icon ? { ...data, notification_icon: icon, icon } : data;
+  return await sendToWebPush(token, title, body, platform, pushData, ttlSeconds);
 }
 

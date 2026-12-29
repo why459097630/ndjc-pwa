@@ -153,6 +153,7 @@ export type CloudStorePwaProfile = {
   merchantEmail: string
   shortName: string
   description: string
+  sourceIconUrl?: string
   notificationIconUrl: string
   icon192Url: string
   icon512Url: string
@@ -394,7 +395,8 @@ export function createUuidLikeId(): string {
 export function pickCloudStorePwaPushIconUrl(profile: CloudStorePwaProfile | null): string {
   if (!profile) return ''
 
-  return normalizePushNotificationImageUrl(profile.notificationIconUrl) ||
+  return normalizePushNotificationImageUrl(profile.sourceIconUrl) ||
+    normalizePushNotificationImageUrl(profile.notificationIconUrl) ||
     normalizePushNotificationImageUrl(profile.icon192Url) ||
     normalizePushNotificationImageUrl(profile.icon512Url)
 }

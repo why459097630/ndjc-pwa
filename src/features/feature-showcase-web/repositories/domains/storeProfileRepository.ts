@@ -88,6 +88,7 @@ export class StoreProfileRepository {
       merchantEmail: jsonString(raw, 'merchant_email'),
       shortName,
       description: jsonString(raw, 'description', `${appName} official PWA app.`),
+      sourceIconUrl: jsonString(raw, 'source_icon_url'),
       notificationIconUrl: jsonString(raw, 'notification_icon_url'),
       icon192Url: jsonString(raw, 'icon_192_url'),
       icon512Url: jsonString(raw, 'icon_512_url'),
@@ -183,7 +184,7 @@ export class StoreProfileRepository {
   async fetchStorePwaProfile(storeIdInput?: string | null): Promise<CloudStorePwaProfile | null> {
     const storeId = this.context.requireStoreId(storeIdInput)
     const query = [
-      'select=store_id,app_name,merchant_email,short_name,description,notification_icon_url,icon_192_url,icon_512_url,maskable_192_url,maskable_512_url,apple_touch_icon_url,theme_color,background_color,updated_at',
+      'select=store_id,app_name,merchant_email,short_name,description,source_icon_url,notification_icon_url,icon_192_url,icon_512_url,maskable_192_url,maskable_512_url,apple_touch_icon_url,theme_color,background_color,updated_at',
       `store_id=${this.context.encodeEq(storeId)}`,
       'limit=1'
     ].join('&')
