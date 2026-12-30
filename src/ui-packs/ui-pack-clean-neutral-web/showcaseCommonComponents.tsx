@@ -1032,6 +1032,13 @@ export function NdjcFilterIconButton({
       onPointerUp={() => setPressed(false)}
       onPointerCancel={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
+      onKeyDown={event => {
+        if (!disabled && (event.key === ' ' || event.key === 'Enter')) setPressed(true)
+      }}
+      onKeyUp={event => {
+        if (event.key === ' ' || event.key === 'Enter') setPressed(false)
+      }}
+      onBlur={() => setPressed(false)}
       style={{
         width: 48,
         minWidth: 48,
@@ -1044,14 +1051,18 @@ export function NdjcFilterIconButton({
         placeItems: 'center',
         color: disabled
           ? NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText
-          : isActive
+          : pressed
             ? NDJC_GLOBAL_UI_TOKENS.colors.surface
-            : NDJC_ADMIN_TOOL_UI.emphasis,
+            : isActive
+              ? NDJC_GLOBAL_UI_TOKENS.filterIconButton.selectedIcon
+              : NDJC_ADMIN_TOOL_UI.emphasis,
         background: disabled
           ? NDJC_UI_COLORS.navigationBackground
-          : isActive
-            ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
-            : NDJC_UI_COLORS.navigationBackground,
+          : pressed
+            ? NDJC_GLOBAL_UI_TOKENS.filterIconButton.pressedBackground
+            : isActive
+              ? NDJC_GLOBAL_UI_TOKENS.filterIconButton.selectedBackground
+              : NDJC_UI_COLORS.navigationBackground,
         boxShadow: `inset 0 0 0 1px ${NDJC_UI_COLORS.border}`,
         cursor: disabled ? 'default' : 'pointer',
         opacity: disabled ? 0.72 : 1,

@@ -36,6 +36,11 @@ export const APK_SHOWCASE_COLOR_TOKENS = {
 
 export const NDJC_GLOBAL_UI_TOKENS = {
   pageTitle: NDJC_PAGE_TITLE_SPACING,
+  filterIconButton: {
+    selectedBackground: '#E4E8FF',
+    selectedIcon: '#4355C5',
+    pressedBackground: '#596BDB'
+  },
   optionChip: {
     height: 26,
     radius: 999,
