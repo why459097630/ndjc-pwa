@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { drainPushQueue } from "../_shared/drainPushQueue.ts";
 import { pushDeliveryOutcome } from "../_shared/pushDeliveryPolicy.ts";
 import { sendToPushDevice } from "../_shared/webPush.ts";
 import { isAllowedAnnouncementPushToken } from "../_shared/announcementPushEndpoint.ts";
@@ -29,36 +30,43 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return Response.json({ error: "Not configured" }, { status: 503 });
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: leases, error } = await db.rpc("ndjc_claim_activity_push", { p_secret: secret });
-  if (error || !Array.isArray(leases) || !leases.every(isLease))
-    return Response.json({ error: "Claim failed" }, { status: error?.code === "42501" ? 403 : 503 });
-  const results = await Promise.all(leases.map(async (lease: Lease) => {
-    const { data: rows, error: readError } = await db.rpc("ndjc_get_activity_push", {
-      p_id: lease.delivery_id, p_lease: lease.lease_id
-    });
-    if (readError) return "retry";
-    const delivery: unknown = Array.isArray(rows) ? rows[0] : null;
-    let outcome: "sent" | "retry" | "dead" | "cancelled" = "cancelled";
-    let status = 0;
-    if (isDelivery(delivery)) {
-      if (!isAllowedAnnouncementPushToken(delivery.token)) outcome = "dead";
-      else {
-        try {
-          const [title, body] = activityPushCopy(delivery.payload);
-          const result = await sendToPushDevice(delivery.token, title, body, "web_push",
-            { ...delivery.payload, notification_id: lease.delivery_id }, 86400);
-          status = result.status;
-          const decision = pushDeliveryOutcome(result);
-          outcome = decision.outcome;
-          if (decision.removeSubscription) await db.from("push_devices").delete().eq("id", delivery.device_id)
-            .eq("store_id", delivery.store_id).eq("audience", delivery.audience).eq("token", delivery.token);
-        } catch { outcome = "retry"; }
+  const result = await drainPushQueue<Lease>({
+    batchSize: 8,
+    claim: async () => {
+      const { data, error } = await db.rpc("ndjc_claim_activity_push", { p_secret: secret });
+      if (error) return { leases: [], error };
+      if (!Array.isArray(data) || !data.every(isLease)) return { leases: [], error: { code: "invalid" } };
+      return { leases: data };
+    },
+    process: async (lease: Lease) => {
+      const { data: rows, error: readError } = await db.rpc("ndjc_get_activity_push", {
+        p_id: lease.delivery_id, p_lease: lease.lease_id
+      });
+      if (readError) return "retry";
+      const delivery: unknown = Array.isArray(rows) ? rows[0] : null;
+      let outcome: "sent" | "retry" | "dead" | "cancelled" = "cancelled";
+      let status = 0;
+      if (isDelivery(delivery)) {
+        if (!isAllowedAnnouncementPushToken(delivery.token)) outcome = "dead";
+        else {
+          try {
+            const [title, body] = activityPushCopy(delivery.payload);
+            const result = await sendToPushDevice(delivery.token, title, body, "web_push",
+              { ...delivery.payload, notification_id: lease.delivery_id }, 86400);
+            status = result.status;
+            const decision = pushDeliveryOutcome(result);
+            outcome = decision.outcome;
+            if (decision.removeSubscription) await db.from("push_devices").delete().eq("id", delivery.device_id)
+              .eq("store_id", delivery.store_id).eq("audience", delivery.audience).eq("token", delivery.token);
+          } catch { outcome = "retry"; }
+        }
       }
+      const { error: finishError } = await db.rpc("ndjc_finish_activity_push", {
+        p_id: lease.delivery_id, p_lease: lease.lease_id, p_result: outcome, p_status: status
+      });
+      return finishError ? "retry" : outcome;
     }
-    const { error: finishError } = await db.rpc("ndjc_finish_activity_push", {
-      p_id: lease.delivery_id, p_lease: lease.lease_id, p_result: outcome, p_status: status
-    });
-    return finishError ? "retry" : outcome;
-  }));
-  return Response.json({ claimed: results.length, sent: results.filter(x => x === "sent").length });
+  });
+  if (result.claimError) return Response.json({ error: "Claim failed" }, { status: result.claimError.code === "42501" ? 403 : 503 });
+  return Response.json({ claimed: result.claimed, sent: result.sent, failed: result.failed });
 });

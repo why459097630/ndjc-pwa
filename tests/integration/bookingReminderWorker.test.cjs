@@ -31,6 +31,7 @@ function createWorker(status, current = true) {
     exports: {}, Response, Request,
     Deno: { env: { get: () => 'configured' }, serve: fn => { handler = fn } },
     require: name => name.startsWith('npm:') ? { createClient: () => db } :
+      name.includes('drainPushQueue') ? require('../../supabase/functions/_shared/drainPushQueue.ts') :
       name.includes('pushDeliveryPolicy') ? require('../../supabase/functions/_shared/pushDeliveryPolicy.ts') : {
       sendToPushDevice: async (...args) => { sends.push(args); return { ok: status === 201, status } }
     }

@@ -23,6 +23,7 @@ function worker(deliveries, sendResult) {
     exports: {}, Response, Request,
     Deno: { env: { get: () => 'configured' }, serve: fn => { handler = fn } },
     require: name => name.startsWith('npm:') ? { createClient: () => db } :
+      name.includes('drainPushQueue') ? require('../../supabase/functions/_shared/drainPushQueue.ts') :
       name.includes('pushDeliveryPolicy') ? require('../../supabase/functions/_shared/pushDeliveryPolicy.ts') :
       name.includes('webPush') ? { sendToPushDevice: async (...args) => { sends.push(args); return sendResult } } :
       { isAllowedAnnouncementPushToken: token => token === 'allowed' }
