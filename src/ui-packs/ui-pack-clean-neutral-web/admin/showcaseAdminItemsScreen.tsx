@@ -308,6 +308,7 @@ export function ShowcaseAdminItems({
                 label="Search items"
                 placeholder="Search by item name"
                 singleLine
+                fieldHeightOverride={36}
                 leadingIcon={(
                   <NdjcSearchIcon />
                 )}
