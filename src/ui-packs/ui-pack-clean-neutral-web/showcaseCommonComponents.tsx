@@ -1054,14 +1054,14 @@ export function NdjcFilterIconButton({
           : pressed
             ? NDJC_GLOBAL_UI_TOKENS.colors.surface
             : isActive
-              ? NDJC_GLOBAL_UI_TOKENS.filterIconButton.selectedIcon
+              ? NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText
               : NDJC_ADMIN_TOOL_UI.emphasis,
         background: disabled
           ? NDJC_UI_COLORS.navigationBackground
           : pressed
-            ? NDJC_GLOBAL_UI_TOKENS.filterIconButton.pressedBackground
+            ? NDJC_GLOBAL_UI_TOKENS.optionChip.pressedBackground
             : isActive
-              ? NDJC_GLOBAL_UI_TOKENS.filterIconButton.selectedBackground
+              ? NDJC_GLOBAL_UI_TOKENS.optionChip.selectedBackground
               : NDJC_UI_COLORS.navigationBackground,
         boxShadow: `inset 0 0 0 1px ${NDJC_UI_COLORS.border}`,
         cursor: disabled ? 'default' : 'pointer',
