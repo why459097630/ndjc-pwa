@@ -26,7 +26,7 @@ test('商家打开所属会话并发送消息 @THREADS-01 @CHAT-01', async ({ co
   await page.getByRole('textbox', { name: 'Message', exact: true }).fill('Reply from merchant')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect.poll(() => f.data.chat_messages.filter((r) => r.text === 'Reply from merchant').length).toBe(1)
-  await expect(page.getByText('Reply from merchant', { exact: true })).toBeVisible()
+  await expect(page.locator('article').getByText('Reply from merchant', { exact: true })).toBeVisible()
 })
 
 test('空白消息不能发送 @CHAT-02', async ({ context, page }) => {

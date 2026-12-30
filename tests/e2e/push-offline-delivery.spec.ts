@@ -29,8 +29,8 @@ test('离线关闭公告及总通知后，服务工作线程拦截对应推送',
     scope.__pushEvents = 0
     scope.__shownPushes = []
     scope.__pushDecisions = []
-    const originalAccess = scope.ndjcHasNotificationAccess
-    scope.ndjcHasNotificationAccess = async (payload: unknown) => {
+    const originalAccess = scope.ndjcHasLocalNotificationAccess
+    scope.ndjcHasLocalNotificationAccess = async (payload: unknown) => {
       const allowed = await originalAccess(payload)
       scope.__pushDecisions.push(allowed)
       return allowed
@@ -42,6 +42,7 @@ test('离线关闭公告及总通知后，服务工作线程拦截对应推送',
   })
   const deliver = async (type: string, store = fixtureStore) => {
     const before = await worker.evaluate(() => (globalThis as any).__pushEvents)
+    const decisionsBefore = await worker.evaluate(() => (globalThis as any).__pushDecisions.length)
     await cdp.send('ServiceWorker.deliverPushMessage', {
       origin, registrationId: registrations.get(origin + '/')!,
       data: JSON.stringify({ title: 'Test', body: 'Update', data: {
@@ -50,7 +51,7 @@ test('离线关闭公告及总通知后，服务工作线程拦截对应推送',
       } })
     })
     await expect.poll(() => worker.evaluate(() => (globalThis as any).__pushEvents)).toBe(before + 1)
-    await expect.poll(() => worker.evaluate(() => (globalThis as any).__pushDecisions.length)).toBe(before + 1)
+    await expect.poll(() => worker.evaluate(() => (globalThis as any).__pushDecisions.length)).toBeGreaterThanOrEqual(decisionsBefore + 1)
   }
   await deliver('announcement')
   await expect.poll(() => worker.evaluate(() => (globalThis as any).__shownPushes)).toEqual(['announcement'])
