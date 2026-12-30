@@ -13,9 +13,8 @@ export const APK_CHAT_UI = {
   incomingBubble: '#E2E8F0',
   outgoingBubble: NDJC_UI_COLORS.accent,
   incomingBubbleBorder: '#CBD5E1',
-  incomingQuote: NDJC_UI_COLORS.navigationBackground,
-  outgoingQuote: '#475AC8',
-  outgoingQuoteRail: '#CBD5FF',
+  quoteBackground: NDJC_UI_COLORS.navigationBackground,
+  quoteBorder: '#CBD5E1',
   surface: NDJC_GLOBAL_UI_TOKENS.colors.surface,
   softSurface: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
   unavailableSurface: NDJC_GLOBAL_UI_TOKENS.colors.surfaceSoft,
@@ -629,7 +628,7 @@ export const apkQuotedProductBarStyle: React.CSSProperties = {
   gridTemplateColumns: 'minmax(0, 1fr) auto',
   gap: 8,
   color: APK_CHAT_UI.black,
-  background: APK_CHAT_UI.incomingQuote
+  background: APK_CHAT_UI.quoteBackground
 }
 
 export function apkChatQuoteBlockStyle(): React.CSSProperties {
@@ -641,7 +640,7 @@ export function apkChatQuoteBlockStyle(): React.CSSProperties {
     gridTemplateColumns: `${APK_CHAT_UI.quotedBarBorderWidth}px minmax(0, 1fr)`,
     gap: APK_CHAT_UI.quoteBlockGap,
     color: APK_CHAT_UI.black,
-    background: APK_CHAT_UI.incomingQuote,
+    background: APK_CHAT_UI.quoteBackground,
     boxSizing: 'border-box'
   }
 }

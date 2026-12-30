@@ -537,7 +537,7 @@ function NdjcComposerTextQuoteBar({
           gridTemplateColumns: 'minmax(0, 1fr) 32px',
           alignItems: 'stretch',
           color: APK_CHAT_UI.black,
-          backgroundColor: APK_CHAT_UI.incomingQuote,
+          backgroundColor: APK_CHAT_UI.quoteBackground,
           backgroundImage: `linear-gradient(to right, ${APK_CHAT_UI.brand} 0px, ${APK_CHAT_UI.brand} ${APK_CHAT_UI.quoteRailWidth}px, transparent ${APK_CHAT_UI.quoteRailWidth}px, transparent 100%)`,
           backgroundRepeat: 'no-repeat',
           backgroundSize: `${APK_CHAT_UI.quoteRailWidth}px calc(100% - 16px)`,
