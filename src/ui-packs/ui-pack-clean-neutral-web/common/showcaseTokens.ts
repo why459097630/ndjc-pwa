@@ -406,6 +406,7 @@ export const APK_EDIT_ITEM_UI = {
 
   fieldMinHeight: 48,
   fieldSingleLineHeight: 36,
+  fieldCompactMultilinePaddingY: 5,
   fieldRadius: NDJC_GLOBAL_UI_TOKENS.components.input.radius,
   fieldPaddingX: 14,
   fieldPaddingY: 11,

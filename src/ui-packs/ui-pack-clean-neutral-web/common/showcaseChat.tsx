@@ -3,7 +3,7 @@
 import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT } from './showcaseTextConfig'
 import React from 'react'
-import { NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
+import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
 
 export const APK_CHAT_UI = {
   black: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
@@ -51,11 +51,12 @@ export const APK_CHAT_UI = {
   draftPreviewCountPaddingY: 2,
   attachButtonSize: 40,
   attachIconSize: 22,
-  inputMinHeight: 42,
+  inputMinHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
   inputMaxHeight: 220,
   inputCorner: 14,
   inputPaddingX: 14,
-  inputPaddingY: 10,
+  inputPaddingY: APK_EDIT_ITEM_UI.fieldCompactMultilinePaddingY,
+  inputBorderWidth: APK_EDIT_ITEM_UI.fieldBorderWidth,
 
   timePillRadius: 999,
   timePillPaddingX: 12,

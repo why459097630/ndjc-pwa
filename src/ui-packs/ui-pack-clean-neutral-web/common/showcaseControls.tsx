@@ -646,9 +646,11 @@ export function NdjcTextField({
     minHeight: fieldFixedHeight ?? fieldMinHeight,
     height: fieldFixedHeight ?? undefined,
     maxHeight: fieldFixedHeight ?? undefined,
-    ...(fieldFixedHeight !== null && fieldFixedHeight < APK_EDIT_ITEM_UI.fieldMinHeight
-      ? { padding: '0 14px' }
-      : {}),
+    ...(isMultiline && compactMultiline
+      ? { padding: `${APK_EDIT_ITEM_UI.fieldCompactMultilinePaddingY}px ${APK_EDIT_ITEM_UI.fieldPaddingX}px` }
+      : fieldFixedHeight !== null && fieldFixedHeight < APK_EDIT_ITEM_UI.fieldMinHeight
+        ? { padding: '0 14px' }
+        : {}),
     boxSizing: 'border-box',
     display: 'grid',
     gridTemplateColumns: inputShellColumns,

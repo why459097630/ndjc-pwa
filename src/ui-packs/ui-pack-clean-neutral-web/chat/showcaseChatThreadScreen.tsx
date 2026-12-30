@@ -877,8 +877,9 @@ export function ShowcaseChatThread({
   )
 
   const resizeChatComposerTextarea = React.useCallback((textarea: HTMLTextAreaElement) => {
-    const minHeight = APK_CHAT_UI.inputMinHeight - APK_CHAT_UI.inputPaddingY * 2
-    const maxHeight = APK_CHAT_UI.inputMaxHeight - APK_CHAT_UI.inputPaddingY * 2
+    const verticalInsets = (APK_CHAT_UI.inputPaddingY + APK_CHAT_UI.inputBorderWidth) * 2
+    const minHeight = Math.max(24, APK_CHAT_UI.inputMinHeight - verticalInsets)
+    const maxHeight = APK_CHAT_UI.inputMaxHeight - verticalInsets
 
     textarea.style.height = 'auto'
 
@@ -1689,7 +1690,7 @@ export function ShowcaseChatThread({
                   </section>
                 ) : null}
 
-                <NdjcTextField className="ndjc-chat-composer-field" label="Message" hideLabel multiline compactMultiline nativeClassName="ndjc-chat-input" textareaRef={chatComposerTextareaRef}
+                <NdjcTextField className="ndjc-chat-composer-field" label="Message" hideLabel multiline compactMultiline fieldMinHeightOverride={APK_CHAT_UI.inputMinHeight} nativeClassName="ndjc-chat-input" textareaRef={chatComposerTextareaRef}
                   value={state.draft} placeholder={state.inputPlaceholder || 'Message'} onChange={actions.onDraftChange} />
 
                 <button
