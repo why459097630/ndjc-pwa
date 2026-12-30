@@ -1567,17 +1567,19 @@ export function NdjcSelectionCheckbox({
   checked,
   onClick,
   onCheckedChange,
-  shape = 'square',
+  tone = 'neutral',
   label = 'Select'
 }: {
   selected?: boolean
   checked?: boolean
-  shape?: 'square' | 'circle'
+  tone?: 'neutral' | 'brand'
   onClick?: () => void
   onCheckedChange?: (value: boolean) => void
   label?: string
 }) {
   const isChecked = checked ?? selected ?? false
+  const checkedColor = tone === 'brand' ? APK_CORE_UI.checkboxBrandCheckedColor : APK_CORE_UI.checkboxCheckedColor
+  const uncheckedColor = tone === 'brand' ? APK_CORE_UI.checkboxBrandUncheckedColor : APK_CORE_UI.checkboxUncheckedColor
   const [pressed, setPressed] = React.useState(false)
 
   function handleClick(event: React.MouseEvent<HTMLButtonElement>): void {
@@ -1595,13 +1597,13 @@ export function NdjcSelectionCheckbox({
         width: APK_CORE_UI.checkboxSize,
         height: APK_CORE_UI.checkboxSize,
         alignSelf: 'start',
-        border: `1.5px solid ${isChecked ? APK_CORE_UI.checkboxCheckedColor : APK_CORE_UI.checkboxUncheckedColor}`,
-        borderRadius: shape === 'circle' ? '50%' : APK_CORE_UI.checkboxRadius,
+        border: `${tone === 'brand' ? 1 : 1.5}px solid ${isChecked ? checkedColor : uncheckedColor}`,
+        borderRadius: APK_CORE_UI.checkboxRadius,
         padding: 0,
         display: 'grid',
         placeItems: 'center',
         color: APK_CORE_UI.checkboxCheckmarkColor,
-        background: isChecked ? APK_CORE_UI.checkboxCheckedColor : APK_CORE_UI.transparent,
+        background: isChecked ? checkedColor : APK_CORE_UI.transparent,
         boxShadow: 'none',
         transform: pressed ? `scale(${APK_CORE_UI.checkboxPressedScale})` : 'scale(1)',
         transition: 'transform 120ms ease',

@@ -279,6 +279,8 @@ export const APK_CORE_UI = {
   checkboxRadius: 6,
   checkboxCheckedColor: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
   checkboxUncheckedColor: '#b8c1be',
+  checkboxBrandCheckedColor: NDJC_UI_COLORS.accent,
+  checkboxBrandUncheckedColor: NDJC_UI_COLORS.sheetHandle,
   checkboxCheckmarkColor: NDJC_GLOBAL_UI_TOKENS.colors.surface,
   checkboxPressedScale: 0.965,
 
