@@ -161,6 +161,7 @@ export const apkAnnouncementFeedDividerStyle: React.CSSProperties = {
 export const apkAnnouncementMetaRowStyle: React.CSSProperties = {
   width: '100%',
   minWidth: 0,
+  minHeight: APK_ANNOUNCEMENT_UI.feedMetaTopPadding + APK_ANNOUNCEMENT_UI.feedExpandButtonSize,
   paddingTop: APK_ANNOUNCEMENT_UI.feedMetaTopPadding,
   display: 'flex',
   alignItems: 'center',

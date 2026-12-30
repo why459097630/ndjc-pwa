@@ -15,6 +15,19 @@ async function updates(page: Page) {
   await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Updates' }).click()
 }
 
+test('无正文草稿的卡片底部保持 47px', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await editor(page)
+  await page.locator('input[type=file]').setInputFiles(cover)
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  const card = page.locator('.ndjc-announcement-feed-card')
+  await expect(card.getByRole('button', { name: 'Edit draft' })).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Expand announcement' })).toHaveCount(0)
+  const cardBox = await card.boundingBox()
+  const coverBox = await card.getByRole('button', { name: 'Announcement cover' }).boundingBox()
+  expect(cardBox && coverBox && cardBox.y + cardBox.height - coverBox.y - coverBox.height).toBeCloseTo(47, 0)
+})
+
 test('草稿卡片的编辑和删除保留其他未保存内容', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await editor(page)
@@ -31,6 +44,9 @@ test('草稿卡片的编辑和删除保留其他未保存内容', async ({ conte
   const expandHeight = await card('First draft').getByRole('button', { name: 'Expand announcement' })
     .evaluate(element => element.getBoundingClientRect().height)
   expect(rowHeight).toBe(expandHeight + 6)
+  const cardBox = await card('First draft').boundingBox()
+  const coverBox = await card('First draft').getByRole('button', { name: 'Announcement cover' }).boundingBox()
+  expect(cardBox && coverBox && cardBox.y + cardBox.height - coverBox.y - coverBox.height).toBeCloseTo(47, 0)
   await expect(card('First draft').locator('.ndjc-announcement-body-text')).toHaveAttribute('aria-hidden', 'true')
   await card('First draft').getByRole('button', { name: 'Expand announcement' }).click()
   await expect(card('First draft').getByText('First draft', { exact: true })).toBeVisible()
