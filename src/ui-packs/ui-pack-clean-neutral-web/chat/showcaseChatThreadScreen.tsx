@@ -1565,7 +1565,7 @@ export function ShowcaseChatThread({
                   display: 'grid',
                   gridTemplateColumns: `${APK_CHAT_UI.attachButtonSize}px minmax(0, 1fr) ${APK_CHAT_UI.toolButtonWidth}px`,
                   gap: 8,
-                  alignItems: 'end',
+                  alignItems: 'center',
                   boxSizing: 'border-box'
                 }}
               >
