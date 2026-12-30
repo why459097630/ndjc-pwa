@@ -24,10 +24,11 @@ export const APK_MEDIA_UI = {
   uploadBorder: NDJC_UI_COLORS.border,
   uploadPressedBorder: NDJC_UI_COLORS.accent,
   uploadIconColor: NDJC_UI_COLORS.accent,
-  imageTileBg: '#f1f1f1',
-  imagePlaceholderBg: '#f1f1f1',
-  imageShimmerLight: '#f8fafc',
-  imageShimmerDark: '#f1f1f1',
+  imageTileBg: '#E5E8F4',
+  imagePlaceholderBg: '#E5E8F4',
+  imageShimmerLight: '#F3F5FF',
+  imageShimmerDark: '#E0E4F2',
+  imageFailureBg: '#E8EAF0',
   imageShimmerStart: -300,
   imageShimmerEnd: 900,
   imageShimmerBrushSize: 300,
@@ -76,8 +77,8 @@ export const APK_MEDIA_UI = {
   imageFailureIconSize: 28,
   imageFailureTextSize: NDJC_TEXT.sizes.small,
   imageFailureTextWeight: NDJC_TEXT.weights.medium,
-  imageFailureTextColor: 'rgba(0, 0, 0, 0.45)',
-  imageFailureIconColor: 'rgba(0, 0, 0, 0.32)',
+  imageFailureTextColor: '#64748B',
+  imageFailureIconColor: '#64748B',
   imageFailureGap: 6,
   imageFailurePadding: 10,
   shimmerDurationMs: 1100,
@@ -141,7 +142,7 @@ export const apkImageFailurePlaceholderStyle: React.CSSProperties = {
   padding: APK_MEDIA_UI.imageFailurePadding,
   boxSizing: 'border-box',
   overflow: 'hidden',
-  background: APK_MEDIA_UI.imagePlaceholderBg,
+  background: APK_MEDIA_UI.imageFailureBg,
   color: APK_MEDIA_UI.imageFailureTextColor,
   textAlign: 'center'
 }
@@ -526,7 +527,9 @@ export function NdjcShimmerImage({
           style={{
             ...apkImageFailurePlaceholderStyle,
             borderRadius: placeholderCornerRadius,
-            background: backgroundColor
+            background: backgroundColor === APK_MEDIA_UI.imagePlaceholderBg
+              ? APK_MEDIA_UI.imageFailureBg
+              : backgroundColor
           }}
           aria-hidden="true"
         >
