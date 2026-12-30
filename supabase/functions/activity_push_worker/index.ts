@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { pushDeliveryOutcome } from "../_shared/pushDeliveryPolicy.ts";
 import { sendToPushDevice } from "../_shared/webPush.ts";
 import { isAllowedAnnouncementPushToken } from "../_shared/announcementPushEndpoint.ts";
 
@@ -47,8 +48,9 @@ Deno.serve(async (req: Request) => {
           const result = await sendToPushDevice(delivery.token, title, body, "web_push",
             { ...delivery.payload, notification_id: lease.delivery_id }, 86400);
           status = result.status;
-          outcome = result.ok ? "sent" : [404, 410].includes(status) ? "dead" : "retry";
-          if (outcome === "dead") await db.from("push_devices").delete().eq("id", delivery.device_id)
+          const decision = pushDeliveryOutcome(result);
+          outcome = decision.outcome;
+          if (decision.removeSubscription) await db.from("push_devices").delete().eq("id", delivery.device_id)
             .eq("store_id", delivery.store_id).eq("audience", delivery.audience).eq("token", delivery.token);
         } catch { outcome = "retry"; }
       }

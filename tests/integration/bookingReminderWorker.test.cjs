@@ -30,7 +30,8 @@ function createWorker(status, current = true) {
   vm.runInNewContext(code, {
     exports: {}, Response, Request,
     Deno: { env: { get: () => 'configured' }, serve: fn => { handler = fn } },
-    require: name => name.startsWith('npm:') ? { createClient: () => db } : {
+    require: name => name.startsWith('npm:') ? { createClient: () => db } :
+      name.includes('pushDeliveryPolicy') ? require('../../supabase/functions/_shared/pushDeliveryPolicy.ts') : {
       sendToPushDevice: async (...args) => { sends.push(args); return { ok: status === 201, status } }
     }
   })
@@ -47,7 +48,7 @@ test('reminder worker sends only current bookings and removes only expired subsc
     assert.equal(response.status, 200)
     assert.equal(sends.length, 1)
     assert.equal(sends[0][4].appointment_id, 'booking')
-    assert.equal(calls.find(([name]) => name === 'ndjc_finish_booking_reminder')[1].p_result, outcome)
+    assert.equal(calls.find(([name]) => name === 'ndjc_finish_booking_reminder_status')[1].p_result, outcome)
     assert.deepEqual(deletes, [404, 410].includes(status) ? [
       ['push_devices', 'store_id', 'store'], ['push_devices', 'audience', 'appointment_client'],
       ['push_devices', 'token', 'old-token']

@@ -93,20 +93,22 @@ async function sendToWebPush(
   data?: Record<string, string>,
   ttlSeconds = 60,
 ): Promise<PushSendResult> {
-  if (!WEB_PUSH_VAPID_PUBLIC_KEY || !WEB_PUSH_VAPID_PRIVATE_KEY) {
-    throw new Error("Missing WEB_PUSH_VAPID_PUBLIC_KEY or WEB_PUSH_VAPID_PRIVATE_KEY.");
-  }
-
-  webpush.setVapidDetails(
-    WEB_PUSH_VAPID_SUBJECT,
-    WEB_PUSH_VAPID_PUBLIC_KEY,
-    WEB_PUSH_VAPID_PRIVATE_KEY,
-  );
-
-  const subscription = parseWebPushToken(token);
-  const payload = buildWebPushPayload(title, body, data);
   const platform = String(platformInput || "web_push").trim() || "web_push";
-
+  if (!WEB_PUSH_VAPID_PUBLIC_KEY || !WEB_PUSH_VAPID_PRIVATE_KEY) {
+    return { ok: false, status: 401, text: "Web Push VAPID configuration is missing.", provider: "web_push", platform };
+  }
+  try {
+    webpush.setVapidDetails(WEB_PUSH_VAPID_SUBJECT, WEB_PUSH_VAPID_PUBLIC_KEY, WEB_PUSH_VAPID_PRIVATE_KEY);
+  } catch {
+    return { ok: false, status: 401, text: "Web Push VAPID configuration is invalid.", provider: "web_push", platform };
+  }
+  let subscription: WebPushSubscriptionToken;
+  try {
+    subscription = parseWebPushToken(token);
+  } catch {
+    return { ok: false, status: 400, text: "Invalid Web Push subscription.", provider: "web_push", platform };
+  }
+  const payload = buildWebPushPayload(title, body, data);
   try {
     const result = await webpush.sendNotification(subscription, payload, {
       TTL: ttlSeconds,

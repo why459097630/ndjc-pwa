@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { pushDeliveryOutcome } from "../_shared/pushDeliveryPolicy.ts";
 import { sendToPushDevice } from "../_shared/webPush.ts";
 import { isAllowedAnnouncementPushToken } from "../_shared/announcementPushEndpoint.ts";
 
@@ -48,8 +49,9 @@ Deno.serve(async (req: Request) => {
                 target_audience: "announcement_subscriber", notification_id: lease.delivery_id
               }, 86400);
             status = result.status;
-            outcome = result.ok ? "sent" : [404, 410].includes(status) ? "dead" : "retry";
-            if (outcome === "dead") {
+            const decision = pushDeliveryOutcome(result);
+            outcome = decision.outcome;
+            if (decision.removeSubscription) {
               // A renewed token must survive a late response for the old token.
               await db.from("push_devices").delete().eq("id", delivery.device_id)
                 .eq("store_id", delivery.store_id).eq("audience", "announcement_subscriber")

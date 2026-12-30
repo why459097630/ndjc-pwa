@@ -2,15 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadStorePushNotificationIcon, selectPushNotificationIcon } from '../../supabase/functions/_shared/pushNotificationIcon.ts'
 
-test('push icon uses the uploaded original and falls back to generated icons', () => {
+test('push icon prefers the small generated icon and falls back safely', () => {
   const profile = {
     source_icon_url: 'https://storage.example/original.png',
     notification_icon_url: 'https://storage.example/notification.png',
     icon_192_url: 'https://storage.example/192.png',
     icon_512_url: 'https://storage.example/512.png'
   }
-  assert.equal(selectPushNotificationIcon(profile), profile.source_icon_url)
-  assert.equal(selectPushNotificationIcon({ ...profile, source_icon_url: 'javascript:bad' }), profile.notification_icon_url)
+  assert.equal(selectPushNotificationIcon(profile), profile.icon_192_url)
+  assert.equal(selectPushNotificationIcon({ ...profile, icon_192_url: 'javascript:bad' }), profile.notification_icon_url)
+  assert.equal(selectPushNotificationIcon({ source_icon_url: profile.source_icon_url }), profile.source_icon_url)
   assert.equal(selectPushNotificationIcon({ icon_192_url: 'https://storage.example/192.png' }), 'https://storage.example/192.png')
   assert.equal(selectPushNotificationIcon(null), '')
 })

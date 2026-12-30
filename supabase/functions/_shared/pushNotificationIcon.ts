@@ -17,10 +17,10 @@ function httpsImageUrl(value: unknown): string {
 
 export function selectPushNotificationIcon(profile: PushIconProfile | null): string {
   if (!profile) return ""
-  return httpsImageUrl(profile.source_icon_url) ||
+  return httpsImageUrl(profile.icon_192_url) ||
     httpsImageUrl(profile.notification_icon_url) ||
-    httpsImageUrl(profile.icon_192_url) ||
-    httpsImageUrl(profile.icon_512_url)
+    httpsImageUrl(profile.icon_512_url) ||
+    httpsImageUrl(profile.source_icon_url)
 }
 
 const iconCache = new Map<string, { url: string; expires: number }>()

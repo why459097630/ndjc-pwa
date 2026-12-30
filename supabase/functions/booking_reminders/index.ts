@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { pushDeliveryOutcome } from "../_shared/pushDeliveryPolicy.ts";
 import { sendToPushDevice } from "../_shared/webPush.ts";
 
 type Lease = { delivery_id: string; lease_id: string };
@@ -69,6 +70,7 @@ Deno.serve(async (request: Request) => {
     }
     const delivery: Delivery | undefined = response[0];
     let outcome: "sent" | "retry" | "dead" = "dead";
+    let status = 0;
     if (delivery) {
       try {
         const result = await sendToPushDevice(
@@ -88,8 +90,10 @@ Deno.serve(async (request: Request) => {
             badge: "/icons/push/appointment-badge.svg",
           },
         );
-        outcome = result.ok ? "sent" : [400, 404, 410].includes(result.status) ? "dead" : "retry";
-        if ([404, 410].includes(result.status)) {
+        status = result.status;
+        const decision = pushDeliveryOutcome(result);
+        outcome = decision.outcome;
+        if (decision.removeSubscription) {
           // Match the old token so a renewed subscription is never removed.
           await db.from("push_devices").delete().eq("store_id", delivery.store_id)
             .eq("audience", "appointment_client").eq("token", delivery.token);
@@ -98,10 +102,10 @@ Deno.serve(async (request: Request) => {
         outcome = "retry";
       }
     }
-    const { error: finishError } = await db.rpc("ndjc_finish_booking_reminder", {
+    const { error: finishError } = await db.rpc("ndjc_finish_booking_reminder_status", {
       p_id: lease.delivery_id,
       p_lease: lease.lease_id,
-      p_result: outcome,
+      p_result: outcome, p_status: status,
     });
     if (finishError || outcome === "retry") failed++;
     if (outcome === "sent") sent++;
