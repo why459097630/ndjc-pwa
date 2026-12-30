@@ -1393,6 +1393,7 @@ export function NdjcFilterBottomSheet({
                 type="number"
                 inputMode="decimal"
                 singleLine
+                fieldHeightOverride={36}
               />
 
               <NdjcTextField
@@ -1403,6 +1404,7 @@ export function NdjcFilterBottomSheet({
                 type="number"
                 inputMode="decimal"
                 singleLine
+                fieldHeightOverride={36}
               />
             </section>
           ) : null}
