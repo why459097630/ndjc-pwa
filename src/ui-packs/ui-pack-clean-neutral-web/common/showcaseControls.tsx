@@ -933,8 +933,9 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
         }
       }}
       style={{ ...ndjcFieldControlStyle(open, isError, disabled), display: 'flex', justifyContent: 'space-between',
-        ...(compact ? { height: 40, minHeight: 40, padding: '0 12px' } : {}),
-        ...(fieldHeightOverride !== undefined ? { height: fieldHeightOverride, minHeight: fieldHeightOverride, padding: '0 12px' } : {}),
+        height: fieldHeightOverride ?? APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+        minHeight: fieldHeightOverride ?? APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+        padding: compact || fieldHeightOverride !== undefined ? '0 12px' : '0 14px',
         ...(!isError && !disabled ? { borderColor: NDJC_UI_COLORS.border } : {}),
         gap: 12, textAlign: 'left', fontFamily: 'inherit', ...NDJC_TEXT_STYLES.input,
         color: disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.titleText, cursor: disabled ? 'default' : 'pointer' }}>
@@ -1365,8 +1366,8 @@ export const NDJC_ADMIN_TOOL_UI = {
   segmentedInnerHeight: 28,
   bulkActionHeight: 40,
   bulkActionRadius: 20,
-  actionButtonRadius: 12,
-  actionButtonHeight: 44
+  actionButtonRadius: 20,
+  actionButtonHeight: 40
 } as const
 
 export function apkAdminActionButtonStyle(

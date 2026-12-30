@@ -123,6 +123,8 @@ export function NdjcTimePicker({ label, value, onChange, disabled = false, isErr
       aria-invalid={isError || undefined} aria-haspopup="dialog" aria-expanded={open}
       onClick={show} style={{
         ...ndjcFieldControlStyle(open, isError, disabled),
+        height: APK_EDIT_ITEM_UI.fieldSingleLineHeight, minHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+        padding: '0 14px',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
         color: disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.titleText,
         cursor: disabled ? 'not-allowed' : 'pointer', textAlign: 'left', fontFamily: 'inherit'
