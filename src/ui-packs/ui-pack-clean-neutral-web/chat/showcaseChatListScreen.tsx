@@ -374,7 +374,7 @@ export function ShowcaseMerchantChatListScreen({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
+    headerBottomPadding: 12,
     collapsedHeaderBottomPadding: 8,
     measureKey: [
       threads.length,
@@ -514,7 +514,7 @@ export function ShowcaseMerchantChatListScreen({
                 flexDirection: 'column',
                 gap: chatListHeaderCollapsed
                   ? 4
-                  : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
+                  : 16,
 
               }}
             >

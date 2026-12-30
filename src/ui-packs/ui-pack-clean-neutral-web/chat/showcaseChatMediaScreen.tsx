@@ -51,7 +51,7 @@ export function ShowcaseChatMedia({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
+    headerBottomPadding: 12,
     listGap: 0,
     collapsedHeaderBottomPadding: 8 + APK_SHOWCASE_ITEM_UI.adminItemsListGap,
     measureKey: [

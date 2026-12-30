@@ -1441,7 +1441,7 @@ export function ShowcaseFavoritesScreen({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
+    headerBottomPadding: 12,
     collapsedHeaderBottomPadding: 8,
     measureKey: [
       state.items.length,
@@ -1564,7 +1564,7 @@ export function ShowcaseFavoritesScreen({
               flexDirection: 'column',
               gap: savedHeaderCollapsed
                 ? 4
-                : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
+                : 16,
 
             }}
           >

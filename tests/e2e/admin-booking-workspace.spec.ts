@@ -79,7 +79,7 @@ test('预约工作区三种视图保持员工宽度和筛选行高，日历按�
   const statusRow = (await row('Status').boundingBox())!
   const itemRow = (await row('Item').boundingBox())!
   const header = (await page.locator('.ndjc-admin-appointments-header-wrap').boundingBox())!
-  expect(header.y + header.height - itemRow.y - itemRow.height).toBeCloseTo(4, 0)
+  expect(header.y + header.height - itemRow.y - itemRow.height).toBeCloseTo(12, 0)
   await tabs.getByRole('tab', { name: 'Day' }).click()
   const dayStaff = (await staff.boundingBox())!
   const dayCalendar = (await page.getByRole('button', { name: 'Go to date' }).boundingBox())!

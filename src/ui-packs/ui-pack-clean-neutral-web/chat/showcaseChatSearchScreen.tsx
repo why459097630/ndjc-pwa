@@ -50,7 +50,7 @@ export function ShowcaseChatSearchResults({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
+    headerBottomPadding: 12,
     collapsedHeaderBottomPadding: 8,
     measureKey: [
       state.findQuery,
@@ -292,7 +292,7 @@ export function ShowcaseChatSearchResults({
               flexDirection: 'column',
               gap: chatSearchHeaderCollapsed
                 ? 4
-                : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap,
+                : 12,
 
             }}
           >

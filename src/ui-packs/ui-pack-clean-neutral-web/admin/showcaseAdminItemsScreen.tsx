@@ -121,7 +121,7 @@ export function ShowcaseAdminItems({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
+    headerBottomPadding: 12,
     collapsedHeaderBottomPadding: 8,
     measureKey: [
       state.dishes.length,
@@ -232,7 +232,7 @@ export function ShowcaseAdminItems({
     margin: '0 auto',
     display: 'flex',
     flexDirection: 'column',
-    gap: adminItemsHeaderCollapsed ? 4 : NDJC_GLOBAL_UI_TOKENS.pageTitle.contentGap
+    gap: adminItemsHeaderCollapsed ? 4 : 16
   }}
 >
 <section
