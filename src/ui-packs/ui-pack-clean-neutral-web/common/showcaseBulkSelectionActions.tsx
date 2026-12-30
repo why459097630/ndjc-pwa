@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { NdjcTwoColumnGrid } from './showcaseLayout'
-import { NdjcSecondaryButton } from './showcaseControls'
+import { NdjcControlPillButton } from './showcaseControls'
 
 export function NdjcBulkSelectionActions({ selectedCount, onClear, onDelete, className, deleteDisabled, deleteLabel }: {
   selectedCount: number
@@ -14,9 +14,9 @@ export function NdjcBulkSelectionActions({ selectedCount, onClear, onDelete, cla
 }) {
   const disabled = selectedCount <= 0
   return <NdjcTwoColumnGrid className={className}>
-    <NdjcSecondaryButton fullWidth disabled={disabled} onClick={onClear}>Clear</NdjcSecondaryButton>
-    <NdjcSecondaryButton fullWidth disabled={disabled || deleteDisabled} onClick={onDelete}>
+    <NdjcControlPillButton tone="adminSecondary" shape="bulkAction" fullWidth disabled={disabled} onClick={onClear}>Clear</NdjcControlPillButton>
+    <NdjcControlPillButton tone="adminSecondary" shape="bulkAction" fullWidth disabled={disabled || deleteDisabled} onClick={onDelete}>
       {deleteLabel ?? `Delete ${selectedCount}`}
-    </NdjcSecondaryButton>
+    </NdjcControlPillButton>
   </NdjcTwoColumnGrid>
 }

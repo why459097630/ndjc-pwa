@@ -199,8 +199,8 @@ export const NDJC_GLOBAL_UI_TOKENS = {
       ...NDJC_TEXT_STYLES.button
     },
     input: {
-      height: 48,
-      radius: 16,
+      height: 36,
+      radius: 18,
       fontSize: NDJC_TEXT.sizes.body
     }
   },
@@ -405,7 +405,7 @@ export const APK_EDIT_ITEM_UI = {
   sectionCardGap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent,
 
   fieldMinHeight: 48,
-  fieldSingleLineHeight: 36,
+  fieldSingleLineHeight: NDJC_GLOBAL_UI_TOKENS.components.input.height,
   fieldCompactMultilinePaddingY: 5,
   fieldRadius: NDJC_GLOBAL_UI_TOKENS.components.input.radius,
   fieldPaddingX: 14,

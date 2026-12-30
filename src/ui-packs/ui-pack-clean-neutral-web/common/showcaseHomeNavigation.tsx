@@ -239,8 +239,8 @@ export function SortNavEqualItem({
         style={{
           width: '100%',
           minWidth: 0,
-          height: dense ? 24 : 28,
-          minHeight: dense ? 24 : 28,
+          height: dense ? 24 : NDJC_ADMIN_TOOL_UI.segmentedInnerHeight,
+          minHeight: dense ? 24 : NDJC_ADMIN_TOOL_UI.segmentedInnerHeight,
           border: 0,
           borderRadius: NDJC_ADMIN_TOOL_UI.segmentedInnerRadius,
           padding: compact ? '0 1px' : '0 10px',
@@ -328,7 +328,7 @@ export function SortRow({
         className="ndjc-sort-row ndjc-sort-row-segmented"
         style={{
           width: '100%',
-          height: dense ? 32 : 36,
+          height: dense ? 32 : APK_EDIT_ITEM_UI.fieldSingleLineHeight,
           padding: 4,
           boxSizing: 'border-box',
           display: 'grid',

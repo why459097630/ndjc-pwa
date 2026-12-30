@@ -1360,8 +1360,11 @@ export const NDJC_ADMIN_TOOL_UI = {
   weakText: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
   disabledBg: NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
   white: NDJC_GLOBAL_UI_TOKENS.colors.surface,
-  segmentedOuterRadius: 14,
-  segmentedInnerRadius: 11,
+  segmentedOuterRadius: APK_EDIT_ITEM_UI.fieldRadius,
+  segmentedInnerRadius: 14,
+  segmentedInnerHeight: 28,
+  bulkActionHeight: 40,
+  bulkActionRadius: 20,
   actionButtonRadius: 12,
   actionButtonHeight: 44
 } as const
@@ -1509,7 +1512,7 @@ export function NdjcControlPillButton({
   isLoading?: boolean
   tone?: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'adminSecondary' | 'text'
   fullWidth?: boolean
-  shape?: 'adminAction'
+  shape?: 'adminAction' | 'bulkAction'
 }) {
   const isActive = active ?? selected ?? false
   const blocked = Boolean(disabled || isLoading)
@@ -1525,6 +1528,11 @@ export function NdjcControlPillButton({
           height: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
           minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
           borderRadius: NDJC_ADMIN_TOOL_UI.actionButtonRadius,
+          boxSizing: 'border-box'
+        } : shape === 'bulkAction' ? {
+          height: NDJC_ADMIN_TOOL_UI.bulkActionHeight,
+          minHeight: NDJC_ADMIN_TOOL_UI.bulkActionHeight,
+          borderRadius: NDJC_ADMIN_TOOL_UI.bulkActionRadius,
           boxSizing: 'border-box'
         } : {}),
         ...NDJC_TEXT_STYLES.button

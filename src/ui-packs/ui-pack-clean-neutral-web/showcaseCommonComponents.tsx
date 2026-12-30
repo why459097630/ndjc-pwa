@@ -1042,8 +1042,8 @@ export function NdjcFilterIconButton({
       style={{
         width: 48,
         minWidth: 48,
-        height: 36,
-        minHeight: 36,
+        height: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+        minHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
         border: 0,
         borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
         padding: 0,
