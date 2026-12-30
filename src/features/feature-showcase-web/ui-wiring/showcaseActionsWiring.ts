@@ -195,6 +195,7 @@ export function createNoopChatActions(
 
   return {
     ...bottomNavigation,
+    onSaveScrollPosition: noop,
     onCopy: noopStringString,
     onUseProductCardAsPending: noop,
     onJumpToMessage: noopString,

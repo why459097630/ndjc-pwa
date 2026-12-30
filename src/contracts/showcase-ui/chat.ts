@@ -109,7 +109,14 @@ export type ShowcaseChatThreadSummaryUi = {
   avatarUrl: string | null
 }
 
+export type ShowcaseChatScrollPosition = {
+  messageId: string | null
+  offset: number
+  scrollTop: number
+}
+
 export type ShowcaseChatUiState = {
+  scrollRestorePosition?: ShowcaseChatScrollPosition | null
   initialListLoading?: boolean
   title: string
   subtitle: string
@@ -154,6 +161,7 @@ export type ShowcaseChatUiState = {
 }
 
 export type ShowcaseChatActions = ShowcaseBottomNavigationActions & {
+  onSaveScrollPosition: (position: ShowcaseChatScrollPosition | null) => void
   onCopy: (label: string, text: string) => void
   onUseProductCardAsPending: (product: ShowcaseChatProductShare) => void
   onUseAppointmentCardAsPending: (appointment: ShowcaseChatAppointmentShare) => void

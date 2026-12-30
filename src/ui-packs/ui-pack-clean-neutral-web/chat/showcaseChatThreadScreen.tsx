@@ -61,6 +61,7 @@ export function NdjcConversationPageScaffold({
   wrapWithUnifiedBackground = true,
   fillContentWhenEmpty = false,
   contentScrollKey,
+  contentBodyRef,
   contentAutoScrollToBottom = true,
   contentForceScrollToBottomSignal = 0,
   contentPreserveScrollAnchorKey = null,
@@ -85,13 +86,15 @@ export function NdjcConversationPageScaffold({
   wrapWithUnifiedBackground?: boolean
   fillContentWhenEmpty?: boolean
   contentScrollKey?: string | number | null
+  contentBodyRef?: React.RefObject<HTMLElement | null>
   contentAutoScrollToBottom?: boolean
   contentForceScrollToBottomSignal?: string | number | null
   contentPreserveScrollAnchorKey?: string | number | null
   contentTrailingSpacerHeight?: number
   onContentScroll?: (event: React.UIEvent<HTMLElement>) => void
 }) {
-  const bodyRef = React.useRef<HTMLElement | null>(null)
+  const internalBodyRef = React.useRef<HTMLElement | null>(null)
+  const bodyRef = contentBodyRef ?? internalBodyRef
   const preserveScrollAnchorRef = React.useRef<{
     key: string | number | null
     scrollHeight: number
@@ -1057,7 +1060,49 @@ export function ShowcaseChatThread({
     setAppointmentDetailsSelection(appointment)
   }
 
-  const [chatIsNearBottom, setChatIsNearBottom] = React.useState(true)
+  const chatBodyRef = React.useRef<HTMLElement | null>(null)
+  const restoredPositionRef = React.useRef<typeof state.scrollRestorePosition>(null)
+  const [chatIsNearBottom, setChatIsNearBottom] = React.useState(!state.scrollRestorePosition)
+
+  function saveChatScrollPosition(): void {
+    const body = chatBodyRef.current
+    if (!body) return
+
+    const top = body.getBoundingClientRect().top
+    const messages = body.querySelectorAll<HTMLElement>('[id^="chat-message-"]')
+    const firstVisible = Array.from(messages).find(message => message.getBoundingClientRect().bottom > top)
+    actions.onSaveScrollPosition({
+      messageId: firstVisible?.id.slice('chat-message-'.length) || null,
+      offset: firstVisible ? firstVisible.getBoundingClientRect().top - top : 0,
+      scrollTop: body.scrollTop
+    })
+  }
+
+  React.useLayoutEffect(() => {
+    const position = state.scrollRestorePosition
+    const body = chatBodyRef.current
+    if (!position || !body || !state.messages.length || restoredPositionRef.current === position) return
+
+    // A selected search result takes precedence over the saved reading position.
+    if (state.scrollToMessageId && state.scrollToMessageSignal) {
+      restoredPositionRef.current = position
+      actions.onSaveScrollPosition(null)
+      return
+    }
+
+    const target = position.messageId ? document.getElementById('chat-message-' + position.messageId) : null
+    if (target && body.contains(target)) {
+      body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - position.offset
+    } else {
+      body.scrollTop = position.scrollTop
+    }
+
+    restoredPositionRef.current = position
+    const distance = body.scrollHeight - body.clientHeight - body.scrollTop
+    setChatIsNearBottom(distance <= 120)
+    actions.onSaveScrollPosition(null)
+  }, [state.scrollRestorePosition, state.messages.length, state.scrollToMessageId, state.scrollToMessageSignal, actions])
+
 
   const chatScrollKey = [
     state.messages[state.messages.length - 1]?.id || 'empty',
@@ -1210,6 +1255,7 @@ export function ShowcaseChatThread({
         contentPaddingBottom={0}
         contentPaddingX={APK_CHAT_UI.bodyPaddingX}
         verticalItemSpacing={APK_CHAT_UI.messageRowGap}
+        contentBodyRef={chatBodyRef}
         contentScrollKey={chatShouldBlockAutoScrollToBottom ? null : chatScrollKey}
         contentAutoScrollToBottom={chatShouldAutoScrollToBottom}
         contentForceScrollToBottomSignal={state.scrollToBottomSignal}
@@ -1601,6 +1647,7 @@ export function ShowcaseChatThread({
                       variant="plus"
                       onClick={() => {
                         setPlusMenuExpanded(false)
+                        saveChatScrollPosition()
                         actions.onOpenMediaGallery()
                       }}
                     >
@@ -1612,6 +1659,7 @@ export function ShowcaseChatThread({
                       variant="plus"
                       onClick={() => {
                         setPlusMenuExpanded(false)
+                        saveChatScrollPosition()
                         actions.onOpenSearchResults()
                       }}
                     >

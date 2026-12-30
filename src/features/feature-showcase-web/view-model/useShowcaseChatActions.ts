@@ -56,6 +56,8 @@ type ShowcaseChatActionObjectsContext = Pick<ReturnType<typeof useShowcaseChatSt
   merchantSession: MerchantAuthSession | null
   isAdminLoggedIn: boolean
   previousScreen: ShowcaseScreenName
+  saveChatScrollPosition: (position: import('@/contracts/showcase-ui').ShowcaseChatScrollPosition | null) => void
+  requestChatScrollRestore: () => void
   chatMediaLoadSeqRef: { current: number }
   chatMediaPagination: ShowcasePaginationRuntimeState
   chatMediaBackTargetRef: { current: ShowcaseScreenName }
@@ -3068,6 +3070,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   }
 
   function chatCloseSearchResults(): void {
+    if (chatSearchBackTargetRef.current === ShowcaseScreens.Chat) ctx.requestChatScrollRestore()
     const domainState = closeFindInDomain({
       ...buildCurrentChatDomainState(),
       findQuery: '',
@@ -3335,6 +3338,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
   }
 
   function chatCloseMediaGallery(): void {
+    if (chatMediaBackTargetRef.current === ShowcaseScreens.Chat) ctx.requestChatScrollRestore()
     chatMediaLoadSeqRef.current += 1
     setChatMediaPreviewUrls([])
     setChatMediaPreviewIndex(0)
@@ -3562,6 +3566,7 @@ export function createShowcaseChatActionObjects(ctx: ShowcaseChatActionObjectsCo
 
   const chatActions: ShowcaseChatActions = {
     ...ctx.bottomNavigationActions,
+    onSaveScrollPosition: ctx.saveChatScrollPosition,
 
     onCopy: ctx.copyText,
 

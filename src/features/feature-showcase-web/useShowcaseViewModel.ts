@@ -387,6 +387,11 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   })
   const renderCountRef = useRef(0)
   const currentScreenRef = useRef<ShowcaseScreenName>(screen)
+  const chatScrollPositionRef = useRef<{
+    conversationId: string
+    position: import('@/contracts/showcase-ui').ShowcaseChatScrollPosition
+    restore: boolean
+  } | null>(null)
   renderCountRef.current += 1
 
   if (renderCountRef.current % 50 === 0) {
@@ -1535,6 +1540,15 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     chatMediaActions,
     merchantChatListActions
   } = createShowcaseChatActionObjects({
+    saveChatScrollPosition: position => {
+      chatScrollPositionRef.current = position && activeConversationId
+        ? { conversationId: activeConversationId, position, restore: false }
+        : null
+    },
+    requestChatScrollRestore: () => {
+      const saved = chatScrollPositionRef.current
+      if (saved && saved.conversationId === activeConversationId) saved.restore = true
+    },
     chatListReadCacheRef,
     chatMediaReadCacheRef,
     chatListPagingRef,
@@ -4570,6 +4584,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   // Only display signed chat images. Keep the original references in messages and storage.
   const secureChatState = {
     ...chatState,
+    scrollRestorePosition: chatScrollPositionRef.current?.restore &&
+      chatScrollPositionRef.current.conversationId === activeConversationId
+      ? chatScrollPositionRef.current.position
+      : null,
     pendingProduct: chatState.pendingProduct ? resolveCatalogImageFields(chatState.pendingProduct, resolveCatalogImage) : null,
     pendingAppointment: chatPendingAppointmentWithImage ? resolveCatalogImageFields(chatPendingAppointmentWithImage, resolveCatalogImage) : null,
     composerQuoteDisplay: chatState.composerQuoteDisplay ? { ...chatState.composerQuoteDisplay,

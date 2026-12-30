@@ -55,4 +55,30 @@ test('打开长会话直接定位底部，不逐帧滑过历史消息', async ({
   })
   await page.waitForTimeout(250)
   expect(await body.evaluate(el => el.scrollTop)).toBeCloseTo(readingTop, 0)
+
+  async function readingAnchor() {
+    return body.evaluate(el => {
+      const top = el.getBoundingClientRect().top
+      const message = Array.from(el.querySelectorAll<HTMLElement>('[id^="chat-message-"]'))
+        .find(item => item.getBoundingClientRect().bottom > top)
+      return { id: message?.id, offset: message ? message.getBoundingClientRect().top - top : 0 }
+    })
+  }
+
+  const anchor = await readingAnchor()
+  expect(anchor.id).toBeTruthy()
+  for (const destination of ['Search messages', 'View photos']) {
+    await page.getByRole('button', { name: 'Attachments' }).click()
+    await page.getByRole('button', { name: destination }).click()
+    if (destination === 'Search messages') {
+      await page.getByPlaceholder('Search messages').fill('History')
+    }
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await expect(body).toBeVisible()
+    await expect.poll(async () => (await readingAnchor()).id).toBe(anchor.id)
+    await page.waitForTimeout(250)
+    const restored = await readingAnchor()
+    expect(restored.id).toBe(anchor.id)
+    expect(Math.abs(restored.offset - anchor.offset)).toBeLessThanOrEqual(2)
+  }
 })
