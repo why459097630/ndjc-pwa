@@ -646,9 +646,9 @@ export function NdjcTextField({
     minHeight: fieldFixedHeight ?? fieldMinHeight,
     height: fieldFixedHeight ?? undefined,
     maxHeight: fieldFixedHeight ?? undefined,
-    padding: fieldFixedHeight !== null && fieldFixedHeight < APK_EDIT_ITEM_UI.fieldMinHeight
-      ? '0 14px'
-      : undefined,
+    ...(fieldFixedHeight !== null && fieldFixedHeight < APK_EDIT_ITEM_UI.fieldMinHeight
+      ? { padding: '0 14px' }
+      : {}),
     boxSizing: 'border-box',
     display: 'grid',
     gridTemplateColumns: inputShellColumns,
