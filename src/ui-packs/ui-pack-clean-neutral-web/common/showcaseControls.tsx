@@ -1563,6 +1563,8 @@ export function NdjcSecondaryButton(props: {
 }
 
 export function NdjcSelectionCheckbox({
+  id,
+  role,
   selected,
   checked,
   onClick,
@@ -1571,6 +1573,8 @@ export function NdjcSelectionCheckbox({
   tone = 'neutral',
   label = 'Select'
 }: {
+  id?: string
+  role?: 'checkbox'
   selected?: boolean
   checked?: boolean
   tone?: 'neutral' | 'brand'
@@ -1593,7 +1597,9 @@ export function NdjcSelectionCheckbox({
 
   return (
     <button
+      id={id}
       type="button"
+      role={role}
       disabled={disabled}
       className={cx('ndjc-selection-checkbox', isChecked && 'is-selected')}
       style={{
@@ -1633,7 +1639,8 @@ export function NdjcSelectionCheckbox({
       }}
       onClick={handleClick}
       aria-label={label}
-      aria-pressed={isChecked}
+      aria-checked={role === 'checkbox' ? isChecked : undefined}
+      aria-pressed={role === 'checkbox' ? undefined : isChecked}
     >
       {isChecked ? '✓' : ''}
     </button>

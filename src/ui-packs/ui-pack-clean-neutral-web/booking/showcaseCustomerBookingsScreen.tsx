@@ -5,7 +5,7 @@ import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '.
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
-import { NdjcIconButton } from '../common/showcaseControls'
+import { NdjcIconButton, NdjcSelectionCheckbox } from '../common/showcaseControls'
 import { NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcCenteredListState } from '../common/showcaseLayout'
@@ -134,6 +134,7 @@ export function CustomerBookingDetails({
   cancellationSubmittingId?: string | null
   standalone?: boolean
 }) {
+  const cancelChoiceId = React.useId()
   const [cancelSelected, setCancelSelected] = React.useState(false)
   const [cancelConfirmOpen, setCancelConfirmOpen] = React.useState(false)
 
@@ -334,81 +335,40 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
                   subtitle="Select cancellation, then submit the change."
                 />
 
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={cancelSelected}
-                  disabled={isCancelling}
+                <div
                   className="ndjc-customer-booking-cancel-choice"
                   style={{
                     width: '100%',
                     minHeight: APK_EDIT_ITEM_UI.fieldMinHeight,
-                    border: 0,
-                    borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-                    padding: '0 2px',
                     boxSizing: 'border-box',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: APK_EDIT_ITEM_UI.fieldGap,
-                    color: isCancelling
-                      ? NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText
-                      : NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-                    background: 'transparent',
-                    boxShadow: 'none',
-                    cursor: isCancelling ? 'default' : 'pointer',
-                    appearance: 'none',
-                    WebkitAppearance: 'none',
-                    WebkitTapHighlightColor: 'transparent',
-                    touchAction: 'manipulation'
-                  }}
-                  onClick={() => {
-                    if (isCancelling) return
-                    setCancelSelected(value => !value)
+                    gap: APK_EDIT_ITEM_UI.fieldGap
                   }}
                 >
-<span
-  aria-hidden="true"
-  style={{
-    position: 'relative',
-    width: 20,
-    height: 20,
-    minWidth: 20,
-    borderRadius: 999,
-    boxSizing: 'border-box',
-    display: 'block',
-    border: `1.5px solid ${
-      cancelSelected
-        ? APK_APPOINTMENT_UI.brand
-        : NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText
-    }`,
-    background: cancelSelected
-      ? APK_APPOINTMENT_UI.brand
-      : 'transparent',
-    transition: 'background 140ms ease, border-color 140ms ease'
-  }}
->
-  {cancelSelected ? (
-    <span
-      style={{
-        position: 'absolute',
-        left: '50%',
-        top: '50%',
-        width: 7,
-        height: 7,
-        borderRadius: 999,
-        background: '#ffffff',
-        transform: 'translate(-50%, -50%)'
-      }}
-    />
-  ) : null}
-</span>
-
-                  <span
+                  <span style={{ display: 'flex', alignItems: 'center' }}>
+                    <NdjcSelectionCheckbox
+                      id={cancelChoiceId}
+                      role="checkbox"
+                      tone="brand"
+                      label="Cancel this booking"
+                      checked={cancelSelected}
+                      disabled={isCancelling}
+                      onCheckedChange={setCancelSelected}
+                    />
+                  </span>
+                  <label
+                    htmlFor={cancelChoiceId}
                     style={{
+                      flex: 1,
                       minWidth: 0,
-                      color: cancelSelected
-                        ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
-                        : APK_EDIT_ITEM_UI.body70,
+                      minHeight: APK_EDIT_ITEM_UI.fieldMinHeight,
+                      display: 'flex',
+                      alignItems: 'center',
+                      cursor: isCancelling ? 'default' : 'pointer',
+                      color: isCancelling
+                        ? NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText
+                        : cancelSelected ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis : APK_EDIT_ITEM_UI.body70,
                       fontSize: APK_EDIT_ITEM_UI.bodyMediumFontSize,
                       lineHeight: APK_EDIT_ITEM_UI.bodyMediumLineHeight,
                       fontWeight: NDJC_TEXT.weights.medium,
@@ -416,8 +376,8 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
                     }}
                   >
                     Cancel this booking
-                  </span>
-                </button>
+                  </label>
+                </div>
 
                 {item.deposit?.state === 'paid' && (
                   <div style={{ display: 'grid', gap: 3, color: APK_EDIT_ITEM_UI.body70,
