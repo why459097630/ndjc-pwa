@@ -3,7 +3,8 @@
 import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
-import { NdjcTwoColumnGrid, NdjcListContent, NdjcCardBackButton } from '../common/showcaseLayout'
+import { NdjcTwoColumnGrid, NdjcListContent } from '../common/showcaseLayout'
+import { NdjcIconButton } from '../common/showcaseControls'
 import { NdjcConversationTimePill } from '../showcaseChatScreens'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
@@ -50,29 +51,28 @@ function AnnouncementDraftCard({
       <AnnouncementFeedCard
         card={item}
         coverUrl={item.feedCoverUrl !== undefined ? item.feedCoverUrl : item.coverUrl}
-        forceExpand
-        showExpandControl={false}
-        metaLabel="Draft"
         onOpenAnnouncement={onEdit}
         onExpandAnnouncement={() => {}}
         onOpenImagePreview={onOpenImage}
-        footerActions={
-          <>
-            <NdjcCardBackButton
-              iconOnly
-              label="Edit draft"
-              iconTint={NDJC_GLOBAL_UI_TOKENS.colors.textMuted}
-              icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 20 4.5-1 11-11-3.5-3.5-11 11L4 20Z M14.5 6l3.5 3.5" /></svg>}
+        leadingActions={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <NdjcIconButton
+              aria-label="Edit draft"
+              style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}
+              disabled={disabled}
               onClick={disabled ? undefined : onEdit}
-            />
-            <NdjcCardBackButton
-              iconOnly
-              label="Delete draft"
-              iconTint={NDJC_GLOBAL_UI_TOKENS.colors.textMuted}
-              icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" /></svg>}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 20 4.5-1 11-11-3.5-3.5-11 11L4 20Z M14.5 6l3.5 3.5" /></svg>
+            </NdjcIconButton>
+            <NdjcIconButton
+              aria-label="Delete draft"
+              style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}
+              disabled={disabled}
               onClick={disabled ? undefined : onDelete}
-            />
-          </>
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" /></svg>
+            </NdjcIconButton>
+          </div>
         }
       />
     </section>
