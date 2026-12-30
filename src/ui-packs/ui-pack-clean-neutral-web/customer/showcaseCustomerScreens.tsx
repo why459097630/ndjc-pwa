@@ -259,6 +259,7 @@ export function ShowcaseHome({
                 onChange={actions.onSearchQueryChange}
                 placeholder="Search by item name"
                 singleLine
+                fieldHeightOverride={36}
                 leadingIcon={(
                   <NdjcSearchIcon />
                 )}
@@ -1643,6 +1644,7 @@ export function ShowcaseFavoritesScreen({
                 onChange={actions.onQueryChange}
                 placeholder="Search saved"
                 singleLine
+                fieldHeightOverride={36}
                 leadingIcon={(
                   <NdjcSearchIcon />
                 )}
