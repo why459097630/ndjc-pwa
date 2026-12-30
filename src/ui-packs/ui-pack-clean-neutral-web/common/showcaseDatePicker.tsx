@@ -47,7 +47,7 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
   disabled?: boolean
   isError?: boolean
   todayValue?: string
-  availability?: { status: 'loading' | 'ready' | 'error'; dates: readonly string[]; onRetry?: () => void }
+  availability?: { status: 'loading' | 'ready' | 'error'; dates: readonly string[]; refreshFailed?: boolean; onRetry?: () => void }
   open?: boolean
   onOpenChange?: (open: boolean) => void
   renderTrigger?: (props: { ref: React.RefObject<HTMLButtonElement | null>; open: boolean; show: () => void }) => React.ReactNode
@@ -164,6 +164,10 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
     {availability?.status === 'loading' && <span role="status">Loading booking dates...</span>}
     {availability?.status === 'error' && <div role="alert" style={{ display: 'grid', gap: 8 }}>
       <span>Unable to load booking dates.</span>
+      {availability.onRetry && <NdjcPillButton selected={false} onClick={availability.onRetry}>Retry</NdjcPillButton>}
+    </div>}
+    {availability?.refreshFailed && <div role="alert" style={{ display: 'grid', gap: 8 }}>
+      <span>Unable to refresh booking dates. Showing saved dates.</span>
       {availability.onRetry && <NdjcPillButton selected={false} onClick={availability.onRetry}>Retry</NdjcPillButton>}
     </div>}
     {availability?.status === 'ready' && !availability.dates.length && <span role="status">No booking dates available.</span>}

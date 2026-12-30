@@ -771,7 +771,7 @@ return (
                 <BookingDateFilterPicker label="Open calendar filter"
                   value={state.selectedDateFilter === 'All' ? '' : state.selectedDateFilter}
                   scope={actions.calendarDateScope} filters={[state.selectedStatusFilter, state.selectedServiceFilter]}
-                  load={actions.onLoadCalendarDates} onChange={value => actions.onDateFilterChange(value || 'All')} />
+                  load={actions.onLoadCalendarDates} cache={actions.calendarDateCache} onChange={value => actions.onDateFilterChange(value || 'All')} />
               </div>
 
               <AppointmentFilterRow

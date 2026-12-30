@@ -21,6 +21,7 @@ import {
   SHOWCASE_PAGE_SIZE
 } from './showcaseCloudConfig'
 import { formatSyncNoticeLabel } from './sync/showcaseSyncDomain';
+import { ShowcaseBookingDateCache } from './booking/showcaseBookingDateCache'
 import { addCalendarDays, buildCalendarEntries } from './booking/showcaseBookingCalendarDomain'
 import { ShowcaseReadCache, showcaseReadKey } from './view-model/showcaseReadCache'
 import { clearCustomerBookingSnapshots } from './view-model/showcaseCustomerBookingCache'
@@ -1045,6 +1046,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
       publicPage && publicPage.nextOffset > SHOWCASE_PAGE_SIZE.publicAnnouncements ||
       merchantPage && merchantPage.nextOffset > SHOWCASE_PAGE_SIZE.adminAnnouncements)
   }
+  const bookingDateCacheRef = useRef(new ShowcaseBookingDateCache())
   const bookingReadCacheRef = useRef(new ShowcaseReadCache<ShowcasePagedRead<CloudAppointmentRequest>>())
   const calendarReadCacheRef = useRef(new ShowcaseReadCache<BookingCalendarData>())
   const employeeReadCacheRef = useRef(new ShowcaseReadCache<unknown>())
@@ -1053,6 +1055,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   if (bookingListRequestSeqRef.current.identity !== bookingIdentity) {
     bookingListRequestSeqRef.current = { storeId, identity: bookingIdentity, merchant: 0, customer: 0, merchantRefreshing: null, customerRefreshing: null, merchantMore: null, customerMore: null }
     bookingReadCacheRef.current.clear()
+    bookingDateCacheRef.current.clear(false)
     calendarReadCacheRef.current.clear()
     employeeReadCacheRef.current.clear()
     chatListReadCacheRef.current.clear()
@@ -1065,6 +1068,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     bookingListRequestSeqRef.current.merchant += 1
     bookingListRequestSeqRef.current.customer += 1
     bookingReadCacheRef.current.clear()
+    bookingDateCacheRef.current.clear()
     clearCustomerBookingSnapshots(storeId, clientId)
     calendarReadCacheRef.current.clear()
   }
@@ -3261,6 +3265,7 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     calendarRequestsRef,
     bookingListRequestSeqRef,
     bookingReadCacheRef,
+    bookingDateCache: bookingDateCacheRef.current,
     appointmentCacheScope,
     invalidateBookingReadCaches,
     invalidateBookingCalendarCache,

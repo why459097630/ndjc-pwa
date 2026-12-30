@@ -66,3 +66,42 @@ test('head polling keeps later pages and revalidates when ordering changes', asy
   assert.deepEqual(offsets, [0, 2])
   assert.deepEqual(changed?.rows, ['x', 'a', 'b', 'c'])
 })
+
+import { ShowcaseBookingDateCache } from '../../src/features/feature-showcase-web/booking/showcaseBookingDateCache'
+
+test('booking date cache reuses fresh scoped results and revalidates stale results', async () => {
+  let now = 1000
+  let calls = 0
+  const cache = new ShowcaseBookingDateCache(() => now)
+  const fetchDates = async () => [String(++calls)]
+  assert.deepEqual(await cache.load('store:merchant:all', fetchDates), ['1'])
+  now += 59_999
+  assert.deepEqual(await cache.load('store:merchant:all', fetchDates), ['1'])
+  assert.deepEqual(await cache.load('store:guest:one:all', fetchDates), ['2'])
+  now += 1
+  assert.deepEqual(cache.read('store:merchant:all')?.dates, ['1'])
+  assert.deepEqual(await cache.load('store:merchant:all', fetchDates), ['3'])
+  assert.deepEqual(await cache.load('store:merchant:all', fetchDates, true), ['4'])
+})
+
+test('booking date cache deduplicates requests and rejects stale writes after invalidation', async () => {
+  const cache = new ShowcaseBookingDateCache()
+  let release!: (dates: string[]) => void
+  let calls = 0
+  const old = () => { calls++; return new Promise<string[]>(resolve => { release = resolve }) }
+  const a = cache.load('key', old)
+  const b = cache.load('key', old)
+  await Promise.resolve()
+  assert.equal(calls, 1)
+  let notifications = 0
+  const unsubscribe = cache.subscribe(() => { notifications++ })
+  cache.clear()
+  assert.equal(notifications, 1)
+  assert.deepEqual(await cache.load('key', async () => ['new']), ['new'])
+  release(['old'])
+  await Promise.all([a, b])
+  assert.deepEqual(cache.read('key')?.dates, ['new'])
+  await assert.rejects(cache.load('key', async () => { throw Error('offline') }, true), /offline/)
+  assert.deepEqual(cache.read('key')?.dates, ['new'])
+  unsubscribe()
+})

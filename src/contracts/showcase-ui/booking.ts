@@ -7,6 +7,16 @@ import type {
   ShowcasePaginationUiState
 } from './common'
 
+export type BookingDateCacheEntry = { dates: string[]; updatedAt: number }
+
+export type BookingDateCache = {
+  subscribe: (listener: () => void) => () => void
+  getVersion: () => number
+  read: (key: string) => BookingDateCacheEntry | undefined
+  isFresh: (entry: BookingDateCacheEntry) => boolean
+  load: (key: string, fetchDates: () => Promise<string[]>, force?: boolean) => Promise<string[]>
+}
+
 export type ShowcaseAppointmentProductCard = {
   dishId: string
   title: string
@@ -256,6 +266,7 @@ export type ShowcaseCustomerBookingsUiState = {
 
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   calendarDateScope: string
+  calendarDateCache?: BookingDateCache
   onLoadCalendarDates: () => Promise<string[]>
   onBookingStatusDraftChange: (status: string) => void
   onBookingEmployeeDraftChange: (employeeId: string) => void
@@ -310,6 +321,7 @@ export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
 
 export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & {
   calendarDateScope: string
+  calendarDateCache?: BookingDateCache
   onLoadCalendarDates: () => Promise<string[]>
   onOpenBookingDetails: (item: ShowcaseAppointmentCard) => void
   onBackToHome: () => void

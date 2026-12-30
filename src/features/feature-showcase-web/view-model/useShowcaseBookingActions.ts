@@ -67,6 +67,7 @@ type ShowcaseBookingActionsContext = {
   setRescheduleError: Dispatch<SetStateAction<string | null>>
   refreshReschedule: () => void
   bookingReadCacheRef: { current: ShowcaseReadCache<ShowcasePagedRead<CloudAppointmentRequest>> }
+  bookingDateCache: import('../booking/showcaseBookingDateCache').ShowcaseBookingDateCache
   appointmentCacheScope: string | null
   invalidateBookingReadCaches: () => void
   invalidateBookingCalendarCache: () => void
@@ -182,7 +183,7 @@ const {
     setRescheduleError,
     refreshReschedule,
     calendarRequestsRef,
-    bookingReadCacheRef, appointmentCacheScope, invalidateBookingReadCaches, invalidateBookingCalendarCache,
+    bookingReadCacheRef, bookingDateCache, appointmentCacheScope, invalidateBookingReadCaches, invalidateBookingCalendarCache,
     bookingListRequestSeqRef,
     bookingMutationRef,
     bookingMutationStoreRef,
@@ -1936,6 +1937,7 @@ const {
 
     const customerBookingsActions: ShowcaseCustomerBookingsActions = {
       calendarDateScope: JSON.stringify([storeId, 'customer', clientId]),
+      calendarDateCache: bookingDateCache,
       onLoadCalendarDates: () => loadAppointmentCalendarDates(false),
       onOpenBookingDetails: onOpenCustomerBookingDetails,
       ...bottomNavigationActions,
@@ -1977,7 +1979,8 @@ const {
     const adminAppointmentsActions: Omit<ShowcaseAdminAppointmentsActions,
       'onBookingStatusDraftChange' | 'onBookingEmployeeDraftChange' | 'onSaveBookingEditor' |
       'onConfirmBookingExit' | 'onDismissBookingExit'> = {
-      calendarDateScope: JSON.stringify([storeId, 'merchant']),
+      calendarDateScope: JSON.stringify([storeId, 'merchant', appointmentCacheScope]),
+      calendarDateCache: bookingDateCache,
       onLoadCalendarDates: () => loadAppointmentCalendarDates(true),
       onOpenBookingDetails: onOpenAdminBookingDetails,
       ...rescheduleActions,
