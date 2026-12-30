@@ -81,8 +81,15 @@ export function NdjcOptionChip({
   )
 }
 
-export function NdjcCategoryChip(props: React.ComponentProps<typeof NdjcOptionChip>) {
-  return <NdjcOptionChip {...props} />
+export function NdjcCategoryChip({ readOnly = false, ...props }: React.ComponentProps<typeof NdjcOptionChip> & { readOnly?: boolean }) {
+  if (!readOnly) return <NdjcOptionChip {...props} />
+
+  const { children, selected = false, disabled = false, height = option.height, textColor, selectedBackground, style } = props
+  return (
+    <span style={{ ...optionChipStyle(selected, disabled, height, textColor, selectedBackground), ...style, cursor: 'default' }}>
+      <span style={labelStyle}>{children}</span>
+    </span>
+  )
 }
 
 export function NdjcOptionTag({ children }: { children: React.ReactNode }) {
