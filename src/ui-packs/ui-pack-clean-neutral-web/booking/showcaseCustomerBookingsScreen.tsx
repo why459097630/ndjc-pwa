@@ -10,6 +10,7 @@ import { NdjcListContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { NdjcCenteredListState } from '../common/showcaseLayout'
 import { BookingDepositInfo, bookingDepositHistoryDisclosure } from './showcaseBookingDepositInfo'
+import { BookingDateFilterPicker } from './showcaseBookingDateFilterPicker'
 import { BookingDetailsPage } from './showcaseBookingDetailsPage'
 import { bookingStatusBadgeStyle, bookingStatusFilterColor, bookingStatusFilterOptions, bookingStatusFilterSelectedBackground, bookingStatusFilterText } from '../common/showcaseBookingStatusStyles'
 
@@ -759,13 +760,19 @@ return (
 
               }}
             >
-              <AppointmentFilterRow
-                label="Date"
-                options={state.dateFilterOptions}
-                selected={state.selectedDateFilter}
-                optionText={appointmentFilterDateLabel}
-                onSelected={actions.onDateFilterChange}
-              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                <div style={{ flex: '1 1 0', minWidth: 0 }}>
+                  <AppointmentFilterRow label="Date" rowHeight={40} pillHeight={24}
+                    options={Array.from(new Set([...state.dateFilterOptions.filter(value => value !== 'History'),
+                      ...(state.selectedDateFilter !== 'All' && state.selectedDateFilter !== 'History' ? [state.selectedDateFilter] : [])]))}
+                    selected={state.selectedDateFilter} optionText={appointmentFilterDateLabel}
+                    onSelected={actions.onDateFilterChange} />
+                </div>
+                <BookingDateFilterPicker label="Open calendar filter"
+                  value={state.selectedDateFilter === 'All' ? '' : state.selectedDateFilter}
+                  scope={actions.calendarDateScope} filters={[state.selectedStatusFilter, state.selectedServiceFilter]}
+                  load={actions.onLoadCalendarDates} onChange={value => actions.onDateFilterChange(value || 'All')} />
+              </div>
 
               <AppointmentFilterRow
                 label="Status"

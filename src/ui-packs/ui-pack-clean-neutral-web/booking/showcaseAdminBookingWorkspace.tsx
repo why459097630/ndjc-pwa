@@ -9,9 +9,9 @@ import { AppointmentFilterRow } from '../common/showcaseBooking'
 import { bookingStatusFilterColor, bookingStatusFilterOptions, bookingStatusFilterSelectedBackground, bookingStatusFilterText } from '../common/showcaseBookingStatusStyles'
 import { isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { type BookingCalendarMode } from './showcaseBookingCalendar'
-import { CalendarIcon } from '../common/showcaseDatePicker'
+import { BookingDateFilterPicker } from './showcaseBookingDateFilterPicker'
 import {
-  NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField, NdjcDatePicker, NdjcFilterIconButton,
+  NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField,
   appointmentFilterDateLabel, appointmentHistoryDateLabel
 } from '../showcaseCommonComponents'
 
@@ -40,9 +40,7 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
     : state.statusFilterOptions.filter(status => status === 'All' || isCalendarBookingStatus(status))
   const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: NDJC_TEXT.sizes.label, fontWeight: NDJC_TEXT.weights.medium,
     color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }
-  const renderCalendarTrigger = (label: string, active: boolean): NonNullable<React.ComponentProps<typeof NdjcDatePicker>['renderTrigger']> =>
-    ({ ref, open, show }) => <NdjcFilterIconButton buttonRef={ref} label={label} active={active}
-      expanded={open} onClick={show} icon={<CalendarIcon />} />
+  const calendarFilters = [state.selectedStatusFilter, state.selectedServiceFilter, state.selectedEmployeeFilter]
   return <section style={{ display: 'grid', gap: mode === 'list' ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.filterRowGap : 0, minWidth: 0 }}>
     <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 48px', alignItems: 'center',
       gap: 6, width: '100%', minHeight: 40 }}>
@@ -54,11 +52,11 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
             selected={mode === value} variant="segmented" compact onClick={() => onModeChange(value)} />)}
         </SortRow>
       </div>
-      {mode === 'day' && <NdjcDatePicker label="Go to date" hideLabel iconOnly compact value={date} onChange={onDateChange}
-        renderTrigger={renderCalendarTrigger('Go to date', false)} />}
-      {mode === 'list' && <NdjcDatePicker label="Open calendar filter" hideLabel iconOnly compact value={state.historyDateFilter || ''}
-        open={historyPickerOpen} onOpenChange={onHistoryPickerOpenChange}
-        renderTrigger={renderCalendarTrigger('Open calendar filter', Boolean(state.historyDateFilter))}
+      {mode === 'day' && <BookingDateFilterPicker label="Go to date" value={date} onChange={value => onDateChange(value || today)}
+        scope={actions.calendarDateScope} filters={calendarFilters} load={actions.onLoadCalendarDates} today={today} />}
+      {mode === 'list' && <BookingDateFilterPicker label="Open calendar filter" value={state.historyDateFilter || ''}
+        open={historyPickerOpen} onOpenChange={onHistoryPickerOpenChange} scope={actions.calendarDateScope}
+        filters={calendarFilters} load={actions.onLoadCalendarDates} today={today}
         onChange={value => value ? actions.onHistoryDateSelected(value) : actions.onHistoryDateClear()} />}
     </div>
     {state.employeeBookingEnabled && <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40 }}>

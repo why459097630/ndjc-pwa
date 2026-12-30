@@ -361,3 +361,30 @@ test('unified booking changes send the version and validate the returned row', a
   assert.equal(await repository.saveBookingChanges({ ...change, updatedAt: '' }), false)
   assert.equal(requests.length, count)
 })
+
+test('booking calendar dates use scoped RPC and reject invalid responses', async t => {
+  mockMerchantSession(t)
+  const requests: { body: any; headers: Headers }[] = []
+  let response: unknown = { dates: ['2020-01-01', '2030-01-02'] }
+  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    assert.equal(new URL(String(input)).pathname, '/rest/v1/rpc/ndjc_appointment_calendar_dates')
+    requests.push({ body: JSON.parse(String(init?.body)), headers: new Headers(init?.headers) })
+    return Response.json(response)
+  })
+  const repository = createRepository()
+  assert.deepEqual(await repository.fetchAppointmentCalendarDates({
+    storeId: 'store-1', merchant: true, status: 'cancelled', cancelledBy: 'customer',
+    serviceTitle: 'Hair', employee: 'unassigned'
+  }), ['2020-01-01', '2030-01-02'])
+  assert.deepEqual(requests[0].body, {
+    p_store_id: 'store-1', p_client_id: null, p_merchant: true, p_status: 'cancelled',
+    p_cancelled_by: 'customer', p_cancelled_by_not: null, p_service: 'Hair', p_employee: 'unassigned'
+  })
+  assert.equal(requests[0].headers.get('authorization'), 'Bearer test-token')
+  await repository.fetchAppointmentCalendarDates({ storeId: 'store-1', clientId: 'client-1', merchant: false })
+  assert.equal(requests[1].body.p_client_id, 'client-1')
+  assert.equal(requests[1].headers.get('authorization'), 'Bearer test-guest-client-1')
+  response = { dates: ['invalid'] }
+  await assert.rejects(repository.fetchAppointmentCalendarDates({ storeId: 'store-1', clientId: 'client-1', merchant: false }), /Invalid booking dates/)
+  await assert.rejects(repository.fetchAppointmentCalendarDates({ storeId: 'store-1', merchant: false }), /identity/)
+})

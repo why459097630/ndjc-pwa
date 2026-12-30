@@ -1914,7 +1914,31 @@ const {
       onRefreshReschedule: refreshReschedule
     }
 
+    async function loadAppointmentCalendarDates(merchant: boolean): Promise<string[]> {
+      if (merchant) {
+        const session = await ensureValidMerchantSessionLoadedForCloud()
+        if (!session) throw new Error(merchantSessionEnsureFailureMessage())
+        setStoreMerchantSessionFromAuthSession(session)
+        bindMerchantSessionToRepository(repository)
+      } else if (!clientId) {
+        throw new Error('Customer identity is required.')
+      }
+      const status = merchant ? appointmentAdminStatusFilter : appointmentCustomerStatusFilter
+      const service = merchant ? appointmentAdminServiceFilter : appointmentCustomerServiceFilter
+      const employee = merchant ? appointmentAdminEmployeeFilter : 'all'
+      return repository.fetchAppointmentCalendarDates({
+        storeId, clientId: merchant ? undefined : clientId, merchant,
+        status: appointmentCloudStatusFilterFromUi(status),
+        cancelledBy: appointmentCloudCancelledByFilterFromUi(status),
+        cancelledByNot: appointmentCloudCancelledByNotFilterFromUi(status),
+        serviceTitle: appointmentCloudServiceFilterFromUi(service),
+        employee: employee === 'all' ? null : employee
+      })
+    }
+
     const customerBookingsActions: ShowcaseCustomerBookingsActions = {
+      calendarDateScope: JSON.stringify([storeId, 'customer', clientId]),
+      onLoadCalendarDates: () => loadAppointmentCalendarDates(false),
       onOpenBookingDetails: onOpenCustomerBookingDetails,
       ...bottomNavigationActions,
 
@@ -1955,6 +1979,8 @@ const {
     const adminAppointmentsActions: Omit<ShowcaseAdminAppointmentsActions,
       'onBookingStatusDraftChange' | 'onBookingEmployeeDraftChange' | 'onSaveBookingEditor' |
       'onConfirmBookingExit' | 'onDismissBookingExit'> = {
+      calendarDateScope: JSON.stringify([storeId, 'merchant']),
+      onLoadCalendarDates: () => loadAppointmentCalendarDates(true),
       onOpenBookingDetails: onOpenAdminBookingDetails,
       ...rescheduleActions,
       onStartReschedule: startReschedule,

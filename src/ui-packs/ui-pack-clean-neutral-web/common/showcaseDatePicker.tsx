@@ -37,7 +37,7 @@ export function CalendarIcon() {
 }
 
 export function NdjcDatePicker({ label, value, onChange, hideLabel = false, iconOnly = false, compact = false, disabled = false, isError = false,
-  open: controlledOpen, onOpenChange, renderTrigger }: {
+  open: controlledOpen, onOpenChange, renderTrigger, availability, todayValue }: {
   label: string
   value: string
   onChange: (value: string) => void
@@ -46,6 +46,8 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
   compact?: boolean
   disabled?: boolean
   isError?: boolean
+  todayValue?: string
+  availability?: { status: 'loading' | 'ready' | 'error'; dates: readonly string[]; onRetry?: () => void }
   open?: boolean
   onOpenChange?: (open: boolean) => void
   renderTrigger?: (props: { ref: React.RefObject<HTMLButtonElement | null>; open: boolean; show: () => void }) => React.ReactNode
@@ -65,7 +67,9 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
   usePickerPopupAlignment(open, position, setPosition, trigger, popup, 288)
   const year = month.getFullYear()
   const monthIndex = month.getMonth()
-  const today = dateValue(new Date())
+  const today = todayValue ?? dateValue(new Date())
+  const canSelect = (date: string) => !availability ||
+    (availability.status === 'ready' && availability.dates.includes(date))
   const close = React.useCallback(() => {
     setOpen(false)
     window.requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
@@ -81,6 +85,7 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
       ? getPickerPopupPosition(trigger.current, 288, 370) : null)
   }, [open, value])
   function select(next: string) {
+    if (next && !canSelect(next)) return
     onChange(next)
     close()
   }
@@ -91,8 +96,8 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
   React.useEffect(() => {
     if (!open) return
     const frame = window.requestAnimationFrame(() => {
-      const target = panel.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
-        ?? panel.current?.querySelector<HTMLElement>('[data-calendar-day]')
+      const target = panel.current?.querySelector<HTMLElement>('[aria-pressed="true"]:not(:disabled)')
+        ?? panel.current?.querySelector<HTMLElement>('[data-calendar-day]:not(:disabled)')
       target?.focus({ preventScroll: true })
     })
     return () => window.cancelAnimationFrame(frame)
@@ -146,18 +151,24 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
       {Array.from({ length: days }, (_, i) => {
         const date = dateValue(localDate(year, monthIndex, i + 1))
         const selected = date === value
-        return <button key={date} type="button" data-calendar-day aria-label={date} aria-pressed={selected}
+        return <button key={date} type="button" data-calendar-day aria-label={date} aria-pressed={selected} disabled={!canSelect(date)}
           onClick={() => select(date)} style={{ minWidth: 0, minHeight: 32, padding: 0, border: 0, borderRadius: 10,
-            cursor: 'pointer',
-            color: selected ? NDJC_UI_COLORS.cardBackground : NDJC_UI_COLORS.titleText,
-            background: selected ? NDJC_UI_COLORS.accent : date === today ? NDJC_UI_COLORS.inputBackground : 'transparent',
+            cursor: canSelect(date) ? 'pointer' : 'not-allowed',
+            color: !canSelect(date) ? NDJC_UI_COLORS.disabledText : selected ? NDJC_UI_COLORS.cardBackground : NDJC_UI_COLORS.titleText,
+            background: !canSelect(date) ? 'transparent' : selected ? NDJC_UI_COLORS.accent : date === today ? NDJC_UI_COLORS.inputBackground : 'transparent',
   ...NDJC_TEXT_STYLES.button
 }}>{i + 1}</button>
       })}
     </div>}
+    {availability?.status === 'loading' && <span role="status">Loading booking dates...</span>}
+    {availability?.status === 'error' && <div role="alert" style={{ display: 'grid', gap: 8 }}>
+      <span>Unable to load booking dates.</span>
+      {availability.onRetry && <NdjcPillButton selected={false} onClick={availability.onRetry}>Retry</NdjcPillButton>}
+    </div>}
+    {availability?.status === 'ready' && !availability.dates.length && <span role="status">No booking dates available.</span>}
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
       <NdjcPillButton selected={false} onClick={() => select('')}>Clear</NdjcPillButton>
-      <NdjcPillButton selected={false} onClick={() => select(today)}>Today</NdjcPillButton>
+      <NdjcPillButton selected={false} disabled={!canSelect(today)} onClick={() => select(today)}>Today</NdjcPillButton>
     </div>
   </div>
   return <div style={{ display: 'grid', gap: 7, minWidth: 0 }}>

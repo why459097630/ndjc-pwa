@@ -255,6 +255,8 @@ export type ShowcaseCustomerBookingsUiState = {
 }
 
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
+  calendarDateScope: string
+  onLoadCalendarDates: () => Promise<string[]>
   onBookingStatusDraftChange: (status: string) => void
   onBookingEmployeeDraftChange: (employeeId: string) => void
   onSaveBookingEditor: () => Promise<boolean>
@@ -307,6 +309,8 @@ export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
 }
 
 export type ShowcaseCustomerBookingsActions = ShowcaseBottomNavigationActions & {
+  calendarDateScope: string
+  onLoadCalendarDates: () => Promise<string[]>
   onOpenBookingDetails: (item: ShowcaseAppointmentCard) => void
   onBackToHome: () => void
   onBack: () => void
