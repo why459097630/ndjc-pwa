@@ -1074,7 +1074,7 @@ export const APK_HOME_NAV_UI = {
   bottomBarPaddingX: 12,
   bottomBarGap: 8,
   bottomTabRadius: 14,
-  bottomTabPaddingX: 8,
+  bottomTabPaddingX: 0,
   bottomTabPaddingY: 2,
   bottomTabIconSize: 22,
   bottomTabIconLabelGap: 1,
