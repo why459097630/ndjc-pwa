@@ -617,7 +617,7 @@ export function NdjcTextField({
 
   const fieldMinHeight = fieldMinHeightOverride ?? calculatedFieldMinHeight
   const fieldFixedHeight = typeof fieldHeightOverride === 'number' && Number.isFinite(fieldHeightOverride)
-    ? Math.max(APK_EDIT_ITEM_UI.fieldMinHeight, fieldHeightOverride)
+    ? Math.max(24, fieldHeightOverride)
     : null
 
   const shellStyle: React.CSSProperties = {
@@ -646,6 +646,9 @@ export function NdjcTextField({
     minHeight: fieldFixedHeight ?? fieldMinHeight,
     height: fieldFixedHeight ?? undefined,
     maxHeight: fieldFixedHeight ?? undefined,
+    padding: fieldFixedHeight !== null && fieldFixedHeight < APK_EDIT_ITEM_UI.fieldMinHeight
+      ? '0 14px'
+      : undefined,
     boxSizing: 'border-box',
     display: 'grid',
     gridTemplateColumns: inputShellColumns,
