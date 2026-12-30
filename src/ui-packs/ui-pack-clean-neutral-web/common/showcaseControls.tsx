@@ -1239,6 +1239,10 @@ export function NdjcToggleRow({
         gap: 12,
         color: labelColor || APK_CORE_UI.toggleLabelColor,
         background: 'transparent',
+        WebkitTapHighlightColor: 'transparent',
+        WebkitUserSelect: 'none',
+        userSelect: 'none',
+        touchAction: 'manipulation',
         cursor: enabled ? 'pointer' : 'not-allowed',
         ...NDJC_TEXT_STYLES.fieldLabel
       }}
