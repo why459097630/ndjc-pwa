@@ -138,23 +138,43 @@ export function useNdjcCollapsibleAdminHeader({
   const [collapsed, setCollapsed] = React.useState(false)
   const headerRef = React.useRef<HTMLElement | null>(null)
   const [measuredHeaderHeight, setMeasuredHeaderHeight] = React.useState(0)
+  const observedHeader = React.useRef<HTMLElement | null>(null)
+  const headerObserver = React.useRef<ResizeObserver | null>(null)
+  const lastMeasureInputs = React.useRef<{ collapsed: boolean; measureKey: string } | null>(null)
 
+  // The header can unmount while this hook remains mounted (for example, in booking details).
+  // Check the committed element on every render so a replacement gets its own observer.
   React.useLayoutEffect(() => {
     const target = headerRef.current
+    const targetChanged = observedHeader.current !== target
+    if (targetChanged) {
+      headerObserver.current?.disconnect()
+      headerObserver.current = null
+      observedHeader.current = target
+    }
+    const inputsChanged = !lastMeasureInputs.current ||
+      lastMeasureInputs.current.collapsed !== collapsed || lastMeasureInputs.current.measureKey !== measureKey
+    lastMeasureInputs.current = { collapsed, measureKey }
     if (!target) return
-    let previousHeight = -1
+
     const updateHeight = () => {
+      if (headerRef.current !== target || !target.isConnected) return
       const height = target.getBoundingClientRect().height
-      if (Math.abs(height - previousHeight) < 0.5) return
-      previousHeight = height
       setMeasuredHeaderHeight(previous => Math.abs(previous - height) < 0.5 ? previous : height)
     }
-    updateHeight()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(updateHeight)
-    observer.observe(target)
-    return () => observer.disconnect()
-  }, [collapsed, measureKey])
+    if (targetChanged || inputsChanged) updateHeight()
+    if (targetChanged && typeof ResizeObserver !== 'undefined') {
+      headerObserver.current = new ResizeObserver(updateHeight)
+      headerObserver.current.observe(target)
+    }
+  })
+
+  React.useLayoutEffect(() => () => {
+    headerObserver.current?.disconnect()
+    headerObserver.current = null
+    observedHeader.current = null
+    lastMeasureInputs.current = null
+  }, [])
 
   const handleCollapseScroll = React.useCallback((event: React.UIEvent<HTMLElement>) => {
     const top = event.currentTarget.scrollTop
