@@ -12,7 +12,7 @@ import { NdjcBulkSelectionActions } from '../common/showcaseBulkSelectionActions
 import { NdjcPageContent, NdjcListContent } from '../common/showcaseLayout'
 import { EditItemErrorText } from '../common/showcaseEditItem'
 import { NdjcPageTitle } from '../common/showcaseTypography'
-import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
+import { EditItemBodyText } from '../common/showcaseEditItem'
 
 import React from 'react'
 import { formatDepositAmount } from '@/contracts/showcase-ui/bookingPayments'
@@ -1708,24 +1708,22 @@ export function ShowcaseFavoritesScreen({
               />
             </SortRow>
 
-            <CategoryChipsRow
-              selectedCategory={state.selectedCategory}
-              manualCategories={state.manualCategories}
-              onCategorySelected={actions.onCategorySelected}
-              showAllChip
-              useOuterHorizontalPadding={false}
-            />
+            <section style={{ display: 'flex', flexDirection: 'column', gap: savedHeaderCollapsed ? 4 : 12 }}>
+              <CategoryChipsRow
+                selectedCategory={state.selectedCategory}
+                manualCategories={state.manualCategories}
+                onCategorySelected={actions.onCategorySelected}
+                showAllChip
+                useOuterHorizontalPadding={false}
+              />
 
-            <EditItemBodySmallText>
-              Select items to delete or clear selection.
-            </EditItemBodySmallText>
-
-            <NdjcBulkSelectionActions
-              className="ndjc-apk-favorites-bulk-row"
-              selectedCount={state.selectedIds.length}
-              onClear={actions.onClearSelection}
-              onDelete={actions.onDeleteSelected}
-            />
+              <NdjcBulkSelectionActions
+                className="ndjc-apk-favorites-bulk-row"
+                selectedCount={state.selectedIds.length}
+                onClear={actions.onClearSelection}
+                onDelete={actions.onDeleteSelected}
+              />
+            </section>
           </section>
         </NdjcCollapsibleWorkspaceHeader>
 

@@ -6,7 +6,6 @@ import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NdjcSearchIcon, NdjcListContent } from '../common/showcaseLayout'
 import { NdjcBulkSelectionActions } from '../common/showcaseBulkSelectionActions'
 import { NdjcPageTitle } from '../common/showcaseTypography'
-import { EditItemBodySmallText } from '../common/showcaseEditItem'
 
 import React from 'react'
 import type {
@@ -377,24 +376,22 @@ export function ShowcaseAdminItems({
               />
             </SortRow>
 
-            <CategoryChipsRow
-              selectedCategory={state.selectedCategory}
-              manualCategories={state.manualCategories}
-              onCategorySelected={actions.onSelectCategory}
-              showAllChip
-              useOuterHorizontalPadding={false}
-            />
+            <section style={{ display: 'flex', flexDirection: 'column', gap: adminItemsHeaderCollapsed ? 4 : 12 }}>
+              <CategoryChipsRow
+                selectedCategory={state.selectedCategory}
+                manualCategories={state.manualCategories}
+                onCategorySelected={actions.onSelectCategory}
+                showAllChip
+                useOuterHorizontalPadding={false}
+              />
 
-            <EditItemBodySmallText>
-              Select items to delete or clear selection.
-            </EditItemBodySmallText>
-
-            <NdjcBulkSelectionActions
-              className="ndjc-admin-items-bulk-row"
-              selectedCount={selectedCount}
-              onClear={actions.onClearSelectedDishes}
-              onDelete={() => setShowDeleteSelectedConfirm(true)}
-            />
+              <NdjcBulkSelectionActions
+                className="ndjc-admin-items-bulk-row"
+                selectedCount={selectedCount}
+                onClear={actions.onClearSelectedDishes}
+                onDelete={() => setShowDeleteSelectedConfirm(true)}
+              />
+            </section>
           </section>
         </NdjcCollapsibleWorkspaceHeader>
         </NdjcAdminPullRefreshContainer>
