@@ -37,7 +37,7 @@ const draftActionSlotStyle: React.CSSProperties = {
   position: 'relative', width: 24, height: 24, flex: '0 0 24px'
 }
 
-const DRAFT_LIST_GAP = 12
+const DRAFT_LIST_GAP = 16
 
 const draftActionButtonStyle: React.CSSProperties = {
   position: 'absolute', top: -8, left: -8,

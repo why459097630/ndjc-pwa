@@ -61,7 +61,7 @@ test('少量草稿时工作区折叠后可滚回顶部展开', async ({ context,
   const cards = page.locator('.ndjc-announcement-feed-card')
   const first = await cards.nth(0).boundingBox()
   const second = await cards.nth(1).boundingBox()
-  expect(first && second && second.y - first.y - first.height).toBeCloseTo(12, 0)
+  expect(first && second && second.y - first.y - first.height).toBeCloseTo(16, 0)
   await expect(page.getByRole('button', { name: 'Save draft' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Publish', exact: true })).toBeVisible()
   await list.evaluate(element => { element.scrollTop = 0 })
