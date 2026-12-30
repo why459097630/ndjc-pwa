@@ -15,6 +15,53 @@ async function updates(page: Page) {
   await page.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Updates' }).click()
 }
 
+test('公告工作区随列表滚动折叠并保留输入，编辑草稿时自动展开', async ({ context, page }) => {
+  const fixture = await installBusinessFixture(context)
+  for (let i = 0; i < 12; i++) {
+    fixture.data.announcements.push({
+      id: `draft-${i}`, store_id: fixtureStore, title: 'Draft', body: `Draft ${i}`,
+      status: 'draft', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z'
+    })
+  }
+  await editor(page)
+  const body = page.getByPlaceholder('Write details')
+  const list = page.locator('.ndjc-admin-announcement-grid-layer')
+  await body.fill('Unsaved announcement')
+  const listBox = await list.boundingBox()
+  if (!listBox) throw new Error('Announcement list is not visible')
+  await page.mouse.move(listBox.x + listBox.width / 2, listBox.y + listBox.height - 100)
+  await page.mouse.wheel(0, 300)
+  await expect(body).toBeHidden()
+  await list.evaluate(element => { element.scrollTop = 0 })
+  await expect(body).toHaveValue('Unsaved announcement')
+  await page.mouse.wheel(0, 300)
+  await expect(body).toBeHidden()
+  await page.getByRole('button', { name: 'Edit draft' }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click()
+  await expect(body).toHaveValue(/Draft \d+/)
+  await expect(body).toBeVisible()
+})
+
+test('少量草稿时工作区折叠后可滚回顶部展开', async ({ context, page }) => {
+  const fixture = await installBusinessFixture(context)
+  for (let i = 0; i < 2; i++) {
+    fixture.data.announcements.push({
+      id: `short-draft-${i}`, store_id: fixtureStore, title: 'Draft', body: `Short draft ${i}`,
+      status: 'draft', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z'
+    })
+  }
+  await editor(page)
+  const list = page.locator('.ndjc-admin-announcement-grid-layer')
+  const box = await list.boundingBox()
+  if (!box) throw new Error('Announcement list is not visible')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 50)
+  await page.mouse.wheel(0, 150)
+  await expect(page.getByPlaceholder('Write details')).toBeHidden()
+  await expect.poll(() => list.evaluate(element => element.scrollTop)).toBeGreaterThan(8)
+  await list.evaluate(element => { element.scrollTop = 0 })
+  await expect(page.getByPlaceholder('Write details')).toBeVisible()
+})
+
 test('无正文草稿的卡片底部保持 47px', async ({ context, page }) => {
   await installBusinessFixture(context)
   await editor(page)

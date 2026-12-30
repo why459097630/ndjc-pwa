@@ -1,11 +1,9 @@
 'use client'
 
 import { NdjcSecondaryButton } from '../common/showcaseControls'
-import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
-import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import { NdjcTwoColumnGrid, NdjcListContent } from '../common/showcaseLayout'
 import { NdjcIconButton } from '../common/showcaseControls'
-import { NdjcConversationTimePill } from '../showcaseChatScreens'
+import { NDJC_WORKSPACE_MOTION, NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
 
@@ -20,7 +18,6 @@ import {
   APK_EDIT_ITEM_UI,
   APK_SHELL_UI,
   APK_PAGE_SHELL_UI,
-  APK_CORE_UI,
   NDJC_ADMIN_TOOL_UI,
   APK_SHOWCASE_ITEM_UI,
   NdjcTextField,
@@ -55,8 +52,7 @@ function AnnouncementDraftCard({
   onOpenImage: (url: string) => void
 }) {
   return (
-    <section style={{ width: '100%', display: 'grid', gap: 8 }}>
-      <NdjcConversationTimePill text={item.timeText || 'Draft'} />
+    <section style={{ width: '100%' }}>
       <AnnouncementFeedCard
         card={item}
         coverUrl={item.feedCoverUrl !== undefined ? item.feedCoverUrl : item.coverUrl}
@@ -134,8 +130,19 @@ export function ShowcaseAdminAnnouncementEdit({
   const [showPublishConfirm, setShowPublishConfirm] = React.useState(false)
   const [isAnnouncementEditorCompact, setIsAnnouncementEditorCompact] = React.useState(false)
   const announcementCoverInputRef = React.useRef<HTMLInputElement | null>(null)
-  const headerRef = React.useRef<HTMLElement | null>(null)
-  const [headerHeight, setHeaderHeight] = React.useState(0)
+  const listRef = React.useRef<HTMLElement | null>(null)
+  const {
+    collapsed, setCollapsed, headerRef, headerTotalHeight, headerBottomPadding,
+    listTopPadding, handleCollapseScroll
+  } = useNdjcCollapsibleAdminHeader({
+    headerBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
+    listGap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
+  })
+
+  function revealEditor(): void {
+    if (listRef.current) listRef.current.scrollTop = 0
+    setCollapsed(false)
+  }
 
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -164,38 +171,6 @@ export function ShowcaseAdminAnnouncementEdit({
       mediaQuery.removeListener(updateCompactState)
     }
   }, [])
-  React.useEffect(() => {
-    const target = headerRef.current
-    if (!target) return
-
-    const updateHeight = () => {
-      setHeaderHeight(target.getBoundingClientRect().height)
-    }
-
-    updateHeight()
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.setTimeout(updateHeight, 0)
-      return
-    }
-
-    const observer = new ResizeObserver(updateHeight)
-    observer.observe(target)
-
-    return () => observer.disconnect()
-  }, [
-    state.bodyDraft,
-    state.coverDraftUrl,
-    state.composerExpanded,
-    state.canStartNew,
-    state.canDeleteSelected,
-    state.canSaveDraft,
-    state.canPublish,
-    state.isSubmitting,
-    state.isBlockingInput,
-    state.selectedIds.length
-  ])
-
   function openAnnouncementCoverPicker(): void {
     if (state.isBlockingInput) return
 
@@ -215,10 +190,8 @@ export function ShowcaseAdminAnnouncementEdit({
   const body = state.bodyDraft
   const cover = state.coverDraftUrl
   const canPublishAnnouncement = state.canPublish && !state.isSubmitting
-  const announcementEditHeaderBottomPadding = APK_EDIT_ITEM_UI.sectionCardGap
   const announcementEditListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const announcementContentFieldHeight = isAnnouncementEditorCompact ? 100 : 120
-  const listTopPadding = headerHeight + APK_SHOWCASE_ITEM_UI.adminItemsListGap
 
   return (
     <NdjcUnifiedBackground
@@ -246,6 +219,7 @@ export function ShowcaseAdminAnnouncementEdit({
         />
 
         <section
+          ref={listRef}
           className="ndjc-admin-announcement-grid-layer"
           style={{
             position: 'absolute',
@@ -259,22 +233,25 @@ export function ShowcaseAdminAnnouncementEdit({
             boxSizing: 'border-box',
             overflowY: 'auto',
             overflowX: 'hidden',
+            overflowAnchor: 'none',
             WebkitOverflowScrolling: 'touch',
-            display: 'grid',
+            display: state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? 'block' : 'grid',
             gridTemplateColumns: 'minmax(0, 1fr)',
             gridTemplateRows: state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? undefined : 'minmax(0, 1fr)',
             gridAutoRows: state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? 'max-content' : undefined,
             alignContent: state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? 'start' : 'stretch',
             gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
           }}
-          onScroll={event => ndjcHandleLoadMoreScroll(
-            event,
-            state.pagination,
-            actions.onLoadMore
-          )}
+          onScroll={event => {
+            handleCollapseScroll(event)
+            ndjcHandleLoadMoreScroll(event, state.pagination, actions.onLoadMore)
+          }}
         >
           {state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? (
-            <NdjcListContent style={{ display: 'grid', gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap }}>
+            <NdjcListContent style={{
+              display: 'grid', gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap,
+              minHeight: collapsed ? `calc(100% + ${NDJC_WORKSPACE_MOTION.collapseThreshold + 8}px)` : undefined
+            }}>
               {!state.draftItems.length && !state.isSubmitting && (
                 <NdjcInlineEmptyState
                   title="No drafts in loaded announcements"
@@ -295,6 +272,7 @@ export function ShowcaseAdminAnnouncementEdit({
                     item={item}
                     disabled={state.isSubmitting}
                     onEdit={() => {
+                      revealEditor()
                       if (state.editingId === item.id) return
                       if (state.hasUnsavedChanges) setPendingEditId(item.id)
                       else actions.onOpenItem(item.id)
@@ -339,26 +317,15 @@ export function ShowcaseAdminAnnouncementEdit({
           )}
         </section>
 
-        <section
-          ref={headerRef}
+        <NdjcCollapsibleWorkspaceHeader
           className="ndjc-admin-announcement-header-wrap"
-          style={{
-            position: 'absolute',
-            zIndex: 3,
-            top: 0,
-            left: 0,
-            right: 0,
-            width: '100%',
-            boxSizing: 'border-box',
-            background: APK_SHELL_UI.pageBg,
-            backdropFilter: 'none',
-            WebkitBackdropFilter: 'none',
-            borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
-            boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
-            padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${announcementEditHeaderBottomPadding}px`
-          }}
+          height={headerTotalHeight}
+          bottomPadding={headerBottomPadding}
+          collapsed={collapsed}
+          contentRef={headerRef}
         >
           <section
+            ref={headerRef}
             className="ndjc-admin-announcement-header-column"
             style={{
               width: '100%',
@@ -366,7 +333,7 @@ export function ShowcaseAdminAnnouncementEdit({
               margin: '0 auto',
               display: 'flex',
               flexDirection: 'column',
-              gap: APK_EDIT_ITEM_UI.fieldGap
+              gap: collapsed ? 0 : APK_EDIT_ITEM_UI.fieldGap
             }}
           >
             <section
@@ -383,21 +350,24 @@ export function ShowcaseAdminAnnouncementEdit({
                 style={{
                   minWidth: 0,
                   display: 'grid',
-                  gap: APK_EDIT_ITEM_UI.titleToHint
+                  gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
                 }}
               >
                 <NdjcPageTitle
                   style={{
                     margin: 0,
                     color: NDJC_ADMIN_TOOL_UI.emphasis,
+                    transformOrigin: 'left top',
+                    transform: collapsed ? 'scale(0.78)' : 'scale(1)',
+                    transition: 'transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)'
                   }}
                 >
                   Publish announcement
                 </NdjcPageTitle>
 
-                <EditItemBodyText>
+                {!collapsed && <EditItemBodyText>
                   Only one announcement can be published at a time.
-                </EditItemBodyText>
+                </EditItemBodyText>}
 
                 <EditItemBodySmallText>
                   {state.draftItems.length} drafts
@@ -406,7 +376,7 @@ export function ShowcaseAdminAnnouncementEdit({
 
             </section>
 
-            <section
+            {!collapsed && <section
                 className="ndjc-admin-announcement-composer-inline"
                 style={{
                   width: '100%',
@@ -547,10 +517,10 @@ export function ShowcaseAdminAnnouncementEdit({
                     {state.submittingAction === 'publish' ? 'Publishing...' : 'Publish'}
                   </NdjcControlPillButton>
                 </NdjcTwoColumnGrid>
-              </section>
+              </section>}
 
           </section>
-        </section>
+        </NdjcCollapsibleWorkspaceHeader>
 
         <NdjcSnackbarHost message={state.statusMessage || state.successMessage} />
 
@@ -583,6 +553,7 @@ export function ShowcaseAdminAnnouncementEdit({
             dismissText="Stay"
             destructiveConfirm
             onConfirmClick={() => {
+              revealEditor()
               actions.onOpenItem(pendingEditId)
               setPendingEditId(null)
             }}
