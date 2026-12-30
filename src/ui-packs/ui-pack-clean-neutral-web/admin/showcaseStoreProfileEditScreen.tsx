@@ -107,6 +107,8 @@ export function ShowcaseStoreProfileEdit({
   const [extraNewValue, setExtraNewValue] = React.useState('')
   const [extraLocalError, setExtraLocalError] = React.useState<string | null>(null)
   const [serviceLocalError, setServiceLocalError] = React.useState(false)
+  const [editingServiceIndex, setEditingServiceIndex] = React.useState<number | null>(null)
+  const [editingServiceValue, setEditingServiceValue] = React.useState('')
   const [isDraggingCoverImages, setIsDraggingCoverImages] = React.useState(false)
   const [imagePreview, setImagePreview] = React.useState<{
     images: string[]
@@ -299,81 +301,58 @@ export function ShowcaseStoreProfileEdit({
               Business Scope
             </StoreEditSectionTitle>
 
-            <StoreServicesEditor
-              services={state.draftServices}
-              onChange={actions.onServiceChange}
-              onRemove={actions.onRemoveService}
-            />
-
-            <div style={{ height: 10, flexShrink: 0 }} />
-
-            <section
-              ref={serviceFieldRef}
-              className="ndjc-store-service-new-row"
-              style={{
-                width: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: APK_EDIT_ITEM_UI.fieldGap
-              }}
-            >
-              <NdjcTextField
-                value={serviceDraft}
-                onChange={value => {
-                  setServiceDraft(value)
+            <section ref={serviceFieldRef} style={{ width: '100%', display: 'grid', gap: 12 }}>
+              <StoreServicesEditor
+                services={state.draftServices}
+                editing={editingServiceIndex !== null}
+                onEdit={index => {
+                  setEditingServiceIndex(index)
+                  setEditingServiceValue(state.draftServices[index] || '')
                   setServiceLocalError(false)
                 }}
-                label="Add new service"
-                placeholder="Enter service name"
-                singleLine
+                onRemove={actions.onRemoveService}
               />
 
-              {serviceLocalError ? (
-                <p className="ndjc-error-text" style={{ margin: 0 }}>
-                  Add or clear the new service before saving.
-                </p>
-              ) : null}
+              {editingServiceIndex !== null && (
+                <section style={{ display: 'grid', gap: 8 }}>
+                  <NdjcTextField label="Edit service" value={editingServiceValue} singleLine
+                    onChange={setEditingServiceValue} />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <NdjcSecondaryButton fullWidth onClick={() => {
+                      setEditingServiceIndex(null)
+                      setEditingServiceValue('')
+                      setServiceLocalError(false)
+                    }}>Cancel</NdjcSecondaryButton>
+                    <NdjcControlPillButton tone="adminAction" active fullWidth disabled={!editingServiceValue.trim()}
+                      onClick={() => {
+                        const value = editingServiceValue.trim()
+                        if (value !== state.draftServices[editingServiceIndex]) actions.onServiceChange(editingServiceIndex, value)
+                        setEditingServiceIndex(null)
+                        setEditingServiceValue('')
+                        setServiceLocalError(false)
+                      }}>Done</NdjcControlPillButton>
+                  </div>
+                  {serviceLocalError && <EditItemErrorText>Save or cancel the service edit before saving.</EditItemErrorText>}
+                </section>
+              )}
 
-              {businessScopeDuplicateError ? (
-                <p
-                  style={{
-                    margin: '-10px 0 0 0',
-                    color: APK_EDIT_ITEM_UI.error80,
-                    fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
-                    lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
-                    fontWeight: APK_EDIT_ITEM_UI.bodySmallFontWeight
-                  }}
-                >
-                  This business scope is already added.
-                </p>
-              ) : null}
-
-              <section
-                style={{
-                  width: '100%',
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)',
-                  gap: APK_STORE_EDIT_UI.rowGap
-                }}
-              >
-                <span aria-hidden="true" />
-                <span aria-hidden="true" />
-
-                <NdjcSecondaryButton
-
-                  fullWidth
-                  disabled={!serviceDraft.trim()}
-                  onClick={() => {
-                    const added = actions.onAddService(serviceDraft)
-
-                    if (added) {
-                      setServiceDraft('')
-                    }
-                  }}
-                >
-                  Add
-                </NdjcSecondaryButton>
+              <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 64px', alignItems: 'end', gap: 8 }}>
+                <NdjcTextField value={serviceDraft} onChange={value => {
+                  setServiceDraft(value)
+                  setServiceLocalError(false)
+                }} label="Add new service" placeholder="Enter service name" singleLine />
+                <NdjcSecondaryButton fullWidth disabled={!serviceDraft.trim()} onClick={() => {
+                  const added = actions.onAddService(serviceDraft)
+                  if (added) setServiceDraft('')
+                }}>Add</NdjcSecondaryButton>
               </section>
+
+              {serviceLocalError && editingServiceIndex === null && (
+                <EditItemErrorText>Add or clear the new service before saving.</EditItemErrorText>
+              )}
+              {businessScopeDuplicateError && (
+                <EditItemErrorText>This business scope is already added.</EditItemErrorText>
+              )}
             </section>
 
             <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
@@ -441,88 +420,33 @@ Sun: Closed`}
                     onRemove={() => actions.onRemoveExtraContact(contact.id)}
                   />
                 ))}
-
-              <section
-                className="ndjc-store-extra-contact-new-row"
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10
-                }}
-              >
-                <section
-                  style={{
-                    width: '100%',
-                    display: 'grid',
-                    gridTemplateColumns: `minmax(0, ${APK_STORE_EDIT_UI.nameColumnFlex}fr) minmax(0, ${APK_STORE_EDIT_UI.valueColumnFlex}fr)`,
-                    gap: APK_STORE_EDIT_UI.rowGap,
-                    alignItems: 'end'
+                <StoreExtraContactsEditorRow
+                  name={extraNewName}
+                  value={extraNewValue}
+                  onNameChange={value => {
+                    setExtraNewName(value)
+                    setExtraLocalError(null)
                   }}
-                >
-                  <NdjcTextField
-                    value={extraNewName}
-                    onChange={value => {
-                      setExtraNewName(value)
+                  onValueChange={value => {
+                    setExtraNewValue(value)
+                    setExtraLocalError(null)
+                  }}
+                  onAdd={() => {
+                    const added = actions.onAddExtraContact(extraNewName.trim(), extraNewValue.trim())
+                    if (added) {
+                      setExtraNewName('')
+                      setExtraNewValue('')
                       setExtraLocalError(null)
-                    }}
-                    placeholder="Contact name"
-                    label="Name"
-                    singleLine
-                  />
-
-                  <NdjcTextField
-                    value={extraNewValue}
-                    onChange={value => {
-                      setExtraNewValue(value)
-                      setExtraLocalError(null)
-                    }}
-                    placeholder="Phone, email, or link"
-                    label="Value"
-                    singleLine
-                  />
-                </section>
-
+                    }
+                  }}
+                />
                 {contactRequiredError || contactDuplicateError || extraLocalError ? (
                   <EditItemErrorText>
                     {contactRequiredError
                       ? 'A contact item is incomplete (Name/Value). Please complete it or remove it before saving.'
-                      : contactDuplicateError
-                        ? 'This contact is already added.'
-                        : extraLocalError}
+                      : contactDuplicateError ? 'This contact is already added.' : extraLocalError}
                   </EditItemErrorText>
                 ) : null}
-
-                <section
-                  style={{
-                    width: '100%',
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)',
-                    gap: APK_STORE_EDIT_UI.rowGap
-                  }}
-                >
-                  <span aria-hidden="true" />
-                  <span aria-hidden="true" />
-
-                  <NdjcSecondaryButton
-
-                    fullWidth
-                    disabled={!extraNewName.trim() || !extraNewValue.trim()}
-                    onClick={() => {
-                      const name = extraNewName.trim()
-                      const value = extraNewValue.trim()
-                      const added = actions.onAddExtraContact(name, value)
-
-                      if (added) {
-                        setExtraNewName('')
-                        setExtraNewValue('')
-                      }
-                    }}
-                  >
-                    Add
-                  </NdjcSecondaryButton>
-                </section>
-              </section>
               </StoreExtraContactsEditor>
             </section>
 
@@ -609,6 +533,11 @@ Sun: Closed`}
               disabled={state.isSaving}
               isLoading={state.isSaving}
               onClick={() => {
+                if (editingServiceIndex !== null) {
+                  setServiceLocalError(true)
+                  serviceFieldRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  return
+                }
                 if (serviceDraft.trim()) {
                   setServiceLocalError(true)
                   serviceFieldRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })

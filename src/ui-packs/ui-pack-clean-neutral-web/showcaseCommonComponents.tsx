@@ -1728,83 +1728,85 @@ export function UniversalStoreServicesSection({ services }: { services: string[]
 }
 
 export function StoreExtraContactsEditorRow({
-  name,
-  value,
-  onNameChange,
-  onValueChange,
-  onRemove
+  name, value, onNameChange, onValueChange, onRemove, onAdd
 }: {
   name: string
   value: string
   onNameChange: (value: string) => void
   onValueChange: (value: string) => void
-  onRemove: () => void
+  onRemove?: () => void
+  onAdd?: () => void
 }) {
   return (
-    <section
-      className="ndjc-store-extra-contact-editor-row"
-      style={{
-        width: '100%',
-        display: 'grid',
-        gap: 0
-      }}
-    >
-      <section
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: `minmax(0, ${APK_STORE_EDIT_UI.nameColumnFlex}fr) minmax(0, ${APK_STORE_EDIT_UI.valueColumnFlex}fr)`,
-          columnGap: APK_STORE_EDIT_UI.rowGap,
-          rowGap: 0,
-          alignItems: 'end'
-        }}
-      >
-        <NdjcTextField
-          value={name}
-          onChange={onNameChange}
-          placeholder="Name"
-          label="Name"
-          singleLine
-        />
-
-        <NdjcTextField
-          value={value}
-          onChange={onValueChange}
-          placeholder="Value"
-          label="Value"
-          singleLine
-        />
-      </section>
-
-      <section
-        style={{
-          width: '100%',
-          display: 'flex',
-          justifyContent: 'flex-end'
-        }}
-      >
-        <button
-          type="button"
-          style={{ ...(apkStoreEditRemoveButtonStyle), ...NDJC_TEXT_STYLES.button }}
-          onClick={onRemove}
-        >
-          Remove
-        </button>
-      </section>
+    <section className="ndjc-store-contact-fields">
+      <NdjcTextField className="ndjc-store-contact-name" value={name} onChange={onNameChange}
+        label="Name" placeholder={onAdd ? 'Contact name' : 'Name'} singleLine />
+      <NdjcTextField className="ndjc-store-contact-value" value={value} onChange={onValueChange}
+        label="Value" placeholder={onAdd ? 'Phone, email, or link' : 'Value'} singleLine />
+      <div className="ndjc-store-contact-action">
+        {onAdd ? (
+          <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={!name.trim() || !value.trim()} onClick={onAdd}>
+            Add
+          </NdjcControlPillButton>
+        ) : (
+          <button type="button" aria-label={`Remove contact ${name || 'item'}`} onClick={onRemove}
+            style={{ width: 36, height: 36, border: 0, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+              background: 'transparent', color: NDJC_UI_COLORS.mutedControlText, cursor: 'pointer',
+              display: 'grid', placeItems: 'center', padding: 0 }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        )}
+      </div>
     </section>
   )
 }
 
 export function StoreExtraContactsEditor({ children }: { children?: React.ReactNode }) {
   return (
-    <section
-      className="ndjc-store-extra-contacts-editor"
-      style={{
-        width: '100%',
-        display: 'grid',
-        gap: 0
-      }}
-    >
+    <section className="ndjc-store-extra-contacts-editor" style={{ width: '100%', display: 'grid', gap: APK_STORE_EDIT_UI.rowGap }}>
+      <style>{`
+        .ndjc-store-contact-fields,
+        .ndjc-store-contact-column-labels {
+          display: grid;
+          grid-template-columns: minmax(0, 38fr) minmax(0, 62fr) 64px;
+          column-gap: 8px;
+          align-items: end;
+          min-width: 0;
+        }
+        .ndjc-store-contact-action {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+        @media (min-width: 481px) {
+          .ndjc-store-contact-fields .ndjc-field-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+          }
+        }
+        @media (max-width: 480px) {
+          .ndjc-store-contact-column-labels { display: none; }
+          .ndjc-store-contact-fields {
+            grid-template-columns: minmax(0, 1fr) 64px;
+            row-gap: 8px;
+          }
+          .ndjc-store-contact-name { grid-column: 1; grid-row: 1; }
+          .ndjc-store-contact-value { grid-column: 1; grid-row: 2; }
+          .ndjc-store-contact-action { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+        }
+      `}</style>
+      <div className="ndjc-store-contact-column-labels" aria-hidden="true" style={apkStoreEditLabelStyle}>
+        <span>Name</span><span>Value</span><span />
+      </div>
       {children}
     </section>
   )
@@ -1837,58 +1839,27 @@ export function StoreOtherContactMethodsEditor({ children }: { children?: React.
   )
 }
 
-export function StoreServicesEditor({
-  services,
-  onChange,
-  onRemove
-}: {
+export function StoreServicesEditor({ services, onEdit, onRemove, editing = false }: {
   services: string[]
-  onChange?: (index: number, value: string) => void
-  onRemove?: (index: number) => void
+  onEdit: (index: number) => void
+  onRemove: (index: number) => void
+  editing?: boolean
 }) {
+  const actionStyle: React.CSSProperties = {
+    border: 0, padding: 0, background: 'transparent', color: 'inherit',
+    font: 'inherit', cursor: 'pointer', minWidth: 0,
+    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+  }
+  if (!services.length) return null
   return (
-    <section
-      className="ndjc-store-services-editor"
-      style={{
-        width: '100%',
-        display: 'grid',
-        gap: 0
-      }}
-    >
+    <section className="ndjc-store-services-editor" style={{ display: 'flex', flexWrap: 'wrap', gap: APK_STORE_EDIT_UI.rowGap }}>
       {services.map((service, index) => (
-        <section
-          key={`${index}-${service}`}
-          className="ndjc-store-service-editor-row"
-          style={{
-            width: '100%',
-            display: 'grid',
-            gap: 0
-          }}
-        >
-          <NdjcTextField
-            value={service}
-            onChange={value => onChange?.(index, value)}
-            label="Service"
-            singleLine
-          />
-
-          <section
-            style={{
-              width: '100%',
-              display: 'flex',
-              justifyContent: 'flex-end'
-            }}
-          >
-            <button
-              type="button"
-              style={{ ...(apkStoreEditRemoveButtonStyle), ...NDJC_TEXT_STYLES.button }}
-              onClick={() => onRemove?.(index)}
-              disabled={!onRemove}
-            >
-              Remove
-            </button>
-          </section>
-        </section>
+        <NdjcCategoryChip key={`${index}-${service}`} selected readOnly style={{ maxWidth: '100%' }}>
+          <button type="button" style={actionStyle} disabled={editing} aria-label={`Edit service ${service}`}
+            onClick={() => onEdit(index)}>{service}</button>
+          <button type="button" style={{ ...actionStyle, width: 18, height: 20, flexShrink: 0 }} disabled={editing}
+            aria-label={`Remove service ${service}`} onClick={() => onRemove(index)}>×</button>
+        </NdjcCategoryChip>
       ))}
     </section>
   )
