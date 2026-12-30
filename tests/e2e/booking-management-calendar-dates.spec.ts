@@ -178,7 +178,7 @@ test('商家修改预约后使日期缓存失效', async ({ context, page }) => 
   await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect.poll(() => f.data.appointment_requests.find(row => row.id === 'today')?.status).toBe('cancelled')
-  await page.getByRole('navigation', { name: 'Page navigation' }).getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('tab', { name: 'Day', exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'List', exact: true }).click()
   await openCalendar(page)
   await expect(dialog.getByRole('button', { name: today })).toBeEnabled()
