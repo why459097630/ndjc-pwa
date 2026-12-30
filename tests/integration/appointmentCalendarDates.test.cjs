@@ -28,6 +28,7 @@ test('calendar dates respect role, store, customer, filters and row visibility',
         ('b','one','2030-01-05','confirmed',null,'Hair','e1',true);
     `)
     await db.exec(readFileSync('supabase/migrations/20261230150057_appointment_calendar_dates.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/20261230164825_appointment_calendar_dates_view_scope.sql', 'utf8'))
     await db.exec("set role calendar_reader; set test.merchant_store = 'a'; set test.store = 'a'; set test.client = 'one'")
     const dates = async args => (await db.query(
       'select public.ndjc_appointment_calendar_dates($1,$2,$3,$4,$5,$6,$7,$8) as result', args
@@ -41,5 +42,15 @@ test('calendar dates respect role, store, customer, filters and row visibility',
     await assert.rejects(dates(['b',null,true,null,null,null,null,null]), /access denied/)
     await assert.rejects(dates(['a','two',false,null,null,null,null,null]), /access denied/)
     await assert.rejects(dates(['a','one',false,null,null,null,null,'e1']), /Invalid appointment filter/)
+    const calendarDates = async args => (await db.query(
+      'select public.ndjc_appointment_calendar_dates_v2($1,$2,$3,$4,$5,$6,$7,$8,$9) as result', args
+    )).rows[0].result.dates
+    assert.deepEqual(await calendarDates(['a',null,true,null,null,null,null,null,true]), ['2020-01-01','2030-01-02'])
+    assert.deepEqual(await calendarDates(['a',null,true,null,null,null,'Hair','unassigned',true]), ['2030-01-02'])
+    assert.deepEqual(await calendarDates(['a',null,true,'cancelled',null,null,'Nails','e2',false]), ['2030-01-03'])
+    assert.deepEqual(await calendarDates(['a',null,true,'cancelled',null,null,'Nails','e2',true]), [])
+    await assert.rejects(calendarDates(['b',null,true,null,null,null,null,null,true]), /access denied/)
+    await assert.rejects(calendarDates(['a','two',false,null,null,null,null,null,false]), /access denied/)
+    await assert.rejects(calendarDates(['a','one',false,null,null,null,null,null,true]), /Invalid appointment filter/)
   } finally { await db.close() }
 })

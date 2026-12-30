@@ -34,6 +34,7 @@ export type BookingCalendarDateQuery = {
   cancelledByNot?: string | null
   serviceTitle?: string | null
   employee?: string | null
+  calendarOnly?: boolean
 }
 
 export class BookingRepository {
@@ -538,9 +539,10 @@ export class BookingRepository {
       p_store_id: storeId, p_client_id: input.merchant ? null : input.clientId || null,
       p_merchant: input.merchant, p_status: input.status || null,
       p_cancelled_by: input.cancelledBy || null, p_cancelled_by_not: input.cancelledByNot || null,
-      p_service: input.serviceTitle || null, p_employee: input.merchant ? input.employee || null : null
+      p_service: input.serviceTitle || null, p_employee: input.merchant ? input.employee || null : null,
+      ...(input.calendarOnly ? { p_calendar_only: true } : {})
     }
-    const url = this.context.restUrl('rpc/ndjc_appointment_calendar_dates')
+    const url = this.context.restUrl(input.calendarOnly ? 'rpc/ndjc_appointment_calendar_dates_v2' : 'rpc/ndjc_appointment_calendar_dates')
     const [code, body] = input.merchant
       ? await this.context.httpAuthPost(url, payload, null, storeId)
       : await this.context.httpPost(url, payload, null, storeId, input.clientId)
