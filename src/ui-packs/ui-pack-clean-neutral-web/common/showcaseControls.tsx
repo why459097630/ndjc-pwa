@@ -1567,6 +1567,7 @@ export function NdjcSelectionCheckbox({
   checked,
   onClick,
   onCheckedChange,
+  disabled = false,
   tone = 'neutral',
   label = 'Select'
 }: {
@@ -1575,6 +1576,7 @@ export function NdjcSelectionCheckbox({
   tone?: 'neutral' | 'brand'
   onClick?: () => void
   onCheckedChange?: (value: boolean) => void
+  disabled?: boolean
   label?: string
 }) {
   const isChecked = checked ?? selected ?? false
@@ -1592,6 +1594,7 @@ export function NdjcSelectionCheckbox({
   return (
     <button
       type="button"
+      disabled={disabled}
       className={cx('ndjc-selection-checkbox', isChecked && 'is-selected')}
       style={{
         width: APK_CORE_UI.checkboxSize,
@@ -1607,7 +1610,7 @@ export function NdjcSelectionCheckbox({
         boxShadow: 'none',
         transform: pressed ? `scale(${APK_CORE_UI.checkboxPressedScale})` : 'scale(1)',
         transition: 'transform 120ms ease',
-        cursor: 'pointer',
+        cursor: disabled ? 'default' : 'pointer',
         WebkitTapHighlightColor: 'transparent',
         touchAction: 'manipulation',
         ...NDJC_TEXT_STYLES.button

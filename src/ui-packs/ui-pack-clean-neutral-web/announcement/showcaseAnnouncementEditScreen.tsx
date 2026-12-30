@@ -2,7 +2,7 @@
 
 import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NdjcTwoColumnGrid, NdjcListContent } from '../common/showcaseLayout'
-import { NdjcIconButton } from '../common/showcaseControls'
+import { NdjcIconButton, NdjcSelectionCheckbox } from '../common/showcaseControls'
 import { NDJC_WORKSPACE_MOTION, NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
@@ -43,10 +43,12 @@ const draftActionButtonStyle: React.CSSProperties = {
 }
 
 function AnnouncementDraftCard({
-  item, disabled, onEdit, onDelete, onOpenImage
+  item, disabled, selected, onSelect, onEdit, onDelete, onOpenImage
 }: {
   item: ShowcaseAnnouncementCard
   disabled: boolean
+  selected: boolean
+  onSelect: () => void
   onEdit: () => void
   onDelete: () => void
   onOpenImage: (url: string) => void
@@ -81,6 +83,15 @@ function AnnouncementDraftCard({
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" /></svg>
               </NdjcIconButton>
             </span>
+            <span style={{ ...draftActionSlotStyle, display: 'grid', placeItems: 'center' }}>
+              <NdjcSelectionCheckbox
+                label="Select draft for publishing"
+                tone="brand"
+                checked={selected}
+                disabled={disabled}
+                onCheckedChange={onSelect}
+              />
+            </span>
           </div>
         }
       />
@@ -102,7 +113,7 @@ function AnnouncementPublishConfirm({
   return (
     <NdjcBaseDialog
       title="Publish announcement?"
-      message="This will publish the current announcement immediately."
+      message="This will publish the selected draft immediately."
       confirmText="Publish"
       dismissText="Cancel"
       confirmEnabled={!isSubmitting}
@@ -249,7 +260,7 @@ export function ShowcaseAdminAnnouncementEdit({
         >
           {state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? (
             <NdjcListContent style={{
-              display: 'grid', gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap,
+              display: 'grid', alignContent: 'start', gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap,
               minHeight: collapsed ? `calc(100% + ${NDJC_WORKSPACE_MOTION.collapseThreshold + 8}px)` : undefined
             }}>
               {!state.draftItems.length && !state.isSubmitting && (
@@ -271,6 +282,8 @@ export function ShowcaseAdminAnnouncementEdit({
                   <AnnouncementDraftCard
                     item={item}
                     disabled={state.isSubmitting}
+                    selected={state.selectedIds.includes(item.id)}
+                    onSelect={() => actions.onToggleSelect(item.id)}
                     onEdit={() => {
                       revealEditor()
                       if (state.editingId === item.id) return
@@ -333,7 +346,7 @@ export function ShowcaseAdminAnnouncementEdit({
               margin: '0 auto',
               display: 'flex',
               flexDirection: 'column',
-              gap: collapsed ? 0 : APK_EDIT_ITEM_UI.fieldGap
+              gap: collapsed ? 8 : APK_EDIT_ITEM_UI.fieldGap
             }}
           >
             <section
@@ -490,7 +503,9 @@ export function ShowcaseAdminAnnouncementEdit({
                   </section>
                 </section>
 
-                <NdjcTwoColumnGrid
+              </section>}
+
+              <NdjcTwoColumnGrid
                   className="ndjc-admin-announcement-editor-action-row"
                 >
                   <NdjcSecondaryButton
@@ -516,8 +531,12 @@ export function ShowcaseAdminAnnouncementEdit({
                   >
                     {state.submittingAction === 'publish' ? 'Publishing...' : 'Publish'}
                   </NdjcControlPillButton>
-                </NdjcTwoColumnGrid>
-              </section>}
+              </NdjcTwoColumnGrid>
+              {state.editingId && state.selectedIds.includes(state.editingId) && state.hasUnsavedChanges ? (
+                <p role="status" style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted, fontSize: 12 }}>
+                  Save changes to this draft before publishing.
+                </p>
+              ) : null}
 
           </section>
         </NdjcCollapsibleWorkspaceHeader>

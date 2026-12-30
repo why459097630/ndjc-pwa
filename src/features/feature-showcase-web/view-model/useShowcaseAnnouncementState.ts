@@ -237,9 +237,12 @@ export function buildShowcaseAnnouncementEditUiState(input: ShowcaseAnnouncement
 
   const hasAnnouncementEditorCover = adminAnnouncementComposerExpanded && Boolean(adminAnnouncementCoverDraftUrl?.trim())
 
-  const selectedAnnouncementDraftCount = adminAnnouncementSelectedIds.length
-
-  const canPublishAnnouncementFromEditor = hasAnnouncementEditorCover && selectedAnnouncementDraftCount === 0
+  const selectedDraft = adminAnnouncementSelectedIds.length === 1
+    ? adminAnnouncementCards.find(item => item.id === adminAnnouncementSelectedIds[0])
+    : undefined
+  const hasUnsavedChanges = hasUnsavedAdminAnnouncementDraft()
+  const canPublishSelectedDraft = Boolean(selectedDraft &&
+    !(selectedDraft.id === adminAnnouncementEditingId && hasUnsavedChanges))
 
   return {
     coverDraftUrl: adminAnnouncementCoverDraftUrl,
@@ -258,7 +261,7 @@ export function buildShowcaseAnnouncementEditUiState(input: ShowcaseAnnouncement
     canStartNew: !adminAnnouncementComposerExpanded && !adminAnnouncementIsSubmitting,
     canDeleteSelected: hasAnnouncementSelection && !adminAnnouncementIsSubmitting,
     canSaveDraft: hasAnnouncementEditorCover && !adminAnnouncementIsSubmitting,
-    canPublish: canPublishAnnouncementFromEditor && !adminAnnouncementIsSubmitting,
+    canPublish: canPublishSelectedDraft && !adminAnnouncementIsSubmitting,
 
     draftItems: adminAnnouncementCards,
 
@@ -268,7 +271,7 @@ export function buildShowcaseAnnouncementEditUiState(input: ShowcaseAnnouncement
       ? adminAnnouncementCards.find(item => item.id === adminAnnouncementPreviewId) || null
       : null,
     previewVisible: Boolean(adminAnnouncementPreviewId),
-    hasUnsavedChanges: hasUnsavedAdminAnnouncementDraft(),
+    hasUnsavedChanges,
     pendingExitTarget: adminAnnouncementPendingExitTarget,
 
     pagination: pageStateForUi(adminAnnouncementsPagination)

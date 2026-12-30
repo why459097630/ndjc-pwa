@@ -18,6 +18,8 @@ async function newDraft(page: Page, body: string) {
   await expect(page.getByRole('button', { name: 'Edit draft', exact: true })).toBeVisible()
 }
 async function publish(page: Page) {
+  const selected = page.getByRole('button', { name: 'Select draft for publishing', pressed: true })
+  if (!await selected.count()) await page.getByRole('button', { name: 'Select draft for publishing' }).first().click()
   await page.getByRole('button', { name: 'Publish', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Publish', exact: true }).click()
 }
@@ -47,21 +49,19 @@ test('@EDITNEWS-01 @NEWS-01 商家与游客独立会话验证草稿隔离、发�
   } finally { await guestContext.close() }
 })
 
-test('@EDITNEWS-05 发布响应丢失后重试不重复，改动冲突保留输入', async ({ context, page }) => {
+test('@EDITNEWS-05 已选草稿发布响应丢失后重试不重复', async ({ context, page }) => {
   const fixture = await installBusinessFixture(context)
   await openEditor(page)
   await page.locator('input[type=file]').setInputFiles(cover)
   await page.getByPlaceholder('Write details').fill('Original publication')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await page.getByRole('button', { name: 'Select draft for publishing' }).click()
   fixture.failAfterWriteNext('POST', '/rest/v1/rpc/ndjc_publish_announcement_checked')
   await publish(page)
   await expect(page.getByText(/Cloud publish failed|Couldn.t publish announcement/).first()).toBeVisible()
-  await page.getByPlaceholder('Write details').fill('Changed after lost response')
+  await expect(page.getByRole('button', { name: 'Select draft for publishing', pressed: true })).toBeVisible()
   await publish(page)
-  await expect(page.getByText(/changed on another device|Already published/i).first()).toBeVisible()
-  await expect(page.getByPlaceholder('Write details')).toHaveValue('Changed after lost response')
-  await page.getByPlaceholder('Write details').fill('Original publication')
-  await publish(page)
-  await expect.poll(() => fixture.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement_checked').length).toBeGreaterThanOrEqual(3)
+  await expect.poll(() => fixture.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement_checked').length).toBeGreaterThanOrEqual(2)
   await expect.poll(() => fixture.data.announcements.filter(r => r.body === 'Original publication' && r.status === 'published').length).toBe(1)
   const ids = fixture.requests.filter(r => r.path === '/rest/v1/rpc/ndjc_publish_announcement_checked').map(r => (r.body as { p_id: string }).p_id)
   expect(new Set(ids).size).toBe(1)
@@ -116,6 +116,7 @@ test('@EDITNEWS-02 @NEWS-01 纯图片公告发布后展示并保留本地缓存'
   const fixture = await installBusinessFixture(context)
   await openEditor(page)
   await page.locator('input[type=file]').setInputFiles(cover)
+  await page.getByRole('button', { name: 'Save draft' }).click()
   await publish(page)
   await expect.poll(() => fixture.data.announcements.some(row => row.status === 'published' && row.cover_url && !row.body)).toBe(true)
   await page.goto('/pwa/' + fixtureStore)

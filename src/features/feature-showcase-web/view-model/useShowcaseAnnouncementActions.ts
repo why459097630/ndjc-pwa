@@ -541,24 +541,18 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       .map(id => id.trim())
       .filter(Boolean)
 
-    const selectedDraft = status === 'published' && !hasEditorCover && selectedIds.length === 1
+    const selectedDraft = status === 'published' && selectedIds.length === 1
       ? adminAnnouncementDraftItems.find(item => item.id === selectedIds[0] && item.status === 'draft') || null
       : null
 
-    if (status === 'published' && hasEditorCover && selectedIds.length > 0) {
-      setAdminAnnouncementError('Clear selected drafts before publishing the editor content.')
+    if (status === 'published' && selectedDraft && selectedDraft.id === adminAnnouncementEditingId && hasUnsavedAdminAnnouncementDraft()) {
+      setAdminAnnouncementError('Save changes to this draft before publishing.')
       setAdminAnnouncementSuccess(null)
       return
     }
 
-    if (status === 'published' && !hasEditorCover && selectedIds.length > 1) {
-      setAdminAnnouncementError('Only one announcement can be published at a time.')
-      setAdminAnnouncementSuccess(null)
-      return
-    }
-
-    if (status === 'published' && !hasEditorCover && selectedIds.length === 0) {
-      setAdminAnnouncementError('Cover image is required.')
+    if (status === 'published' && !selectedDraft) {
+      setAdminAnnouncementError('Select one saved draft to publish.')
       setAdminAnnouncementSuccess(null)
       return
     }
@@ -603,6 +597,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     const safeEditingId = adminAnnouncementEditingId || null
 
     const targetId = selectedDraft?.id || editingDraft?.id || safeEditingId || createUuidLikeId()
+    const preserveEditor = Boolean(selectedDraft && adminAnnouncementEditingId !== targetId &&
+      (adminAnnouncementEditingId || hasUnsavedAdminAnnouncementDraft()))
     const existingEntity = selectedDraft || editingDraft || null
     const body = selectedDraft ? selectedDraft.body.trim() : draftBody
     const sourceCoverUrl = selectedDraft?.coverUrl || draftCoverUrl || null
@@ -731,20 +727,24 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
           : 'Announcement published. No subscribed devices.')
       }
 
-      clearAdminAnnouncementDraftLocalImages(storeId)
-      clearAdminAnnouncementEditorDraftLocally(storeId)
+      if (!preserveEditor) {
+        clearAdminAnnouncementDraftLocalImages(storeId)
+        clearAdminAnnouncementEditorDraftLocally(storeId)
+      }
 
       await syncMerchantAnnouncementsFromCloud()
-      resetAnnouncementEditorRef()
+      if (!preserveEditor) {
+        resetAnnouncementEditorRef()
+        setAdminAnnouncementComposerExpanded(true)
+        setAdminAnnouncementCoverDraftUrl(null)
+        setAdminAnnouncementBodyDraft('')
+        setAdminAnnouncementEditingId(null)
+        setAdminAnnouncementCoverUploadError(null)
+      }
 
-      setAdminAnnouncementComposerExpanded(true)
-      setAdminAnnouncementCoverDraftUrl(null)
-      setAdminAnnouncementBodyDraft('')
-      setAdminAnnouncementEditingId(null)
       setAdminAnnouncementSelectedIds([])
       setAdminAnnouncementPreviewId(null)
       setAdminAnnouncementError(null)
-      setAdminAnnouncementCoverUploadError(null)
       setAdminAnnouncementSuccess(nextStatus === 'published' ? 'Announcement published.' : 'Draft saved.')
       setAdminAnnouncementIsSubmitting(false)
       setAdminAnnouncementIsBlocking(false)
@@ -752,7 +752,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       setStatusMessage(nextStatus === 'published' ? 'Announcement published.' : 'Draft saved.')
       removePendingSync(`announcement-upsert:${targetId}`)
 
-      if (nextStatus === 'published') {
+      if (nextStatus === 'published' && !preserveEditor) {
         await new Promise<void>(resolve => {
           window.setTimeout(resolve, 800)
         })
@@ -1060,7 +1060,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         return current.filter(item => item !== id)
       }
 
-      return [...current, id]
+      return [id]
     })
   }
 
