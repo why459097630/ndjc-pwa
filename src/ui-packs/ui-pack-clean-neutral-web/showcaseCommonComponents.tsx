@@ -1035,8 +1035,8 @@ export function NdjcFilterIconButton({
       style={{
         width: 48,
         minWidth: 48,
-        height: APK_EDIT_ITEM_UI.fieldMinHeight,
-        minHeight: APK_EDIT_ITEM_UI.fieldMinHeight,
+        height: 36,
+        minHeight: 36,
         border: 0,
         borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
         padding: 0,
@@ -1048,11 +1048,11 @@ export function NdjcFilterIconButton({
             ? NDJC_GLOBAL_UI_TOKENS.colors.surface
             : NDJC_ADMIN_TOOL_UI.emphasis,
         background: disabled
-          ? APK_EDIT_ITEM_UI.fieldBackground
+          ? NDJC_UI_COLORS.navigationBackground
           : isActive
             ? NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis
-            : APK_EDIT_ITEM_UI.fieldBackground,
-        boxShadow: 'none',
+            : NDJC_UI_COLORS.navigationBackground,
+        boxShadow: `inset 0 0 0 1px ${NDJC_UI_COLORS.border}`,
         cursor: disabled ? 'default' : 'pointer',
         opacity: disabled ? 0.72 : 1,
         appearance: 'none',
