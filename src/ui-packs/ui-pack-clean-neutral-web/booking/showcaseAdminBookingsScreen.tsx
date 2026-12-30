@@ -399,8 +399,19 @@ export function ShowcaseAdminAppointmentManager({
 }) {
   const [calendarMode, setCalendarMode] = React.useState<BookingCalendarMode>('list')
   function changeCalendarMode(mode: BookingCalendarMode) {
+    if (mode === calendarMode) return
     if (mode !== 'list' && state.selectedStatusFilter !== 'All' && !isCalendarBookingStatus(state.selectedStatusFilter)) {
       actions.onStatusFilterChange('All')
+    }
+    if (calendarMode === 'list' && mode !== 'list') {
+      const selected = state.historyDateFilter || state.selectedDateFilter
+      if (/^\d{4}-\d{2}-\d{2}$/.test(selected)) {
+        followsToday.current = selected === bookingToday
+        setCalendarDate(selected)
+      }
+    }
+    if (mode === 'list') {
+      actions.onDateFilterChange(calendarMode === 'week' ? calendarWeekStart(calendarDate) : calendarDate)
     }
     setCalendarMode(mode)
   }

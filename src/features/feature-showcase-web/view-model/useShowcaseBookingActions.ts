@@ -1390,13 +1390,9 @@ const {
       const nextStatusFilter = value.trim() || 'All'
 
       setAppointmentCustomerStatusFilter(nextStatusFilter)
-      setAppointmentCustomerDateFilter('All')
-      setAppointmentCustomerServiceFilter('All')
 
       void refreshCustomerAppointmentsFromCloud(null, currentCustomerAppointmentCloudFilters({
-        dateFilter: 'All',
-        statusFilter: nextStatusFilter,
-        serviceFilter: 'All'
+        statusFilter: nextStatusFilter
       }))
     }
 
@@ -1913,7 +1909,7 @@ const {
       onRefreshReschedule: refreshReschedule
     }
 
-    async function loadAppointmentCalendarDates(merchant: boolean): Promise<string[]> {
+    async function loadAppointmentCalendarDates(merchant: boolean, calendarOnly = false): Promise<string[]> {
       if (merchant) {
         const session = await ensureValidMerchantSessionLoadedForCloud()
         if (!session) throw new Error(merchantSessionEnsureFailureMessage())
@@ -1926,7 +1922,7 @@ const {
       const service = merchant ? appointmentAdminServiceFilter : appointmentCustomerServiceFilter
       const employee = merchant ? appointmentAdminEmployeeFilter : 'all'
       return repository.fetchAppointmentCalendarDates({
-        storeId, clientId: merchant ? undefined : clientId, merchant,
+        storeId, clientId: merchant ? undefined : clientId, merchant, calendarOnly,
         status: appointmentCloudStatusFilterFromUi(status),
         cancelledBy: appointmentCloudCancelledByFilterFromUi(status),
         cancelledByNot: appointmentCloudCancelledByNotFilterFromUi(status),
@@ -1981,7 +1977,7 @@ const {
       'onConfirmBookingExit' | 'onDismissBookingExit'> = {
       calendarDateScope: JSON.stringify([storeId, 'merchant', appointmentCacheScope]),
       calendarDateCache: bookingDateCache,
-      onLoadCalendarDates: () => loadAppointmentCalendarDates(true),
+      onLoadCalendarDates: (calendarOnly = false) => loadAppointmentCalendarDates(true, calendarOnly),
       onOpenBookingDetails: onOpenAdminBookingDetails,
       ...rescheduleActions,
       onStartReschedule: startReschedule,

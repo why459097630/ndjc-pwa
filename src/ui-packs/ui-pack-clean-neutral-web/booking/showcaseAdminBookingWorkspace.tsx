@@ -4,7 +4,8 @@ import { NDJC_TEXT } from '../common/showcaseTextConfig'
 import React from 'react'
 import type { ShowcaseAdminAppointmentsActions, ShowcaseAdminAppointmentsUiState } from '@/contracts/showcase-ui'
 import type { ShowcaseEmployee } from '@/contracts/showcase-ui/employees'
-import { addCalendarDays, calendarWeekStart } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
+import { addCalendarDays, bookingWorkspaceDateOptions, calendarWeekStart } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
+import { useBookingCalendarDates } from '../../../features/feature-showcase-web/booking/useBookingCalendarDates'
 import { AppointmentFilterRow } from '../common/showcaseBooking'
 import { bookingStatusFilterColor, bookingStatusFilterOptions, bookingStatusFilterSelectedBackground, bookingStatusFilterText } from '../common/showcaseBookingStatusStyles'
 import { isCalendarBookingStatus } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
@@ -12,7 +13,7 @@ import { type BookingCalendarMode } from './showcaseBookingCalendar'
 import { BookingDateFilterPicker } from './showcaseBookingDateFilterPicker'
 import {
   NDJC_GLOBAL_UI_TOKENS, SortRow, SortNavEqualItem, NdjcSelectField,
-  appointmentFilterDateLabel, appointmentHistoryDateLabel
+  appointmentFilterDateLabel, appointmentHistoryDateLabel, NdjcPillButton
 } from '../showcaseCommonComponents'
 
 export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateChange, employee,
@@ -32,15 +33,19 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
 }) {
   const weekStart = calendarWeekStart(date)
   const thisWeek = calendarWeekStart(today)
-  const dayOptions = Array.from(new Set([today, ...state.dateFilterOptions.filter(v => v !== 'All'), date])).sort()
   const listDate = state.historyDateFilter || state.selectedDateFilter
-  const listDates = Array.from(new Set(['All', ...state.dateFilterOptions, ...(state.historyDateFilter ? [state.historyDateFilter] : [])]))
   const statusOptions = mode === 'list'
     ? bookingStatusFilterOptions(state.statusFilterOptions)
     : state.statusFilterOptions.filter(status => status === 'All' || isCalendarBookingStatus(status))
   const labelStyle: React.CSSProperties = { width: 48, flex: '0 0 48px', fontSize: NDJC_TEXT.sizes.label, fontWeight: NDJC_TEXT.weights.medium,
     color: NDJC_GLOBAL_UI_TOKENS.colors.textStrong }
-  const calendarFilters = [state.selectedStatusFilter, state.selectedServiceFilter, state.selectedEmployeeFilter]
+  const calendarOnly = mode === 'day'
+  const calendarFilters = [state.selectedStatusFilter, state.selectedServiceFilter, state.selectedEmployeeFilter,
+    calendarOnly ? 'calendar' : 'list']
+  const dateResults = useBookingCalendarDates(mode !== 'week', JSON.stringify([actions.calendarDateScope, ...calendarFilters]),
+    () => actions.onLoadCalendarDates(calendarOnly), actions.calendarDateCache)
+  const listDates = bookingWorkspaceDateOptions(dateResults.dates, today, listDate, 'list')
+  const dayOptions = bookingWorkspaceDateOptions(dateResults.dates, today, date, 'day')
   return <section style={{ display: 'grid', gap: mode === 'list' ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.filterRowGap : 0, minWidth: 0 }}>
     <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 48px', alignItems: 'center',
       gap: 6, width: '100%', minHeight: 40 }}>
@@ -53,11 +58,11 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
         </SortRow>
       </div>
       {mode === 'day' && <BookingDateFilterPicker label="Go to date" value={date} onChange={value => onDateChange(value || today)}
-        scope={actions.calendarDateScope} filters={calendarFilters} load={actions.onLoadCalendarDates} cache={actions.calendarDateCache} today={today} />}
+        scope={actions.calendarDateScope} filters={calendarFilters} load={() => actions.onLoadCalendarDates(true)} cache={actions.calendarDateCache} today={today} />}
       {mode === 'list' && <BookingDateFilterPicker label="Open calendar filter" value={state.historyDateFilter || (state.selectedDateFilter === 'All' ? '' : state.selectedDateFilter)}
         open={historyPickerOpen} onOpenChange={onHistoryPickerOpenChange} scope={actions.calendarDateScope}
-        filters={calendarFilters} load={actions.onLoadCalendarDates} cache={actions.calendarDateCache} today={today}
-        onChange={value => value ? actions.onHistoryDateSelected(value) : actions.onHistoryDateClear()} />}
+        filters={calendarFilters} load={() => actions.onLoadCalendarDates(false)} cache={actions.calendarDateCache} today={today}
+        onChange={value => actions.onDateFilterChange(value || 'All')} />}
     </div>
     {state.employeeBookingEnabled && <div style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40 }}>
         <span style={labelStyle}>Staff</span>
@@ -81,6 +86,11 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
       <AppointmentFilterRow label="Week" rowHeight={40} pillHeight={24} options={['Last week', 'This week', 'Next week']}
         selected={weekStart === thisWeek ? 'This week' : ''}
         onSelected={value => onDateChange(value === 'This week' ? thisWeek : addCalendarDays(weekStart, value === 'Last week' ? -7 : 7))} />}
+    {mode !== 'week' && (dateResults.status === 'error' || dateResults.refreshFailed) &&
+      <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span>Unable to refresh booking dates.</span>
+        <NdjcPillButton onClick={dateResults.retry}>Retry</NdjcPillButton>
+      </div>}
     <AppointmentFilterRow label="Status" rowHeight={40} pillHeight={24} options={statusOptions} selected={state.selectedStatusFilter}
       optionText={bookingStatusFilterText} optionColor={bookingStatusFilterColor}
       optionSelectedBackground={bookingStatusFilterSelectedBackground}

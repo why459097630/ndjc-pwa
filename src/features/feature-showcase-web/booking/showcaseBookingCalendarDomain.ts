@@ -11,6 +11,15 @@ export function isCalendarBookingStatus(status: string): boolean {
   return ['pending', 'confirmed', 'completed'].includes(status.trim().toLowerCase())
 }
 
+export function bookingWorkspaceDateOptions(dates: string[], today: string, selected: string, mode: 'list' | 'day') {
+  const future = dates.filter(date => calendarDateValue(date) !== null && date >= today)
+  const selectedDate = calendarDateValue(selected) !== null ? [selected] : []
+  return [
+    ...(mode === 'list' ? ['All'] : []),
+    ...Array.from(new Set([...future, ...selectedDate, ...(mode === 'day' ? [today] : [])])).sort()
+  ]
+}
+
 export function calendarDateValue(date: string): number | null {
   if (!datePattern.test(date)) return null
   const value = Date.parse(date + 'T00:00:00Z')

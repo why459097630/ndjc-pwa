@@ -267,7 +267,7 @@ export type ShowcaseCustomerBookingsUiState = {
 export type ShowcaseAdminAppointmentsActions = ShowcaseRescheduleActions & {
   calendarDateScope: string
   calendarDateCache?: BookingDateCache
-  onLoadCalendarDates: () => Promise<string[]>
+  onLoadCalendarDates: (calendarOnly?: boolean) => Promise<string[]>
   onBookingStatusDraftChange: (status: string) => void
   onBookingEmployeeDraftChange: (employeeId: string) => void
   onSaveBookingEditor: () => Promise<boolean>

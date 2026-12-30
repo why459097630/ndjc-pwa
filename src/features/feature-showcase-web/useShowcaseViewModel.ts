@@ -4048,12 +4048,12 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   const selectedCustomerDateForServiceOptions = appointmentCustomerDateFilter.trim() || 'All'
   const selectedCustomerStatusForServiceOptions = appointmentCustomerStatusFilter.trim() || 'All'
 
-  const customerServiceFilterOptions = appointmentFilterRowsToServiceOptions(
+  const customerServiceFilterOptions = Array.from(new Set([...appointmentFilterRowsToServiceOptions(
     customerAppointmentFilterRows,
     selectedCustomerDateForServiceOptions,
     selectedCustomerStatusForServiceOptions,
     null
-  )
+  ), ...(appointmentCustomerServiceFilter !== 'All' ? [appointmentCustomerServiceFilter] : [])]))
 
   const filteredCustomerAppointmentCards = filteredCustomerAppointments()
 

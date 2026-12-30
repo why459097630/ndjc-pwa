@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import {
   addCalendarDays, calendarDateValue, calendarWeekStart, calendarToday, calendarMinuteNow,
   calendarEmployeeIntervals, calendarStoreIntervals, intersectCalendarIntervals,
-  layoutCalendarEntries, buildCalendarEntries, isCalendarBookingStatus
+  layoutCalendarEntries, buildCalendarEntries, isCalendarBookingStatus, bookingWorkspaceDateOptions
 } from '../../../src/features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { BookingRepository } from '../../../src/features/feature-showcase-web/repositories/domains/bookingRepository'
 import type { CloudAppointmentRequest } from '../../../src/features/feature-showcase-web/repositories/showcaseRepositoryCommon'
@@ -12,6 +12,14 @@ import type { ShowcaseAppointmentCard } from '../../../src/contracts/showcase-ui
 test('calendar displays only active and completed appointment statuses', () => {
   for (const status of ['Pending', 'Confirmed', 'Completed']) assert.equal(isCalendarBookingStatus(status), true)
   for (const status of ['No-show', 'Cancelled', 'Cancelled by customer', '']) assert.equal(isCalendarBookingStatus(status), false)
+})
+
+test('workspace date shortcuts retain explicit dates and exclude invalid dates', () => {
+  const dates = ['2026-12-01', '2026-12-20', '2026-12-20', '2026-02-30']
+  assert.deepEqual(bookingWorkspaceDateOptions(dates, '2026-12-15', '2026-12-01', 'list'),
+    ['All', '2026-12-01', '2026-12-20'])
+  assert.deepEqual(bookingWorkspaceDateOptions(dates, '2026-12-15', '2026-12-01', 'day'),
+    ['2026-12-01', '2026-12-15', '2026-12-20'])
 })
 
 test('calendar dates use store timezone and stable Monday week boundaries @BOOKADMIN-01', () => {
