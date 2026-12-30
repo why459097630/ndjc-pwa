@@ -282,6 +282,9 @@ export function AnnouncementFeedCard({
   card,
   coverUrl,
   forceExpand,
+  showExpandControl = true,
+  metaLabel,
+  footerActions,
   onOpenAnnouncement,
   onExpandAnnouncement,
   onOpenImagePreview
@@ -289,6 +292,9 @@ export function AnnouncementFeedCard({
   card: ShowcaseAnnouncementCard
   coverUrl: string | null
   forceExpand?: boolean
+  showExpandControl?: boolean
+  metaLabel?: string
+  footerActions?: React.ReactNode
   onOpenAnnouncement: () => void
   onExpandAnnouncement: () => void
   onOpenImagePreview: (url: string) => void
@@ -393,12 +399,12 @@ export function AnnouncementFeedCard({
 
           <div className="ndjc-announcement-meta-row" style={apkAnnouncementMetaRowStyle}>
             <span style={apkAnnouncementMetaTextStyle}>
-              {card.viewCount} views
+              {metaLabel ?? `${card.viewCount} views`}
             </span>
 
             <span style={{ flex: '1 1 auto' }} aria-hidden="true" />
 
-            {hasBody ? (
+            {hasBody && showExpandControl ? (
               <button
                 type="button"
                 style={apkAnnouncementExpandButtonStyle}
@@ -427,6 +433,12 @@ export function AnnouncementFeedCard({
                 </section>
               </section>
             </section>
+          ) : null}
+
+          {footerActions ? (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
+              {footerActions}
+            </div>
           ) : null}
         </section>
       </NdjcWhiteCard>

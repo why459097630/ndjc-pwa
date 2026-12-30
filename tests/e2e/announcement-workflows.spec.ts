@@ -6,7 +6,6 @@ async function openPublisher(page: Page) {
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Announcements/ }).click()
-  await page.getByRole('button', { name: 'New', exact: true }).click()
 }
 
 test('没有封面时不能发布活动 @EDITNEWS-02', async ({ context, page }) => {
@@ -49,7 +48,7 @@ test('编辑活动草稿后保留更新内容 @EDITNEWS-03', async ({ context, p
   await page.getByPlaceholder('Write details').fill('Draft before edit')
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect.poll(() => f.data.announcements.some((r) => r.body === 'Draft before edit' && r.status === 'draft')).toBeTruthy()
-  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByRole('button', { name: 'Edit draft', exact: true }).click()
   await expect(page.getByPlaceholder('Write details')).toHaveValue('Draft before edit')
   await page.getByPlaceholder('Write details').fill('Draft after edit')
   await page.getByRole('button', { name: 'Save draft' }).click()

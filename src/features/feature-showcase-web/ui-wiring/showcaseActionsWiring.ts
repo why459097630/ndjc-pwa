@@ -519,6 +519,7 @@ export function createNoopAnnouncementEditActions(
     onToggleSelect: noopString,
     onClearSelection: noop,
     onDeleteSelected: noop,
+    onDeleteDraft: noopString,
     onLoadMore: noopAsync,
     ...overrides
   }

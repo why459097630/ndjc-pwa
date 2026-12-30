@@ -3,8 +3,8 @@
 import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
 import { NDJC_TEXT } from '../common/showcaseTextConfig'
-import { NdjcBulkSelectionActions } from '../common/showcaseBulkSelectionActions'
-import { NdjcTwoColumnGrid, NdjcListContent } from '../common/showcaseLayout'
+import { NdjcTwoColumnGrid, NdjcListContent, NdjcCardBackButton } from '../common/showcaseLayout'
+import { NdjcConversationTimePill } from '../showcaseChatScreens'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText } from '../common/showcaseEditItem'
 
@@ -25,7 +25,6 @@ import {
   NdjcTextField,
   NdjcUnifiedBackground,
   NdjcControlPillButton,
-  NdjcSelectionCheckbox,
   NdjcInlineEmptyState,
   NdjcPaginationFooter,
   ndjcHandleLoadMoreScroll,
@@ -33,188 +32,49 @@ import {
   NdjcBaseDialog,
   NdjcFullscreenImageViewerScreen,
   NdjcSingleEditableImage,
-  NdjcLinkedCatalogItemCard
 } from '../showcaseCommonComponents'
 import { AnnouncementFeedCard } from '../common/showcaseAnnouncement'
 
 function AnnouncementDraftCard({
-  item,
-  selected,
-  onOpen,
-  onPreview,
-  onToggleSelect
+  item, disabled, onEdit, onDelete, onOpenImage
 }: {
   item: ShowcaseAnnouncementCard
-  selected: boolean
-  onOpen: (id: string) => void
-  onPreview: (id: string) => void
-  onToggleSelect: (id: string) => void
+  disabled: boolean
+  onEdit: () => void
+  onDelete: () => void
+  onOpenImage: (url: string) => void
 }) {
-  const coverUrl = item.cardCoverUrl !== undefined ? item.cardCoverUrl : item.coverUrl
-  const previewText = String(item.bodyPreview || item.bodyText || 'This is a short preview...').trim()
-  const timeText = String(item.timeText || 'Draft').trim()
-
   return (
-    <NdjcLinkedCatalogItemCard
-      title="Draft announcement"
-      titleStyle={{
-        color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-        fontSize: NDJC_TEXT.sizes.body,
-        lineHeight: NDJC_TEXT.lineHeights.body,
-        fontWeight: NDJC_TEXT.weights.bold,
-        letterSpacing: NDJC_TEXT.letterSpacing
-      }}
-      imageUrl={coverUrl}
-      selected={selected}
-      available={Boolean(coverUrl)}
-      allowClickWhenUnavailable
-      imageUnavailableText="No image"
-      showSelectedOutline={false}
-      onOpen={() => onPreview(item.id)}
-      middle={
-        <span
-          className="ndjc-announcement-draft-preview"
-          style={{
-            width: '100%',
-            minWidth: 0,
-            display: 'block',
-            color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
-            fontSize: NDJC_TEXT.sizes.small,
-            lineHeight: NDJC_TEXT.lineHeights.small,
-            fontWeight: NDJC_TEXT.weights.regular,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          {previewText}
-        </span>
-      }
-      bottom={
-        <span
-          className="ndjc-announcement-draft-meta-row"
-          style={{
-            width: '100%',
-            minWidth: 0,
-            display: 'block',
-            color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
-            fontSize: NDJC_TEXT.sizes.small,
-            lineHeight: NDJC_TEXT.lineHeights.small,
-            fontWeight: NDJC_TEXT.weights.regular,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          {timeText}
-        </span>
-      }
-      trailing={
-        <span
-          className="ndjc-announcement-draft-trailing"
-          style={{
-            height: APK_SHOWCASE_ITEM_UI.catalogImageSize,
-            minWidth: APK_CORE_UI.checkboxSize,
-            display: 'grid',
-            gridTemplateRows: '28px auto 1fr auto',
-            alignItems: 'start',
-            justifyItems: 'end'
-          }}
-          onPointerDown={event => {
-            event.stopPropagation()
-          }}
-          onClick={event => {
-            event.stopPropagation()
-          }}
-        >
-          <span aria-hidden="true" />
-
-          <NdjcSelectionCheckbox
-            selected={selected}
-            onClick={() => onToggleSelect(item.id)}
-            label="Select announcement draft"
-          />
-
-          <span aria-hidden="true" />
-
-          <button
-            type="button"
-            className="ndjc-announcement-draft-edit-button"
-            style={{
-              border: 0,
-              borderRadius: 0,
-              padding: 0,
-              display: 'block',
-              color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-              background: 'transparent',
-              boxShadow: 'none',
-              cursor: 'pointer',
-              WebkitTapHighlightColor: 'transparent',
-              touchAction: 'manipulation',
-              ...NDJC_TEXT_STYLES.button
-            }}
-            onPointerDown={event => {
-              event.stopPropagation()
-            }}
-            onClick={event => {
-              event.preventDefault()
-              event.stopPropagation()
-              onOpen(item.id)
-            }}
-          >
-            Edit
-          </button>
-        </span>
-      }
-    />
-  )
-}
-
-function ShowcaseAdminAnnouncementEditPreview({
-  item,
-  onClose,
-  onOpenImage
-}: {
-  item: ShowcaseAnnouncementCard | null
-  onClose: () => void
-  onOpenImage?: (url: string) => void
-}) {
-  if (!item) return null
-
-  return (
-    <section
-      className="ndjc-admin-announcement-preview-dialog-backdrop"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 50,
-        padding: '0 16px',
-        display: 'grid',
-        placeItems: 'center',
-        background: 'rgba(0, 0, 0, 0.34)'
-      }}
-      onClick={onClose}
-    >
-      <section
-        className="ndjc-admin-announcement-preview-dialog-card"
-        style={{
-          width: '100%',
-          maxWidth: 420,
-          minWidth: 0
-        }}
-        onClick={event => {
-          event.stopPropagation()
-        }}
-      >
-        <AnnouncementFeedCard
-          card={item}
-          coverUrl={item.feedCoverUrl !== undefined ? item.feedCoverUrl : item.coverUrl}
-          forceExpand
-          onOpenAnnouncement={() => {}}
-          onExpandAnnouncement={() => {}}
-          onOpenImagePreview={url => onOpenImage?.(url)}
-        />
-      </section>
+    <section style={{ width: '100%', display: 'grid', gap: 8 }}>
+      <NdjcConversationTimePill text={item.timeText || 'Draft'} />
+      <AnnouncementFeedCard
+        card={item}
+        coverUrl={item.feedCoverUrl !== undefined ? item.feedCoverUrl : item.coverUrl}
+        forceExpand
+        showExpandControl={false}
+        metaLabel="Draft"
+        onOpenAnnouncement={onEdit}
+        onExpandAnnouncement={() => {}}
+        onOpenImagePreview={onOpenImage}
+        footerActions={
+          <>
+            <NdjcCardBackButton
+              iconOnly
+              label="Edit draft"
+              iconTint={NDJC_GLOBAL_UI_TOKENS.colors.textMuted}
+              icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 20 4.5-1 11-11-3.5-3.5-11 11L4 20Z M14.5 6l3.5 3.5" /></svg>}
+              onClick={disabled ? undefined : onEdit}
+            />
+            <NdjcCardBackButton
+              iconOnly
+              label="Delete draft"
+              iconTint={NDJC_GLOBAL_UI_TOKENS.colors.textMuted}
+              icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" /></svg>}
+              onClick={disabled ? undefined : onDelete}
+            />
+          </>
+        }
+      />
     </section>
   )
 }
@@ -256,19 +116,14 @@ export function ShowcaseAdminAnnouncementEdit({
     images: string[]
     startIndex: number
   } | null>(null)
-  const [showDeleteDraftConfirm, setShowDeleteDraftConfirm] = React.useState(false)
+  const [deleteDraftId, setDeleteDraftId] = React.useState<string | null>(null)
+  const [pendingEditId, setPendingEditId] = React.useState<string | null>(null)
   const [showPublishConfirm, setShowPublishConfirm] = React.useState(false)
-  const [announcementComposerCollapsedByUser, setAnnouncementComposerCollapsedByUser] = React.useState(false)
   const [isAnnouncementEditorCompact, setIsAnnouncementEditorCompact] = React.useState(false)
   const announcementCoverInputRef = React.useRef<HTMLInputElement | null>(null)
   const headerRef = React.useRef<HTMLElement | null>(null)
   const [headerHeight, setHeaderHeight] = React.useState(0)
 
-  React.useEffect(() => {
-    if (!state.composerExpanded) {
-      setAnnouncementComposerCollapsedByUser(false)
-    }
-  }, [state.composerExpanded])
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return
@@ -346,19 +201,11 @@ export function ShowcaseAdminAnnouncementEdit({
   const maxChars = 100
   const body = state.bodyDraft
   const cover = state.coverDraftUrl
-  const selectedDraftCount = state.selectedIds.length
-  const hasEditorCover = Boolean(cover?.trim())
-  const showAnnouncementComposer = state.composerExpanded && !announcementComposerCollapsedByUser
-  const canStartNewAnnouncement = (state.canStartNew || announcementComposerCollapsedByUser) && !state.isSubmitting
-  const canPublishFromEditor = showAnnouncementComposer && hasEditorCover && selectedDraftCount === 0
-  const canPublishSelectedDraft = !hasEditorCover && selectedDraftCount === 1
-  const canPublishAnnouncement = (canPublishFromEditor || canPublishSelectedDraft) && !state.isSubmitting
-  const publishText = canPublishSelectedDraft ? 'Publish 1' : 'Publish'
+  const canPublishAnnouncement = state.canPublish && !state.isSubmitting
   const announcementEditHeaderBottomPadding = APK_EDIT_ITEM_UI.sectionCardGap
   const announcementEditListPaddingX = `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px`
   const announcementContentFieldHeight = isAnnouncementEditorCompact ? 100 : 120
   const listTopPadding = headerHeight + APK_SHOWCASE_ITEM_UI.adminItemsListGap
-  const deleteText = `Delete ${state.selectedIds.length}`
 
   return (
     <NdjcUnifiedBackground
@@ -433,13 +280,14 @@ export function ShowcaseAdminAnnouncementEdit({
                 >
                   <AnnouncementDraftCard
                     item={item}
-                    selected={state.selectedIds.includes(item.id)}
-                    onOpen={id => {
-                      setAnnouncementComposerCollapsedByUser(false)
-                      actions.onOpenItem(id)
+                    disabled={state.isSubmitting}
+                    onEdit={() => {
+                      if (state.editingId === item.id) return
+                      if (state.hasUnsavedChanges) setPendingEditId(item.id)
+                      else actions.onOpenItem(item.id)
                     }}
-                    onPreview={actions.onPreviewItem}
-                    onToggleSelect={actions.onToggleSelect}
+                    onDelete={() => setDeleteDraftId(item.id)}
+                    onOpenImage={url => setCoverPreview({ images: [url], startIndex: 0 })}
                   />
                 </div>
               ))}
@@ -471,7 +319,7 @@ export function ShowcaseAdminAnnouncementEdit({
             >
               <NdjcInlineEmptyState
                 title="No drafts yet"
-                message="Tap New to create an announcement draft."
+                message="Add a cover above to save or publish an announcement."
                 verticalPadding={0}
               />
             </section>
@@ -531,8 +379,7 @@ export function ShowcaseAdminAnnouncementEdit({
                     color: NDJC_ADMIN_TOOL_UI.emphasis,
                   }}
                 >
-                  <span style={{ display: 'block' }}>Publish</span>
-                  <span style={{ display: 'block' }}>announcement</span>
+                  Publish announcement
                 </NdjcPageTitle>
 
                 <EditItemBodyText>
@@ -544,46 +391,9 @@ export function ShowcaseAdminAnnouncementEdit({
                 </EditItemBodySmallText>
               </section>
 
-              <section
-                className="ndjc-admin-announcement-new-row"
-                style={{
-                  width: '100%',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                  gap: APK_EDIT_ITEM_UI.fieldGap,
-                  alignItems: 'center'
-                }}
-              >
-                <NdjcSecondaryButton
-                  disabled={!canStartNewAnnouncement}
-
-                  fullWidth
-                  onClick={() => {
-                    if (!canStartNewAnnouncement) return
-                    setAnnouncementComposerCollapsedByUser(false)
-                    actions.onStartNew()
-                  }}
-                >
-                  New
-                </NdjcSecondaryButton>
-
-                <NdjcControlPillButton
-                  disabled={!canPublishAnnouncement}
-                  active={canPublishAnnouncement}
-                  tone="adminAction"
-                  fullWidth
-                  onClick={() => {
-                    if (!canPublishAnnouncement) return
-                    setShowPublishConfirm(true)
-                  }}
-                >
-                  {state.submittingAction === 'publish' ? 'Publishing...' : publishText}
-                </NdjcControlPillButton>
-              </section>
             </section>
 
-            {showAnnouncementComposer ? (
-              <section
+            <section
                 className="ndjc-admin-announcement-composer-inline"
                 style={{
                   width: '100%',
@@ -712,50 +522,24 @@ export function ShowcaseAdminAnnouncementEdit({
                     {state.submittingAction === 'save' ? 'Saving...' : 'Save draft'}
                   </NdjcSecondaryButton>
 
-                  <NdjcSecondaryButton
-                    disabled={state.isSubmitting}
-
+                  <NdjcControlPillButton
+                    disabled={!canPublishAnnouncement}
+                    active={canPublishAnnouncement}
+                    tone="adminAction"
                     fullWidth
                     onClick={() => {
-                      if (state.isSubmitting) return
-                      setAnnouncementComposerCollapsedByUser(true)
+                      if (canPublishAnnouncement) setShowPublishConfirm(true)
                     }}
                   >
-                    Collapse
-                  </NdjcSecondaryButton>
+                    {state.submittingAction === 'publish' ? 'Publishing...' : 'Publish'}
+                  </NdjcControlPillButton>
                 </NdjcTwoColumnGrid>
               </section>
-            ) : null}
 
-            <NdjcBulkSelectionActions
-              className="ndjc-admin-announcement-selection-tools"
-              selectedCount={state.selectedIds.length}
-              deleteDisabled={!state.canDeleteSelected || state.isSubmitting}
-              deleteLabel={state.submittingAction === 'delete' ? 'Deleting...' : deleteText}
-              onClear={actions.onClearSelection}
-              onDelete={() => {
-                if (state.isSubmitting) return
-                setShowDeleteDraftConfirm(true)
-              }}
-            />
           </section>
         </section>
 
         <NdjcSnackbarHost message={state.statusMessage || state.successMessage} />
-
-        <ShowcaseAdminAnnouncementEditPreview
-          item={state.previewVisible ? state.previewItem : null}
-          onClose={actions.onDismissPreview}
-          onOpenImage={url => {
-            const cleanUrl = url.trim()
-            if (!cleanUrl) return
-
-            setCoverPreview({
-              images: [cleanUrl],
-              startIndex: 0
-            })
-          }}
-        />
 
         {coverPreview ? (
           <NdjcFullscreenImageViewerScreen
@@ -768,7 +552,7 @@ export function ShowcaseAdminAnnouncementEdit({
       {state.pendingExitTarget ? (
         <NdjcBaseDialog
           title="Discard unsaved changes?"
-          message="You have unsaved item changes. Leave this page and discard them?"
+          message="You have unsaved announcement changes. Leave this page and discard them?"
           confirmText="Discard"
           dismissText="Stay"
           destructiveConfirm
@@ -778,10 +562,26 @@ export function ShowcaseAdminAnnouncementEdit({
         />
       ) : null}
 
-        {showDeleteDraftConfirm ? (
+        {pendingEditId ? (
           <NdjcBaseDialog
-            title="Delete selected drafts?"
-            message={`This will permanently delete ${state.selectedIds.length} selected draft item(s).`}
+            title="Discard unsaved changes?"
+            message="Open this draft and discard the current unsaved changes?"
+            confirmText="Discard"
+            dismissText="Stay"
+            destructiveConfirm
+            onConfirmClick={() => {
+              actions.onOpenItem(pendingEditId)
+              setPendingEditId(null)
+            }}
+            onDismissClick={() => setPendingEditId(null)}
+            onDismissRequest={() => setPendingEditId(null)}
+          />
+        ) : null}
+
+        {deleteDraftId ? (
+          <NdjcBaseDialog
+            title="Delete draft?"
+            message="This will permanently delete this draft."
             confirmText="Delete"
             dismissText="Cancel"
             destructiveConfirm
@@ -789,19 +589,13 @@ export function ShowcaseAdminAnnouncementEdit({
             confirmLoading={state.submittingAction === 'delete'}
             onConfirmClick={() => {
               if (state.isSubmitting) return
-
-              void Promise.resolve(actions.onDeleteSelected())
-                .then(() => {
-                  setShowDeleteDraftConfirm(false)
-                })
+              void Promise.resolve(actions.onDeleteDraft(deleteDraftId)).then(() => setDeleteDraftId(null))
             }}
             onDismissClick={() => {
-              if (state.isSubmitting) return
-              setShowDeleteDraftConfirm(false)
+              if (!state.isSubmitting) setDeleteDraftId(null)
             }}
             onDismissRequest={() => {
-              if (state.isSubmitting) return
-              setShowDeleteDraftConfirm(false)
+              if (!state.isSubmitting) setDeleteDraftId(null)
             }}
           />
         ) : null}

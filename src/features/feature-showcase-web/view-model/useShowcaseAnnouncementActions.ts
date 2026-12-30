@@ -435,7 +435,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
 
     resetAnnouncementEditorRef()
     setScreen('AdminAnnouncementEdit')
-    setAdminAnnouncementComposerExpanded(false)
+    setAdminAnnouncementComposerExpanded(true)
     setAdminAnnouncementCoverDraftUrl(null)
     setAdminAnnouncementBodyDraft('')
     setAdminAnnouncementEditingId(null)
@@ -737,7 +737,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       await syncMerchantAnnouncementsFromCloud()
       resetAnnouncementEditorRef()
 
-      setAdminAnnouncementComposerExpanded(false)
+      setAdminAnnouncementComposerExpanded(true)
       setAdminAnnouncementCoverDraftUrl(null)
       setAdminAnnouncementBodyDraft('')
       setAdminAnnouncementEditingId(null)
@@ -779,7 +779,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
     }
   }
 
-  async function deleteSelectedAnnouncements(): Promise<void> {
+  async function deleteSelectedAnnouncements(ids = adminAnnouncementSelectedIds): Promise<void> {
     if (adminAnnouncementIsSubmitting) return
 
     const draftIdSet = new Set(
@@ -788,7 +788,7 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         .map(item => item.id)
     )
 
-    const selected = adminAnnouncementSelectedIds
+    const selected = Array.from(new Set(ids))
       .map(id => id.trim())
       .filter(id => id && draftIdSet.has(id))
 
@@ -858,17 +858,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
         })
       })
 
-      const clearedEditingId = adminAnnouncementEditingId && selected.includes(adminAnnouncementEditingId)
-        ? null
-        : adminAnnouncementEditingId
-
-      const clearedCover = clearedEditingId == null
-        ? null
-        : adminAnnouncementCoverDraftUrl
-
-      const clearedBody = clearedEditingId == null
-        ? ''
-        : adminAnnouncementBodyDraft
+      const deletingEditorDraft = Boolean(adminAnnouncementEditingId && selected.includes(adminAnnouncementEditingId))
+      const clearedEditingId = deletingEditorDraft ? null : adminAnnouncementEditingId
+      const clearedCover = deletingEditorDraft ? null : adminAnnouncementCoverDraftUrl
+      const clearedBody = deletingEditorDraft ? '' : adminAnnouncementBodyDraft
 
       const clearedPreviewId = adminAnnouncementPreviewId && selected.includes(adminAnnouncementPreviewId)
         ? null
@@ -882,9 +875,10 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       setAdminAnnouncementError(null)
       setAdminAnnouncementSuccess(`Deleted ${selected.length} draft(s).`)
 
-      if (clearedEditingId == null) {
+      if (deletingEditorDraft) {
+        resetAnnouncementEditorRef()
         clearAdminAnnouncementEditorDraftLocally(storeId)
-      } else {
+      } else if (clearedEditingId) {
         const draft = toAnnouncementEntity({
           id: clearedEditingId,
           coverUrl: clearedCover,
@@ -2142,6 +2136,8 @@ export function createShowcaseAnnouncementActions(context: ShowcaseAnnouncementA
       onClearSelection: onAdminAnnouncementClearSelection,
 
       onDeleteSelected: onAdminAnnouncementDeleteSelected,
+
+      onDeleteDraft: id => deleteSelectedAnnouncements([id]),
 
       onLoadMore: () => {
         void loadMoreAdminAnnouncements()

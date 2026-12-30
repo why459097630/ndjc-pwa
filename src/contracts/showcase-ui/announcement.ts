@@ -96,5 +96,6 @@ export type ShowcaseAnnouncementEditActions = {
   onToggleSelect: (id: string) => void
   onClearSelection: () => void
   onDeleteSelected: () => void | Promise<void>
+  onDeleteDraft: (id: string) => void | Promise<void>
   onLoadMore: () => Promise<void> | void
 }

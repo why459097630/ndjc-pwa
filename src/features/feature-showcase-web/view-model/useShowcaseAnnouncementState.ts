@@ -241,8 +241,6 @@ export function buildShowcaseAnnouncementEditUiState(input: ShowcaseAnnouncement
 
   const canPublishAnnouncementFromEditor = hasAnnouncementEditorCover && selectedAnnouncementDraftCount === 0
 
-  const canPublishSelectedAnnouncementDraft = !hasAnnouncementEditorCover && selectedAnnouncementDraftCount === 1
-
   return {
     coverDraftUrl: adminAnnouncementCoverDraftUrl,
     bodyDraft: adminAnnouncementBodyDraft,
@@ -260,10 +258,7 @@ export function buildShowcaseAnnouncementEditUiState(input: ShowcaseAnnouncement
     canStartNew: !adminAnnouncementComposerExpanded && !adminAnnouncementIsSubmitting,
     canDeleteSelected: hasAnnouncementSelection && !adminAnnouncementIsSubmitting,
     canSaveDraft: hasAnnouncementEditorCover && !adminAnnouncementIsSubmitting,
-    canPublish: (
-      canPublishAnnouncementFromEditor ||
-      canPublishSelectedAnnouncementDraft
-    ) && !adminAnnouncementIsSubmitting,
+    canPublish: canPublishAnnouncementFromEditor && !adminAnnouncementIsSubmitting,
 
     draftItems: adminAnnouncementCards,
 
