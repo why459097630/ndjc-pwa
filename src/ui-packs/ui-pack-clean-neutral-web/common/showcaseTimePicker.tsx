@@ -41,7 +41,8 @@ function TimeColumn({ label, values, selected, onSelect }: {
     }}>
       {values.map(value => <button key={value} type="button" aria-pressed={selected === value}
         onClick={() => onSelect(value)} style={{
-          flex: '0 0 36px', border: 0, borderRadius: 10, cursor: 'pointer',
+          flex: `0 0 ${APK_EDIT_ITEM_UI.fieldSingleLineHeight}px`, minHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+          border: 0, borderRadius: APK_EDIT_ITEM_UI.fieldRadius, cursor: 'pointer',
           color: selected === value ? NDJC_UI_COLORS.cardBackground : NDJC_UI_COLORS.titleText,
           background: selected === value ? NDJC_UI_COLORS.accent : 'transparent',
           ...NDJC_TEXT_STYLES.button

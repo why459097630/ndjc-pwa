@@ -959,15 +959,17 @@ export function NdjcSelectField({ label, hideLabel = false, value, onChange, dis
           data-value={option.value} data-index={index}
           onMouseEnter={() => { if (!option.disabled) setActive(index) }}
           onClick={() => choose(index)}
-          style={{ minHeight: 38, padding: '8px 12px', boxSizing: 'border-box', display: 'flex', alignItems: 'center',
-            justifyContent: 'space-between', gap: 8, borderRadius: 10, fontSize: NDJC_TEXT.sizes.body,
-            color: option.disabled ? NDJC_UI_COLORS.disabledText : index === selected
-              ? NDJC_GLOBAL_UI_TOKENS.optionChip.tagText : NDJC_UI_COLORS.titleText,
-            background: index === selected ? NDJC_GLOBAL_UI_TOKENS.optionChip.tagBackground
+          style={{ height: APK_EDIT_ITEM_UI.fieldSingleLineHeight, minHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+            padding: '0 12px', boxSizing: 'border-box', display: 'flex', alignItems: 'center',
+            justifyContent: 'space-between', gap: 8, borderRadius: APK_EDIT_ITEM_UI.fieldRadius, fontSize: NDJC_TEXT.sizes.body,
+            color: index === selected ? NDJC_UI_COLORS.cardBackground
+              : option.disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.titleText,
+            background: index === selected ? NDJC_UI_COLORS.accent
               : index === active && !option.disabled ? NDJC_UI_COLORS.pageBackground : 'transparent',
+            opacity: option.disabled && index === selected ? 0.65 : 1,
             fontWeight: index === selected ? NDJC_TEXT.weights.medium : NDJC_TEXT.weights.regular, cursor: option.disabled ? 'default' : 'pointer' }}>
           {option.content}{index === selected && <span aria-hidden="true"
-            style={{ color: option.disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.accent }}>✓</span>}
+            style={{ color: NDJC_UI_COLORS.cardBackground }}>✓</span>}
         </div>)}
       </div>
     </div>, document.body)}
