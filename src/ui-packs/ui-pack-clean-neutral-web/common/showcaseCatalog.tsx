@@ -1039,6 +1039,7 @@ function CatalogProductCard({
           onClick={event => event.stopPropagation()}
         >
           <NdjcSelectionCheckbox
+            shape="circle"
             selected={Boolean(selected)}
             onClick={() => onToggleSelect(dish.id)}
           />
@@ -1253,7 +1254,7 @@ export function NdjcLinkedCatalogItemCard({
                   onPointerDown={event => event.stopPropagation()}
                   onClick={event => event.stopPropagation()}
                 >
-                  <NdjcSelectionCheckbox selected={Boolean(selected)} onClick={onToggleSelect} />
+                  <NdjcSelectionCheckbox shape="circle" selected={Boolean(selected)} onClick={onToggleSelect} />
                 </span>
               ) : null}
             </span>

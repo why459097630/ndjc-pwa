@@ -1567,10 +1567,12 @@ export function NdjcSelectionCheckbox({
   checked,
   onClick,
   onCheckedChange,
+  shape = 'square',
   label = 'Select'
 }: {
   selected?: boolean
   checked?: boolean
+  shape?: 'square' | 'circle'
   onClick?: () => void
   onCheckedChange?: (value: boolean) => void
   label?: string
@@ -1594,7 +1596,7 @@ export function NdjcSelectionCheckbox({
         height: APK_CORE_UI.checkboxSize,
         alignSelf: 'start',
         border: `1.5px solid ${isChecked ? APK_CORE_UI.checkboxCheckedColor : APK_CORE_UI.checkboxUncheckedColor}`,
-        borderRadius: APK_CORE_UI.checkboxRadius,
+        borderRadius: shape === 'circle' ? '50%' : APK_CORE_UI.checkboxRadius,
         padding: 0,
         display: 'grid',
         placeItems: 'center',

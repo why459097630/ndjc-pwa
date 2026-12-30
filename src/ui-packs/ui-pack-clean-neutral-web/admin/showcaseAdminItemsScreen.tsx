@@ -59,6 +59,7 @@ function AdminDishRow({
       depositText={dish.bookingDepositRequired ? (dish.bookingDepositAmountSet ? 'Deposit required' : 'Deposit amount needed') : undefined}
       trailing={
         <NdjcSelectionCheckbox
+          shape="circle"
           checked={selected}
           onCheckedChange={() => actions.onToggleSelectDish(dish.id)}
         />
