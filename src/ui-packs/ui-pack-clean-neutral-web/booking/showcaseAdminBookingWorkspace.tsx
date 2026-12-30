@@ -54,7 +54,7 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
       </div>
       {mode === 'day' && <BookingDateFilterPicker label="Go to date" value={date} onChange={value => onDateChange(value || today)}
         scope={actions.calendarDateScope} filters={calendarFilters} load={actions.onLoadCalendarDates} today={today} />}
-      {mode === 'list' && <BookingDateFilterPicker label="Open calendar filter" value={state.historyDateFilter || ''}
+      {mode === 'list' && <BookingDateFilterPicker label="Open calendar filter" value={state.historyDateFilter || (state.selectedDateFilter === 'All' ? '' : state.selectedDateFilter)}
         open={historyPickerOpen} onOpenChange={onHistoryPickerOpenChange} scope={actions.calendarDateScope}
         filters={calendarFilters} load={actions.onLoadCalendarDates} today={today}
         onChange={value => value ? actions.onHistoryDateSelected(value) : actions.onHistoryDateClear()} />}

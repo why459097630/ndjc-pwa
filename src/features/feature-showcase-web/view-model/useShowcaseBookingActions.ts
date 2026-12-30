@@ -1369,11 +1369,9 @@ const {
       const nextDateFilter = value.trim() || 'All'
 
       setAppointmentCustomerDateFilter(nextDateFilter)
-      setAppointmentCustomerServiceFilter('All')
 
       void refreshCustomerAppointmentsFromCloud(null, currentCustomerAppointmentCloudFilters({
-        dateFilter: nextDateFilter,
-        serviceFilter: 'All'
+        dateFilter: nextDateFilter
       }))
     }
 

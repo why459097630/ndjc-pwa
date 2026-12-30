@@ -43,7 +43,10 @@ test('员工日期日历支持跨月、清除、取消和保存', async ({ conte
 })
 
 test('预约 List 和 Day 使用同一日历，模式旁不显示日期标题', async ({ context, page }) => {
-  await installBusinessFixture(context)
+  const fixture = await installBusinessFixture(context)
+  const today = new Date().toISOString().slice(0, 10)
+  fixture.data.appointment_requests.push({ id: 'today-picker', store_id: fixtureStore, client_id: '00000000-0000-4000-8000-000000000001',
+    service_title: 'Test Haircut', preferred_date: today, preferred_time: '10:00', status: 'confirmed' })
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Appointments/ }).click()

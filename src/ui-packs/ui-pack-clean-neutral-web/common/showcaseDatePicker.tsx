@@ -98,6 +98,7 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
     const frame = window.requestAnimationFrame(() => {
       const target = panel.current?.querySelector<HTMLElement>('[aria-pressed="true"]:not(:disabled)')
         ?? panel.current?.querySelector<HTMLElement>('[data-calendar-day]:not(:disabled)')
+        ?? panel.current?.querySelector<HTMLElement>('button:not(:disabled)')
       target?.focus({ preventScroll: true })
     })
     return () => window.cancelAnimationFrame(frame)
@@ -186,8 +187,8 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
         cursor: disabled ? 'not-allowed' : 'pointer' }}>
       {!iconOnly && <span>{value || 'YYYY-MM-DD'}</span>}<span style={{ display: 'inline-flex', color: disabled ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.mutedControlText }}><CalendarIcon /></span>
     </button>}
-    <NdjcFilterBottomSheet open={open && !position} title="Select date" showHeaderAction={false}
-      showHeaderDivider={false} showApplyButton={false} onClose={close}>{content}</NdjcFilterBottomSheet>
+    {open && !position && createPortal(<NdjcFilterBottomSheet open title="Select date" showHeaderAction={false}
+      showHeaderDivider={false} showApplyButton={false} onClose={close}>{content}</NdjcFilterBottomSheet>, document.body)}
     {open && position && createPortal(<div onPointerDown={event => { if (event.target === event.currentTarget) close() }}
       style={{ position: 'fixed', inset: 0, zIndex: 100000 }}>
       <div ref={popup} role="dialog" aria-modal="true" aria-label="Select date" style={{ position: 'fixed', ...position,

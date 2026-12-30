@@ -509,6 +509,19 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       return reply(route, { count: keys.filter(key => !(body.p_seen_keys || []).includes(key)).length,
         keys: body.p_include_keys ? keys : [] })
     }
+    if (method === 'POST' && path === '/rest/v1/rpc/ndjc_appointment_calendar_dates') {
+      if (body.p_merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
+        return reply(route, { message: 'Forbidden' }, 403)
+      let rows = data.appointment_requests.filter(r => (bookingSubmitted(r) || (!body.p_merchant && ownActiveHold(r, guest))) &&
+        r.store_id === body.p_store_id && (body.p_merchant || r.client_id === body.p_client_id))
+      if (body.p_status) rows = rows.filter(r => r.status === body.p_status)
+      if (body.p_cancelled_by) rows = rows.filter(r => r.cancelled_by === body.p_cancelled_by)
+      if (body.p_cancelled_by_not) rows = rows.filter(r => r.cancelled_by !== body.p_cancelled_by_not)
+      if (body.p_service) rows = rows.filter(r => r.service_title === body.p_service)
+      if (body.p_employee) rows = rows.filter(r => body.p_employee === 'unassigned' ? !r.employee_id : r.employee_id === body.p_employee)
+      return reply(route, { dates: [...new Set(rows.map(r => String(r.preferred_date)))].sort() })
+    }
+
     if (method === 'POST' && ['/rest/v1/rpc/ndjc_appointment_list_page', '/rest/v1/rpc/ndjc_merchant_appointment_list_page', '/rest/v1/rpc/ndjc_merchant_appointment_employee_page', '/rest/v1/rpc/ndjc_appointment_filter_options'].includes(path)) {
       const merchant = body.p_merchant || path.endsWith('/ndjc_merchant_appointment_list_page') || path.endsWith('/ndjc_merchant_appointment_employee_page')
       if (merchant ? !actor || actor.store !== body.p_store_id : !guest || guest !== body.p_client_id)
