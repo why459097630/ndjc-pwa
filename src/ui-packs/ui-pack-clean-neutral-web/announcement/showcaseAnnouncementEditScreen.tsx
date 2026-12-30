@@ -37,6 +37,8 @@ const draftActionSlotStyle: React.CSSProperties = {
   position: 'relative', width: 24, height: 24, flex: '0 0 24px'
 }
 
+const DRAFT_LIST_GAP = 12
+
 const draftActionButtonStyle: React.CSSProperties = {
   position: 'absolute', top: -8, left: -8,
   color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted
@@ -260,7 +262,7 @@ export function ShowcaseAdminAnnouncementEdit({
         >
           {state.draftItems.length || state.isSubmitting || state.pagination.hasMore ? (
             <NdjcListContent style={{
-              display: 'grid', alignContent: 'start', gap: APK_SHOWCASE_ITEM_UI.adminItemsListGap,
+              display: 'grid', alignContent: 'start', gap: DRAFT_LIST_GAP,
               minHeight: collapsed ? `calc(100% + ${NDJC_WORKSPACE_MOTION.collapseThreshold + 8}px)` : undefined
             }}>
               {!state.draftItems.length && !state.isSubmitting && (
