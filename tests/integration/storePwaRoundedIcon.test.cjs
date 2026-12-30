@@ -30,6 +30,20 @@ test('rounded icons preserve transparent corners and full-size artwork', async (
   }
 })
 
+test('maskable icons keep artwork in the safe circle with an opaque background', async () => {
+  const input = await sharp({ create: { width: 512, height: 512, channels: 3, background: '#ff0000' } }).png().toBuffer()
+  for (const size of [192, 512]) {
+    const output = await images.renderMaskableStoreIcon(input, size, '#123456')
+    const { data, info } = await sharp(output).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    assert.equal(info.width, size); assert.equal(info.height, size)
+    assert.deepEqual([...data.subarray(0, 4)], [18, 52, 86, 255])
+    const center = (Math.floor(size / 2) * size + Math.floor(size / 2)) * 4
+    assert.deepEqual([...data.subarray(center, center + 4)], [255, 0, 0, 255])
+    const edge = (Math.floor(size * 0.15) * size + Math.floor(size * 0.15)) * 4
+    assert.deepEqual([...data.subarray(edge, edge + 4)], [18, 52, 86, 255])
+  }
+})
+
 test('icon sources are restricted to configured public storage', () => {
   const previous = process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL
   process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL = 'https://example.supabase.co'
@@ -47,7 +61,7 @@ test('icon sources are restricted to configured public storage', () => {
   }
 })
 
-test('manifest uses rounded any icons and preserves original maskable icons', async () => {
+test('manifest uses versioned rounded and maskable icons for allowed sources', async () => {
   const manifest = loadTypeScript('src/pwa/storePwaManifest.ts', name =>
     name === './storePwaIconUrl' ? urls : require(name))
   const oldUrl = process.env.NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL
@@ -68,8 +82,8 @@ test('manifest uses rounded any icons and preserves original maskable icons', as
     assert.equal(launch_handler.client_mode, 'focus-existing')
     assert.match(icons[0].src, /rounded-icon\/any-192\?v=/)
     assert.match(icons[1].src, /rounded-icon\/any-512\?v=/)
-    assert.equal(icons[2].src, mask192)
-    assert.equal(icons[3].src, mask512)
+    assert.match(icons[2].src, /store_000001\/maskable-icon\/192\?v=/)
+    assert.match(icons[3].src, /store_000001\/maskable-icon\/512\?v=/)
     assert.equal(icons[2].purpose, 'maskable')
     assert.equal(icons[3].purpose, 'maskable')
   } finally {

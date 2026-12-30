@@ -14,6 +14,11 @@ export function isStoreIconSourceAllowed(source: string): boolean {
 }
 
 export function roundedStoreIconUrl(storeId: string, variant: StoreIconVariant, source: string, background: string) {
-  const version = createHash('sha256').update(source + '\n' + background + '\nrounded-v1').digest('hex').slice(0, 16)
+  const version = createHash('sha256').update(source + '\n' + background + '\nrounded-v2').digest('hex').slice(0, 16)
   return '/pwa/' + encodeURIComponent(storeId) + '/rounded-icon/' + variant + '?v=' + version
+}
+
+export function maskableStoreIconUrl(storeId: string, size: 192 | 512, source: string, background: string) {
+  const version = createHash('sha256').update(source + '\n' + background + '\nmaskable-v2').digest('hex').slice(0, 16)
+  return '/pwa/' + encodeURIComponent(storeId) + '/maskable-icon/' + size + '?v=' + version
 }

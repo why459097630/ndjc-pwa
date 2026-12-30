@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { isStoreIconSourceAllowed, roundedStoreIconUrl } from './storePwaIconUrl'
+import { isStoreIconSourceAllowed, roundedStoreIconUrl, maskableStoreIconUrl } from './storePwaIconUrl'
 
 type StorePwaIconVariants = {
   icon192: string
@@ -342,13 +342,13 @@ export async function buildStorePwaManifest(storeIdInput: unknown) {
       purpose: 'any'
     },
     {
-      src: profile.iconVariants.maskable192,
+      src: rounded ? maskableStoreIconUrl(profile.storeId, 192, source, profile.backgroundColor) : profile.iconVariants.maskable192,
       sizes: '192x192',
       type: 'image/png',
       purpose: 'maskable'
     },
     {
-      src: profile.iconVariants.maskable512,
+      src: rounded ? maskableStoreIconUrl(profile.storeId, 512, source, profile.backgroundColor) : profile.iconVariants.maskable512,
       sizes: '512x512',
       type: 'image/png',
       purpose: 'maskable'
