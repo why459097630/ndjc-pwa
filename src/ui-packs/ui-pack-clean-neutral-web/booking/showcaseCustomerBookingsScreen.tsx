@@ -544,8 +544,6 @@ export function ShowcaseCustomerBookingsScreen({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: 12,
-    collapsedHeaderBottomPadding: 8,
     measureKey: [
       state.items.length,
       state.selectedDateFilter,
@@ -686,9 +684,7 @@ return (
               margin: '0 auto',
               display: 'flex',
               flexDirection: 'column',
-              gap: bookingsHeaderCollapsed
-                ? 4
-                : 16,
+              gap: bookingsHeaderCollapsed ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap,
 
             }}
           >
@@ -697,7 +693,8 @@ return (
               style={{
                 width: '100%',
                 display: 'grid',
-                gap: bookingsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
+                gap: bookingsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
+                marginBottom: bookingsHeaderCollapsed ? 0 : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.titleToControls - NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
               }}
             >
               <NdjcPageTitle
@@ -758,7 +755,7 @@ return (
                 width: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: bookingsHeaderCollapsed ? 2 : 6,
+                gap: NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.filterRowGap,
 
               }}
             >

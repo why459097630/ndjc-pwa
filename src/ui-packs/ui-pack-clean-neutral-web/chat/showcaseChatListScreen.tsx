@@ -374,8 +374,6 @@ export function ShowcaseMerchantChatListScreen({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: 12,
-    collapsedHeaderBottomPadding: 8,
     measureKey: [
       threads.length,
       searchQuery,
@@ -512,9 +510,7 @@ export function ShowcaseMerchantChatListScreen({
                 margin: '0 auto',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: chatListHeaderCollapsed
-                  ? 4
-                  : 16,
+                gap: chatListHeaderCollapsed ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap,
 
               }}
             >
@@ -523,7 +519,8 @@ export function ShowcaseMerchantChatListScreen({
                 style={{
                   width: '100%',
                   display: 'grid',
-                  gap: chatListHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
+                  gap: chatListHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
+                  marginBottom: chatListHeaderCollapsed ? 0 : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.titleToControls - NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
                 }}
               >
                 <NdjcPageTitle

@@ -104,6 +104,15 @@ export const NDJC_GLOBAL_UI_TOKENS = {
     bodySmall: NDJC_TEXT_STYLES.helper
   },
 
+  workspaceSpacing: {
+    titleToControls: 16,
+    controlRowGap: 8,
+    controlsToList: 12,
+    collapsedControlGap: 4,
+    collapsedToList: 8,
+    filterRowGap: 4
+  },
+
   spacing: {
     xxs: 4,
     xs: 6,

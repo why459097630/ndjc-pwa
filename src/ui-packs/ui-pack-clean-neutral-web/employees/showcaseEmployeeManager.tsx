@@ -126,8 +126,6 @@ function EmployeeList({
   const {
     collapsed, headerRef, headerBottomPadding, headerTotalHeight, listTopPadding, handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: 12,
-    collapsedHeaderBottomPadding: 8,
     measureKey: [employees.length, busy, loadFailed, readOnly].join('|')
   })
 
@@ -180,8 +178,9 @@ function EmployeeList({
       >
         <section ref={headerRef} style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth,
           margin: '0 auto', display: 'flex', flexDirection: 'column',
-          gap: collapsed ? 4 : 12 }}>
-          <div style={{ display: 'grid', gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint }}>
+          gap: collapsed ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap }}>
+          <div style={{ display: 'grid', gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
+                  marginBottom: collapsed ? 0 : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.titleToControls - NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap }}>
             <NdjcPageTitle style={{ margin: 0, color: NDJC_GLOBAL_UI_TOKENS.colors.textPrimary,
               transformOrigin: 'left top', transform: collapsed ? 'scale(0.78)' : 'scale(1)',
               transition: 'transform var(--ndjc-workspace-duration) var(--ndjc-workspace-easing)' }}>Employees</NdjcPageTitle>

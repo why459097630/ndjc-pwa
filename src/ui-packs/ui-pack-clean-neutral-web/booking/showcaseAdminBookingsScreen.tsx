@@ -448,8 +448,10 @@ export function ShowcaseAdminAppointmentManager({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: calendarMode === 'list' ? 12 : 4,
-    collapsedHeaderBottomPadding: 4,
+    headerBottomPadding: calendarMode === 'list' ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlsToList : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap,
+    collapsedHeaderBottomPadding: NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap,
+    listGap: 0,
+
     // Calendar mode has a compact, two-row header with stable dimensions.
     // Keep the filter-dependent list header measured as before.
     measureKey: [
@@ -690,9 +692,8 @@ export function ShowcaseAdminAppointmentManager({
                 margin: '0 auto',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: adminAppointmentsHeaderCollapsed
-                  ? 4
-                  : 16,
+                gap: adminAppointmentsHeaderCollapsed || calendarMode !== 'list'
+                  ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap,
 
               }}
             >
@@ -701,7 +702,9 @@ export function ShowcaseAdminAppointmentManager({
                 style={{
                   width: '100%',
                   display: 'grid',
-                  gap: adminAppointmentsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
+                  gap: adminAppointmentsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
+                  marginBottom: adminAppointmentsHeaderCollapsed || calendarMode !== 'list'
+                    ? 0 : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.titleToControls - NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
                 }}
               >
                 <NdjcPageTitle

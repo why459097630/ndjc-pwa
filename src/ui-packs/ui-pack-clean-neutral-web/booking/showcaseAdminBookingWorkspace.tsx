@@ -43,7 +43,7 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
   const renderCalendarTrigger = (label: string, active: boolean): NonNullable<React.ComponentProps<typeof NdjcDatePicker>['renderTrigger']> =>
     ({ ref, open, show }) => <NdjcFilterIconButton buttonRef={ref} label={label} active={active}
       expanded={open} onClick={show} icon={<CalendarIcon />} />
-  return <section style={{ display: 'grid', gap: 0, minWidth: 0 }}>
+  return <section style={{ display: 'grid', gap: mode === 'list' ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.filterRowGap : 0, minWidth: 0 }}>
     <div style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr) 48px', alignItems: 'center',
       gap: 6, width: '100%', minHeight: 40 }}>
       <span style={labelStyle}>View</span>

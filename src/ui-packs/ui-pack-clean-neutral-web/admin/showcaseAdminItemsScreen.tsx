@@ -120,8 +120,6 @@ export function ShowcaseAdminItems({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: 12,
-    collapsedHeaderBottomPadding: 8,
     measureKey: [
       state.dishes.length,
       state.itemsSearchQuery,
@@ -231,7 +229,7 @@ export function ShowcaseAdminItems({
     margin: '0 auto',
     display: 'flex',
     flexDirection: 'column',
-    gap: adminItemsHeaderCollapsed ? 4 : 16
+    gap: adminItemsHeaderCollapsed ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
   }}
 >
 <section
@@ -239,7 +237,8 @@ export function ShowcaseAdminItems({
   style={{
     width: '100%',
     display: 'grid',
-    gap: adminItemsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
+    gap: adminItemsHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
+    marginBottom: adminItemsHeaderCollapsed ? 0 : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.titleToControls - NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
   }}
 >
 <NdjcPageTitle
@@ -377,7 +376,7 @@ export function ShowcaseAdminItems({
               />
             </SortRow>
 
-            <section style={{ display: 'flex', flexDirection: 'column', gap: adminItemsHeaderCollapsed ? 4 : 12 }}>
+            <section style={{ display: 'flex', flexDirection: 'column', gap: adminItemsHeaderCollapsed ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap }}>
               <CategoryChipsRow
                 selectedCategory={state.selectedCategory}
                 manualCategories={state.manualCategories}

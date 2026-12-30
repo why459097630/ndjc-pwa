@@ -453,7 +453,7 @@ export const apkHomeControlsStyle: React.CSSProperties = {
 }
 
 export const apkHomeControlsGapStyle: React.CSSProperties = {
-  height: APK_HOME_PAGE_UI.controlsGap + 2
+  height: NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
 }
 
 export const apkHomeTagsWrapStyle: React.CSSProperties = {
@@ -478,7 +478,7 @@ export const apkHomeCategoryWrapStyle: React.CSSProperties = {
   width: '100%',
   minWidth: 0,
   maxWidth: '100%',
-  padding: `${APK_HOME_PAGE_UI.controlsGap + 2}px ${APK_HOME_PAGE_UI.chipRowHorizontalPadding}px ${APK_HOME_PAGE_UI.chipsToListGap}px`,
+  padding: `${NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap}px ${APK_HOME_PAGE_UI.chipRowHorizontalPadding}px ${NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlsToList}px`,
   overflowX: 'hidden',
   boxSizing: 'border-box'
 }

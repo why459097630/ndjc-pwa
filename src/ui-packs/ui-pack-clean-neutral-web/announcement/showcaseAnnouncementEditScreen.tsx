@@ -148,9 +148,6 @@ export function ShowcaseAdminAnnouncementEdit({
     collapsed, setCollapsed, headerRef, headerTotalHeight, headerBottomPadding,
     listTopPadding, handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: 12,
-    collapsedHeaderBottomPadding: APK_EDIT_ITEM_UI.sectionCardGap,
-    listGap: APK_SHOWCASE_ITEM_UI.adminItemsListGap
   })
 
   function revealEditor(): void {
@@ -349,7 +346,7 @@ export function ShowcaseAdminAnnouncementEdit({
               margin: '0 auto',
               display: 'flex',
               flexDirection: 'column',
-              gap: collapsed ? 8 : 12
+              gap: collapsed ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
             }}
           >
             <section
@@ -366,7 +363,8 @@ export function ShowcaseAdminAnnouncementEdit({
                 style={{
                   minWidth: 0,
                   display: 'grid',
-                  gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
+                  gap: collapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
+                  marginBottom: collapsed ? 0 : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.titleToControls - NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
                 }}
               >
                 <NdjcPageTitle

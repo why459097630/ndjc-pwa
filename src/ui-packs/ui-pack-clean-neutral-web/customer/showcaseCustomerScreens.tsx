@@ -1442,8 +1442,6 @@ export function ShowcaseFavoritesScreen({
     listTopPadding,
     handleCollapseScroll
   } = useNdjcCollapsibleAdminHeader({
-    headerBottomPadding: 12,
-    collapsedHeaderBottomPadding: 8,
     measureKey: [
       state.items.length,
       state.query,
@@ -1563,9 +1561,7 @@ export function ShowcaseFavoritesScreen({
               margin: '0 auto',
               display: 'flex',
               flexDirection: 'column',
-              gap: savedHeaderCollapsed
-                ? 4
-                : 16,
+              gap: savedHeaderCollapsed ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap,
 
             }}
           >
@@ -1574,7 +1570,8 @@ export function ShowcaseFavoritesScreen({
               style={{
                 width: '100%',
                 display: 'grid',
-                gap: savedHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint
+                gap: savedHeaderCollapsed ? 0 : APK_EDIT_ITEM_UI.titleToHint,
+                marginBottom: savedHeaderCollapsed ? 0 : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.titleToControls - NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap
               }}
             >
               <NdjcPageTitle
@@ -1710,7 +1707,7 @@ export function ShowcaseFavoritesScreen({
               />
             </SortRow>
 
-            <section style={{ display: 'flex', flexDirection: 'column', gap: savedHeaderCollapsed ? 4 : 12 }}>
+            <section style={{ display: 'flex', flexDirection: 'column', gap: savedHeaderCollapsed ? NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedControlGap : NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlRowGap }}>
               <CategoryChipsRow
                 selectedCategory={state.selectedCategory}
                 manualCategories={state.manualCategories}

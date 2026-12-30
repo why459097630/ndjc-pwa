@@ -130,9 +130,9 @@ export type NdjcCollapsibleAdminHeaderState = {
 
 export function useNdjcCollapsibleAdminHeader({
   topPadding = NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop,
-  headerBottomPadding = NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent,
-  collapsedHeaderBottomPadding,
-  listGap = 6,
+  headerBottomPadding = NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlsToList,
+  collapsedHeaderBottomPadding = NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedToList,
+  listGap = 0,
   measureKey = ''
 }: NdjcCollapsibleAdminHeaderOptions = {}): NdjcCollapsibleAdminHeaderState {
   const [collapsed, setCollapsed] = React.useState(false)
