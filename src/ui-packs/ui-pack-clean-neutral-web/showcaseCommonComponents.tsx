@@ -1,6 +1,7 @@
 'use client'
 
 import { NdjcCategoryChip, NdjcOptionChip } from './common/showcaseOptionChip'
+import { NdjcControlPillButton } from './common/showcaseControls'
 
 import { NDJC_UI_COLORS } from './common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from './common/showcaseTextConfig'
