@@ -65,6 +65,7 @@ export type ShowcaseBookingRepository = Pick<
   | 'submitAppointmentRequest'
   | 'fetchAppointmentRequests'
   | 'fetchAppointmentFilterRows'
+  | 'fetchAppointmentCalendarDates'
   | 'fetchAppointmentRequestsForMerchant'
   | 'fetchAppointmentRequestsForClient'
 >

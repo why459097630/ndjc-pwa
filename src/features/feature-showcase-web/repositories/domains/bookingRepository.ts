@@ -25,6 +25,17 @@ type BookingRepositoryContext = {
   recordUpsertResult: (code: number, body: string | null) => void
 }
 
+export type BookingCalendarDateQuery = {
+  storeId: string
+  clientId?: string
+  merchant: boolean
+  status?: string | null
+  cancelledBy?: string | null
+  cancelledByNot?: string | null
+  serviceTitle?: string | null
+  employee?: string | null
+}
+
 export class BookingRepository {
   constructor(private readonly context: BookingRepositoryContext) {}
 
@@ -518,6 +529,28 @@ export class BookingRepository {
       offset += page.length
     }
     throw new Error('Calendar contains too many bookings. Select a shorter date range.')
+  }
+
+  async fetchAppointmentCalendarDates(input: BookingCalendarDateQuery): Promise<string[]> {
+    const storeId = this.context.requireStoreId(input.storeId)
+    if (!input.merchant && !input.clientId?.trim()) throw new Error('Customer identity is required.')
+    const payload = {
+      p_store_id: storeId, p_client_id: input.merchant ? null : input.clientId || null,
+      p_merchant: input.merchant, p_status: input.status || null,
+      p_cancelled_by: input.cancelledBy || null, p_cancelled_by_not: input.cancelledByNot || null,
+      p_service: input.serviceTitle || null, p_employee: input.merchant ? input.employee || null : null
+    }
+    const url = this.context.restUrl('rpc/ndjc_appointment_calendar_dates')
+    const [code, body] = input.merchant
+      ? await this.context.httpAuthPost(url, payload, null, storeId)
+      : await this.context.httpPost(url, payload, null, storeId, input.clientId)
+    if (code < 200 || code >= 300 || !body) throw new Error('Unable to load booking dates. Please retry.')
+    const result = safeParseJsonObject(body)
+    if (!result || !Array.isArray(result.dates) ||
+      !result.dates.every((date): date is string => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))) {
+      throw new Error('Invalid booking dates response.')
+    }
+    return result.dates
   }
 
   async fetchAppointmentFilterRows(input: {

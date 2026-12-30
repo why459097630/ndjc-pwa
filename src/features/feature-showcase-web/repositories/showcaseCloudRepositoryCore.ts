@@ -1028,6 +1028,10 @@ async renameCategoryById(input: {
     return this.bookingRepository.fetchBookingBadge(input)
   }
 
+  async fetchAppointmentCalendarDates(input: import('./domains/bookingRepository').BookingCalendarDateQuery): Promise<string[]> {
+    return this.bookingRepository.fetchAppointmentCalendarDates(input)
+  }
+
   async fetchAppointmentFilterRows(input: {
     storeId?: string | null
     clientId?: string | null
