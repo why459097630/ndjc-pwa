@@ -36,6 +36,15 @@ import {
 } from '../showcaseCommonComponents'
 import { AnnouncementFeedCard } from '../common/showcaseAnnouncement'
 
+const draftActionSlotStyle: React.CSSProperties = {
+  position: 'relative', width: 24, height: 24, flex: '0 0 24px'
+}
+
+const draftActionButtonStyle: React.CSSProperties = {
+  position: 'absolute', top: -8, left: -8,
+  color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted
+}
+
 function AnnouncementDraftCard({
   item, disabled, onEdit, onDelete, onOpenImage
 }: {
@@ -55,23 +64,27 @@ function AnnouncementDraftCard({
         onExpandAnnouncement={() => {}}
         onOpenImagePreview={onOpenImage}
         leadingActions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <NdjcIconButton
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <span style={draftActionSlotStyle}>
+              <NdjcIconButton
               aria-label="Edit draft"
-              style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}
+              style={draftActionButtonStyle}
               disabled={disabled}
               onClick={disabled ? undefined : onEdit}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 20 4.5-1 11-11-3.5-3.5-11 11L4 20Z M14.5 6l3.5 3.5" /></svg>
-            </NdjcIconButton>
-            <NdjcIconButton
+              </NdjcIconButton>
+            </span>
+            <span style={draftActionSlotStyle}>
+              <NdjcIconButton
               aria-label="Delete draft"
-              style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted }}
+              style={draftActionButtonStyle}
               disabled={disabled}
               onClick={disabled ? undefined : onDelete}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7" /></svg>
-            </NdjcIconButton>
+              </NdjcIconButton>
+            </span>
           </div>
         }
       />

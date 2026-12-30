@@ -26,6 +26,11 @@ test('草稿卡片的编辑和删除保留其他未保存内容', async ({ conte
     await expect(body).toHaveValue('')
   }
   const card = (text: string) => page.locator('.ndjc-announcement-feed-card').filter({ hasText: text })
+  const row = card('First draft').locator('.ndjc-announcement-meta-row')
+  const rowHeight = await row.evaluate(element => element.getBoundingClientRect().height)
+  const expandHeight = await card('First draft').getByRole('button', { name: 'Expand announcement' })
+    .evaluate(element => element.getBoundingClientRect().height)
+  expect(rowHeight).toBe(expandHeight + 6)
   await expect(card('First draft').locator('.ndjc-announcement-body-text')).toHaveAttribute('aria-hidden', 'true')
   await card('First draft').getByRole('button', { name: 'Expand announcement' }).click()
   await expect(card('First draft').getByText('First draft', { exact: true })).toBeVisible()
