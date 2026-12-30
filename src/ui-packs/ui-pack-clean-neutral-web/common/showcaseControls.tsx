@@ -618,7 +618,7 @@ export function NdjcTextField({
   const fieldMinHeight = fieldMinHeightOverride ?? calculatedFieldMinHeight
   const fieldFixedHeight = typeof fieldHeightOverride === 'number' && Number.isFinite(fieldHeightOverride)
     ? Math.max(24, fieldHeightOverride)
-    : null
+    : isMultiline ? null : APK_EDIT_ITEM_UI.fieldSingleLineHeight
 
   const shellStyle: React.CSSProperties = {
     width: fillContentWidth ? '100%' : 'auto',

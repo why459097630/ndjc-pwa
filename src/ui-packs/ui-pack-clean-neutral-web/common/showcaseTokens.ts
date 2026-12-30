@@ -405,6 +405,7 @@ export const APK_EDIT_ITEM_UI = {
   sectionCardGap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent,
 
   fieldMinHeight: 48,
+  fieldSingleLineHeight: 36,
   fieldRadius: NDJC_GLOBAL_UI_TOKENS.components.input.radius,
   fieldPaddingX: 14,
   fieldPaddingY: 11,
