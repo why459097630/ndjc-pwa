@@ -123,7 +123,6 @@ export const apkFilterChipBaseStyle: React.CSSProperties = {
   lineHeight: APK_FILTER_UI.chipLineHeight,
   fontWeight: APK_FILTER_UI.chipTextWeight,
   whiteSpace: 'nowrap',
-  transform: 'scale(1)',
   transition: 'transform 120ms ease, background 120ms ease, color 120ms ease, border-color 120ms ease',
   cursor: 'pointer',
   WebkitTapHighlightColor: 'transparent',

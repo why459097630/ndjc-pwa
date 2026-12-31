@@ -1850,11 +1850,14 @@ export function NdjcUnifiedBackground({
             box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.20);
           }
 
-          .ndjc-unified-background .ndjc-pill-button.ndjc-option-chip:active:not(:disabled) {
-            --ndjc-option-pressed-background: var(--ndjc-option-active-selected-background, ${NDJC_GLOBAL_UI_TOKENS.optionChip.pressedBackground});
-            --ndjc-option-pressed-text: ${NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText};
+          .ndjc-unified-background :is(.ndjc-option-chip, .ndjc-filter-chip, .ndjc-fav-sort-chip, .ndjc-favorites-sort-chip, .ndjc-small-active-chip):active:not(:disabled) {
+            transform: scale(${NDJC_GLOBAL_UI_TOKENS.motion.pressScale});
             filter: none;
             box-shadow: none;
+          }
+
+          .ndjc-unified-background .ndjc-option-chip {
+            transition: transform ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, color ${NDJC_GLOBAL_UI_TOKENS.motion.fast};
           }
 
           .ndjc-unified-background .ndjc-workspace-scroll {

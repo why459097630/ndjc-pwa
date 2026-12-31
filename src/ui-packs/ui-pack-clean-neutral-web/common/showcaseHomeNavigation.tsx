@@ -27,7 +27,7 @@ export {
 
 import React from 'react'
 import {
-  cx
+  cx, NDJC_GLOBAL_UI_TOKENS
 } from './showcaseTokens'
 import {
   APK_SHELL_UI
@@ -222,6 +222,19 @@ export function SortNavEqualItem({
   dense?: boolean
 }) {
   const [pressed, setPressed] = React.useState(false)
+  const pressHandlers = {
+    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.button === 0) setPressed(true)
+    },
+    onPointerUp: () => setPressed(false),
+    onPointerCancel: () => setPressed(false),
+    onPointerLeave: () => setPressed(false),
+    onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (event.key === ' ' || event.key === 'Enter') setPressed(true)
+    },
+    onKeyUp: () => setPressed(false),
+    onBlur: () => setPressed(false)
+  }
 
   if (variant === 'segmented') {
     return (
@@ -229,10 +242,7 @@ export function SortNavEqualItem({
         type="button"
         className={cx('ndjc-sort-nav-equal-item', 'ndjc-sort-nav-segmented-item', selected && 'is-selected')}
         onClick={onClick}
-        onPointerDown={() => setPressed(true)}
-        onPointerUp={() => setPressed(false)}
-        onPointerCancel={() => setPressed(false)}
-        onPointerLeave={() => setPressed(false)}
+        {...pressHandlers}
         role="tab"
         aria-selected={selected}
         aria-pressed={selected}
@@ -262,8 +272,8 @@ export function SortNavEqualItem({
           WebkitAppearance: 'none',
           WebkitTapHighlightColor: 'transparent',
           touchAction: 'manipulation',
-          transform: pressed ? 'scale(0.97)' : 'scale(1)',
-          transition: 'background 140ms ease, color 140ms ease, transform 120ms ease'
+          transform: pressed ? `scale(${NDJC_GLOBAL_UI_TOKENS.motion.pressScale})` : 'scale(1)',
+          transition: 'background 120ms ease, color 120ms ease, transform 120ms ease'
         }}
       >
         <span
@@ -290,10 +300,7 @@ export function SortNavEqualItem({
         type="button"
         className={cx('ndjc-sort-nav-equal-item', selected && 'is-selected')}
         style={apkSortNavItemStyle(selected, pressed)}
-        onPointerDown={() => setPressed(true)}
-        onPointerUp={() => setPressed(false)}
-        onPointerCancel={() => setPressed(false)}
-        onPointerLeave={() => setPressed(false)}
+        {...pressHandlers}
         onClick={onClick}
         role="tab"
         aria-selected={selected}
