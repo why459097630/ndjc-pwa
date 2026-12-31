@@ -1,6 +1,6 @@
 'use client'
 
-import { NdjcSecondaryButton, NdjcTertiaryButton } from '../common/showcaseControls'
+import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
 
 import { NdjcOptionChip } from '../common/showcaseOptionChip'
@@ -196,9 +196,9 @@ function EmployeeList({
               {(busy || loadFailed) && !employees.length ? '— employees' : `${employees.length} ${employees.length === 1 ? 'employee' : 'employees'}`}
             </span>
           </div>
-          <NdjcTertiaryButton fullWidth disabled={busy || readOnly} onClick={onAdd}>
+          <NdjcControlPillButton tone="adminAction" active={!busy && !readOnly} fullWidth disabled={busy || readOnly} onClick={onAdd}>
             Add employee
-          </NdjcTertiaryButton>
+          </NdjcControlPillButton>
         </section>
       </NdjcCollapsibleWorkspaceHeader>
     </section>
