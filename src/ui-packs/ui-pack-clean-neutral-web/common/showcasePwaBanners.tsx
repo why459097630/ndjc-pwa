@@ -1,6 +1,6 @@
 'use client'
 
-import { NdjcSecondaryButton } from './showcaseControls'
+import { NdjcSecondaryButton, NdjcTertiaryButton } from './showcaseControls'
 import { NDJC_UI_COLORS } from './showcaseColorConfig'
 import { NDJC_TEXT, NDJC_TEXT_STYLES } from './showcaseTextConfig'
 import type {
@@ -87,113 +87,59 @@ export function NdjcPwaUpdateBanner({
         right: 14,
         top: 'calc(8px + env(safe-area-inset-top))',
         zIndex: 1000002,
-        minWidth: 0,
-        maxWidth: 'calc(100% - 28px)',
         display: 'flex',
         justifyContent: 'center',
         pointerEvents: 'none',
-        overflow: 'hidden',
         boxSizing: 'border-box'
       }}
     >
-      <style>
-        {`
-          .ndjc-pwa-update-banner {
-            border: 1px solid rgba(17, 24, 39, 0.07) !important;
-            background: rgba(255, 255, 255, 0.98) !important;
+      <style>{`
+        .ndjc-pwa-update-content {
+          display: grid;
+          grid-template-columns: 32px minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 10px;
+        }
+        .ndjc-pwa-update-actions {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 8px;
+        }
+        @media (max-width: 480px) {
+          .ndjc-pwa-update-content {
+            grid-template-columns: 32px minmax(0, 1fr);
           }
-
-          .ndjc-pwa-update-banner::before,
-          .ndjc-pwa-update-banner::after {
-            display: none !important;
-            content: none !important;
+          .ndjc-pwa-update-actions {
+            grid-column: 2 / -1;
           }
-
-          .ndjc-pwa-update-secondary-button {
-            width: 72px !important;
-            min-width: 72px !important;
-            max-width: 72px !important;
-            min-height: 32px !important;
-            height: 32px !important;
-            padding: 0 10px !important;
-            border-radius: 999px !important;
-            background: #f3f4f6 !important;
-            color: #374151 !important;
-            border: 1px solid rgba(17, 24, 39, 0.08) !important;
-            box-shadow: none !important;
-            font-size: 12px !important;
-            line-height: 1 !important;
-            font-weight: 850 !important;
-            white-space: nowrap !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
-          }
-
-          .ndjc-pwa-update-primary-button {
-            width: 72px !important;
-            min-width: 72px !important;
-            max-width: 72px !important;
-            min-height: 32px !important;
-            height: 32px !important;
-            padding: 0 10px !important;
-            border-radius: 999px !important;
-            font-size: 12px !important;
-            line-height: 1 !important;
-            font-weight: 900 !important;
-            white-space: nowrap !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
-          }
-
-          .ndjc-pwa-update-secondary-button:active,
-          .ndjc-pwa-update-primary-button:active {
-            transform: scale(0.98);
-          }
-        `}
-      </style>
-
+        }
+      `}</style>
       <NdjcWhiteCard
         className="ndjc-pwa-update-banner"
         style={{
           width: '100%',
-          maxWidth: 425,
+          maxWidth: 560,
           minWidth: 0,
           borderRadius: 18,
-          padding: '9px 10px',
+          padding: '12px 14px',
           pointerEvents: 'auto',
           boxShadow: '0 8px 24px rgba(15, 23, 42, 0.10)',
-          backdropFilter: 'blur(14px)',
-          WebkitBackdropFilter: 'blur(14px)',
           boxSizing: 'border-box'
         }}
       >
-        <div
-          style={{
-            width: '100%',
-            minWidth: 0,
-            maxWidth: '100%',
-            display: 'grid',
-            gridTemplateColumns: '28px minmax(0, 1fr) auto',
-            gap: 9,
-            alignItems: 'center',
-            overflow: 'hidden',
-            boxSizing: 'border-box'
-          }}
-        >
+        <div className="ndjc-pwa-update-content">
           <div
             aria-hidden="true"
             style={{
-              width: 28,
-              height: 28,
-              borderRadius: 14,
+              width: 32,
+              height: 32,
+              borderRadius: 16,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: '#F3F4F6',
-              color: '#2A2F35',
-              boxShadow: 'inset 0 0 0 1px rgba(17, 24, 39, 0.08)',
-              lineHeight: NDJC_TEXT.lineHeights.label,
-              flexShrink: 0
+              background: 'rgba(89, 107, 219, 0.10)',
+              color: NDJC_UI_COLORS.accent
             }}
           >
             <svg
@@ -210,94 +156,62 @@ export function NdjcPwaUpdateBanner({
             >
               <path
                 d="M12.85 6.85A4.9 4.9 0 0 0 4.15 4.2L3.35 5"
-                stroke="#2A2F35"
+                stroke="currentColor"
                 strokeWidth="1.55"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <path
                 d="M3.25 2.9V5h2.1"
-                stroke="#2A2F35"
+                stroke="currentColor"
                 strokeWidth="1.55"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <path
                 d="M3.15 9.15a4.9 4.9 0 0 0 8.7 2.65l.8-.8"
-                stroke="#2A2F35"
+                stroke="currentColor"
                 strokeWidth="1.55"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <path
                 d="M12.75 13.1V11h-2.1"
-                stroke="#2A2F35"
+                stroke="currentColor"
                 strokeWidth="1.55"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
           </div>
-
-          <div style={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
-            <h2
-              style={{
-                margin: 0,
-                color: NDJC_UI_COLORS.titleText,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                ...NDJC_TEXT_STYLES.sectionTitle
-              }}
-            >
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{
+              margin: 0,
+              color: NDJC_UI_COLORS.titleText,
+              fontSize: NDJC_TEXT.sizes.body,
+              fontWeight: NDJC_TEXT.weights.bold,
+              lineHeight: NDJC_TEXT.lineHeights.body
+            }}>
               Update ready
             </h2>
-
-            <p
-              style={{
-                margin: '3px 0 0',
-                color: 'rgba(17, 24, 39, 0.58)',
-                fontSize: NDJC_TEXT.sizes.small,
-                lineHeight: NDJC_TEXT.lineHeights.small,
-                fontWeight: NDJC_TEXT.weights.medium,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis'
-              }}
-            >
+            <p style={{
+              margin: '2px 0 0',
+              color: NDJC_UI_COLORS.mutedControlText,
+              fontSize: NDJC_TEXT.sizes.small,
+              fontWeight: NDJC_TEXT.weights.regular,
+              lineHeight: NDJC_TEXT.lineHeights.small
+            }}>
               Refresh to complete the update.
             </p>
           </div>
-
-          <div
-            style={{
-              width: 151,
-              minWidth: 0,
-              maxWidth: 151,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              gap: 7,
-              flexShrink: 0,
-              overflow: 'hidden',
-              boxSizing: 'border-box'
-            }}
-          >
-            <NdjcSecondaryButton
-              className="ndjc-pwa-update-secondary-button"
-
-              onClick={onDismiss}
-              disabled={refreshing}
-            >
-              Later
-            </NdjcSecondaryButton>
-
+          <div className="ndjc-pwa-update-actions">
+            <NdjcTertiaryButton onClick={onDismiss} disabled={refreshing}>Later</NdjcTertiaryButton>
             <NdjcControlPillButton
-              className="ndjc-pwa-update-primary-button"
               active
               tone="adminAction"
+              shape="compact"
               onClick={onRefresh}
-              disabled={refreshing}
+              isLoading={refreshing}
             >
               {refreshing ? 'Updating...' : 'Refresh'}
             </NdjcControlPillButton>

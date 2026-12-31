@@ -1529,7 +1529,7 @@ export function NdjcControlPillButton({
   isLoading?: boolean
   tone?: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'adminSecondary' | 'brandAction' | 'text'
   fullWidth?: boolean
-  shape?: 'adminAction' | 'bulkAction'
+  shape?: 'adminAction' | 'bulkAction' | 'compact'
 }) {
   const isActive = active ?? selected ?? false
   const blocked = Boolean(disabled || isLoading)
@@ -1550,6 +1550,11 @@ export function NdjcControlPillButton({
           height: NDJC_ADMIN_TOOL_UI.bulkActionHeight,
           minHeight: NDJC_ADMIN_TOOL_UI.bulkActionHeight,
           borderRadius: NDJC_ADMIN_TOOL_UI.bulkActionRadius,
+          boxSizing: 'border-box'
+        } : shape === 'compact' ? {
+          height: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+          minHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+          borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
           boxSizing: 'border-box'
         } : {}),
         ...ndjcActionButtonPressStyle(pressed && !blocked),
