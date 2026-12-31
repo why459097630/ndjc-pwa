@@ -330,10 +330,10 @@ function ndjcActionButtonPressStyle(pressed: boolean, darken = true): React.CSSP
     transform: pressed ? `scale(${NDJC_GLOBAL_UI_TOKENS.motion.pressScale})` : 'scale(1)',
     transformOrigin: 'center center',
     ...(pressed ? {
-      boxShadow: APK_EDIT_ITEM_UI.submitButtonPressedShadow,
+      boxShadow: 'none',
       filter: darken ? 'brightness(0.94)' : undefined
     } : {}),
-    transition: `transform ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, box-shadow ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, filter ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`
+    transition: `transform ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, filter ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`
   }
 }
 
@@ -400,11 +400,7 @@ export function NdjcPrimaryActionButton({
             ? NDJC_GLOBAL_UI_TOKENS.colors.brandStrongPressed
             : NDJC_GLOBAL_UI_TOKENS.colors.brandStrong
           : APK_EDIT_ITEM_UI.submitButtonDisabledBg,
-        boxShadow: enabled
-          ? isPressed
-            ? APK_EDIT_ITEM_UI.submitButtonPressedShadow
-            : APK_EDIT_ITEM_UI.submitButtonShadow
-          : 'none',
+        boxShadow: enabled && !isPressed ? APK_EDIT_ITEM_UI.submitButtonShadow : 'none',
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
