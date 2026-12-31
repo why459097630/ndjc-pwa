@@ -325,6 +325,18 @@ export const apkVisuallyHiddenStyle: React.CSSProperties = {
   clipPath: 'inset(50%)'
 }
 
+function ndjcActionButtonPressStyle(pressed: boolean, darken = true): React.CSSProperties {
+  return {
+    transform: pressed ? `scale(${NDJC_GLOBAL_UI_TOKENS.motion.pressScale})` : 'scale(1)',
+    transformOrigin: 'center center',
+    ...(pressed ? {
+      boxShadow: APK_EDIT_ITEM_UI.submitButtonPressedShadow,
+      filter: darken ? 'brightness(0.94)' : undefined
+    } : {}),
+    transition: `transform ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, box-shadow ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, filter ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`
+  }
+}
+
 export function NdjcPrimaryActionButton({
   children,
   onClick,
@@ -362,6 +374,10 @@ export function NdjcPrimaryActionButton({
       onPointerUp={releasePressState}
       onPointerCancel={releasePressState}
       onPointerLeave={releasePressState}
+      onKeyDown={event => {
+        if (!blocked && (event.key === ' ' || event.key === 'Enter')) setPressed(true)
+      }}
+      onKeyUp={releasePressState}
       onBlur={releasePressState}
       onClick={() => {
         if (blocked) return
@@ -395,11 +411,7 @@ export function NdjcPrimaryActionButton({
         outline: 'none',
         appearance: 'none',
         WebkitAppearance: 'none',
-        transform: isPressed
-          ? `scale(${NDJC_GLOBAL_UI_TOKENS.motion.pressScale})`
-          : 'scale(1)',
-        transformOrigin: 'center center',
-        transition: `transform ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, box-shadow ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
+        ...ndjcActionButtonPressStyle(isPressed, false),
         opacity: isLoading ? 0.9 : 1,
         cursor: enabled ? 'pointer' : 'not-allowed',
         WebkitTapHighlightColor: 'transparent',
@@ -1533,7 +1545,7 @@ export function NdjcControlPillButton({
       type="button"
       className={cx('ndjc-control-pill-button', isActive && 'is-selected', className)}
       style={{
-        ...apkControlPillButtonStyle(isActive, blocked, tone, fullWidth, pressed),
+        ...apkControlPillButtonStyle(isActive, blocked, tone, fullWidth),
         ...(shape === 'adminAction' ? {
           height: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
           minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
@@ -1545,6 +1557,7 @@ export function NdjcControlPillButton({
           borderRadius: NDJC_ADMIN_TOOL_UI.bulkActionRadius,
           boxSizing: 'border-box'
         } : {}),
+        ...ndjcActionButtonPressStyle(pressed && !blocked),
         ...NDJC_TEXT_STYLES.button
       }}
       disabled={blocked}
@@ -1621,7 +1634,7 @@ export function NdjcTertiaryButton({
         minHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
         borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
         border: `1px solid ${NDJC_UI_COLORS.border}`,
-        background: isPressed ? NDJC_UI_COLORS.border : NDJC_UI_COLORS.inputBackground,
+        background: NDJC_UI_COLORS.inputBackground,
         color: blocked ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.titleText,
         padding: '0 10px',
         display: 'inline-flex',
@@ -1631,8 +1644,7 @@ export function NdjcTertiaryButton({
         boxSizing: 'border-box',
         whiteSpace: 'nowrap',
         cursor: blocked ? 'not-allowed' : 'pointer',
-        transform: isPressed ? 'scale(0.98)' : 'scale(1)',
-        transition: 'background 140ms ease, transform 120ms ease',
+        ...ndjcActionButtonPressStyle(isPressed),
         touchAction: 'manipulation',
         WebkitTapHighlightColor: 'transparent',
         ...NDJC_TEXT_STYLES.button
