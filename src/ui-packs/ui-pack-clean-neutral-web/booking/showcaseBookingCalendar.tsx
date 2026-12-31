@@ -11,6 +11,7 @@ import {
   intersectCalendarIntervals, layoutCalendarEntries, isCalendarBookingStatus
 } from '../../../features/feature-showcase-web/booking/showcaseBookingCalendarDomain'
 import { matchesAppointmentStatusAndService } from '../../../features/feature-showcase-web/booking/showcaseBookingDomain'
+import { bookingStatusStyle } from '../common/showcaseBookingStatusStyles'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcPillButton,
   NdjcListLoadingStatus, EditItemSectionTitle } from '../showcaseCommonComponents'
 
@@ -19,12 +20,6 @@ export type BookingCalendarMode = 'list' | 'day' | 'week'
 const colors = NDJC_GLOBAL_UI_TOKENS.colors
 const minuteHeight = 1.25
 const timeGutterWidth = 48
-const calendarStatusFills: Record<string, string> = {
-  pending: '#F8E5BD',
-  confirmed: '#D8E8FA',
-  completed: '#D5EBDD'
-}
-
 const calendarGridStyles = `
   .ndjc-booking-calendar-card:focus-visible,
   .ndjc-booking-calendar-day-heading:focus-visible {
@@ -395,7 +390,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                   backgroundImage: offPattern, pointerEvents: 'none'
                 }} />)}
                 {layoutCalendarEntries(c.entries).map(({ item, lane, laneCount }) => {
-                  const background = calendarStatusFills[item.card.statusLabel.trim().toLowerCase()] ?? '#F1F3F5'
+                  const background = bookingStatusStyle(item.card.statusLabel).text
                   const cardHeight = (item.endMinute - item.startMinute) * minuteHeight - 2
                   const customer = item.card.customerName || 'Customer'
                   const time = calendarMinuteText(item.startMinute)
@@ -406,7 +401,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                       height: Math.max(2, cardHeight), left: `calc(${lane * 100 / laneCount}% + 2px)`,
                       width: `calc(${100 / laneCount}% - 4px)`, boxSizing: 'border-box', overflow: 'hidden',
                       textAlign: 'left', borderRadius: 6, border: 0,
-                      backgroundColor: background, color: colors.textStrong,
+                      backgroundColor: background, color: NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText,
                       padding: cardHeight < 26 ? '0 3px' : '2px 6px', cursor: 'pointer',
                       display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0,
   ...NDJC_TEXT_STYLES.button
@@ -414,7 +409,7 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
                     <strong style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {item.card.serviceTitle || 'General appointment'}
                     </strong>
-                    {cardHeight >= 28 && <span style={{ maxWidth: '100%', color: colors.textSecondary, fontSize: NDJC_TEXT.sizes.small,
+                    {cardHeight >= 28 && <span style={{ maxWidth: '100%', color: 'inherit', fontSize: NDJC_TEXT.sizes.small,
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer}</span>}
                   </button>
                 })}
