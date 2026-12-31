@@ -2,7 +2,7 @@
 
 import { NdjcCollapsibleWorkspaceHeader, useNdjcCollapsibleAdminHeader } from '../common/showcaseCollapsibleWorkspace'
 
-import { NdjcOptionTag } from '../common/showcaseOptionChip'
+import { NdjcCategoryChip } from '../common/showcaseOptionChip'
 
 import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
@@ -723,7 +723,7 @@ export function DetailScreen({
                     <h2 style={{ ...(apkDetailSectionLabelStyle), ...NDJC_TEXT_STYLES.sectionTitle, color: NDJC_UI_COLORS.sectionTitleText }}>Category</h2>
 
                     <div style={apkDetailTagsRowStyle}>
-                      <NdjcOptionTag>{state.category}</NdjcOptionTag>
+                      <NdjcCategoryChip selected readOnly>{state.category}</NdjcCategoryChip>
                     </div>
                   </>
                 ) : null}
