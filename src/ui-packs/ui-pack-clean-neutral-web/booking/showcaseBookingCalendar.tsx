@@ -20,7 +20,26 @@ export type BookingCalendarMode = 'list' | 'day' | 'week'
 const colors = NDJC_GLOBAL_UI_TOKENS.colors
 const minuteHeight = 1.25
 const timeGutterWidth = 48
+
+function calendarHandCursor(path: string, details: string, fallback: 'grab' | 'grabbing') {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="${path}" fill="#334155" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="${details}" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 16 16, ${fallback}`
+}
+
+const calendarGrabCursor = calendarHandCursor(
+  'M10 16V7Q10 4 12 4Q14 4 14 7L15 13V5Q15 2 17 2Q19 2 19 5V13L19 7Q19 4 21 4Q23 4 23 7V14L23 12Q23 9 25 9Q28 9 27 13L26 21Q25 28 18 28Q12 28 9 23L5 16Q3 12 6 12Q8 12 10 16Z',
+  'M14 8V14M19 8V14M23 11V16', 'grab'
+)
+const calendarGrabbingCursor = calendarHandCursor(
+  'M8 17V12Q8 9 11 9Q13 9 13 12V10Q13 7 16 7Q18 7 18 10V10Q18 8 21 8Q23 8 23 11V12Q25 10 27 12Q28 14 27 17L26 23Q23 28 17 28Q11 28 8 23L5 18Q4 15 6 14Q8 13 11 17Z',
+  'M13 12V16M18 11V16M23 12V17M11 17Q14 16 17 19', 'grabbing'
+)
+
 const calendarGridStyles = `
+  .ndjc-booking-calendar-dragging,
+  .ndjc-booking-calendar-dragging * {
+    cursor: ${calendarGrabbingCursor} !important;
+  }
   .ndjc-booking-calendar-card:focus-visible,
   .ndjc-booking-calendar-day-heading:focus-visible {
     outline: 2px solid ${colors.controlEmphasis};
@@ -319,11 +338,12 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
         <div style={{ position: 'sticky', top: 0, zIndex: 2, borderRadius: '15px 15px 0 0',
           background: colors.surfaceSoft, boxShadow: '0 1px 0 rgba(15, 23, 42, 0.08)' }}>
           <div ref={headerScrollRef} data-calendar-header-scroll
+            className={mouseScroll.dragging ? 'ndjc-booking-calendar-dragging' : undefined}
             onScroll={event => syncHorizontal(event.currentTarget, scrollRef.current)}
             onPointerDown={mouseScroll.onPointerDown} onClickCapture={mouseScroll.onClickCapture}
             onDragStart={event => event.preventDefault()}
             style={{ overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', borderRadius: '15px 15px 0 0',
-              cursor: mouseScroll.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}>
+              cursor: mouseScroll.dragging ? calendarGrabbingCursor : calendarGrabCursor, userSelect: 'none' }}>
             <div className={gridClass} style={gridWidth}>
           <div data-booking-calendar-header style={{ display: 'grid', gridTemplateColumns: gridColumns, position: 'relative',
             zIndex: 3, background: colors.surfaceSoft, borderBottom: `1px solid ${colors.border}` }}>
@@ -351,11 +371,12 @@ export function ShowcaseBookingCalendar({ mode, onModeChange, date, onDateChange
           </div>
         </div>
         <div ref={scrollRef} data-calendar-scroll tabIndex={0} aria-label="Calendar time grid"
+          className={mouseScroll.dragging ? 'ndjc-booking-calendar-dragging' : undefined}
           onScroll={event => syncHorizontal(event.currentTarget, headerScrollRef.current)}
           onPointerDown={mouseScroll.onPointerDown} onClickCapture={mouseScroll.onClickCapture}
           onDragStart={event => event.preventDefault()}
           style={{ overflowX: 'auto', overflowY: 'hidden', borderRadius: '0 0 15px 15px',
-            cursor: mouseScroll.dragging ? 'grabbing' : 'grab', userSelect: 'none' }}>
+            cursor: mouseScroll.dragging ? calendarGrabbingCursor : calendarGrabCursor, userSelect: 'none' }}>
           <div className={gridClass} style={gridWidth}>
           <div style={{ display: 'grid', gridTemplateColumns: gridColumns, height }}>
             <div style={{ position: 'sticky', left: 0, zIndex: 2, background: colors.surface,
