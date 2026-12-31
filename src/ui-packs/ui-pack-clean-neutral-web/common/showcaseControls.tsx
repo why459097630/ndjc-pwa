@@ -1581,6 +1581,48 @@ export function NdjcControlPillButton({
   )
 }
 
+export function NdjcTertiaryButton({
+  children, fullWidth = false, isLoading = false, disabled = false, className, ...props
+}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> & {
+  fullWidth?: boolean
+  isLoading?: boolean
+  disabled?: boolean
+}) {
+  const blocked = disabled || isLoading
+  return (
+    <button
+      {...props}
+      type={props.type || 'button'}
+      className={cx('ndjc-tertiary-button', className)}
+      disabled={blocked}
+      aria-busy={isLoading || undefined}
+      style={{
+        width: fullWidth ? '100%' : undefined,
+        height: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+        minHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
+        borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+        border: `1px solid ${NDJC_UI_COLORS.border}`,
+        background: NDJC_UI_COLORS.inputBackground,
+        color: blocked ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.titleText,
+        padding: '0 10px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        boxSizing: 'border-box',
+        whiteSpace: 'nowrap',
+        cursor: blocked ? 'not-allowed' : 'pointer',
+        touchAction: 'manipulation',
+        WebkitTapHighlightColor: 'transparent',
+        ...NDJC_TEXT_STYLES.button
+      }}
+    >
+      {isLoading && <NdjcSpinner size={16} />}
+      {children}
+    </button>
+  )
+}
+
 export function NdjcSecondaryButton(props: {
   children: React.ReactNode
   className?: string

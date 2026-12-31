@@ -1,7 +1,7 @@
 'use client'
 
 import { NdjcCategoryChip, NdjcOptionChip } from './common/showcaseOptionChip'
-import { NdjcControlPillButton } from './common/showcaseControls'
+import { NdjcControlPillButton, NdjcTertiaryButton } from './common/showcaseControls'
 
 import { NDJC_UI_COLORS } from './common/showcaseColorConfig'
 import { NDJC_TEXT_STYLES } from './common/showcaseTextConfig'
@@ -84,7 +84,8 @@ export type {
 } from './common/showcaseFeedback'
 export {
   apkControlPillButtonStyle,
-  NdjcControlPillButton
+  NdjcControlPillButton,
+  NdjcTertiaryButton
 } from './common/showcaseControls'
 
 export {
@@ -1673,25 +1674,9 @@ export function AppointmentContactCopyLine({
         </strong>
 
         {canCopy ? (
-          <button
-            type="button"
-            style={{
-              border: 0,
-              borderRadius: 0,
-              padding: 0,
-              color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-              background: 'transparent',
-              whiteSpace: 'nowrap',
-              cursor: 'pointer',
-              WebkitTapHighlightColor: 'transparent',
-              touchAction: 'manipulation',
-              ...NDJC_TEXT_STYLES.button
-            }}
-            onClick={handleCopy}
-            aria-label={`Copy ${label || 'Contact'}`}
-          >
+          <NdjcTertiaryButton onClick={handleCopy} aria-label={`Copy ${label || 'Contact'}`}>
             {copied ? 'Copied' : 'Copy'}
-          </button>
+          </NdjcTertiaryButton>
         ) : null}
       </section>
     </section>
@@ -1760,9 +1745,9 @@ export function StoreExtraContactsEditorRow({
         label="Value" placeholder={onAdd ? 'Phone, email, or link' : 'Value'} singleLine />
       <div className="ndjc-store-contact-action">
         {onAdd ? (
-          <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={!name.trim() || !value.trim()} onClick={onAdd}>
+          <NdjcTertiaryButton fullWidth disabled={!name.trim() || !value.trim()} onClick={onAdd}>
             Add
-          </NdjcControlPillButton>
+          </NdjcTertiaryButton>
         ) : (
           <StoreEditorRemoveButton label={`Remove contact ${name || 'item'}`} onClick={onRemove} />
         )}
@@ -1874,7 +1859,7 @@ export function StoreServicesEditor({ services, onChange, onRemove, draft, onDra
       <section style={rowStyle}>
         <NdjcTextField label="Add new service" hideLabel value={draft} onChange={onDraftChange}
           placeholder="Enter service name" singleLine />
-        <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={!draft.trim()} onClick={onAdd}>Add</NdjcControlPillButton>
+        <NdjcTertiaryButton fullWidth disabled={!draft.trim()} onClick={onAdd}>Add</NdjcTertiaryButton>
       </section>
     </section>
   )

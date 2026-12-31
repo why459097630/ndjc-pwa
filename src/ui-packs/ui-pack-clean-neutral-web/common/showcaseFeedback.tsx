@@ -12,6 +12,7 @@ import { NdjcSpinner } from './showcaseLayout'
 import {
   APK_FILTER_UI,
   NdjcControlPillButton,
+  NdjcTertiaryButton,
   NdjcTextField,
   apkSheetHeaderRootStyle,
   apkSheetHeaderRowStyle,
@@ -1129,12 +1130,9 @@ export function SheetHeader({
         </h2>
 
         {showAction && onClear ? (
-          <NdjcControlPillButton
-            tone="text"
-            onClick={onClear}
-          >
+          <NdjcTertiaryButton onClick={onClear}>
             {clearText}
-          </NdjcControlPillButton>
+          </NdjcTertiaryButton>
         ) : null}
       </div>
 

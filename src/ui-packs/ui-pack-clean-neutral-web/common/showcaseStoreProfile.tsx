@@ -8,7 +8,7 @@ import {
   APK_SHOWCASE_COLOR_TOKENS,
   NDJC_GLOBAL_UI_TOKENS
 } from './showcaseTokens'
-import { APK_EDIT_ITEM_UI, NdjcToggleRow } from './showcaseControls'
+import { APK_EDIT_ITEM_UI, NdjcToggleRow, NdjcTertiaryButton } from './showcaseControls'
 import {
   APK_MEDIA_UI,
   NdjcShimmerImage
@@ -1190,9 +1190,11 @@ export function UniversalContactRow({
     onClick?.()
   }
 
+  const Row = !canCopy && onClick ? 'button' : 'div'
+
   return (
-    <button
-      type="button"
+    <Row
+      {...(Row === 'button' ? { type: 'button' as const, onClick: handleCopy, 'aria-label': label } : {})}
       className="ndjc-universal-contact-row"
       style={{
         width: '100%',
@@ -1209,10 +1211,8 @@ export function UniversalContactRow({
         textAlign: 'left',
         WebkitTapHighlightColor: 'transparent',
         touchAction: 'manipulation',
-        cursor: canCopy || onClick ? 'pointer' : 'default'
+        cursor: !canCopy && onClick ? 'pointer' : 'default'
       }}
-      onClick={handleCopy}
-      aria-label={canCopy ? `Copy ${label}` : label}
     >
       <span
         style={{
@@ -1256,27 +1256,12 @@ export function UniversalContactRow({
         </span>
 
         {canCopy ? (
-          <span
-            style={{
-              minWidth: 48,
-              borderRadius: 999,
-              padding: '5px 9px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-              background: NDJC_GLOBAL_UI_TOKENS.colors.surface,
-              fontSize: NDJC_GLOBAL_UI_TOKENS.typography.bodySmall.fontSize,
-              lineHeight: NDJC_TEXT.lineHeights.label,
-              fontWeight: NDJC_TEXT.weights.bold,
-              whiteSpace: 'nowrap'
-            }}
-          >
+          <NdjcTertiaryButton onClick={handleCopy} aria-label={`Copy ${label}`}>
             {copied ? 'Copied' : 'Copy'}
-          </span>
+          </NdjcTertiaryButton>
         ) : null}
       </span>
-    </button>
+    </Row>
   )
 }
 

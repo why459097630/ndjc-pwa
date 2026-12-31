@@ -6,7 +6,7 @@ import React from 'react'
 import { createPortal } from 'react-dom'
 import { APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS } from './showcaseTokens'
 import { NdjcFilterBottomSheet } from './showcaseFeedback'
-import { NdjcPillButton, ndjcFieldControlStyle } from './showcaseControls'
+import { NdjcPillButton, NdjcTertiaryButton, ndjcFieldControlStyle } from './showcaseControls'
 import { getPickerPopupPosition } from './showcasePickerPosition'
 import { usePickerPopupAlignment } from './showcasePickerAlignment'
 
@@ -172,8 +172,8 @@ export function NdjcDatePicker({ label, value, onChange, hideLabel = false, icon
     </div>}
     {availability?.status === 'ready' && !availability.dates.length && <span role="status">No booking dates available.</span>}
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-      <NdjcPillButton selected={false} onClick={() => select('')}>Clear</NdjcPillButton>
-      <NdjcPillButton selected={false} disabled={!canSelect(today)} onClick={() => select(today)}>Today</NdjcPillButton>
+      <NdjcTertiaryButton fullWidth onClick={() => select('')}>Clear</NdjcTertiaryButton>
+      <NdjcTertiaryButton fullWidth disabled={!canSelect(today)} onClick={() => select(today)}>Today</NdjcTertiaryButton>
     </div>
   </div>
   return <div style={{ display: 'grid', gap: 7, minWidth: 0 }}>

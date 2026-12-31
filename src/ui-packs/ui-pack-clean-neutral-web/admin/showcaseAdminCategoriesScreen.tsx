@@ -1,6 +1,6 @@
 'use client'
 
-import { NdjcSecondaryButton } from '../common/showcaseControls'
+import { NdjcSecondaryButton, NdjcTertiaryButton } from '../common/showcaseControls'
 import { NdjcReorderCategoryChip } from '../common/showcaseReorderCategoryChip'
 import { useLongPressVerticalReorder } from '@/core/interactions/useLongPressVerticalReorder'
 import { NdjcTwoColumnGrid, NdjcSpinner } from '../common/showcaseLayout'
@@ -19,7 +19,6 @@ import {
   APK_EDIT_ITEM_UI,
   NdjcTextField,
   NdjcUnifiedBackground,
-  NdjcControlPillButton,
   NdjcSnackbarHost,
   NdjcBaseDialog,
   NdjcAdminPullRefreshContainer
@@ -164,11 +163,9 @@ export function ShowcaseAdminCategories({
 
               <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
-              <NdjcControlPillButton
+              <NdjcTertiaryButton
                 isLoading={categorySubmittingAction === 'add'}
                 disabled={!newCategory.trim() || mutationSubmitting}
-                active={Boolean(newCategory.trim()) && !mutationSubmitting}
-                tone="adminAction"
                 fullWidth
                 onClick={async () => {
                   if (mutationSubmitting) return
@@ -179,7 +176,7 @@ export function ShowcaseAdminCategories({
                 }}
               >
                 {categorySubmittingAction === 'add' ? 'Adding...' : 'Add category'}
-              </NdjcControlPillButton>
+              </NdjcTertiaryButton>
 
               <div style={{ height: APK_EDIT_ITEM_UI.sectionTop, flexShrink: 0 }} />
 
