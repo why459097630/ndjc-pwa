@@ -108,7 +108,7 @@ export const APK_CHAT_UI = {
   pendingProductPadding: 10,
   pendingProductGap: 8,
 
-  toolButtonWidth: 58,
+  toolButtonWidth: 64,
   toolButtonHeight: 42,
   toolButtonRadius: 12,
   toolButtonPaddingX: 12,

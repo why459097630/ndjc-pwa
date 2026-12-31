@@ -1728,6 +1728,20 @@ export function UniversalStoreServicesSection({ services }: { services: string[]
   )
 }
 
+function StoreEditorRemoveButton({ label, onClick }: { label: string; onClick?: () => void }) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick}
+      style={{ width: 36, height: 36, border: 0, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
+        background: 'transparent', color: NDJC_UI_COLORS.mutedControlText, cursor: 'pointer',
+        display: 'grid', placeItems: 'center', padding: 0 }}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  )
+}
+
 export function StoreExtraContactsEditorRow({
   name, value, onNameChange, onValueChange, onRemove, onAdd
 }: {
@@ -1750,15 +1764,7 @@ export function StoreExtraContactsEditorRow({
             Add
           </NdjcControlPillButton>
         ) : (
-          <button type="button" aria-label={`Remove contact ${name || 'item'}`} onClick={onRemove}
-            style={{ width: 36, height: 36, border: 0, borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-              background: 'transparent', color: NDJC_UI_COLORS.mutedControlText, cursor: 'pointer',
-              display: 'grid', placeItems: 'center', padding: 0 }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
+          <StoreEditorRemoveButton label={`Remove contact ${name || 'item'}`} onClick={onRemove} />
         )}
       </div>
     </section>
@@ -1840,28 +1846,36 @@ export function StoreOtherContactMethodsEditor({ children }: { children?: React.
   )
 }
 
-export function StoreServicesEditor({ services, onEdit, onRemove, editing = false }: {
+export function StoreServicesEditor({ services, onChange, onRemove, draft, onDraftChange, onAdd }: {
   services: string[]
-  onEdit: (index: number) => void
+  onChange: (index: number, value: string) => void
   onRemove: (index: number) => void
-  editing?: boolean
+  draft: string
+  onDraftChange: (value: string) => void
+  onAdd: () => void
 }) {
-  const actionStyle: React.CSSProperties = {
-    border: 0, padding: 0, background: 'transparent', color: 'inherit',
-    font: 'inherit', cursor: 'pointer', minWidth: 0,
-    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+  const rowStyle: React.CSSProperties = {
+    display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 64px', columnGap: 8, alignItems: 'end'
   }
-  if (!services.length) return null
   return (
-    <section className="ndjc-store-services-editor" style={{ display: 'flex', flexWrap: 'wrap', gap: APK_STORE_EDIT_UI.rowGap }}>
+    <section className="ndjc-store-services-editor" style={{ width: '100%', display: 'grid', gap: APK_STORE_EDIT_UI.rowGap }}>
+      <div style={rowStyle} aria-hidden="true">
+        <span style={apkStoreEditLabelStyle}>Service</span><span />
+      </div>
       {services.map((service, index) => (
-        <NdjcCategoryChip key={`${index}-${service}`} selected readOnly style={{ maxWidth: '100%' }}>
-          <button type="button" style={actionStyle} disabled={editing} aria-label={`Edit service ${service}`}
-            onClick={() => onEdit(index)}>{service}</button>
-          <button type="button" style={{ ...actionStyle, width: 18, height: 20, flexShrink: 0 }} disabled={editing}
-            aria-label={`Remove service ${service}`} onClick={() => onRemove(index)}>×</button>
-        </NdjcCategoryChip>
+        <section key={index} style={rowStyle}>
+          <NdjcTextField label={`Service ${index + 1}`} hideLabel value={service}
+            onChange={value => onChange(index, value)} placeholder="Enter service name" singleLine />
+          <div style={{ display: 'grid', placeItems: 'center', height: 36 }}>
+            <StoreEditorRemoveButton label={`Remove service ${service || index + 1}`} onClick={() => onRemove(index)} />
+          </div>
+        </section>
       ))}
+      <section style={rowStyle}>
+        <NdjcTextField label="Add new service" hideLabel value={draft} onChange={onDraftChange}
+          placeholder="Enter service name" singleLine />
+        <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={!draft.trim()} onClick={onAdd}>Add</NdjcControlPillButton>
+      </section>
     </section>
   )
 }

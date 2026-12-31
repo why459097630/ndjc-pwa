@@ -30,6 +30,7 @@ import {
   apkPendingProductPreviewCardStyle,
   apkChatFindBarStyle,
   NdjcTextField,
+  NdjcControlPillButton,
   NdjcUnifiedBackground,
   NdjcSpinner,
   NdjcPaginationFooter,
@@ -1693,35 +1694,9 @@ export function ShowcaseChatThread({
                 <NdjcTextField className="ndjc-chat-composer-field" label="Message" hideLabel multiline compactMultiline fieldMinHeightOverride={APK_CHAT_UI.inputMinHeight} nativeClassName="ndjc-chat-input" textareaRef={chatComposerTextareaRef}
                   value={state.draft} placeholder={state.inputPlaceholder || 'Message'} onChange={actions.onDraftChange} />
 
-                <button
-                  type="button"
-                  style={{
-                    width: APK_CHAT_UI.toolButtonWidth,
-                    minWidth: APK_CHAT_UI.toolButtonWidth,
-                    maxWidth: APK_CHAT_UI.toolButtonWidth,
-                    height: APK_CHAT_UI.toolButtonHeight,
-                    minHeight: APK_CHAT_UI.toolButtonHeight,
-                    maxHeight: APK_CHAT_UI.toolButtonHeight,
-                    border: 0,
-                    borderRadius: APK_CHAT_UI.toolButtonRadius,
-                    padding: 0,
-                    margin: 0,
-                    display: 'grid',
-                    placeItems: 'center',
-                    color: canSend ? NDJC_GLOBAL_UI_TOKENS.colors.surface : NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
-                    background: canSend ? APK_CHAT_UI.outgoingBubble : NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
-                    boxShadow: canSend ? '0 2px 6px rgba(0, 0, 0, 0.10)' : 'none',
-                    fontFamily: 'inherit',
-                    textAlign: 'center',
-                    whiteSpace: 'nowrap',
-                    opacity: 1,
-                    cursor: canSend ? 'pointer' : 'not-allowed',
-                    overflow: 'hidden',
-                    boxSizing: 'border-box',
-                    appearance: 'none',
-                    WebkitAppearance: 'none',
-                    ...NDJC_TEXT_STYLES.button
-                  }}
+                <NdjcControlPillButton
+                  tone="brandAction"
+                  fullWidth
                   disabled={!canSend}
                   onClick={() => {
                     if (!canSend) return
@@ -1729,22 +1704,11 @@ export function ShowcaseChatThread({
                   }}
                 >
                   {state.isSending ? (
-                    <NdjcSpinner size={16} stroke={2} tone="light" />
+                    <NdjcSpinner size={16} stroke={2} />
                   ) : (
-                    <span
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        display: 'grid',
-                        placeItems: 'center',
-                        lineHeight: NDJC_TEXT.lineHeights.label,
-                        textAlign: 'center'
-                      }}
-                    >
-                      Send
-                    </span>
+                    'Send'
                   )}
-                </button>
+                </NdjcControlPillButton>
               </section>
             </>
           )}

@@ -1417,11 +1417,18 @@ export function apkAdminActionButtonStyle(
 export function apkControlPillButtonStyle(
   active?: boolean,
   disabled?: boolean,
-  tone: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'adminSecondary' | 'text' = 'normal',
+  tone: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'adminSecondary' | 'brandAction' | 'text' = 'normal',
   fullWidth = false,
   pressed = false
 ): React.CSSProperties {
   const selected = Boolean(active)
+
+  if (tone === 'brandAction') {
+    return {
+      ...apkAdminActionButtonStyle(true, disabled, fullWidth, pressed),
+      ...(!disabled ? { background: NDJC_UI_COLORS.accent } : {})
+    }
+  }
 
   if (tone === 'adminAction') {
     return {
@@ -1513,7 +1520,7 @@ export function NdjcControlPillButton({
   onClick?: () => void
   disabled?: boolean
   isLoading?: boolean
-  tone?: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'adminSecondary' | 'text'
+  tone?: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'adminSecondary' | 'brandAction' | 'text'
   fullWidth?: boolean
   shape?: 'adminAction' | 'bulkAction'
 }) {
@@ -1556,7 +1563,7 @@ export function NdjcControlPillButton({
       }}
       onKeyUp={() => setPressed(false)}
       onBlur={() => setPressed(false)}
-      aria-pressed={tone === 'adminAction' || tone === 'adminSecondary' ? undefined : isActive}
+      aria-pressed={tone === 'adminAction' || tone === 'adminSecondary' || tone === 'brandAction' ? undefined : isActive}
     >
       {isLoading && <NdjcSpinner size={16} stroke={2} />}
       <span

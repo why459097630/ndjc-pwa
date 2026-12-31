@@ -1,6 +1,5 @@
 'use client'
 
-import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemBodySmallText, EditItemBodyText, EditItemErrorText } from '../common/showcaseEditItem'
@@ -107,8 +106,6 @@ export function ShowcaseStoreProfileEdit({
   const [extraNewValue, setExtraNewValue] = React.useState('')
   const [extraLocalError, setExtraLocalError] = React.useState<string | null>(null)
   const [serviceLocalError, setServiceLocalError] = React.useState(false)
-  const [editingServiceIndex, setEditingServiceIndex] = React.useState<number | null>(null)
-  const [editingServiceValue, setEditingServiceValue] = React.useState('')
   const [isDraggingCoverImages, setIsDraggingCoverImages] = React.useState(false)
   const [imagePreview, setImagePreview] = React.useState<{
     images: string[]
@@ -304,50 +301,23 @@ export function ShowcaseStoreProfileEdit({
             <section ref={serviceFieldRef} style={{ width: '100%', display: 'grid', gap: 12 }}>
               <StoreServicesEditor
                 services={state.draftServices}
-                editing={editingServiceIndex !== null}
-                onEdit={index => {
-                  setEditingServiceIndex(index)
-                  setEditingServiceValue(state.draftServices[index] || '')
-                  setServiceLocalError(false)
-                }}
+                onChange={actions.onServiceChange}
                 onRemove={actions.onRemoveService}
-              />
-
-              {editingServiceIndex !== null && (
-                <section style={{ display: 'grid', gap: 8 }}>
-                  <NdjcTextField label="Edit service" value={editingServiceValue} singleLine
-                    onChange={setEditingServiceValue} />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    <NdjcSecondaryButton fullWidth onClick={() => {
-                      setEditingServiceIndex(null)
-                      setEditingServiceValue('')
-                      setServiceLocalError(false)
-                    }}>Cancel</NdjcSecondaryButton>
-                    <NdjcControlPillButton tone="adminAction" active fullWidth disabled={!editingServiceValue.trim()}
-                      onClick={() => {
-                        const value = editingServiceValue.trim()
-                        if (value !== state.draftServices[editingServiceIndex]) actions.onServiceChange(editingServiceIndex, value)
-                        setEditingServiceIndex(null)
-                        setEditingServiceValue('')
-                        setServiceLocalError(false)
-                      }}>Done</NdjcControlPillButton>
-                  </div>
-                  {serviceLocalError && <EditItemErrorText>Save or cancel the service edit before saving.</EditItemErrorText>}
-                </section>
-              )}
-
-              <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 64px', alignItems: 'end', gap: 8 }}>
-                <NdjcTextField value={serviceDraft} onChange={value => {
+                draft={serviceDraft}
+                onDraftChange={value => {
                   setServiceDraft(value)
                   setServiceLocalError(false)
-                }} label="Add new service" placeholder="Enter service name" singleLine />
-                <NdjcSecondaryButton fullWidth disabled={!serviceDraft.trim()} onClick={() => {
+                }}
+                onAdd={() => {
                   const added = actions.onAddService(serviceDraft)
-                  if (added) setServiceDraft('')
-                }}>Add</NdjcSecondaryButton>
-              </section>
+                  if (added) {
+                    setServiceDraft('')
+                    setServiceLocalError(false)
+                  }
+                }}
+              />
 
-              {serviceLocalError && editingServiceIndex === null && (
+              {serviceLocalError && (
                 <EditItemErrorText>Add or clear the new service before saving.</EditItemErrorText>
               )}
               {businessScopeDuplicateError && (
@@ -516,16 +486,6 @@ Sun: Closed`}
 
             <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
-            <NdjcSecondaryButton
-              fullWidth
-              disabled={state.isSaving || state.isRefreshing}
-              onClick={actions.onRefresh}
-            >
-              {state.isRefreshing ? 'Refreshing...' : 'Refresh profile'}
-            </NdjcSecondaryButton>
-
-            <div style={{ height: APK_EDIT_ITEM_UI.fieldGap, flexShrink: 0 }} />
-
             <NdjcControlPillButton
               active
               tone="adminAction"
@@ -533,11 +493,6 @@ Sun: Closed`}
               disabled={state.isSaving}
               isLoading={state.isSaving}
               onClick={() => {
-                if (editingServiceIndex !== null) {
-                  setServiceLocalError(true)
-                  serviceFieldRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                  return
-                }
                 if (serviceDraft.trim()) {
                   setServiceLocalError(true)
                   serviceFieldRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
