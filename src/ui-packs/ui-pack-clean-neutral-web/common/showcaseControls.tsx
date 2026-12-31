@@ -1582,13 +1582,19 @@ export function NdjcControlPillButton({
 }
 
 export function NdjcTertiaryButton({
-  children, fullWidth = false, isLoading = false, disabled = false, className, ...props
+  children, fullWidth = false, isLoading = false, disabled = false, className,
+  onPointerDown, onPointerUp, onPointerCancel, onPointerLeave, onKeyDown, onKeyUp, onBlur, ...props
 }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> & {
   fullWidth?: boolean
   isLoading?: boolean
   disabled?: boolean
 }) {
   const blocked = disabled || isLoading
+  const [pressed, setPressed] = React.useState(false)
+  React.useEffect(() => {
+    if (blocked) setPressed(false)
+  }, [blocked])
+  const isPressed = pressed && !blocked
   return (
     <button
       {...props}
@@ -1596,13 +1602,26 @@ export function NdjcTertiaryButton({
       className={cx('ndjc-tertiary-button', className)}
       disabled={blocked}
       aria-busy={isLoading || undefined}
+      onPointerDown={event => {
+        if (!blocked && event.button === 0) setPressed(true)
+        onPointerDown?.(event)
+      }}
+      onPointerUp={event => { setPressed(false); onPointerUp?.(event) }}
+      onPointerCancel={event => { setPressed(false); onPointerCancel?.(event) }}
+      onPointerLeave={event => { setPressed(false); onPointerLeave?.(event) }}
+      onKeyDown={event => {
+        if (!blocked && (event.key === ' ' || event.key === 'Enter')) setPressed(true)
+        onKeyDown?.(event)
+      }}
+      onKeyUp={event => { setPressed(false); onKeyUp?.(event) }}
+      onBlur={event => { setPressed(false); onBlur?.(event) }}
       style={{
         width: fullWidth ? '100%' : undefined,
         height: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
         minHeight: APK_EDIT_ITEM_UI.fieldSingleLineHeight,
         borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
         border: `1px solid ${NDJC_UI_COLORS.border}`,
-        background: NDJC_UI_COLORS.inputBackground,
+        background: isPressed ? NDJC_UI_COLORS.border : NDJC_UI_COLORS.inputBackground,
         color: blocked ? NDJC_UI_COLORS.disabledText : NDJC_UI_COLORS.titleText,
         padding: '0 10px',
         display: 'inline-flex',
@@ -1612,6 +1631,8 @@ export function NdjcTertiaryButton({
         boxSizing: 'border-box',
         whiteSpace: 'nowrap',
         cursor: blocked ? 'not-allowed' : 'pointer',
+        transform: isPressed ? 'scale(0.98)' : 'scale(1)',
+        transition: 'background 140ms ease, transform 120ms ease',
         touchAction: 'manipulation',
         WebkitTapHighlightColor: 'transparent',
         ...NDJC_TEXT_STYLES.button
