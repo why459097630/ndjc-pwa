@@ -95,7 +95,7 @@ export function NdjcCollapsibleWorkspaceHeader({
         '--ndjc-workspace-easing': NDJC_WORKSPACE_MOTION.easing,
         height, boxSizing: 'border-box', background: NDJC_UI_COLORS.pageBackground,
         borderBottom: `1px solid ${NDJC_GLOBAL_UI_TOKENS.colors.divider}`,
-        boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
+        boxShadow: collapsed ? '0 8px 20px rgba(15, 23, 42, 0.04)' : 'none',
         padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px ${bottomPadding}px`,
         overflow: 'hidden',
         transition: animate
@@ -182,7 +182,8 @@ export function useNdjcCollapsibleAdminHeader({
   }, [])
 
   const bottom = collapsed ? collapsedHeaderBottomPadding ?? headerBottomPadding : headerBottomPadding
-  const height = topPadding + measuredHeaderHeight + bottom
+  // The header uses border-box sizing. Include its divider in the total height.
+  const height = topPadding + measuredHeaderHeight + bottom + 1
   return {
     collapsed, headerRef, headerHeight: measuredHeaderHeight, headerContentHeight: measuredHeaderHeight,
     headerBottomPadding: bottom, headerTotalHeight: height, listTopPadding: height + (collapsed ? 0 : listGap),

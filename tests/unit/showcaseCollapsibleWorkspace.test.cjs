@@ -52,4 +52,6 @@ test('workspace header uses shared motion and supports non-animated calendar lay
   assert.match(render(), /ndjc-workspace-header/)
   assert.ok(render().includes('height ' + NDJC_WORKSPACE_MOTION.duration + 'ms'))
   assert.match(render({ animate: false }), /transition:none/)
+  assert.match(render({ collapsed: false }), /box-shadow:none/)
+  assert.match(render({ collapsed: true }), /box-shadow:0 8px 20px/)
 })

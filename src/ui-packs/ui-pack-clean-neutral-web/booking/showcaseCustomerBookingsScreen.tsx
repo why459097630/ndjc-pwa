@@ -776,6 +776,7 @@ return (
 
               <AppointmentFilterRow
                 label="Status"
+                alignBottom={!bookingsHeaderCollapsed && !state.serviceFilterOptions.length}
                 options={bookingStatusFilterOptions(state.statusFilterOptions)}
                 selected={state.selectedStatusFilter}
                 optionText={bookingStatusFilterText}
@@ -786,6 +787,7 @@ return (
 
               <AppointmentFilterRow
                 label="Item"
+                alignBottom={!bookingsHeaderCollapsed}
                 options={state.serviceFilterOptions}
                 selected={state.selectedServiceFilter}
                 onSelected={actions.onServiceFilterChange}

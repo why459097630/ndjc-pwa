@@ -769,7 +769,7 @@ export function ShowcaseAdminAppointmentManager({
                 </p>
               </section>
 
-                <AdminBookingWorkspace mode={calendarMode} onModeChange={changeCalendarMode}
+                <AdminBookingWorkspace mode={calendarMode} onModeChange={changeCalendarMode} alignBottom={!adminAppointmentsHeaderCollapsed}
                   date={calendarDate} today={bookingToday} onDateChange={onCalendarDateChange}
                   employee={state.selectedEmployeeFilter} employees={employees} employeeLoadError={employeeLoadError}
                   state={state} actions={actions} historyPickerOpen={showHistoryDatePicker}

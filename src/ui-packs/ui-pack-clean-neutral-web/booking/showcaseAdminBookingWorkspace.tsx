@@ -16,7 +16,7 @@ import {
   appointmentFilterDateLabel, appointmentHistoryDateLabel, NdjcPillButton
 } from '../showcaseCommonComponents'
 
-export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateChange, employee,
+export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateChange, employee, alignBottom,
   employees, employeeLoadError, state, actions, historyPickerOpen, onHistoryPickerOpenChange }: {
   mode: BookingCalendarMode
   onModeChange: (mode: BookingCalendarMode) => void
@@ -24,6 +24,7 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
   today: string
   onDateChange: (date: string) => void
   employee: string
+  alignBottom: boolean
   employees: ShowcaseEmployee[]
   employeeLoadError: boolean
   state: ShowcaseAdminAppointmentsUiState
@@ -79,11 +80,14 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
         {employeeLoadError && <span role="alert">Unable to load employees.</span>}
     </div>}
     {mode === 'list' ? <AppointmentFilterRow label="Date" rowHeight={40} pillHeight={24} options={listDates} selected={listDate}
+      alignBottom={alignBottom && !state.serviceFilterOptions.length && !statusOptions.length}
       optionText={value => value === state.historyDateFilter ? appointmentHistoryDateLabel(value) : appointmentFilterDateLabel(value)}
       onSelected={value => value === state.historyDateFilter ? onHistoryPickerOpenChange(true) : actions.onDateFilterChange(value)} /> :
       mode === 'day' ? <AppointmentFilterRow label="Date" rowHeight={40} pillHeight={24} options={dayOptions} selected={date}
+        alignBottom={alignBottom && !state.serviceFilterOptions.length && !statusOptions.length}
         optionText={appointmentFilterDateLabel} onSelected={onDateChange} /> :
       <AppointmentFilterRow label="Week" rowHeight={40} pillHeight={24} options={['Last week', 'This week', 'Next week']}
+        alignBottom={alignBottom && !state.serviceFilterOptions.length && !statusOptions.length}
         selected={weekStart === thisWeek ? 'This week' : ''}
         onSelected={value => onDateChange(value === 'This week' ? thisWeek : addCalendarDays(weekStart, value === 'Last week' ? -7 : 7))} />}
     {mode !== 'week' && (dateResults.status === 'error' || dateResults.refreshFailed) &&
@@ -92,10 +96,12 @@ export function AdminBookingWorkspace({ mode, onModeChange, date, today, onDateC
         <NdjcPillButton onClick={dateResults.retry}>Retry</NdjcPillButton>
       </div>}
     <AppointmentFilterRow label="Status" rowHeight={40} pillHeight={24} options={statusOptions} selected={state.selectedStatusFilter}
+      alignBottom={alignBottom && !state.serviceFilterOptions.length}
       optionText={bookingStatusFilterText} optionColor={bookingStatusFilterColor}
       optionSelectedBackground={bookingStatusFilterSelectedBackground}
       onSelected={actions.onStatusFilterChange} />
     <AppointmentFilterRow label="Item" rowHeight={40} pillHeight={24} options={state.serviceFilterOptions} selected={state.selectedServiceFilter}
+      alignBottom={alignBottom}
       onSelected={actions.onServiceFilterChange} />
   </section>
 }

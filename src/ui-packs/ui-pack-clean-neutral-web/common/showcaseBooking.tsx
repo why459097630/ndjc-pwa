@@ -356,6 +356,7 @@ export function AppointmentFilterRow({
   optionSelectedBackground,
   rowHeight,
   pillHeight,
+  alignBottom = false,
   onSelected
 }: {
   label: string
@@ -366,6 +367,7 @@ export function AppointmentFilterRow({
   optionSelectedBackground?: (value: string) => string | undefined
   rowHeight?: number
   pillHeight?: number
+  alignBottom?: boolean
   onSelected: (value: string) => void
 }) {
   const horizontalScroll = useNdjcHorizontalDragScroll()
@@ -379,7 +381,8 @@ export function AppointmentFilterRow({
       style={{
         width: '100%',
         maxWidth: '100%',
-        minHeight: rowHeight ?? APK_CORE_UI.pillHeight + 4,
+        minHeight: alignBottom ? optionHeight : rowHeight ?? APK_CORE_UI.pillHeight + 4,
+        marginTop: alignBottom ? Math.max(0, ((rowHeight ?? optionHeight + 4) - optionHeight) / 2) : undefined,
         display: 'flex',
         alignItems: 'center',
         gap: 6,
@@ -412,8 +415,8 @@ export function AppointmentFilterRow({
           flex: '1 1 auto',
           minWidth: 0,
           maxWidth: '100%',
-          height: optionHeight + 4,
-          minHeight: optionHeight + 4,
+          height: optionHeight + (alignBottom ? 0 : 4),
+          minHeight: optionHeight + (alignBottom ? 0 : 4),
           display: 'block',
           overflowX: 'auto',
           overflowY: 'hidden',
@@ -423,7 +426,7 @@ export function AppointmentFilterRow({
           touchAction: 'pan-y',
           overscrollBehaviorX: 'contain',
           boxSizing: 'border-box',
-          padding: '2px 0'
+          padding: alignBottom ? 0 : '2px 0'
         }}
         role="list"
         onPointerDown={horizontalScroll.onPointerDown}
