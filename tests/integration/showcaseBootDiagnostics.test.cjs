@@ -76,6 +76,15 @@ test('early startup tracing is opt-in and survives blocked storage', () => {
   assert.equal(saved.window.__ndjcBootEarly.events[1].name, 'initial-visible')
 })
 
+test('early startup tracing leaves non-store routes untouched', () => {
+  for (const pathname of ['/', '/privacy/store_123', '/pwa/store_123/manifest.webmanifest']) {
+    const boot = runEarlyScript({ pathname, search: '?ndjc_boot_debug=1', saved: true })
+    assert.deepEqual(boot.marks, [])
+    assert.deepEqual(boot.storageKeys, [])
+    assert.equal(boot.window.__ndjcBootEarly, undefined)
+  }
+})
+
 test('opt-in tracing distinguishes app reloads from previous document lifecycle', () => {
   const trace = new Map()
   const first = runEarlyScript({ saved: true, trace })

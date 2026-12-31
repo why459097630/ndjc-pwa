@@ -2,6 +2,7 @@
 // collect only fixed event names and timings when diagnostics are enabled.
 export const showcaseBootEarlyScript = String.raw`
 (function () {
+  if (!/^\/pwa\/[^/]+\/?$/.test(location.pathname)) return;
   try { performance.mark('ndjc.boot.html-parsed') } catch (_) {}
   try {
     var parts = location.pathname.split('/');

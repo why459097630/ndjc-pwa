@@ -7,6 +7,7 @@ import { createPwaUpdateController } from '@/pwa/pwaUpdateController'
 import { createPwaInstallController } from '@/pwa/pwaInstallController'
 import { requestShowcasePersistentStorage } from '@/pwa/persistentStorage'
 import { markShowcaseBoot } from '@/pwa/showcaseBootDiagnostics'
+import { PushDiagnosticsPanel } from '@/pwa/PushDiagnosticsPanel'
 import {
   dispatchShowcaseAppLifecycleEvent,
   recordShowcaseOnlineState
@@ -138,7 +139,7 @@ const showcaseUiPresentation: AppRootUiPresentationPort<
   NotificationOptInFloatingButton: CleanNeutralShowcaseUiRenderer.NotificationOptInFloatingButton
 }
 
-export function ShowcasePwaComposition({ assembly }: { assembly: Assembly }) {
+export function ShowcasePwaComposition({ assembly, diagnosticsStoreId }: { assembly: Assembly; diagnosticsStoreId?: string }) {
   const pwaUpdate = useMemo(() => createPwaUpdateController(), [])
   const pwaInstall = useMemo(() => createPwaInstallController(), [])
 
@@ -157,17 +158,20 @@ export function ShowcasePwaComposition({ assembly }: { assembly: Assembly }) {
   }, [pwaInstall])
 
   return (
-    <AppRoot<
-      ShowcaseNotificationPermissionState,
-      ShowcaseNotificationRegistrationState,
-      Exclude<ShowcaseNotificationMessageCode, null>
-    >
-      assembly={assembly}
-      runtime={showcaseRuntime}
-      pwaUpdate={pwaUpdate}
-      pwaInstall={pwaInstall}
-      businessLifecycle={showcaseBusinessLifecycle}
-      ui={showcaseUiPresentation}
-    />
+    <>
+      <AppRoot<
+        ShowcaseNotificationPermissionState,
+        ShowcaseNotificationRegistrationState,
+        Exclude<ShowcaseNotificationMessageCode, null>
+      >
+        assembly={assembly}
+        runtime={showcaseRuntime}
+        pwaUpdate={pwaUpdate}
+        pwaInstall={pwaInstall}
+        businessLifecycle={showcaseBusinessLifecycle}
+        ui={showcaseUiPresentation}
+      />
+      {diagnosticsStoreId && <PushDiagnosticsPanel storeId={diagnosticsStoreId} />}
+    </>
   )
 }

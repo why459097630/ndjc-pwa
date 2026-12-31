@@ -2,6 +2,8 @@ import React from 'react'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { GeistSans } from 'geist/font/sans'
+import Script from 'next/script'
+import { showcaseBootEarlyScript } from '@/pwa/showcaseBootEarlyScript'
 import { NDJC_UI_COLORS } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseColorConfig'
 import { NDJC_TEXT_CSS } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseTextConfig'
 import { NDJC_PWA_FONT_FAMILY } from '@/ui-packs/ui-pack-clean-neutral-web/common/showcaseFonts'
@@ -161,6 +163,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           fontFamily: 'inherit'
         }}
       >
+        <Script id="ndjc-showcase-boot-early" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: showcaseBootEarlyScript }} />
         <style
           id="ndjc-global-browser-compat"
           dangerouslySetInnerHTML={{
