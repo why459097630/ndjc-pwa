@@ -11,6 +11,7 @@ import {
 } from '../showcaseCommonComponents'
 import { NdjcInfoValueRow } from '../common/showcaseEditItem'
 import { NdjcStatusBadge } from '../common/showcaseFeedback'
+import { NdjcPrimaryActionButton } from '../common/showcaseControls'
 
 const { colors, components, rhythm, spacing, shadow } = NDJC_GLOBAL_UI_TOKENS
 
@@ -105,9 +106,9 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                 {state.canResume && <NdjcControlPillButton tone="adminAction" active fullWidth disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcControlPillButton>}
                 {state.canDiscard && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onDiscard}>Clear saved checkout</NdjcControlPillButton>}
               </> : (state.availability === 'scheduled' || state.availability === 'payment') && <>
-                <NdjcControlPillButton tone="accent" active fullWidth disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
+                <NdjcPrimaryActionButton disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
                   {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
-                </NdjcControlPillButton>
+                </NdjcPrimaryActionButton>
                 {state.policyUrls && <p style={{ margin: 0, textAlign: 'center',
                   fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
                   color: colors.textMuted }}>
