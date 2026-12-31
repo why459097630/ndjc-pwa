@@ -74,3 +74,11 @@ test('read-only tags have no button semantics', () => {
   assert.match(html, /^<span/)
   assert.doesNotMatch(html, /<button|aria-pressed/)
 })
+
+test('read-only category uses the selected category appearance', () => {
+  const html = render(NdjcCategoryChip, { selected: true, readOnly: true }, 'Hair')
+  assert.match(html, /^<span/)
+  assert.ok(html.includes(NDJC_GLOBAL_UI_TOKENS.optionChip.selectedBackground))
+  assert.ok(html.includes(NDJC_GLOBAL_UI_TOKENS.optionChip.selectedText))
+  assert.doesNotMatch(html, /<button|aria-pressed/)
+})

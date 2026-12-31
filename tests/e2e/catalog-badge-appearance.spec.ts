@@ -38,3 +38,15 @@ test('Items 的 Pick 保持蓝紫色', async ({ context, page }) => {
   await expect(pick).toHaveCSS('color', 'rgb(67, 85, 197)')
   await expect(pick).toHaveCSS('font-weight', '600')
 })
+
+test('商品详情分类复用选中态且不可点击', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByText('Test Haircut', { exact: true }).click()
+  const category = page.getByRole('heading', { name: 'Category', exact: true }).locator('..')
+  const label = category.getByText('Hair', { exact: true })
+  await expect(label).toBeVisible()
+  await expect(label.locator('..')).toHaveCSS('background-color', 'rgb(89, 107, 219)')
+  await expect(label).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(category.getByRole('button')).toHaveCount(0)
+})
