@@ -105,7 +105,7 @@ export function useCloudRenewal(input: {
       const nextState = renewalCheckoutState(result)
       setPendingState(nextState)
       setMessage(renewalCheckoutMessage(nextState))
-      if (['processed', 'refunded', 'closed_unpaid'].includes(nextState)) {
+      if (['processed', 'refunded', 'reversed', 'closed_unpaid'].includes(nextState)) {
         savePending(storeId, null); setPending(null); setServerBlock(null)
         await refreshRef.current()
         if (current()) await refreshPrices()

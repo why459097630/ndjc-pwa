@@ -43,7 +43,7 @@ export function renewalAvailability(status: string | null | undefined, end: stri
 
 // A legacy server status alone cannot establish payment or fulfillment.
 export function renewalCheckoutState(result: { status: string; checkoutState?: string }): string {
-  const known = ['processed', 'refunded', 'refund_pending', 'renewal_failed', 'closed_unpaid', 'checkout_created', 'processing', 'verification_pending']
+  const known = ['processed', 'refunded', 'reversed', 'refund_pending', 'renewal_failed', 'closed_unpaid', 'checkout_created', 'processing', 'verification_pending']
   if (result.checkoutState && known.includes(result.checkoutState)) return result.checkoutState
   if (['processed', 'refunded', 'refund_pending', 'checkout_created'].includes(result.status)) return result.status
   if (result.status === 'checkout_unavailable') return 'closed_unpaid'
@@ -54,6 +54,7 @@ export function renewalCheckoutMessage(state: string): string | null {
   switch (state) {
     case 'processed': return 'Cloud renewal completed.'
     case 'refunded': return 'Payment was refunded.'
+    case 'reversed': return 'Payment was reversed.'
     case 'refund_pending': return 'Refund is being verified. Check again later.'
     case 'renewal_failed': return 'Renewal failed. Please contact support via the website chat before paying again.'
     case 'closed_unpaid': return null
