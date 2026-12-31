@@ -781,7 +781,9 @@ export function UniversalStoreBrandHeader({
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
-                ...NDJC_TEXT_STYLES.pageTitle
+                fontSize: 24,
+                fontWeight: NDJC_TEXT.weights.bold,
+                lineHeight: '30px'
               }}
             >
               {title.trim() || 'Store'}
