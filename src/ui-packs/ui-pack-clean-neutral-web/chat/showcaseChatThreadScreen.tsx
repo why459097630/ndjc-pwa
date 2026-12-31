@@ -300,9 +300,7 @@ const content = (
               {isSelectionMode ? (
                 <h1
                   style={{
-                    ...apkConversationTitleStyle,
-                    color: NDJC_UI_COLORS.titleText,
-                    ...NDJC_TEXT_STYLES.pageTitle
+                    ...apkConversationTitleStyle
                   }}
                 >
                   Selected {selectedCount}
@@ -311,9 +309,7 @@ const content = (
                 <>
                   <h1
                     style={{
-                      ...apkConversationTitleStyle,
-                      color: NDJC_UI_COLORS.titleText,
-                      ...NDJC_TEXT_STYLES.pageTitle
+                      ...apkConversationTitleStyle
                     }}
                   >
                     {title || 'Chat'}

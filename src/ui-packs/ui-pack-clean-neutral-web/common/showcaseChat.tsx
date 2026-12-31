@@ -179,10 +179,10 @@ export const apkConversationTitleBlockStyle: React.CSSProperties = {
 
 export const apkConversationTitleStyle: React.CSSProperties = {
   margin: 0,
-  color: APK_CHAT_UI.black,
+  color: NDJC_UI_COLORS.titleText,
   fontSize: NDJC_TEXT.sizes.section,
   lineHeight: NDJC_TEXT.lineHeights.body,
-  fontWeight: NDJC_TEXT.weights.medium,
+  fontWeight: NDJC_TEXT.weights.bold,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap'
