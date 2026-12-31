@@ -21,6 +21,8 @@ export type CloudRenewalUiState = {
   message: string | null
   error: string | null
   hasPending: boolean
+  canResume: boolean
+  canDiscard: boolean
 }
 
 export type CloudRenewalActions = {

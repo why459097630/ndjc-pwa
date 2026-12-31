@@ -39,3 +39,26 @@ export function renewalAvailability(status: string | null | undefined, end: stri
   const expiry = end ? Date.parse(end) : NaN
   return Number.isFinite(expiry) && expiry > now ? 'scheduled' : 'payment'
 }
+
+
+// A legacy server status alone cannot establish payment or fulfillment.
+export function renewalCheckoutState(result: { status: string; checkoutState?: string }): string {
+  const known = ['processed', 'refunded', 'refund_pending', 'renewal_failed', 'closed_unpaid', 'checkout_created', 'processing', 'verification_pending']
+  if (result.checkoutState && known.includes(result.checkoutState)) return result.checkoutState
+  if (['processed', 'refunded', 'refund_pending', 'checkout_created'].includes(result.status)) return result.status
+  if (result.status === 'checkout_unavailable') return 'closed_unpaid'
+  if (result.status === 'paid' || result.status === 'processing') return 'processing'
+  return 'verification_pending'
+}
+export function renewalCheckoutMessage(state: string): string | null {
+  switch (state) {
+    case 'processed': return 'Cloud renewal completed.'
+    case 'refunded': return 'Payment was refunded.'
+    case 'refund_pending': return 'Refund is being verified. Check again later.'
+    case 'renewal_failed': return 'Renewal failed. Please contact support via the website chat before paying again.'
+    case 'closed_unpaid': return null
+    case 'checkout_created': return 'Payment has not been confirmed. Resume checkout or check again.'
+    case 'processing': return 'Payment is processing. Check again shortly.'
+    default: return 'Payment has not been verified. Check again or contact support before paying.'
+  }
+}

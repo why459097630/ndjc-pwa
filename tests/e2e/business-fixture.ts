@@ -415,7 +415,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         store: { store_id: actor.store, service_end_at: store?.service_end_at || '2027-06-01T00:00:00Z',
           delete_at: store?.delete_at || '2027-07-01T00:00:00Z', service_status: store?.service_status || 'active' },
         periods: data.fixture_renewal_prices?.[0]?.periods || [{ id: '30d', days: 30, amountCents: 3900 }, { id: '90d', days: 90, amountCents: 9900 },
-          { id: '180d', days: 180, amountCents: 17900 }], currency: data.fixture_renewal_prices?.[0]?.currency || 'USD' })
+          { id: '180d', days: 180, amountCents: 17900 }], currency: data.fixture_renewal_prices?.[0]?.currency || 'USD', renewal: data.fixture_renewal_view?.[0] })
       if (body.action === 'checkout') {
         checkoutCount++
         return reply(route, { ok: true, orderId: 'test-order-' + checkoutCount, url: 'https://www.sandbox.paypal.com/checkout/test-' + checkoutCount })
@@ -423,7 +423,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
       if (body.action === 'status') {
         const status = String(data.fixture_renewal_status?.[0]?.status || 'checkout_created')
         if (status === 'processed' && store) store.service_end_at = '2099-12-31T12:00:00Z'
-        return reply(route, { ok: true, status })
+        return reply(route, { ok: true, status, checkoutState: data.fixture_renewal_status?.[0]?.checkoutState })
       }
       return reply(route, { ok: false }, 400)
     }

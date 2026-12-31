@@ -36,3 +36,12 @@ test('renewal copy uses actual time and the lowest daily rate', () => {
   assert.equal(bestValueRenewalPeriod([{ id: 'a', days: 30, amountCents: 3000 },
     { id: 'b', days: 60, amountCents: 6000 }]), null)
 })
+
+test('only explicit paid failure may show renewal failure; legacy review status is unverified', () => {
+  const { renewalCheckoutState, renewalCheckoutMessage } = moduleObject.exports
+  assert.equal(renewalCheckoutState({ status: 'manual_review_required' }), 'verification_pending')
+  assert.match(renewalCheckoutMessage('verification_pending'), /not been verified/)
+  assert.equal(renewalCheckoutState({ status: 'manual_review_required', checkoutState: 'closed_unpaid' }), 'closed_unpaid')
+  assert.equal(renewalCheckoutMessage('closed_unpaid'), null)
+  assert.match(renewalCheckoutMessage(renewalCheckoutState({status:'manual_review_required', checkoutState:'renewal_failed'})), /Renewal failed/)
+})

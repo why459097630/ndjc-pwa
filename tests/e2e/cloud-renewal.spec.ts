@@ -50,7 +50,7 @@ test('清除未完成续费不延长服务期 @CLOUD-03', async ({ context, page
 
 test('已付款但未续期时保留订单，不能清除后重复付款', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
-  f.data.fixture_renewal_status = [{ status: 'manual_review_required' }]
+  f.data.fixture_renewal_status = [{ status: 'manual_review_required', checkoutState: 'renewal_failed' }]
   await page.addInitScript(() => {
     window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window
   })
@@ -60,9 +60,9 @@ test('已付款但未续期时保留订单，不能清除后重复付款', async
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
   await page.getByRole('button', { name: 'Check payment' }).click()
-  await expect(page.getByText(/renewal needs review/)).toBeVisible()
-  await page.getByRole('button', { name: 'Clear saved checkout' }).click()
-  await expect(page.getByText(/Keep this order/)).toBeVisible()
+  await expect(page.getByText(/Renewal failed/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Resume PayPal' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Clear saved checkout' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toHaveCount(0)
 })
 
@@ -79,4 +79,33 @@ test('已退款订单清除本地等待状态并提示退款', async ({ context,
   await page.getByRole('button', { name: 'Check payment' }).click()
   await expect(page.getByText(/Payment was refunded/)).toBeVisible()
   await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeEnabled()
+})
+
+test('旧未付款关闭记录自动释放套餐选项，不再提示已收款', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_renewal_status = [{ status: 'manual_review_required', checkoutState: 'closed_unpaid' }]
+  await page.addInitScript(({ store }) => {
+    localStorage.setItem('ndjc:cloud-renewal:' + store, JSON.stringify({ orderId: 'old-order', url: 'https://www.sandbox.paypal.com/checkout/old' }))
+  }, { store: fixtureStore })
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
+  await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeEnabled()
+  await expect(page.getByText(/Payment was received/)).toHaveCount(0)
+  await page.getByRole('radio', { name: /30 days/ }).check()
+  await expect(page.getByRole('radio', { name: /30 days/ })).toBeChecked()
+})
+
+test('没有本地 checkout 也能显示服务器已付款续期失败并禁止重复付款', async ({ context, page }) => {
+  const f = await installBusinessFixture(context)
+  f.data.fixture_renewal_view = [{ renewalFailed: true, lastRenewal: null,
+    blockingOrder: { orderId: 'failed-order', checkoutState: 'renewal_failed' } }]
+  f.data.fixture_renewal_status = [{ status: 'manual_review_required', checkoutState: 'renewal_failed' }]
+  await page.goto('/pwa/' + fixtureStore)
+  await signIn(page)
+  await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
+  await expect(page.getByText(/Renewal failed/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Check payment' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Resume PayPal' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toHaveCount(0)
 })
