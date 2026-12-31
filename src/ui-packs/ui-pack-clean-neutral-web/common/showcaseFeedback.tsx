@@ -400,7 +400,10 @@ export function NdjcPaginationFooter({
 
   if (pagination.isLoadingMore) {
     return (
-      <footer className="ndjc-pagination-footer" style={footerStyle}>
+      <footer className="ndjc-pagination-footer" role="status" style={{
+        ...footerStyle, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+      }}>
+        <NdjcSpinner size={16} />
         {loadingText}
       </footer>
     )

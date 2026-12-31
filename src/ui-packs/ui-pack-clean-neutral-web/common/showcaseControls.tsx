@@ -1565,7 +1565,8 @@ export function NdjcControlPillButton({
       onBlur={() => setPressed(false)}
       aria-pressed={tone === 'adminAction' || tone === 'adminSecondary' || tone === 'brandAction' ? undefined : isActive}
     >
-      {isLoading && <NdjcSpinner size={16} stroke={2} />}
+      {isLoading && <NdjcSpinner size={16} stroke={2}
+        tone={isActive && tone !== 'adminAction' && tone !== 'adminSecondary' && tone !== 'brandAction' ? 'light' : 'primary'} />}
       <span
         style={{
           minWidth: 0,

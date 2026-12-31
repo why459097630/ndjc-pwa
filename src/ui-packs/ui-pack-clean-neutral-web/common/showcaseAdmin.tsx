@@ -13,7 +13,7 @@ import {
   NDJC_GLOBAL_UI_TOKENS,
   cx
 } from './showcaseTokens'
-import { APK_SHELL_UI } from './showcaseLayout'
+import { APK_SHELL_UI, NdjcSpinner } from './showcaseLayout'
 import { NdjcPageTitle } from './showcaseTypography'
 
 export type NdjcAdminEntryIconName =
@@ -421,40 +421,7 @@ export function AdminTitleText({ children }: { children: React.ReactNode }) {
 }
 
 export function AdminInlineSyncSpinner() {
-  const bars = Array.from({ length: 12 }, (_, index) => index)
-
-  return (
-    <span
-      className="ndjc-admin-inline-sync-spinner"
-      aria-hidden="true"
-      style={{
-        position: 'relative',
-        width: 18,
-        height: 18,
-        display: 'inline-block',
-        flexShrink: 0,
-        animation: 'ndjcAdminSyncSpinnerRotate 0.85s steps(12, end) infinite'
-      }}
-    >
-      {bars.map((index) => (
-        <span
-          key={index}
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: 1,
-            width: 2,
-            height: 5,
-            borderRadius: 999,
-            background: '#111111',
-            opacity: 0.22 + index * 0.055,
-            transform: `translateX(-50%) rotate(${index * 30}deg)`,
-            transformOrigin: '1px 8px'
-          }}
-        />
-      ))}
-    </span>
-  )
+  return <NdjcSpinner size={18} className="ndjc-admin-inline-sync-spinner" />
 }
 
 export function AdminInlineSyncStatus({ children }: { children: React.ReactNode }) {

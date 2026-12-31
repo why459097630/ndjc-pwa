@@ -180,6 +180,7 @@ function AppointmentSubmitConfirmLine({
 
   return (
     <NdjcControlPillButton
+      isLoading={isSubmitting}
       disabled={submitDisabled}
       active={!submitDisabled}
       tone="adminAction"

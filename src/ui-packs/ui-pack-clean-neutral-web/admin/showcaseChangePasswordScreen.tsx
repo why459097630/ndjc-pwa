@@ -200,6 +200,7 @@ export function ShowcaseChangePassword({
               active
               tone="adminAction"
               fullWidth
+              isLoading={state.isSaving}
               disabled={!canSubmitPasswordChange || state.isSaving}
               onClick={actions.onSubmit}
             >

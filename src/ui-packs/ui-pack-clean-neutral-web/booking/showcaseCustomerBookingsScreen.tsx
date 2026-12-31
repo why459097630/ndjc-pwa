@@ -138,6 +138,7 @@ export function CustomerBookingDetails({
   const cancelChoiceId = React.useId()
   const [cancelSelected, setCancelSelected] = React.useState(false)
   const [cancelConfirmOpen, setCancelConfirmOpen] = React.useState(false)
+  const [resumingPaymentId, setResumingPaymentId] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     setCancelSelected(false)
@@ -306,11 +307,20 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
                     : <EditItemBodySmallText>Payment time has ended. Refresh to check the latest status.</EditItemBodySmallText>}
                 </div>
                 <NdjcControlPillButton active tone="adminAction" fullWidth
+                  isLoading={resumingPaymentId === item.id}
                   disabled={isCancelling || !paymentRemaining || paymentRemaining === '0:00'}
-                  onClick={() => { void onContinuePayment?.(item.id) }}>
-                  {isCancelling ? 'Please wait...' : 'Continue payment'}
+                  onClick={async () => {
+                    if (!onContinuePayment || resumingPaymentId) return
+                    setResumingPaymentId(item.id)
+                    try {
+                      await onContinuePayment(item.id)
+                    } finally {
+                      setResumingPaymentId(current => current === item.id ? null : current)
+                    }
+                  }}>
+                  Continue payment
                 </NdjcControlPillButton>
-                <NdjcSecondaryButton fullWidth disabled={isCancelling}
+                <NdjcSecondaryButton fullWidth disabled={isCancelling || resumingPaymentId === item.id}
                   onClick={() => setCancelConfirmOpen(true)}>
                   Cancel payment reservation
                 </NdjcSecondaryButton>
@@ -389,6 +399,7 @@ const canOpenProduct = Boolean(item.itemAvailable && sourceDishId && onOpenProdu
                 )}
 
                 <NdjcControlPillButton
+                  isLoading={isCancelling}
                   disabled={submitChangeDisabled}
                   active={!submitChangeDisabled}
                   tone="adminAction"

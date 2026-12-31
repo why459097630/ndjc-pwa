@@ -3,7 +3,7 @@
 import { NdjcSecondaryButton } from '../common/showcaseControls'
 import { NdjcReorderCategoryChip } from '../common/showcaseReorderCategoryChip'
 import { useLongPressVerticalReorder } from '@/core/interactions/useLongPressVerticalReorder'
-import { NdjcTwoColumnGrid } from '../common/showcaseLayout'
+import { NdjcTwoColumnGrid, NdjcSpinner } from '../common/showcaseLayout'
 import { NdjcPageContent } from '../common/showcaseLayout'
 import { NdjcPageTitle } from '../common/showcaseTypography'
 import { EditItemSectionTitle, EditItemBodySmallText } from '../common/showcaseEditItem'
@@ -165,6 +165,7 @@ export function ShowcaseAdminCategories({
               <div style={{ height: APK_EDIT_ITEM_UI.submitButtonTopGap, flexShrink: 0 }} />
 
               <NdjcControlPillButton
+                isLoading={categorySubmittingAction === 'add'}
                 disabled={!newCategory.trim() || mutationSubmitting}
                 active={Boolean(newCategory.trim()) && !mutationSubmitting}
                 tone="adminAction"
@@ -185,7 +186,10 @@ export function ShowcaseAdminCategories({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <EditItemSectionTitle title="Manage categories" />
                 {reorder.busy && showSaving ? (
-                  <div role="status" style={{ whiteSpace: 'nowrap' }}><EditItemBodySmallText>Saving...</EditItemBodySmallText></div>
+                  <div role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
+                    <NdjcSpinner size={16} />
+                    <EditItemBodySmallText>Saving...</EditItemBodySmallText>
+                  </div>
                 ) : null}
               </div>
 

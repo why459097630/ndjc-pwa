@@ -1021,13 +1021,13 @@ export function NdjcSpinner({
     ? 'rgba(255, 255, 255, 0.42)'
     : tone === 'danger'
       ? 'rgba(220, 38, 38, 0.22)'
-      : `rgba(${APK_SHOWCASE_COLOR_TOKENS.primaryRgb}, 0.25)`
+      : `${NDJC_UI_COLORS.accent}33`
 
   const activeColor = tone === 'light'
     ? '#ffffff'
     : tone === 'danger'
       ? '#e53935'
-      : APK_SHELL_UI.green
+      : NDJC_UI_COLORS.accent
 
   return (
     <span
@@ -2005,40 +2005,7 @@ export function BgCircle({
 }
 
 export function NdjcPullRefreshHintSpinner() {
-  const bars = Array.from({ length: 12 }, (_, index) => index)
-
-  return (
-    <span
-      className="ndjc-pull-refresh-hint-spinner"
-      aria-hidden="true"
-      style={{
-        position: 'relative',
-        width: 16,
-        height: 16,
-        display: 'inline-block',
-        flexShrink: 0,
-        animation: 'ndjcSpinnerRotate 0.85s steps(12, end) infinite'
-      }}
-    >
-      {bars.map((index) => (
-        <span
-          key={index}
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: 1,
-            width: 2,
-            height: 4,
-            borderRadius: 999,
-            background: APK_SHOWCASE_COLOR_TOKENS.primary,
-            opacity: 0.22 + index * 0.055,
-            transform: `translateX(-50%) rotate(${index * 30}deg)`,
-            transformOrigin: '1px 7px'
-          }}
-        />
-      ))}
-    </span>
-  )
+  return <NdjcSpinner size={16} className="ndjc-pull-refresh-hint-spinner" />
 }
 
 export function NdjcPullRefreshContainer({

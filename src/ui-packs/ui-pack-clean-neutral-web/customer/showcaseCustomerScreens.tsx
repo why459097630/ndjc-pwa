@@ -893,6 +893,7 @@ export function LoginScreen({
               active
               tone="adminAction"
               fullWidth
+              isLoading={state.isLoading}
               disabled={state.isLoading || (state.recoveryMode === 'signIn' ? !state.canLogin :
                 state.recoveryMode === 'request' ? !state.usernameDraft.trim() : !state.passwordDraft || !state.recoveryConfirm)}
               onClick={() => state.recoveryMode === 'signIn' ? actions.onLogin(state.usernameDraft, state.passwordDraft) : actions.onRecoverySubmit()}
