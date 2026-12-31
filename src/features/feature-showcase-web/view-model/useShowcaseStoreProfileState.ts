@@ -1,6 +1,6 @@
 'use client'
 
-import { SHOWCASE_APP_VERSION, SHOWCASE_OFFICIAL_WEBSITE_URL } from '../showcaseCloudConfig'
+import { SHOWCASE_APP_VERSION, SHOWCASE_BUILDER_URL } from '../showcaseCloudConfig'
 import { selectStoreLogoUrl, selectStoreLogoPreviewUrl, selectImageVariantUrl } from '../showcaseImageVariants'
 import { variantsForImageUrl } from '../showcaseImageVariantMap'
 import { type ShowcaseStoreProfileUiState, type ExtraContact } from '../showcaseUiContract'
@@ -436,7 +436,7 @@ export function buildShowcaseStoreProfileUiState(input: ShowcaseStoreProfileUiIn
     versionName: SHOWCASE_APP_VERSION,
     merchantEmail: storePwaProfileCloud?.merchantEmail || assemblyMerchantEmail || 'Not provided',
     privacyUrl: assemblyPrivacyUrl || `/privacy/${encodeURIComponent(storeId)}`,
-    poweredByUrl: SHOWCASE_OFFICIAL_WEBSITE_URL,
+    poweredByUrl: SHOWCASE_BUILDER_URL,
 
     draftBusinessStatus,
 
