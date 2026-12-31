@@ -1,6 +1,7 @@
 'use client'
 
 import { NDJC_TEXT_STYLES } from '../common/showcaseTextConfig'
+import { NDJC_UI_COLORS } from '../common/showcaseColorConfig'
 import React from 'react'
 import { CloudServiceStatusCard, CloudStatusRefreshNotice } from './cloudServiceStatusCard'
 import type { CloudRenewalActions, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
@@ -39,20 +40,37 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
               <EditItemSectionTitle title="Choose renewal period" subtitle="Choose how long to extend this hub’s cloud service." />
               {state.refreshingPrices && !state.hasPrices && <NdjcLoadingStatus text="Loading renewal prices…" />}
               {state.options.length > 0 && <div role="radiogroup" aria-label="Renewal period" style={{ display: 'grid', gap: spacing.md }}>
+                <style>{`
+                  .ndjc-renewal-option:not([data-disabled="true"]):active {
+                    transform: scale(${NDJC_GLOBAL_UI_TOKENS.motion.pressScale});
+                    box-shadow: none;
+                  }
+                  @media (prefers-reduced-motion: reduce) {
+                    .ndjc-renewal-option { transition: none !important; }
+                  }
+                `}</style>
                 {state.options.map(option => {
                   const selected = state.selected === option.id
-                  return <label key={option.id} style={{
+                  const disabled = state.busy || state.hasPending
+                  return <label key={option.id} className="ndjc-renewal-option" data-disabled={disabled} style={{
                     display: 'flex', alignItems: 'center', gap: spacing.lg, padding: `${spacing.lg}px ${spacing.xl}px`,
-                    border: `1px solid ${selected ? colors.brandStrong : colors.border}`,
+                    border: `1.5px solid ${selected ? NDJC_UI_COLORS.accent : colors.border}`,
                     borderRadius: APK_EDIT_ITEM_UI.fieldRadius,
-                    background: selected ? colors.brandSoft : colors.cardBackground,
-                    color: colors.textStrong, cursor: state.busy || state.hasPending ? 'default' : 'pointer',
-                    transition: `background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
+                    background: selected ? `${NDJC_UI_COLORS.accent}14` : colors.cardBackground,
+                    color: colors.textStrong, cursor: disabled ? 'default' : 'pointer',
+                    transition: `transform ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, background ${NDJC_GLOBAL_UI_TOKENS.motion.fast}, border-color ${NDJC_GLOBAL_UI_TOKENS.motion.fast}`,
                     ...NDJC_TEXT_STYLES.fieldLabel
                   }}>
                     <input type="radio" name="renewal-period" checked={selected}
-                      disabled={state.busy || state.hasPending} onChange={() => actions.onSelect(option.id)}
-                      style={{ margin: 0, flexShrink: 0, accentColor: colors.brandStrong }} />
+                      disabled={disabled} onChange={() => actions.onSelect(option.id)}
+                      style={{
+                        appearance: 'none', WebkitAppearance: 'none', width: 18, height: 18, borderRadius: '50%',
+                        margin: 0, flexShrink: 0, cursor: disabled ? 'default' : 'pointer',
+                        border: `1.5px solid ${selected ? NDJC_UI_COLORS.accent : colors.border}`,
+                        background: selected
+                          ? `radial-gradient(circle, #FFFFFF 0 3px, ${NDJC_UI_COLORS.accent} 3.5px)`
+                          : colors.cardBackground
+                      }} />
                     <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: spacing.xxs }}>
                       <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs }}>
                         <strong style={{ fontSize: APK_EDIT_ITEM_UI.sectionTitleFontSize }}>{option.label} renewal</strong>
