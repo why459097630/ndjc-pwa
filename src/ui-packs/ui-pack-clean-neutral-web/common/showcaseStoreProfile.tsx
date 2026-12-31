@@ -1025,14 +1025,17 @@ export function UniversalStoreAppAboutSection({
 
         <button
           type="button"
-          aria-label="Open Think It Done official website"
+          aria-label="Create your hub on Think It Done"
           style={{
             width: 'fit-content',
             justifySelf: 'center',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
             border: 0,
             borderRadius: 0,
             padding: '6px 0 38px',
-            color: NDJC_GLOBAL_UI_TOKENS.colors.textMuted,
+            color: NDJC_UI_COLORS.mutedControlText,
             background: 'transparent',
             boxShadow: 'none',
             textAlign: 'center',
@@ -1040,22 +1043,16 @@ export function UniversalStoreAppAboutSection({
             cursor: cleanPoweredByUrl ? 'pointer' : 'default',
             WebkitTapHighlightColor: 'transparent',
             touchAction: 'manipulation',
-            ...NDJC_TEXT_STYLES.button
+            ...NDJC_TEXT_STYLES.status
           }}
           disabled={!cleanPoweredByUrl}
           onClick={() => {
             if (cleanPoweredByUrl) onOpenPoweredBy?.(cleanPoweredByUrl)
           }}
         >
-          Powered by{' '}
-          <span
-            style={{
-              color: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-              fontWeight: NDJC_TEXT.weights.medium
-            }}
-          >
-            Think It Done
-          </span>
+          <span>Think It Done</span>
+          <span aria-hidden="true">·</span>
+          <span style={{ color: NDJC_UI_COLORS.accent }}>Create your hub →</span>
         </button>
       </div>
     </section>

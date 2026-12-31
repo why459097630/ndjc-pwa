@@ -136,3 +136,19 @@ test('G-X66 商家记住登录恢复与退出清理', async ({ context, page }) 
   await page.getByRole('button', { name: 'Open store admin' }).click()
   await expect(page.getByPlaceholder('Enter password')).toBeVisible()
 })
+
+test('商家展示页显示低调的 Builder 入口', async ({ context, page }) => {
+  await installBusinessFixture(context)
+  await page.addInitScript(() => {
+    window.open = url => { (window as unknown as { opened: string }).opened = String(url); return null }
+  })
+  await page.goto('/pwa/' + fixtureStore)
+  await publicStore(page)
+  const entry = page.getByRole('button', { name: 'Create your hub on Think It Done' })
+  await expect(entry).toBeVisible()
+  await expect(entry).toHaveCSS('font-size', '12px')
+  await expect(entry.getByText('Think It Done', { exact: true })).toHaveCSS('color', 'rgb(100, 116, 139)')
+  await expect(entry.getByText('Create your hub →', { exact: true })).toHaveCSS('color', 'rgb(89, 107, 219)')
+  await entry.click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { opened?: string }).opened)).toBe('https://www.thinkitdoneapp.com/builder')
+})
