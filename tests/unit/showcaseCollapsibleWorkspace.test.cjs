@@ -18,8 +18,22 @@ for (const extension of ['.ts', '.tsx']) {
 const {
   getNextWorkspaceCollapsed,
   NDJC_WORKSPACE_MOTION,
-  NdjcCollapsibleWorkspaceHeader
+  NdjcCollapsibleWorkspaceHeader,
+  useNdjcCollapsibleAdminHeader
 } = require('../../src/ui-packs/ui-pack-clean-neutral-web/common/showcaseCollapsibleWorkspace.tsx')
+
+test('expanded workspace reserves a separate gap before the list', () => {
+  function Measure() {
+    const { headerBottomPadding, headerTotalHeight, listTopPadding } = useNdjcCollapsibleAdminHeader({ topPadding: 16 })
+    return React.createElement('div', {
+      'data-bottom': headerBottomPadding,
+      'data-list-gap': listTopPadding - headerTotalHeight
+    })
+  }
+  const markup = renderToStaticMarkup(React.createElement(Measure))
+  assert.match(markup, /data-bottom="8"/)
+  assert.match(markup, /data-list-gap="8"/)
+})
 
 test('collapse and expand use separate thresholds to avoid toggling near the boundary', () => {
   assert.equal(getNextWorkspaceCollapsed(false, 23), false)

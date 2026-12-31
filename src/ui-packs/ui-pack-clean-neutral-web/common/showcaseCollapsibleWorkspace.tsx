@@ -132,7 +132,7 @@ export function useNdjcCollapsibleAdminHeader({
   topPadding = NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop,
   headerBottomPadding = NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.controlsToList,
   collapsedHeaderBottomPadding = NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.collapsedToList,
-  listGap = 0,
+  listGap = NDJC_GLOBAL_UI_TOKENS.workspaceSpacing.expandedListGap,
   measureKey = ''
 }: NdjcCollapsibleAdminHeaderOptions = {}): NdjcCollapsibleAdminHeaderState {
   const [collapsed, setCollapsed] = React.useState(false)
@@ -185,7 +185,7 @@ export function useNdjcCollapsibleAdminHeader({
   const height = topPadding + measuredHeaderHeight + bottom
   return {
     collapsed, headerRef, headerHeight: measuredHeaderHeight, headerContentHeight: measuredHeaderHeight,
-    headerBottomPadding: bottom, headerTotalHeight: height, listTopPadding: height + listGap,
+    headerBottomPadding: bottom, headerTotalHeight: height, listTopPadding: height + (collapsed ? 0 : listGap),
     handleCollapseScroll, setCollapsed
   }
 }

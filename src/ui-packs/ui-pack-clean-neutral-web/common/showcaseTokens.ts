@@ -107,7 +107,8 @@ export const NDJC_GLOBAL_UI_TOKENS = {
   workspaceSpacing: {
     titleToControls: 16,
     controlRowGap: 8,
-    controlsToList: 12,
+    controlsToList: 8,
+    expandedListGap: 8,
     collapsedControlGap: 4,
     collapsedToList: 8,
     filterRowGap: 4
