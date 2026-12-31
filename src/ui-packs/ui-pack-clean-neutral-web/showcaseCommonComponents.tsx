@@ -1064,7 +1064,7 @@ export function NdjcFilterIconButton({
             : isActive
               ? NDJC_GLOBAL_UI_TOKENS.optionChip.selectedBackground
               : NDJC_UI_COLORS.navigationBackground,
-        boxShadow: `inset 0 0 0 1px ${NDJC_UI_COLORS.border}`,
+        boxShadow: isActive ? 'none' : `inset 0 0 0 1px ${NDJC_UI_COLORS.border}`,
         cursor: disabled ? 'default' : 'pointer',
         opacity: disabled ? 0.72 : 1,
         appearance: 'none',
