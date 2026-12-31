@@ -336,13 +336,16 @@ function ndjcActionButtonPressStyle(pressed: boolean, darken = true): React.CSSP
   }
 }
 
+const NDJC_PRIMARY_ACTION_GRADIENT = 'linear-gradient(90deg, #ad46ff 0%, #e12afb 50%, #f6339a 100%)'
+
 export function NdjcPrimaryActionButton({
   children,
   onClick,
   disabled,
   isLoading = false,
   type = 'button',
-  className
+  className,
+  gradient = false
 }: {
   children: React.ReactNode
   onClick?: () => void
@@ -350,6 +353,7 @@ export function NdjcPrimaryActionButton({
   isLoading?: boolean
   type?: 'button' | 'submit'
   className?: string
+  gradient?: boolean
 }) {
   const blocked = Boolean(disabled || isLoading)
   const [pressed, setPressed] = React.useState(false)
@@ -395,9 +399,11 @@ export function NdjcPrimaryActionButton({
         gap: 10,
         color: enabled ? '#FFFFFF' : APK_EDIT_ITEM_UI.submitButtonDisabledText,
         background: enabled
-          ? isPressed
-            ? NDJC_GLOBAL_UI_TOKENS.colors.brandStrongPressed
-            : NDJC_GLOBAL_UI_TOKENS.colors.brandStrong
+          ? gradient
+            ? NDJC_PRIMARY_ACTION_GRADIENT
+            : isPressed
+              ? NDJC_GLOBAL_UI_TOKENS.colors.brandStrongPressed
+              : NDJC_GLOBAL_UI_TOKENS.colors.brandStrong
           : APK_EDIT_ITEM_UI.submitButtonDisabledBg,
         boxShadow: enabled && !isPressed ? APK_EDIT_ITEM_UI.submitButtonShadow : 'none',
         whiteSpace: 'nowrap',
@@ -406,7 +412,7 @@ export function NdjcPrimaryActionButton({
         outline: 'none',
         appearance: 'none',
         WebkitAppearance: 'none',
-        ...ndjcActionButtonPressStyle(isPressed, false),
+        ...ndjcActionButtonPressStyle(isPressed, gradient),
         opacity: isLoading ? 0.9 : 1,
         cursor: enabled ? 'pointer' : 'not-allowed',
         WebkitTapHighlightColor: 'transparent',
@@ -1366,7 +1372,7 @@ export function NdjcToggleRow({
 
 export const NDJC_ADMIN_TOOL_UI = {
   emphasis: NDJC_GLOBAL_UI_TOKENS.colors.controlEmphasis,
-  actionGradient: 'linear-gradient(90deg, #ad46ff 0%, #e12afb 50%, #f6339a 100%)',
+  actionGradient: NDJC_PRIMARY_ACTION_GRADIENT,
   weakText: NDJC_GLOBAL_UI_TOKENS.colors.controlWeakText,
   disabledBg: NDJC_GLOBAL_UI_TOKENS.colors.controlDisabledSurface,
   white: NDJC_GLOBAL_UI_TOKENS.colors.surface,

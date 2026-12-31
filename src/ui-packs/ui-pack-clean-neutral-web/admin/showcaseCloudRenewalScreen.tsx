@@ -106,7 +106,7 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                 {state.canResume && <NdjcControlPillButton tone="adminAction" active fullWidth disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcControlPillButton>}
                 {state.canDiscard && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onDiscard}>Clear saved checkout</NdjcControlPillButton>}
               </> : (state.availability === 'scheduled' || state.availability === 'payment') && <>
-                <NdjcPrimaryActionButton disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
+                <NdjcPrimaryActionButton gradient disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
                   {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
                 </NdjcPrimaryActionButton>
                 {state.policyUrls && <p style={{ margin: 0, textAlign: 'center',
