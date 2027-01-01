@@ -69,6 +69,7 @@ export function useCloudRenewal(input: {
   const latestQuoteBlock = useRef<CloudRenewalQuote['renewal'] | undefined>(undefined)
   const quoteSequence = useRef(0)
   const operation = useRef<object | null>(null)
+  const deferredVisible = useRef(false)
 
   const refreshPrices = useCallback(async (): Promise<CloudRenewalPrices | null> => {
     if (!scope || !enabledRef.current) return null
@@ -115,7 +116,7 @@ export function useCloudRenewal(input: {
     } catch (e) {
       if (current()) setError(e instanceof Error ? e.message : 'Unable to check payment.')
     } finally {
-      if (current()) { operation.current = null; setBusy(false) }
+      if (current()) { operation.current = null; deferredVisible.current = false; setBusy(false) }
     }
   }, [scope, storeId, refreshPrices, refreshCloudStatus])
 
@@ -133,7 +134,8 @@ export function useCloudRenewal(input: {
     void refreshPrices()
     if (saved) void check(saved)
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && !operation.current) {
+      if (document.visibilityState === 'visible') {
+        if (operation.current) { deferredVisible.current = true; return }
         void refreshCloudStatus()
         const current = readPending(storeId)
         if (current) void check(current)
@@ -225,9 +227,16 @@ export function useCloudRenewal(input: {
       popup?.close()
       if (current()) setError(e instanceof Error ? e.message : 'Unable to start payment.')
     } finally {
-      if (current()) { operation.current = null; setBusy(false) }
+      if (current()) {
+        operation.current = null; setBusy(false)
+        if (deferredVisible.current) {
+          deferredVisible.current = false
+          const saved = readPending(storeId)
+          if (saved) void check(saved)
+        }
+      }
     }
-  }, [scope, storeId, activePending, prices, verifiedScope, selected, refreshPrices])
+  }, [scope, storeId, activePending, prices, verifiedScope, selected, refreshPrices, check])
 
   const adminStatus = cloudStatus?.storeId === storeId ? cloudStatus : null
   const status = adminStatus
