@@ -347,6 +347,7 @@ function ndjcDisabledActionStyle(): React.CSSProperties {
     opacity: 1,
     filter: 'none',
     transform: 'scale(1)',
+    transition: 'none',
     cursor: 'not-allowed'
   }
 }
