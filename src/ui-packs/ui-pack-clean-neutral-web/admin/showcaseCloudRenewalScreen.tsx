@@ -6,7 +6,7 @@ import React from 'react'
 import { CloudServiceStatusCard, CloudStatusRefreshNotice } from './cloudServiceStatusCard'
 import type { CloudRenewalActions, CloudRenewalUiState } from '@/contracts/showcase-ui/cloudRenewal'
 import {
-  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcPillButton, NdjcControlPillButton, NdjcLoadingStatus,
+  APK_EDIT_ITEM_UI, NDJC_GLOBAL_UI_TOKENS, NdjcUnifiedBackground, NdjcLoadingStatus,
   EditItemHeaderText, EditItemSectionCard, EditItemSectionTitle, EditItemBodySmallText
 } from '../showcaseCommonComponents'
 import { NdjcInfoValueRow } from '../common/showcaseEditItem'
@@ -98,18 +98,24 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
             <div style={{ display: 'grid', gap: APK_EDIT_ITEM_UI.smallGap }}>
               {state.error && <p role="alert" style={{ margin: 0, color: APK_EDIT_ITEM_UI.error80 }}>{state.error}</p>}
               {state.message && <p role="status" style={{ margin: 0 }}>{state.message}</p>}
-              {state.error && <NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry</NdjcPillButton>}
               {state.availability === 'unavailable' && <p role="status">This cloud store can no longer be renewed.</p>}
-              {state.availability === 'unknown' && !state.error && (state.refreshingPrices ? <NdjcLoadingStatus text="Checking cloud status…" /> : <><p role="status">Cloud status is unavailable.</p><NdjcPillButton disabled={state.busy} onClick={actions.onRetry}>Retry status</NdjcPillButton></>)}
-              {state.hasPending ? <>
-                <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onCheck}>Check payment</NdjcControlPillButton>
-                {state.canResume && <NdjcControlPillButton tone="adminAction" active fullWidth disabled={state.busy} onClick={actions.onResume}>Resume PayPal</NdjcControlPillButton>}
-                {state.canDiscard && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={state.busy} onClick={actions.onDiscard}>Clear saved checkout</NdjcControlPillButton>}
-              </> : (state.availability === 'scheduled' || state.availability === 'payment') && <>
-                <NdjcPrimaryActionButton gradient disabled={!state.canCheckout} isLoading={state.busy && !state.refreshingPrices} onClick={actions.onCheckout}>
-                  {'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
+              {state.availability === 'unknown' && !state.error && <p role="status">Cloud status is unavailable.</p>}
+              {state.availability !== 'unavailable' && (
+                state.hasPending || state.availability === 'scheduled' || state.availability === 'payment' || state.availability === 'unknown'
+              ) && <>
+                <NdjcPrimaryActionButton gradient
+                  disabled={state.busy || state.paymentAction === 'processing' || state.paymentAction === 'failed' ||
+                    (state.paymentAction === 'checkout' && !state.canCheckout)}
+                  onClick={state.paymentAction === 'resume' ? actions.onResume :
+                    state.paymentAction === 'retry' || state.availability === 'unknown' ? actions.onRetry : actions.onCheckout}>
+                  {state.paymentAction === 'resume' ? 'Resume PayPal' :
+                    state.paymentAction === 'processing' ? 'Processing payment…' :
+                    state.paymentAction === 'failed' ? 'Renewal failed' :
+                    state.paymentAction === 'retry' || state.availability === 'unknown' ? 'Retry status' :
+                    'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
                 </NdjcPrimaryActionButton>
-                {state.policyUrls && <p style={{ margin: 0, textAlign: 'center',
+                {state.policyUrls && !state.hasPending && state.paymentAction === 'checkout' &&
+                <p style={{ margin: 0, textAlign: 'center',
                   fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,
                   color: colors.textMuted }}>
                   Review the <a href={state.policyUrls.terms} target="_blank" rel="noopener noreferrer">Terms of Service</a> and{' '}

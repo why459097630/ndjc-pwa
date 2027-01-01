@@ -21,8 +21,7 @@ export type CloudRenewalUiState = {
   message: string | null
   error: string | null
   hasPending: boolean
-  canResume: boolean
-  canDiscard: boolean
+  paymentAction: 'checkout' | 'resume' | 'processing' | 'failed' | 'retry'
 }
 
 export type CloudRenewalActions = {
@@ -32,7 +31,5 @@ export type CloudRenewalActions = {
   onSelect: (id: CloudRenewalPeriod) => void
   onCheckout: () => void
   onRetry: () => void
-  onCheck: () => void
   onResume: () => void
-  onDiscard: () => void
 }

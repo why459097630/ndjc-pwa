@@ -33,7 +33,7 @@ test('续费期限切换更新预计到期时间 @CLOUD-01 @CLOUD-02', async ({ 
     (r.body as { action?: string })?.action === 'checkout')).toHaveLength(0)
 })
 
-test('清除未完成续费不延长服务期 @CLOUD-03', async ({ context, page }) => {
+test('未付款继续原订单，服务端关闭后释放套餐 @CLOUD-03', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   Object.assign(f.data.stores[0], { service_end_at: '2031-06-01T00:00:00Z', delete_at: '2031-06-15T00:00:00Z' })
   await page.addInitScript(() => {
@@ -47,9 +47,11 @@ test('清除未完成续费不延长服务期 @CLOUD-03', async ({ context, page
   const before = await page.getByText('Current expiry', { exact: true }).first().locator('..').textContent() ?? ''
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
   await expect(page.getByText(/Complete payment in PayPal/)).toBeVisible()
-  await page.getByRole('button', { name: 'Check payment' }).click()
-  await expect(page.getByText(/Payment has not been confirmed/)).toBeVisible()
-  await page.getByRole('button', { name: 'Clear saved checkout' }).click()
+  await expect(page.getByRole('button', { name: 'Resume PayPal' })).toBeEnabled()
+  await expect(page.getByRole('radio').first()).toBeDisabled()
+  await page.getByRole('button', { name: 'Resume PayPal' }).click()
+  f.data.fixture_renewal_status = [{ status: 'checkout_unavailable', checkoutState: 'closed_unpaid' }]
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeEnabled()
   await expect(page.getByText('Current expiry', { exact: true }).first().locator('..')).toHaveText(before)
   expect(f.requests.filter((r) => r.path === '/api/merchant-cloud-renewal' &&
@@ -67,7 +69,7 @@ test('已付款但未续期时保留订单，不能清除后重复付款', async
   await signIn(page)
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
-  await page.getByRole('button', { name: 'Check payment' }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByText(/Renewal failed/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Resume PayPal' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Clear saved checkout' })).toHaveCount(0)
@@ -84,7 +86,7 @@ test('已退款订单清除本地等待状态并提示退款', async ({ context,
   await signIn(page)
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
-  await page.getByRole('button', { name: 'Check payment' }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByText(/Payment was refunded/)).toBeVisible()
   await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeEnabled()
 })
@@ -113,7 +115,7 @@ test('没有本地 checkout 也能显示服务器已付款续期失败并禁止�
   await signIn(page)
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   await expect(page.getByText(/Renewal failed/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Check payment' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Renewal failed' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Resume PayPal' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toHaveCount(0)
 })

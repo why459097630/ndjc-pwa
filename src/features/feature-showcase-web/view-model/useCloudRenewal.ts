@@ -47,17 +47,18 @@ export function useCloudRenewal(input: {
   const prices = snapshot?.scope === scope ? snapshot.prices : cached
   const [selected, setSelected] = useState<CloudRenewalPeriod>('180d')
   const [pending, setPending] = useState<PendingCheckout | null>(null)
+  const [pendingScope, setPendingScope] = useState<string | null>(null)
   const [pendingState, setPendingState] = useState("verification_pending")
   const [serverBlock, setServerBlock] = useState<{ scope: string; orderId: string; checkoutState: string } | null>(null)
   const activeBlock = serverBlock?.scope === scope ? serverBlock : null
-  const activePending = pending || activeBlock
-  const activeState = pending ? pendingState : activeBlock?.checkoutState || "verification_pending"
+  const scopedPending = pendingScope === scope ? pending : null
+  const activePending = scopedPending || activeBlock
+  const activeState = scopedPending ? pendingState : activeBlock?.checkoutState || "verification_pending"
   const [busy, setBusy] = useState(false)
   const [refreshingPrices, setRefreshingPrices] = useState(false)
   const [verifiedScope, setVerifiedScope] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [attempt, setAttempt] = useState(0)
   const refreshRef = useRef(input.refresh)
   refreshRef.current = input.refresh
   const currentScope = useRef(scope)
@@ -73,7 +74,7 @@ export function useCloudRenewal(input: {
     if (!scope || !enabledRef.current) return null
     const sequence = ++quoteSequence.current
     const current = () => currentScope.current === scope && enabledRef.current && quoteSequence.current === sequence
-    setRefreshingPrices(true); setVerifiedScope(null); setError(null)
+    setRefreshingPrices(true); setError(null)
     try {
       const quote = await requestCloudRenewal<CloudRenewalQuote>(storeId, 'quote')
       if (!current()) return null
@@ -103,6 +104,7 @@ export function useCloudRenewal(input: {
       if (!current()) return
       const nextState = renewalCheckoutState(result)
       setPendingState(nextState)
+      setServerBlock(block => block?.scope === scope && block.orderId === item.orderId ? { ...block, checkoutState: nextState } : block)
       setMessage(renewalCheckoutMessage(nextState))
       if (['processed', 'refunded', 'reversed', 'closed_unpaid'].includes(nextState)) {
         savePending(storeId, null); setPending(null); setServerBlock(null)
@@ -127,11 +129,11 @@ export function useCloudRenewal(input: {
     const savedPrices = readCloudRenewalPrices(scope)
     if (savedPrices) setSnapshot({ scope, prices: savedPrices })
     const saved = readPending(storeId)
-    setPending(saved); setPendingState("verification_pending"); setServerBlock(null)
+    setPendingScope(scope); setPending(saved); setPendingState("verification_pending"); setServerBlock(null)
     void refreshPrices()
     if (saved) void check(saved)
     const onVisible = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && !operation.current) {
         void refreshCloudStatus()
         const current = readPending(storeId)
         if (current) void check(current)
@@ -146,9 +148,41 @@ export function useCloudRenewal(input: {
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', onVisible)
     }
-  }, [enabled, scope, storeId, check, refreshPrices, refreshCloudStatus, attempt])
+  }, [enabled, scope, storeId, check, refreshPrices, refreshCloudStatus])
 
-  const checkout = useCallback(async () => {
+  const blockOrderId = activeBlock?.orderId
+  useEffect(() => {
+    if (enabled && blockOrderId && !scopedPending) void check({ orderId: blockOrderId })
+  }, [enabled, blockOrderId, scopedPending, check])
+
+  const [pollTick, setPollTick] = useState(0)
+  const pollCount = useRef<{ key: string; count: number }>({ key: '', count: 0 })
+  const [pollExhausted, setPollExhausted] = useState(false)
+  const activeOrderId = activePending?.orderId
+  useEffect(() => {
+    const key = scope + ':' + (activeOrderId || '')
+    if (pollCount.current.key !== key) {
+      pollCount.current = { key, count: 0 }
+      setPollExhausted(false)
+    }
+    if (!enabled || !activeOrderId || !['processing', 'verification_pending', 'refund_pending'].includes(activeState)) return
+    const delays = [3000, 6000, 12000, 24000, 30000]
+    if (pollCount.current.count >= delays.length) { setPollExhausted(true); return }
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState !== 'visible' || operation.current) {
+        setPollTick(n => n + 1)
+        return
+      }
+      pollCount.current.count++
+      void check({ orderId: activeOrderId }).finally(() => {
+        if (pollCount.current.count >= delays.length) setPollExhausted(true)
+        else setPollTick(n => n + 1)
+      })
+    }, delays[pollCount.current.count])
+    return () => window.clearTimeout(timer)
+  }, [enabled, scope, activeOrderId, activeState, check, pollTick])
+
+
     if (!scope || operation.current || activePending || !prices || verifiedScope !== scope || !enabledRef.current) return
     const op = {}; operation.current = op
     const current = () => operation.current === op && currentScope.current === scope && enabledRef.current
@@ -176,7 +210,7 @@ export function useCloudRenewal(input: {
       if (!result.orderId || !result.url || !isPayPalApprovalUrl(result.url)) throw new Error('Invalid payment link.')
       savePending(storeId, result)
       if (!current()) { popup?.close(); return }
-      setPending(result); setPendingState("checkout_created")
+      setPendingScope(scope); setPending(result); setPendingState("checkout_created")
       setMessage('Complete payment in PayPal, then return to this app.')
       if (popup) popup.location.href = result.url
     } catch (e) {
@@ -198,12 +232,16 @@ export function useCloudRenewal(input: {
     storeId, serviceStatus: status.serviceStatus, serviceEndAt: status.serviceEndAt, deleteAt: status.deleteAt,
     canWrite: adminStatus?.serviceStatus === status.serviceStatus ? adminStatus.isWriteAllowed : undefined
   }, now) : null
+  const paymentAction: CloudRenewalUiState['paymentAction'] = activePending
+    ? activeState === 'checkout_created' && scopedPending?.url ? 'resume'
+      : activeState === 'renewal_failed' ? 'failed'
+      : pollExhausted || activeState === 'checkout_created' || error ? 'retry' : 'processing'
+    : error ? 'retry' : 'checkout'
   const state: CloudRenewalUiState = {
-    storeId, policyUrls: cloudRenewalPolicyUrls(), selected, busy: busy || refreshingPrices,
+    storeId, policyUrls: cloudRenewalPolicyUrls(), selected, busy, paymentAction,
     refreshingPrices, hasPrices: Boolean(prices), message: message || (activeBlock ? renewalCheckoutMessage(activeBlock.checkoutState) : null), error, hasPending: Boolean(activePending),
-    canResume: Boolean(pending?.url && activeState === "checkout_created"), canDiscard: Boolean(pending && activeState === "checkout_created"),
     availability, renewalStartLabel: availability === 'scheduled' ? dateLabel(status?.serviceEndAt || null) : 'Upon payment confirmation',
-    canCheckout: Boolean(renewable && period && verifiedScope === scope && scope && !busy && !refreshingPrices && !activePending),
+    canCheckout: Boolean(renewable && period && verifiedScope === scope && scope && !busy && !activePending),
     cloudStatusCard,
     renewalBasisText: availability === 'payment' ? 'The final expiry is confirmed after payment.' : '',
     selectedPriceLabel: period ? priceLabel(period.amountCents, prices!.currency) : null,
@@ -216,33 +254,20 @@ export function useCloudRenewal(input: {
         p.id === '90d' ? 'Fewer renewals' : 'Longer extension'
     }))
   }
+  const refresh = useCallback(async () => {
+    if (!enabledRef.current || operation.current) return
+    pollCount.current = { key: '', count: 0 }
+    setPollExhausted(false)
+    setPollTick(n => n + 1)
+    await refreshCloudStatus()
+    const saved = readPending(storeId)
+    if (saved) await check(saved)
+    else if (activeBlock) await check(activeBlock)
+    else await refreshPrices()
+  }, [storeId, activeBlock, check, refreshCloudStatus, refreshPrices])
+
   return {
-    state, retry: () => setAttempt(n => n + 1), select: setSelected, checkout: () => void checkout(),
-    check: () => void check(activePending),
-    resume: () => { if (pending?.url && pendingState === "checkout_created" && isPayPalApprovalUrl(pending.url)) window.open(pending.url, '_blank', 'noopener,noreferrer') },
-    discard: () => {
-      if (!pending || !scope || operation.current || !enabledRef.current) return
-      const op = {}; operation.current = op
-      const current = () => operation.current === op && currentScope.current === scope && enabledRef.current
-      setBusy(true); setError(null)
-      void (async () => {
-        try {
-          const result = await requestCloudRenewal<{ status: string }>(storeId, 'status', { orderId: pending.orderId })
-          if (!current()) return
-          const nextState = renewalCheckoutState(result)
-          setPendingState(nextState)
-          if (nextState !== 'checkout_created' && nextState !== 'closed_unpaid') {
-            setMessage(renewalCheckoutMessage(nextState))
-            return
-          }
-          if (!window.confirm('Check PayPal before clearing this checkout. A payment may still be processing. Clear the saved link?')) return
-          savePending(storeId, null); setPending(null); setMessage(null); setError(null)
-        } catch (e) {
-          if (current()) setError(e instanceof Error ? e.message : 'Unable to verify payment before clearing.')
-        } finally {
-          if (current()) { operation.current = null; setBusy(false) }
-        }
-      })()
-    }
+    state, refresh, retry: () => { void refresh() }, select: setSelected, checkout: () => void checkout(),
+    resume: () => { if (scopedPending?.url && pendingState === 'checkout_created' && isPayPalApprovalUrl(scopedPending.url)) window.open(scopedPending.url, '_blank', 'noopener,noreferrer') }
   }
 }

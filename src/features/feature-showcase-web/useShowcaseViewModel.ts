@@ -2989,6 +2989,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   refreshCurrentPageRef.current = refresh
 
   async function refresh(background = false): Promise<void> {
+    if (screen === 'AdminCloudRenewal') {
+      await cloudRenewal.refresh()
+      return
+    }
     if (screen === ShowcaseScreens.Admin) {
       await refreshAdminHomeCloudState(true)
       return
@@ -5408,7 +5412,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
       actions: {
         onBack: handleShowcaseBack, onBackToHome: closeToHome,
         onSelect: cloudRenewal.select, onCheckout: cloudRenewal.checkout,
-        onCheck: cloudRenewal.check, onResume: cloudRenewal.resume, onDiscard: cloudRenewal.discard,
+        onResume: cloudRenewal.resume,
         onRetry: cloudRenewal.retry, onRetryCloudStatus: cloudStatusDisplay.retry
       }
     },
