@@ -30,6 +30,7 @@ test('G-BOOKADMIN-03 分配只列出可提供服务的员工并保存', async ({
   await chooseSelectValue(select, 'hair-worker')
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
   await expect.poll(() => f.data.appointment_requests[0].employee_id).toBe('hair-worker')
+  await expect(page.getByRole('heading', { name: 'Appointment details' })).toHaveCount(0)
   await page.reload()
   await page.getByRole('button', { name: 'Open store admin' }).click()
   const password = page.getByPlaceholder('Enter password')

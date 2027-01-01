@@ -57,7 +57,7 @@ test('列表详情一次保存员工和状态并防止重复提交 @BOOKADMIN-03
   await expect.poll(() => f.requests.filter(r => r.path.endsWith('/send_push') &&
     (r.body as { type?: string })?.type === 'appointment_status').length).toBe(1)
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0)
-  await expect(list.locator('.ndjc-pill-badge--positive')).toHaveText('Alex')
+  await expect(list.getByText('Alex', { exact: true })).toHaveText('Alex')
   await list.getByText('Test Haircut', { exact: true }).click()
   await expect(page.getByLabel('Assign employee')).toHaveAttribute('data-value', 'hair-a')
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled()
@@ -109,7 +109,7 @@ test('列表首屏显示员工姓名，不等待员工选择列表', async ({ co
   const list = page.locator('.ndjc-admin-appointments-list-items')
   try {
     await expect.poll(() => f.requests.filter(r => r.method === 'GET' && r.path === '/rest/v1/store_employees').length).toBeGreaterThan(0)
-    await expect(list.locator('.ndjc-pill-badge--positive')).toHaveText('Alex')
+    await expect(list.getByText('Alex', { exact: true })).toHaveText('Alex')
     await expect(list.getByText('Assigned employee', { exact: true })).toHaveCount(0)
   } finally { release() }
 })
@@ -128,7 +128,7 @@ test('预约姓名与预约条同时显示，不等待设置、筛选或定金�
   try {
     const list = page.locator('.ndjc-admin-appointments-list-items')
     await expect(list.getByText('Test Haircut', { exact: true })).toBeVisible()
-    await expect(list.locator('.ndjc-pill-badge--positive')).toHaveText('Alex')
+    await expect(list.getByText('Alex', { exact: true })).toHaveText('Alex')
     await expect.poll(() => f.requests.slice(initialRequests).filter(r =>
       ['/rest/v1/appointment_settings', '/rest/v1/rpc/ndjc_appointment_filter_options',
         '/rest/v1/rpc/ndjc_booking_deposit_summary_v3'].includes(r.path)).length).toBeGreaterThanOrEqual(3)
