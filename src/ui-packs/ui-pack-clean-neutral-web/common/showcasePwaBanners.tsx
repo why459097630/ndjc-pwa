@@ -101,9 +101,10 @@ export function NdjcPwaUpdateBanner({
           gap: 10px;
         }
         .ndjc-pwa-update-actions {
-          display: flex;
+          display: grid;
+          grid-template-columns: repeat(2, 96px);
           align-items: center;
-          justify-content: flex-end;
+          justify-content: end;
           gap: 8px;
         }
         @media (max-width: 480px) {
@@ -205,8 +206,9 @@ export function NdjcPwaUpdateBanner({
             </p>
           </div>
           <div className="ndjc-pwa-update-actions">
-            <NdjcTertiaryButton onClick={onDismiss} disabled={refreshing}>Later</NdjcTertiaryButton>
+            <NdjcTertiaryButton fullWidth onClick={onDismiss} disabled={refreshing}>Later</NdjcTertiaryButton>
             <NdjcControlPillButton
+              fullWidth
               active
               tone="adminAction"
               shape="compact"
