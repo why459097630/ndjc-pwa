@@ -1,0 +1,29 @@
+name: Merchant booking baseline comparison
+on:
+  push:
+    branches: [merchant-booking-baseline-check]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL: https://ndjc-test.invalid
+      NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY: ndjc-test-anon
+      NEXT_PUBLIC_NDJC_WEB_URL: https://ndjc-test.invalid
+      NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY: BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      NEXT_TELEMETRY_DISABLED: '1'
+      NDJC_E2E_PRODUCTION: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4a92ca36c63a8ae5508c5303e87681dc959fb772
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e -- --workers=2 tests/e2e/admin-booking-workspace.spec.ts tests/e2e/booking-chain-recovery.spec.ts tests/e2e/booking-calendar.spec.ts tests/e2e/admin-action-button.spec.ts
