@@ -284,7 +284,7 @@ function AppointmentDetailsPage({
               <div style={{ color: APK_EDIT_ITEM_UI.body70, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
                 lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight }}>
                 <div>No show is available 10 minutes after the appointment starts.</div>
-                {draftStatus === 'Cancelled' && item.deposit?.state === 'paid' &&
+                {item.deposit?.state === 'paid' &&
                   <div role="status" style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.danger }}>
                     Merchant cancellation will initiate a full deposit refund.
                   </div>}
