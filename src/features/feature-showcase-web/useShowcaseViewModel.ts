@@ -3116,7 +3116,10 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
     void refreshAdminHomeCloudState(false)
 
     adminHomePollingTimerRef.current = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refreshAdminHomeCloudState(false)
+      if (document.visibilityState === 'visible') {
+        void refreshAdminHomeCloudState(false)
+        void cloudStatusDisplay.refresh()
+      }
     }, safeIntervalMillis)
   }
 
@@ -5193,6 +5196,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     storeId, enabled: screen === 'AdminCloudRenewal' && isAdminLoggedIn,
     merchantId: isAdminLoggedIn ? merchantSession?.authUserId || null : null,
     cloudStatus: cloudStatusDisplay.status,
+    refreshCloudStatus: cloudStatusDisplay.refresh,
     refresh: () => refreshAdminHomeCloudState(false)
   })
 

@@ -38,8 +38,9 @@ function selectedPrice(prices: CloudRenewalPrices, id: CloudRenewalPeriod): stri
 export function useCloudRenewal(input: {
   storeId: string; merchantId: string | null; enabled: boolean
   cloudStatus: CloudStoreServiceStatus | null; refresh: () => void | Promise<void>
+  refreshCloudStatus: () => Promise<CloudStoreServiceStatus | null>
 }) {
-  const { storeId, merchantId, enabled, cloudStatus } = input
+  const { storeId, merchantId, enabled, cloudStatus, refreshCloudStatus } = input
   const scope = cloudRenewalPriceScope(storeId, merchantId)
   const cached = useMemo(() => readCloudRenewalPrices(scope), [scope])
   const [snapshot, setSnapshot] = useState<{ scope: string; prices: CloudRenewalPrices } | null>(null)
@@ -54,7 +55,6 @@ export function useCloudRenewal(input: {
   const [busy, setBusy] = useState(false)
   const [refreshingPrices, setRefreshingPrices] = useState(false)
   const [verifiedScope, setVerifiedScope] = useState<string | null>(null)
-  const [quotedStatus, setQuotedStatus] = useState<{ scope: string; store: CloudRenewalQuote['store'] } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -83,7 +83,6 @@ export function useCloudRenewal(input: {
       latestQuoteStore.current = quote.store
       latestQuoteBlock.current = quote.renewal
       setServerBlock(quote.renewal?.blockingOrder ? { scope, ...quote.renewal.blockingOrder } : null)
-      setQuotedStatus({ scope, store: quote.store })
       setSnapshot({ scope, prices: next }); setVerifiedScope(scope)
       return next
     } catch (e) {
@@ -108,6 +107,7 @@ export function useCloudRenewal(input: {
       if (['processed', 'refunded', 'reversed', 'closed_unpaid'].includes(nextState)) {
         savePending(storeId, null); setPending(null); setServerBlock(null)
         await refreshRef.current()
+        if (current()) await refreshCloudStatus()
         if (current()) await refreshPrices()
       }
     } catch (e) {
@@ -115,7 +115,7 @@ export function useCloudRenewal(input: {
     } finally {
       if (current()) { operation.current = null; setBusy(false) }
     }
-  }, [scope, storeId, refreshPrices])
+  }, [scope, storeId, refreshPrices, refreshCloudStatus])
 
   useEffect(() => {
     if (enabled) setSelected('180d')
@@ -132,6 +132,7 @@ export function useCloudRenewal(input: {
     if (saved) void check(saved)
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
+        void refreshCloudStatus()
         const current = readPending(storeId)
         if (current) void check(current)
         else void refreshPrices()
@@ -145,7 +146,7 @@ export function useCloudRenewal(input: {
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', onVisible)
     }
-  }, [enabled, scope, storeId, check, refreshPrices, attempt])
+  }, [enabled, scope, storeId, check, refreshPrices, refreshCloudStatus, attempt])
 
   const checkout = useCallback(async () => {
     if (!scope || operation.current || activePending || !prices || verifiedScope !== scope || !enabledRef.current) return
@@ -187,8 +188,7 @@ export function useCloudRenewal(input: {
   }, [scope, storeId, activePending, prices, verifiedScope, selected, refreshPrices])
 
   const adminStatus = cloudStatus?.storeId === storeId ? cloudStatus : null
-  const quoted = quotedStatus?.scope === scope && quotedStatus.store.store_id === storeId ? quotedStatus.store : null
-  const status = quoted ? { storeId, serviceStatus: quoted.service_status, serviceEndAt: quoted.service_end_at, deleteAt: quoted.delete_at } : adminStatus
+  const status = adminStatus
   const period = prices?.periods.find(p => p.id === selected)
   const now = Date.now()
   const availability = renewalAvailability(status?.serviceStatus, status?.serviceEndAt, status?.deleteAt, now)
