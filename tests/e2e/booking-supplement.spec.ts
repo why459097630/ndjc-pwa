@@ -60,7 +60,7 @@ for (const [label, status, group] of [['Confirmed', 'confirmed', 'G-X44'], ['Com
     await installBusinessFixture(gc, { guestId: defaultGuestId, sharedData: f.data })
     const guest = await gc.newPage()
     try {
-      if (status === 'no_show') await page.clock.setFixedTime(new Date(tomorrow + 'T11:00:00Z'))
+      if (status === 'no_show' || status === 'completed') await page.clock.setFixedTime(new Date(tomorrow + 'T11:00:00Z'))
       await customerBookings(guest)
       await expect(guest.locator('.ndjc-bookings-list-items').getByText('Test Haircut', { exact: true }).first()).toBeVisible()
       await calendar(page)

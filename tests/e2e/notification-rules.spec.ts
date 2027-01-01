@@ -138,6 +138,7 @@ test('商家待处理预约按处理结果减少，取消后通知游客', async
   await page.locator('.ndjc-admin-appointments-list-items').getByRole('button', { name: /Test Haircut.*10:00/ }).click()
   await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Cancel this appointment?' }).getByRole('button', { name: 'Cancel appointment' }).click()
   await expect.poll(() => f.data.appointment_requests[0].status).toBe('cancelled')
   await expect.poll(() => f.requests.filter(r => r.path.endsWith('/send_push') &&
     (r.body as { type?: string })?.type === 'appointment_status').length).toBe(1)

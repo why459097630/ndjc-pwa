@@ -57,7 +57,7 @@ jobs:
       - run: npm run build
       - name: Merchant booking browser regression
         run: |
-          npm run test:e2e -- --workers=2 tests/e2e/booking-unified-editor.spec.ts tests/e2e/booking-employee-status-save.spec.ts tests/e2e/booking-assignment-and-refund.spec.ts tests/e2e/booking-management-calendar-dates.spec.ts tests/e2e/admin-booking-acceptance.spec.ts
+          npm run test:e2e -- --workers=2 tests/e2e/booking-unified-editor.spec.ts tests/e2e/booking-employee-status-save.spec.ts tests/e2e/booking-assignment-and-refund.spec.ts tests/e2e/booking-management-calendar-dates.spec.ts tests/e2e/admin-booking-acceptance.spec.ts tests/e2e/booking-supplement.spec.ts tests/e2e/notification-rules.spec.ts
           if test -f tests/e2e/booking-merchant-status-policy.spec.ts; then
             npm run test:e2e -- --workers=2 tests/e2e/booking-merchant-status-policy.spec.ts
           fi
