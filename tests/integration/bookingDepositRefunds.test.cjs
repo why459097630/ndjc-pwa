@@ -82,6 +82,13 @@ test('deposit cancellation, refund retries and external refunds stay isolated @P
       assert.equal(await state(n), expected)
       assert.equal((await q('select cancel_notice_hours from booking_deposit_payments where booking_id=$1', [id(n)]))[0].cancel_notice_hours, 24)
     }
+    // The merchant status guard must preserve the paid cancellation refund transition.
+    await db.exec('alter table appointment_requests add column employee_id uuid')
+    await db.exec(migration('_merchant_booking_status_policy.sql'))
+    await q("insert into appointment_requests(id,store_id,client_id,status,booking_start_local,booking_time_zone) values ($1,'a','c','confirmed',(now() at time zone 'UTC') - interval '1 hour','UTC')", [id(11)])
+    await q("insert into booking_deposit_payments(booking_id,store_id,stripe_account_id,stripe_mode,amount_minor,currency,cancel_notice_hours,state,expires_at,stripe_payment_intent_id) values ($1,'a','acct','test',1000,'usd',24,'paid',now(),$2)", [id(11), 'pi_11'])
+    await q("update appointment_requests set status='cancelled',cancelled_by='merchant' where id=$1", [id(11)])
+    assert.equal(await state(11), 'refund_pending')
     await db.exec('grant usage on schema public to anon; set role anon')
     await assert.rejects(q('select * from ndjc_claim_deposit_refunds()'),/permission denied/)
     assert.equal((await q("select * from ndjc_booking_deposit_summary('a',$1::uuid[])",[[id(1)]] )).length,0)

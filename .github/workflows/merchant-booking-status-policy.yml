@@ -51,7 +51,7 @@ jobs:
       - name: Database boundary tests
         run: |
           if test -f tests/integration/merchantBookingStatusPolicy.test.cjs; then
-            node --test tests/integration/merchantBookingStatusPolicy.test.cjs
+            node --test --test-concurrency=1 tests/integration/merchantBookingStatusPolicy.test.cjs tests/integration/bookingDepositRefunds.test.cjs
           fi
       - run: npx playwright install --with-deps chromium
       - run: npm run build
