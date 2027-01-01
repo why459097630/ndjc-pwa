@@ -338,6 +338,19 @@ function ndjcActionButtonPressStyle(pressed: boolean, darken = true): React.CSSP
 
 const NDJC_PRIMARY_ACTION_GRADIENT = 'linear-gradient(90deg, #ad46ff 0%, #e12afb 50%, #f6339a 100%)'
 
+function ndjcDisabledActionStyle(): React.CSSProperties {
+  return {
+    background: APK_EDIT_ITEM_UI.submitButtonDisabledBg,
+    color: APK_EDIT_ITEM_UI.submitButtonDisabledText,
+    border: 0,
+    boxShadow: 'none',
+    opacity: 1,
+    filter: 'none',
+    transform: 'scale(1)',
+    cursor: 'not-allowed'
+  }
+}
+
 export function NdjcPrimaryActionButton({
   children,
   onClick,
@@ -413,12 +426,13 @@ export function NdjcPrimaryActionButton({
         appearance: 'none',
         WebkitAppearance: 'none',
         ...ndjcActionButtonPressStyle(isPressed, gradient),
-        opacity: isLoading ? 0.9 : 1,
+        opacity: 1,
         cursor: enabled ? 'pointer' : 'not-allowed',
         WebkitTapHighlightColor: 'transparent',
         userSelect: 'none',
         touchAction: 'manipulation',
-        ...NDJC_TEXT_STYLES.button
+        ...NDJC_TEXT_STYLES.button,
+        ...(!enabled ? ndjcDisabledActionStyle() : {})
       }}
     >
       {isLoading ? (
@@ -1569,7 +1583,9 @@ export function NdjcControlPillButton({
           boxSizing: 'border-box'
         } : {}),
         ...ndjcActionButtonPressStyle(pressed && !blocked),
-        ...NDJC_TEXT_STYLES.button
+        ...NDJC_TEXT_STYLES.button,
+        ...(blocked && (tone === 'adminAction' || tone === 'adminSecondary' || tone === 'brandAction' ||
+          shape === 'adminAction' || shape === 'bulkAction' || shape === 'submit') ? ndjcDisabledActionStyle() : {})
       }}
       disabled={blocked}
       aria-busy={isLoading || undefined}

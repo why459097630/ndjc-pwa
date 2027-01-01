@@ -64,6 +64,16 @@ test('从服务器恢复原订单和套餐，处理中禁止取消', async ({ co
   f.data.fixture_renewal_status = [{ status: 'processing', checkoutState: 'processing' }]
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByRole('button', { name: 'Processing payment…' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Cancel order' })).toBeDisabled()
+  const primary = page.getByRole('button', { name: 'Processing payment…' })
+  const secondary = page.getByRole('button', { name: 'Cancel order' })
+  await expect(secondary).toBeDisabled()
+  const disabledAppearance = (button: typeof primary) => button.evaluate(el => {
+    const style = getComputedStyle(el)
+    return { background: style.backgroundColor, image: style.backgroundImage, color: style.color,
+      shadow: style.boxShadow, opacity: style.opacity, filter: style.filter }
+  })
+  const primaryStyle = await disabledAppearance(primary)
+  expect(primaryStyle).toMatchObject({ image: 'none', shadow: 'none', opacity: '1', filter: 'none' })
+  expect(await disabledAppearance(secondary)).toEqual(primaryStyle)
   expect(actions(f.requests, 'checkout')).toHaveLength(0)
 })
