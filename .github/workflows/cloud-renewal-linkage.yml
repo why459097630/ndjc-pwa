@@ -2,7 +2,7 @@ name: Cloud renewal linkage verification
 on:
   push:
     branches: [main]
-    paths: ['src/**','tests/e2e/cloud-renewal*.spec.ts','tests/integration/cloudRenewal*.test.cjs','.github/workflows/cloud-renewal-linkage.yml']
+    paths: ['src/**','tests/e2e/cloud-renewal*.spec.ts','tests/e2e/boundary-acceptance.spec.ts','tests/e2e/payment-supplement.spec.ts','tests/e2e/payment-return-supplement.spec.ts','tests/integration/cloudRenewal*.test.cjs','.github/workflows/cloud-renewal-linkage.yml']
   pull_request:
     paths: ['src/**','tests/e2e/cloud-renewal*.spec.ts','tests/integration/cloudRenewal*.test.cjs','.github/workflows/cloud-renewal-linkage.yml']
   workflow_dispatch:
@@ -31,3 +31,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm run test:e2e -- --workers=2 tests/e2e/cloud-renewal.spec.ts tests/e2e/cloud-renewal-cache.spec.ts tests/e2e/cloud-renewal-states.spec.ts tests/e2e/cloud-renewal-linkage.spec.ts
+      - run: npm run test:e2e -- --workers=2 tests/e2e/boundary-acceptance.spec.ts tests/e2e/payment-supplement.spec.ts tests/e2e/payment-return-supplement.spec.ts --grep '@CLOUD|G-X63'

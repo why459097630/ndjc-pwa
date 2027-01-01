@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { fixtureStore } from './cloud-fixture'
 import { installBusinessFixture, signIn } from './business-fixture'
 
-test('清除未完成续费后可重新创建订单且期限不变 @CLOUD-03', async ({ context, page }) => {
+test('原订单关闭后可重新创建订单且期限不变 @CLOUD-03', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.addInitScript(() => {
     window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window
@@ -15,9 +15,11 @@ test('清除未完成续费后可重新创建订单且期限不变 @CLOUD-03', a
   await expect(expiry).toContainText('Jun 1, 2027')
   const before = await expiry.textContent() ?? ''
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
-  await page.getByRole('button', { name: 'Check payment' }).click()
+  await expect(page.getByRole('button', { name: 'Resume PayPal' })).toBeEnabled()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByText(/Payment has not been confirmed/)).toBeVisible()
-  await page.getByRole('button', { name: 'Clear saved checkout' }).click()
+  f.data.fixture_renewal_status = [{ status: 'checkout_unavailable', checkoutState: 'closed_unpaid' }]
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
   await expect(page.getByText(/Complete payment in PayPal/)).toBeVisible()
   await expect(expiry).toHaveText(before)

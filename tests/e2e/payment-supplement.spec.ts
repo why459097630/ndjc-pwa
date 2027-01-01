@@ -93,10 +93,10 @@ test('G-CLOUD-04 G-X62 @CLOUD-04 恢复未完成续费后读取确认到期时�
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
   await expect(page.getByRole('button', { name: 'Resume PayPal' })).toBeVisible()
-  await page.getByRole('button', { name: 'Check payment' }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByText(/Payment has not been confirmed/)).toBeVisible()
   f.data.fixture_renewal_status = [{ status: 'processed' }]
-  await page.getByRole('button', { name: 'Check payment' }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByText('Cloud renewal completed.')).toBeVisible()
   await expect(page.getByText('Current expiry', { exact: true }).first().locator('..')).toContainText('2099')
   expect(f.requests.filter(r => r.path === '/api/merchant-cloud-renewal' && (r.body as { action?: string })?.action === 'checkout')).toHaveLength(1)

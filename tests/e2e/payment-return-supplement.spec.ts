@@ -93,21 +93,28 @@ test('G-X61 退款失败重试后顾客看到最终结果', async ({ browser, co
   } finally { await gc.close() }
 })
 
-test('G-X63 清除本地续费入口后迟到的支付结果仍可回读', async ({ context, page }) => {
+test('G-X63 本地付款入口丢失后仍可读取服务器续期结果', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.addInitScript(() => {
     window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window
   })
-  page.on('dialog', dialog => void dialog.accept())
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
-  await page.getByRole('button', { name: 'Clear saved checkout' }).click()
-  await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeVisible()
-  Object.assign(f.data.stores.find(r => r.store_id === fixtureStore)!, { service_end_at: '2099-12-31T12:00:00Z' })
-  await page.goto('/pwa/' + fixtureStore)
-  await signIn(page)
+  await expect(page.getByRole('button', { name: 'Resume PayPal' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.evaluate(store => localStorage.removeItem('ndjc:cloud-renewal:' + store), fixtureStore)
+  f.data.fixture_renewal_view = [{ blockingOrder: { orderId: 'test-order-1', checkoutState: 'processing' } }]
+  f.data.fixture_renewal_status = [{ status: 'processing', checkoutState: 'processing' }]
+  await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
+  await expect(page.getByRole('button', { name: 'Processing payment…' })).toBeDisabled()
+  f.data.fixture_renewal_view = []
+  f.data.fixture_renewal_status = [{ status: 'processed', checkoutState: 'processed' }]
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByText('Cloud renewal completed.')).toBeVisible()
+  await expect(page.getByText('Current expiry', { exact: true }).locator('..')).toContainText('2099')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Cloud status and renewal' })).toContainText('2099')
   expect(f.requests.filter(r => r.path === '/api/merchant-cloud-renewal' &&
     (r.body as { action?: string })?.action === 'checkout')).toHaveLength(1)
