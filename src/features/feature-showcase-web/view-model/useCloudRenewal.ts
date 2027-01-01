@@ -150,6 +150,14 @@ export function useCloudRenewal(input: {
     }
   }, [enabled, scope, storeId, check, refreshPrices, refreshCloudStatus])
 
+  useEffect(() => {
+    if (!enabled) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshCloudStatus()
+    }, 60000)
+    return () => window.clearInterval(timer)
+  }, [enabled, refreshCloudStatus])
+
   const blockOrderId = activeBlock?.orderId
   useEffect(() => {
     if (enabled && blockOrderId && !scopedPending) void check({ orderId: blockOrderId })
