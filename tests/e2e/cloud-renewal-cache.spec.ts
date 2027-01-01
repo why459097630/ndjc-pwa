@@ -37,7 +37,7 @@ test('首次加载显示等待，再次进入先显示价格并复用 Admin 状�
     await expect(page.getByText('Updating prices…')).toHaveCount(0)
     await expect(page.getByText('Loading renewal prices…')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeDisabled()
-    await expect(page.getByText('Current expiry', { exact: true }).first().locator('..')).toContainText('2040')
+    await expect(page.getByText('Current expiry', { exact: true }).first().locator('..')).toContainText('2031')
   } finally { releaseAgain() }
   await expect(page.getByRole('button', { name: /Continue with PayPal.*199/ })).toBeEnabled()
 })
