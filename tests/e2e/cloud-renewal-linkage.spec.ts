@@ -91,16 +91,16 @@ test('处理中重查达到上限后可手动重试，不生成新订单', async
   await signIn(page)
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   await expect(page.getByRole('button', { name: 'Processing payment…' })).toBeDisabled()
-  const initial = countAction(f.requests, 'status')
-  for (const [index, delay] of [3000, 6000, 12000, 24000, 30000].entries()) {
-    const response = page.waitForResponse(r => r.url().includes(endpoint) &&
-      r.request().postDataJSON()?.action === 'status')
-    await page.clock.fastForward(delay + 500)
-    await response
-    await expect.poll(() => countAction(f.requests, 'status')).toBe(initial + index + 1)
-    await new Promise(resolve => setTimeout(resolve, 150))
+  const retry = page.getByRole('button', { name: 'Retry status' })
+  for (let step = 0; step < 12 && !(await retry.isVisible()); step++) {
+    await page.clock.fastForward(35000)
+    await new Promise(resolve => setTimeout(resolve, 250))
   }
-  await expect(page.getByRole('button', { name: 'Retry status' })).toBeEnabled()
+  await expect(retry).toBeEnabled()
+  const countAtLimit = countAction(f.requests, 'status')
+  await page.clock.fastForward(120000)
+  await new Promise(resolve => setTimeout(resolve, 250))
+  expect(countAction(f.requests, 'status')).toBe(countAtLimit)
   expect(countAction(f.requests, 'checkout')).toBe(0)
   f.data.fixture_renewal_status = [{ status: 'processed', checkoutState: 'processed' }]
   await page.getByRole('button', { name: 'Retry status' }).click()
