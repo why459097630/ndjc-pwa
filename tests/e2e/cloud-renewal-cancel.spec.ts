@@ -41,7 +41,7 @@ test('创建后冻结套餐，取消后恢复并可选择新套餐', async ({ co
 
 test('取消失败保留原订单，不允许重新创建', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
-  f.data.fixture_renewal_cancel_error = [true]
+  f.data.fixture_renewal_cancel_error = [{ fail: true }]
   await open(page)
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
   await page.getByRole('button', { name: 'Cancel order' }).click()
