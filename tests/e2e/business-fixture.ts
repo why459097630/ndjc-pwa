@@ -418,12 +418,19 @@ export async function installBusinessFixture(context: BrowserContext, options: {
           { id: '180d', days: 180, amountCents: 17900 }], currency: data.fixture_renewal_prices?.[0]?.currency || 'USD', renewal: data.fixture_renewal_view?.[0] })
       if (body.action === 'checkout') {
         checkoutCount++
+        if (data.fixture_renewal_status?.[0]?.checkoutState === 'closed_unpaid') data.fixture_renewal_status = []
         return reply(route, { ok: true, orderId: 'test-order-' + checkoutCount, url: 'https://www.sandbox.paypal.com/checkout/test-' + checkoutCount })
+      }
+      if (body.action === 'cancel') {
+        if (data.fixture_renewal_cancel_error?.[0]) return reply(route, { ok: false, error: 'Payment changed. Refresh status.' }, 409)
+        data.fixture_renewal_view = []
+        data.fixture_renewal_status = [{ status: 'canceled', checkoutState: 'closed_unpaid' }]
+        return reply(route, { ok: true, status: 'canceled', checkoutState: 'closed_unpaid' })
       }
       if (body.action === 'status') {
         const status = String(data.fixture_renewal_status?.[0]?.status || 'checkout_created')
         if (status === 'processed' && store) store.service_end_at = '2099-12-31T12:00:00Z'
-        return reply(route, { ok: true, status, checkoutState: data.fixture_renewal_status?.[0]?.checkoutState })
+        return reply(route, { ok: true, ...data.fixture_renewal_status?.[0], status, checkoutState: data.fixture_renewal_status?.[0]?.checkoutState })
       }
       return reply(route, { ok: false }, 400)
     }

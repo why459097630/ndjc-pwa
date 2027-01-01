@@ -5412,7 +5412,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
       actions: {
         onBack: handleShowcaseBack, onBackToHome: closeToHome,
         onSelect: cloudRenewal.select, onCheckout: cloudRenewal.checkout,
-        onResume: cloudRenewal.resume,
+        onResume: cloudRenewal.resume, onCancel: cloudRenewal.cancel,
         onRetry: cloudRenewal.retry, onRetryCloudStatus: cloudStatusDisplay.retry
       }
     },

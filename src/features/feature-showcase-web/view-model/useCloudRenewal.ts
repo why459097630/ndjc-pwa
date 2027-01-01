@@ -8,8 +8,8 @@ import { requestCloudRenewal, cloudRenewalPolicyUrls, type CloudRenewalQuote } f
 import { isPayPalApprovalUrl, estimateRenewalEnd, bestValueRenewalPeriod, renewalAvailability, renewalCheckoutState, renewalCheckoutMessage } from '../cloudRenewalDomain'
 import { cloudRenewalPriceScope, readCloudRenewalPrices, writeCloudRenewalPrices, type CloudRenewalPrices } from '../storage/cloudRenewalPriceCache'
 
-type PendingCheckout = { orderId: string; url?: string }
-type RenewalStatusResponse = { status: string; checkoutState?: string }
+type PendingCheckout = { orderId: string; url?: string; renewId?: string }
+type RenewalStatusResponse = { status: string; checkoutState?: string; approvalUrl?: string; renewId?: string | null }
 const pendingKey = (storeId: string) => 'ndjc:cloud-renewal:' + storeId
 function readPending(storeId: string): PendingCheckout | null {
   try {
@@ -108,6 +108,11 @@ export function useCloudRenewal(input: {
       if (!current()) return
       const nextState = renewalCheckoutState(result)
       setPendingState(nextState)
+      if (result.renewId === '30d' || result.renewId === '90d' || result.renewId === '180d') setSelected(result.renewId)
+      if (nextState === 'checkout_created' && result.approvalUrl && isPayPalApprovalUrl(result.approvalUrl)) {
+        const restored = { orderId: item.orderId, url: result.approvalUrl, renewId: result.renewId || undefined }
+        savePending(storeId, restored); setPendingScope(scope); setPending(restored)
+      }
       setServerBlock(block => block?.scope === scope && block.orderId === item.orderId ? { ...block, checkoutState: nextState } : block)
       setMessage(renewalCheckoutMessage(nextState))
       if (['processed', 'refunded', 'reversed', 'closed_unpaid'].includes(nextState)) {
@@ -229,9 +234,9 @@ export function useCloudRenewal(input: {
       const result = await requestCloudRenewal<PendingCheckout>(storeId, 'checkout', { renewId: selected,
         expectedAmount: String(next.periods.find(p => p.id === selected)!.amountCents), expectedCurrency: next.currency })
       if (!result.orderId || !result.url || !isPayPalApprovalUrl(result.url)) throw new Error('Invalid payment link.')
-      savePending(storeId, result)
+      savePending(storeId, { ...result, renewId: selected })
       if (!current()) { popup?.close(); return }
-      setPendingScope(scope); setPending(result); setPendingState("checkout_created")
+      setPendingScope(scope); setPending({ ...result, renewId: selected }); setPendingState("checkout_created")
       setMessage('Complete payment in PayPal, then return to this app.')
       if (popup) popup.location.href = result.url
     } catch (e) {
@@ -248,6 +253,33 @@ export function useCloudRenewal(input: {
       }
     }
   }, [scope, storeId, activePending, prices, verifiedScope, selected, refreshPrices, check])
+
+  const cancel = useCallback(async () => {
+    if (!scope || !activePending || activeState !== 'checkout_created' || operation.current || !enabledRef.current) return
+    const op = {}; operation.current = op
+    const current = () => operation.current === op && currentScope.current === scope && enabledRef.current
+    setBusy(true); setError(null); setMessage(null)
+    try {
+      const result = await requestCloudRenewal<RenewalStatusResponse>(storeId, 'cancel', { orderId: activePending.orderId })
+      if (!current()) return
+      if (renewalCheckoutState(result) !== 'closed_unpaid') throw new Error('Cancellation could not be confirmed. Refresh payment status.')
+      savePending(storeId, null); setPending(null); setServerBlock(null)
+      setPendingState('verification_pending'); setMessage('Checkout canceled.')
+      await refreshCloudStatus().catch(() => null)
+      if (current()) await refreshPrices()
+    } catch (e) {
+      if (current()) setError(e instanceof Error ? e.message : 'Unable to cancel checkout.')
+    } finally {
+      if (current()) {
+        operation.current = null; setBusy(false)
+        if (deferredVisible.current) {
+          deferredVisible.current = false
+          const next = readPending(storeId) || blockRef.current
+          if (next) void check(next)
+        }
+      }
+    }
+  }, [scope, storeId, activePending, activeState, refreshCloudStatus, refreshPrices, check])
 
   const adminStatus = cloudStatus?.storeId === storeId ? cloudStatus : null
   const status = adminStatus
@@ -269,6 +301,7 @@ export function useCloudRenewal(input: {
     storeId, policyUrls: cloudRenewalPolicyUrls(), selected, busy, paymentAction,
     refreshingPrices, hasPrices: Boolean(prices), message: message || (activeBlock ? renewalCheckoutMessage(activeBlock.checkoutState) : null), error, hasPending: Boolean(activePending),
     availability, renewalStartLabel: availability === 'scheduled' ? dateLabel(status?.serviceEndAt || null) : 'Upon payment confirmation',
+    canCancel: Boolean(activePending && activeState === 'checkout_created' && !busy),
     canCheckout: Boolean(renewable && period && verifiedScope === scope && scope && !busy && !activePending),
     cloudStatusCard,
     renewalBasisText: availability === 'payment' ? 'The final expiry is confirmed after payment.' : '',
@@ -295,7 +328,7 @@ export function useCloudRenewal(input: {
   }, [storeId, activeBlock, check, refreshCloudStatus, refreshPrices])
 
   return {
-    state, refresh, retry: () => { void refresh() }, select: setSelected, checkout: () => void checkout(),
+    state, refresh, cancel: () => void cancel(), retry: () => { void refresh() }, select: setSelected, checkout: () => void checkout(),
     resume: () => { if (scopedPending?.url && pendingState === 'checkout_created' && isPayPalApprovalUrl(scopedPending.url)) window.open(scopedPending.url, '_blank', 'noopener,noreferrer') }
   }
 }

@@ -11,7 +11,7 @@ import {
 } from '../showcaseCommonComponents'
 import { NdjcInfoValueRow } from '../common/showcaseEditItem'
 import { NdjcStatusBadge } from '../common/showcaseFeedback'
-import { NdjcPrimaryActionButton } from '../common/showcaseControls'
+import { NdjcPrimaryActionButton, NdjcSecondaryButton } from '../common/showcaseControls'
 
 const { colors, components, rhythm, spacing, shadow } = NDJC_GLOBAL_UI_TOKENS
 
@@ -114,6 +114,9 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                     state.paymentAction === 'retry' || state.availability === 'unknown' ? 'Retry status' :
                     'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
                 </NdjcPrimaryActionButton>
+                <NdjcSecondaryButton fullWidth shape="submit" disabled={!state.canCancel || state.busy} onClick={actions.onCancel}>
+                  Cancel order
+                </NdjcSecondaryButton>
                 {state.policyUrls && !state.hasPending && state.paymentAction === 'checkout' &&
                 <p style={{ margin: 0, textAlign: 'center',
                   fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,

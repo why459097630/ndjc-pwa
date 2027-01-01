@@ -18,6 +18,7 @@ export type CloudRenewalUiState = {
   hasPrices: boolean
   busy: boolean
   canCheckout: boolean
+  canCancel: boolean
   message: string | null
   error: string | null
   hasPending: boolean
@@ -32,4 +33,5 @@ export type CloudRenewalActions = {
   onCheckout: () => void
   onRetry: () => void
   onResume: () => void
+  onCancel: () => void
 }

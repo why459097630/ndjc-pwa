@@ -1535,7 +1535,7 @@ export function NdjcControlPillButton({
   isLoading?: boolean
   tone?: 'normal' | 'accent' | 'subtle' | 'adminAction' | 'adminSecondary' | 'brandAction' | 'text'
   fullWidth?: boolean
-  shape?: 'adminAction' | 'bulkAction' | 'compact'
+  shape?: 'adminAction' | 'bulkAction' | 'compact' | 'submit'
 }) {
   const isActive = active ?? selected ?? false
   const blocked = Boolean(disabled || isLoading)
@@ -1547,7 +1547,12 @@ export function NdjcControlPillButton({
       className={cx('ndjc-control-pill-button', isActive && 'is-selected', className)}
       style={{
         ...apkControlPillButtonStyle(isActive, blocked, tone, fullWidth),
-        ...(shape === 'adminAction' ? {
+        ...(shape === 'submit' ? {
+          height: APK_EDIT_ITEM_UI.submitButtonHeight,
+          minHeight: APK_EDIT_ITEM_UI.submitButtonHeight,
+          borderRadius: APK_EDIT_ITEM_UI.submitButtonRadius,
+          boxSizing: 'border-box'
+        } : shape === 'adminAction' ? {
           height: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
           minHeight: NDJC_ADMIN_TOOL_UI.actionButtonHeight,
           borderRadius: NDJC_ADMIN_TOOL_UI.actionButtonRadius,
@@ -1663,6 +1668,7 @@ export function NdjcTertiaryButton({
 }
 
 export function NdjcSecondaryButton(props: {
+  shape?: 'adminAction' | 'bulkAction' | 'compact' | 'submit'
   children: React.ReactNode
   className?: string
   onClick?: () => void

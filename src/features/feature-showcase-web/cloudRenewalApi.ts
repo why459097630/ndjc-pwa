@@ -5,7 +5,7 @@ export type CloudRenewalQuote = {
   store: { store_id: string; service_end_at: string | null; delete_at: string | null; service_status: string }
   periods: Array<{ id: CloudRenewalPeriod; days: number; amountCents: number }>
   currency: string
-  renewal?: { renewalFailed: boolean; lastRenewal: { appliedAt: string; days: number } | null; blockingOrder: { orderId: string; checkoutState: string } | null }
+  renewal?: { renewalFailed: boolean; lastRenewal: { appliedAt: string; days: number } | null; blockingOrder: { orderId: string; checkoutState: string; renewId?: string | null } | null }
 }
 
 function cloudRenewalWebBase(): string {
