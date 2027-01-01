@@ -11,7 +11,7 @@ import {
 } from '../showcaseCommonComponents'
 import { NdjcInfoValueRow } from '../common/showcaseEditItem'
 import { NdjcStatusBadge } from '../common/showcaseFeedback'
-import { NdjcPrimaryActionButton, NdjcSecondaryButton } from '../common/showcaseControls'
+import { NdjcControlPillButton } from '../common/showcaseControls'
 
 const { colors, components, rhythm, spacing, shadow } = NDJC_GLOBAL_UI_TOKENS
 
@@ -103,8 +103,8 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
               {(state.hasPending || state.availability !== 'unavailable' && (
                 state.availability === 'scheduled' || state.availability === 'payment' || state.availability === 'unknown'
               )) && <>
-                <div style={{ display: 'grid', gap: spacing.lg }}>
-                  <NdjcPrimaryActionButton gradient
+                <div style={{ display: 'grid', gap: spacing.xxl }}>
+                  <NdjcControlPillButton tone="adminAction" active fullWidth
                     disabled={state.busy || state.availability === 'unavailable' || state.paymentAction === 'processing' || state.paymentAction === 'failed' ||
                       (state.paymentAction === 'checkout' && !state.canCheckout)}
                     onClick={state.paymentAction === 'resume' ? actions.onResume :
@@ -114,10 +114,10 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                       state.paymentAction === 'failed' ? 'Renewal failed' :
                       state.paymentAction === 'retry' || state.availability === 'unknown' ? 'Retry status' :
                       'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
-                  </NdjcPrimaryActionButton>
-                  <NdjcSecondaryButton tone="normal" fullWidth shape="submit" disabled={!state.canCancel || state.busy} onClick={actions.onCancel}>
+                  </NdjcControlPillButton>
+                  <NdjcControlPillButton tone="normal" shape="adminAction" fullWidth disabled={!state.canCancel || state.busy} onClick={actions.onCancel}>
                     Cancel order
-                  </NdjcSecondaryButton>
+                  </NdjcControlPillButton>
                 </div>
                 {state.policyUrls && !state.hasPending && state.paymentAction === 'checkout' &&
                 <p style={{ margin: 0, textAlign: 'center',
