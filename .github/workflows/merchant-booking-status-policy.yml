@@ -1,0 +1,63 @@
+name: Merchant booking status policy
+on:
+  pull_request:
+    paths:
+      - 'src/features/feature-showcase-web/booking/**'
+      - 'src/features/feature-showcase-web/view-model/useShowcaseMerchantBookingEditor.ts'
+      - 'src/features/feature-showcase-web/useShowcaseViewModel.ts'
+      - 'src/contracts/showcase-ui/booking.ts'
+      - 'src/ui-packs/ui-pack-clean-neutral-web/booking/**'
+      - 'tests/**/booking*'
+      - 'tests/unit/booking/merchantBookingStatusPolicy.test.ts'
+      - 'supabase/migrations/*merchant_booking_status_policy.sql'
+      - '.github/workflows/merchant-booking-status-policy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/features/feature-showcase-web/booking/**'
+      - 'src/features/feature-showcase-web/view-model/useShowcaseMerchantBookingEditor.ts'
+      - 'src/features/feature-showcase-web/useShowcaseViewModel.ts'
+      - 'src/contracts/showcase-ui/booking.ts'
+      - 'src/ui-packs/ui-pack-clean-neutral-web/booking/**'
+      - 'tests/**/booking*'
+      - 'tests/unit/booking/merchantBookingStatusPolicy.test.ts'
+      - 'supabase/migrations/*merchant_booking_status_policy.sql'
+      - '.github/workflows/merchant-booking-status-policy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL: https://ndjc-test.invalid
+      NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY: ndjc-test-anon
+      NEXT_PUBLIC_NDJC_WEB_URL: https://ndjc-test.invalid
+      NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY: BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+      NEXT_TELEMETRY_DISABLED: '1'
+      NDJC_E2E_PRODUCTION: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run validate
+      - run: node scripts/compile-test-typescript.mjs
+      - run: node --test .cache/ndjc-catalog-tests/tests/unit/booking/merchantBookingStatusPolicy.test.js
+      - name: Database boundary tests
+        run: |
+          if test -f tests/integration/merchantBookingStatusPolicy.test.cjs; then
+            node --test tests/integration/merchantBookingStatusPolicy.test.cjs
+          fi
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Merchant booking browser regression
+        run: |
+          npm run test:e2e -- --workers=2 tests/e2e/booking-unified-editor.spec.ts tests/e2e/booking-employee-status-save.spec.ts tests/e2e/booking-assignment-and-refund.spec.ts tests/e2e/booking-management-calendar-dates.spec.ts tests/e2e/admin-booking-acceptance.spec.ts
+          if test -f tests/e2e/booking-merchant-status-policy.spec.ts; then
+            npm run test:e2e -- --workers=2 tests/e2e/booking-merchant-status-policy.spec.ts
+          fi

@@ -94,13 +94,14 @@ test('日表仅改状态保留员工，终态不允许改分配 @BOOKADMIN-03', 
   await page.getByRole('tab', { name: 'Day', exact: true }).click()
   await selectDate(page, page.getByLabel('Go to date'), date)
   await page.getByRole('button', { name: /Unified guest, Test Haircut/ }).click()
-  await page.locator('.ndjc-booking-details-page').getByRole('button', { name: 'Completed', exact: true }).click()
+  await page.locator('.ndjc-booking-details-page').getByRole('button', { name: 'Merchant canceled', exact: true }).click()
   await expect(page.getByLabel('Assign employee')).toBeDisabled()
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
-  await expect.poll(() => f.data.appointment_requests[0].status).toBe('completed')
+  await page.getByRole('dialog', { name: 'Cancel this appointment?' }).getByRole('button', { name: 'Cancel appointment' }).click()
+  await expect.poll(() => f.data.appointment_requests[0].status).toBe('cancelled')
   expect(f.data.appointment_requests[0].employee_id).toBe('hair-a')
   const request = f.requests.find(r => r.path.endsWith('/ndjc_save_booking_changes'))
-  expect(request?.body).toMatchObject({ p_employee_id: null, p_status: 'completed' })
+  expect(request?.body).toMatchObject({ p_employee_id: null, p_status: 'cancelled' })
 })
 
 test('列表首屏显示员工姓名，不等待员工选择列表', async ({ context, page }) => {

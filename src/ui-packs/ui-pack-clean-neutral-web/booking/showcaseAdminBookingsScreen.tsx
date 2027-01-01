@@ -97,6 +97,8 @@ function AppointmentDetailsPage({
   rescheduleActions?: ShowcaseRescheduleActions
 }) {
   const [refundMessage, setRefundMessage] = React.useState('')
+  const [confirmCancel, setConfirmCancel] = React.useState(false)
+  React.useEffect(() => { setConfirmCancel(false) }, [item?.id])
   const draftStatus = editor?.status || item?.statusLabel || 'Pending'
   const draftEmployee = editor?.employeeId || ''
 
@@ -250,8 +252,8 @@ function AppointmentDetailsPage({
           <ShowcaseReschedulePanel
             state={rescheduleState?.bookingId === item.id ? rescheduleState : null}
             actions={rescheduleActions} paidDeposit={item.deposit?.state === 'paid'}
-            disabled={statusActionDisabled || !editor || editor.saving || !item.canReschedule || !['Pending', 'Confirmed'].includes(draftStatus)}
-            currentOnly={!item.canReschedule || readOnly}
+            disabled={statusActionDisabled || !editor || editor.saving || !item.canReschedule || !editor?.canEditSchedule || !['Pending', 'Confirmed'].includes(draftStatus)}
+            currentOnly={!item.canReschedule || !editor?.canEditSchedule || readOnly}
             bookingDate={item.preferredDate} bookingTime={item.preferredTime}
           />
         ) : null}
@@ -272,7 +274,7 @@ function AppointmentDetailsPage({
 
               {assignment && <BookingEmployeeField item={item} employees={assignment.employees}
                 loadError={assignment.loadError} selected={draftEmployee}
-                disabled={statusActionDisabled || !editor || editor.saving || !['Pending', 'Confirmed'].includes(draftStatus)}
+                disabled={statusActionDisabled || !editor || editor.saving || !editor.canEditSchedule || !['Pending', 'Confirmed'].includes(draftStatus)}
                 onChange={adminActions.onBookingEmployeeDraftChange} />}
               <EditItemSectionTitle
                 title="Appointment status"
@@ -281,8 +283,11 @@ function AppointmentDetailsPage({
 
               <div style={{ color: APK_EDIT_ITEM_UI.body70, fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize,
                 lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight }}>
-                <div>No-show: Available once the appointment starts.</div>
-                {item.deposit?.state === 'paid' ? <div>Cancel · Cancelling a paid booking automatically refunds the deposit.</div> : null}
+                <div>No show is available 10 minutes after the appointment starts.</div>
+                {draftStatus === 'Cancelled' && item.deposit?.state === 'paid' &&
+                  <div role="status" style={{ color: NDJC_GLOBAL_UI_TOKENS.colors.danger }}>
+                    Merchant cancellation will initiate a full deposit refund.
+                  </div>}
               </div>
 
               <section
@@ -303,7 +308,7 @@ function AppointmentDetailsPage({
                     selected={(customerCancelledLock ? displayStatusLabel : draftStatus) === status}
                     textColor={bookingStatusFilterColor(status)}
                     selectedBackground={bookingStatusFilterSelectedBackground(status)}
-                    disabled={statusActionDisabled || (status === 'No-show' && !editor?.canMarkNoShow)}
+                    disabled={statusActionDisabled || !editor?.allowedStatuses.includes(status)}
                     onClick={() => {
                       if (statusActionDisabled) return
                       adminActions.onBookingStatusDraftChange(status)
@@ -338,6 +343,7 @@ function AppointmentDetailsPage({
                 isLoading={statusSubmitting || Boolean(editor?.saving)}
                 active tone="adminAction" fullWidth
                 onClick={() => {
+                  if (draftStatus === 'Cancelled') { setConfirmCancel(true); return }
                   void adminActions.onSaveBookingEditor().then(saved => { if (saved) onClose() })
                 }}
               >
@@ -347,6 +353,18 @@ function AppointmentDetailsPage({
           </EditItemSectionCard>
         ) : null}
       </section>
+      {confirmCancel && adminActions && <NdjcBaseDialog
+        title="Cancel this appointment?"
+        message={item.deposit?.state === 'paid'
+          ? 'Merchant cancellation will initiate a full deposit refund.'
+          : 'This appointment will be cancelled.'}
+        confirmText="Cancel appointment" dismissText="Go back" destructiveConfirm
+        onConfirmClick={() => {
+          setConfirmCancel(false)
+          void adminActions.onSaveBookingEditor().then(saved => { if (saved) onClose() })
+        }}
+        onDismissClick={() => setConfirmCancel(false)} onDismissRequest={() => setConfirmCancel(false)}
+      />}
       {editor?.pendingExit && adminActions && <NdjcBaseDialog
         title="Discard unsaved changes?"
         message="You have unsaved appointment changes. Leave and discard them?"

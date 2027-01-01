@@ -31,6 +31,7 @@ test('商家取消后顾客刷新看到取消状态 @BOOKADMIN-04', async ({ bro
     await page.getByRole('button', { name: /Cancel Customer, Test Haircut/ }).click()
     await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
     await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('dialog', { name: 'Cancel this appointment?' }).getByRole('button', { name: 'Cancel appointment' }).click()
     await expect.poll(() => f.data.appointment_requests[0].status).toBe('cancelled')
     expect(f.data.appointment_requests[0].cancelled_by).toBe('merchant')
     await guest.reload()

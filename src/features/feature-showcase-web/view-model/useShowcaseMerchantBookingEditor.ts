@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { merchantBookingStatusPolicy } from '../booking/merchantBookingStatusPolicy'
 import type { ShowcaseAppointmentCard, ShowcaseRescheduleUiState } from '@/contracts/showcase-ui'
 
 export type MerchantBookingExit = { kind: 'back' | 'home' } | { kind: 'product'; id: string }
@@ -49,34 +50,44 @@ export function useShowcaseMerchantBookingEditor(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemId])
 
-  const noShowAt = item?.noShowAvailableAt ?? null
+  const start = item?.bookingStartMs ?? null
+  const policy = merchantBookingStatusPolicy(baseline?.status || '', start, now)
+  const nextBoundary = policy.nextBoundary
   useEffect(() => {
-    setNow(Date.now())
-    if (noShowAt === null || noShowAt <= Date.now()) return
-    let timer: ReturnType<typeof setTimeout>
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const refresh = () => setNow(Date.now())
     const tick = () => {
       const current = Date.now()
       setNow(current)
-      if (current < noShowAt) timer = setTimeout(tick, Math.min(noShowAt - current, 2147483647))
+      if (nextBoundary !== null && current < nextBoundary)
+        timer = setTimeout(tick, Math.min(nextBoundary - current, 2147483647))
     }
-    timer = setTimeout(tick, Math.min(noShowAt - Date.now(), 2147483647))
-    return () => clearTimeout(timer)
-  }, [noShowAt])
-  const canMarkNoShow = noShowAt !== null && now >= noShowAt
+    tick()
+    window.addEventListener('focus', refresh)
+    window.addEventListener('pageshow', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      if (timer !== null) clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('pageshow', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [nextBoundary])
 
   const current = baseline && baseline.id === itemId ? baseline : null
   const activeSchedule = schedule?.bookingId === itemId ? schedule : null
   const scheduleChanged = Boolean(current && activeSchedule &&
     (activeSchedule.date !== current.date || activeSchedule.time !== current.time))
   const employeeChanged = Boolean(current && employeeId !== current.employeeId)
-  const scheduleEditable = ['Pending', 'Confirmed'].includes(status)
+  const scheduleEditable = policy.canEditSchedule && ['Pending', 'Confirmed'].includes(status)
   const dirty = Boolean(current && !savedRef.current &&
     (status !== current.status || (scheduleEditable && (employeeChanged || scheduleChanged))))
   dirtyRef.current = dirty
 
   const validSchedule = !scheduleEditable || !scheduleChanged && !employeeChanged ||
     Boolean(activeSchedule?.date && activeSchedule.time && activeSchedule.timeOptions.includes(activeSchedule.time))
-  const canSave = Boolean(current?.updatedAt && dirty && validSchedule && !saving)
+  const validStatus = Boolean(current && (status === current.status || policy.allowed.includes(status)))
+  const canSave = Boolean(current?.updatedAt && dirty && validSchedule && validStatus && !saving)
 
   useEffect(() => {
     setMessage('')
@@ -93,7 +104,7 @@ export function useShowcaseMerchantBookingEditor(
   }, [dirty])
 
   function changeStatus(value: string) {
-    if (value === 'No-show' && !canMarkNoShow) return
+    if (value !== current?.status && !policy.allowed.includes(value)) return
     setStatus(value)
     setMessage('')
   }
@@ -120,6 +131,13 @@ export function useShowcaseMerchantBookingEditor(
   async function save(submit: (id: string, status: string, employee: string | null, version: string,
     schedule?: { date: string; time: string }) => Promise<boolean>): Promise<boolean> {
     if (!current || !canSave || savingRef.current) return false
+    const latest = merchantBookingStatusPolicy(current.status, start, Date.now())
+    if ((status !== current.status && !latest.allowed.includes(status)) ||
+      ((employeeChanged || scheduleChanged) && scheduleEditable && !latest.canEditSchedule)) {
+      setNow(Date.now())
+      setMessage('Appointment time changed. Review the available options before saving.')
+      return false
+    }
     savingRef.current = true
     setSaving(true)
     setMessage('')
@@ -142,7 +160,8 @@ export function useShowcaseMerchantBookingEditor(
   }
 
   return {
-    state: current ? { status, employeeId, canSave, canMarkNoShow, saving, message, pendingExit } : null,
+    state: current ? { status, employeeId, canSave, allowedStatuses: [...new Set([...policy.allowed, ...(current.status !== status ? [current.status] : [])])],
+      canEditSchedule: policy.canEditSchedule, saving, message, pendingExit } : null,
     changeStatus, changeEmployee, requestExit, allowExit, save,
     dismissExit: () => setPendingExit(null)
   }

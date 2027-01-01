@@ -68,6 +68,7 @@ test('G-BOOKADMIN-04 商家取消已付订金预约后顾客看到退款处理�
     await page.getByRole('button', { name: /Refund guest/ }).click()
     await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
     await page.getByRole('button', { name: 'Save changes' }).click()
+    await page.getByRole('dialog', { name: 'Cancel this appointment?' }).getByRole('button', { name: 'Cancel appointment' }).click()
     await expect.poll(() => f.data.fixture_deposits[0].state).toBe('refund_pending')
     await guest.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
     await guest.getByRole('navigation', { name: 'Showcase navigation' }).getByRole('button', { name: 'Bookings' }).click()

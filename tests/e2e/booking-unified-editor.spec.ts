@@ -139,14 +139,15 @@ test('不可用时段显示禁用，改派员工后重新校验可用性 @BOOKAD
 test('未来预约不能标记 No-show，取消时丢弃改期草稿 @BOOKADMIN-07', async ({ context, page }) => {
   test.setTimeout(120000)
   const { f, schedule } = await openEditor(context, page)
-  await expect(page.getByText('No-show: Available once the appointment starts.')).toBeVisible()
+  await expect(page.getByText('No show is available 10 minutes after the appointment starts.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'No show', exact: true })).toBeDisabled()
-  await expect(page.getByText(/Cancelling a paid booking automatically refunds/)).toBeVisible()
   await schedule.getByRole('button', { name: '11:00', exact: true }).click()
   await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
   await expect(schedule).toBeVisible()
   await expect(schedule.getByRole('button', { name: '11:00', exact: true })).toBeDisabled()
+  await expect(page.getByText('Merchant cancellation will initiate a full deposit refund.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Cancel this appointment?' }).getByRole('button', { name: 'Cancel appointment' }).click()
   await expect.poll(() => f.requests.filter(r => r.path.endsWith('/ndjc_save_booking_changes')).length).toBe(1)
   const calls = f.requests.filter(r => r.path.endsWith('/ndjc_save_booking_changes'))
   expect(calls[0].body).toMatchObject({ p_status: 'cancelled' })
@@ -197,17 +198,14 @@ test('切换预约状态保持日期时间和员工区域位置，终态禁用�
     return ['.ndjc-appointment-reschedule-section', '.ndjc-appointment-date-row',
       '.ndjc-appointment-time-grid', '.ndjc-appointment-detail-action-card'].map(selector => {
       const rect = root.querySelector(selector)!.getBoundingClientRect()
-      return { top: Math.round(rect.top - top), height: Math.round(rect.height) }
+      return { top: Math.round(rect.top - top) }
     })
   })
   const before = await positions()
-  await page.getByRole('button', { name: 'Completed', exact: true }).click()
+  await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
   await expect(date.getByRole('button').first()).toBeDisabled()
   await expect(time.getByRole('button').first()).toBeDisabled()
   await expect(page.getByRole('combobox', { name: 'Assign employee' })).toBeDisabled()
-  expect(await positions()).toEqual(before)
-  await page.getByRole('button', { name: 'Merchant canceled', exact: true }).click()
-  await expect(date.getByRole('button').first()).toBeDisabled()
   expect(await positions()).toEqual(before)
   await page.getByRole('button', { name: 'Pending', exact: true }).click()
   await expect(date.getByRole('button').first()).toBeEnabled()

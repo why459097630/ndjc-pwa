@@ -1,3 +1,4 @@
+import { MERCHANT_NO_SHOW_GRACE_MS } from './merchantBookingStatusPolicy'
 import type {
   CloudAppointmentFilterRow,
   CloudAppointmentRequest,
@@ -519,6 +520,7 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
   const snapshotImageUrl = String(item.sourceImageUrlSnapshot || '').trim()
   const snapshotCategory = String(item.sourceCategorySnapshot || '').trim()
   const refundSnapshot = bookingDepositRefundSnapshot(item)
+  const startMs = bookingStartMillis(item)
 
   return {
     id: item.id,
@@ -538,8 +540,9 @@ export function cloudAppointmentToUi(item: CloudAppointmentRequest, dish: DemoDi
     cancelledBy: item.cancelledBy,
     cancelledAt: item.cancelledAt,
     canCancelByCustomer: !item.depositStatusUnavailable && (item.deposit?.state === 'awaiting' || canCancelCustomerBooking(item)),
-    customerCancelStartMs: bookingStartMillis(item),
-    noShowAvailableAt: bookingStartMillis(item),
+    customerCancelStartMs: startMs,
+    bookingStartMs: startMs,
+    noShowAvailableAt: startMs === null ? null : startMs + MERCHANT_NO_SHOW_GRACE_MS,
     customerCancelMessage: customerCancellationMessage(item),
     ...(refundSnapshot ? { depositRefundPolicyText: refundSnapshot.policy, depositRefundDeadlineText: refundSnapshot.deadline } : {}),
     ...(!item.depositStatusUnavailable && ['pending', 'confirmed'].includes(item.status.toLowerCase()) && item.updatedAt &&

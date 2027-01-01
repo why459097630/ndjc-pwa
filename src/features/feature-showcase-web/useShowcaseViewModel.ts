@@ -5130,10 +5130,10 @@ const editDishState = { ...buildShowcaseEditDishUiState({
       bookingEditorStartedRef.current = ''
       return
     }
-    if (!adminDetailItem.canReschedule || !isWriteAllowed || bookingEditorStartedRef.current === adminDetailItem.id) return
+    if (!adminDetailItem.canReschedule || !merchantBookingEditor.state?.canEditSchedule || !isWriteAllowed || bookingEditorStartedRef.current === adminDetailItem.id) return
     bookingEditorStartedRef.current = adminDetailItem.id
     bookingAdminActions.onStartReschedule(adminDetailItem.id)
-  }, [adminDetailItem?.id, adminDetailItem?.canReschedule, isWriteAllowed])
+  }, [adminDetailItem?.id, adminDetailItem?.canReschedule, merchantBookingEditor.state?.canEditSchedule, isWriteAllowed])
 
   async function saveAllBookingSettings(value: import('@/contracts/showcase-ui/booking').ShowcaseAppointmentSettingsSaveInput, bookingChanged: boolean) {
       setStatusMessage(null)
