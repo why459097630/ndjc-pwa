@@ -190,7 +190,7 @@ export function useCloudRenewal(input: {
     return () => window.clearTimeout(timer)
   }, [enabled, scope, activeOrderId, activeState, check, pollTick])
 
-
+  const checkout = useCallback(async () => {
     if (!scope || operation.current || activePending || !prices || verifiedScope !== scope || !enabledRef.current) return
     const op = {}; operation.current = op
     const current = () => operation.current === op && currentScope.current === scope && enabledRef.current
