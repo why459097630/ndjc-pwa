@@ -45,7 +45,7 @@ test('取消失败保留原订单，不允许重新创建', async ({ context, pa
   await open(page)
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
   await page.getByRole('button', { name: 'Cancel order' }).click()
-  await expect(page.getByRole('alert')).toContainText('Payment changed')
+  await expect(page.getByRole('alert').filter({ hasText: 'Payment changed' })).toBeVisible()
   await expect(page.getByRole('radio', { name: /30 days/ })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Resume PayPal' })).toBeEnabled()
   expect(actions(f.requests, 'checkout')).toHaveLength(1)
