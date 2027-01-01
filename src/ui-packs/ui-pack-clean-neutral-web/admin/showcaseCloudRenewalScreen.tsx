@@ -100,11 +100,11 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
               {state.message && <p role="status" style={{ margin: 0 }}>{state.message}</p>}
               {state.availability === 'unavailable' && <p role="status">This cloud store can no longer be renewed.</p>}
               {state.availability === 'unknown' && !state.error && <p role="status">Cloud status is unavailable.</p>}
-              {state.availability !== 'unavailable' && (
-                state.hasPending || state.availability === 'scheduled' || state.availability === 'payment' || state.availability === 'unknown'
-              ) && <>
+              {(state.hasPending || state.availability !== 'unavailable' && (
+                state.availability === 'scheduled' || state.availability === 'payment' || state.availability === 'unknown'
+              )) && <>
                 <NdjcPrimaryActionButton gradient
-                  disabled={state.busy || state.paymentAction === 'processing' || state.paymentAction === 'failed' ||
+                  disabled={state.busy || state.availability === 'unavailable' || state.paymentAction === 'processing' || state.paymentAction === 'failed' ||
                     (state.paymentAction === 'checkout' && !state.canCheckout)}
                   onClick={state.paymentAction === 'resume' ? actions.onResume :
                     state.paymentAction === 'retry' || state.availability === 'unknown' ? actions.onRetry : actions.onCheckout}>
