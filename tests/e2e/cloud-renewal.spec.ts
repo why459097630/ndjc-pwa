@@ -35,6 +35,7 @@ test('续费期限切换更新预计到期时间 @CLOUD-01 @CLOUD-02', async ({ 
 
 test('清除未完成续费不延长服务期 @CLOUD-03', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
+  Object.assign(f.data.stores[0], { service_end_at: '2031-06-01T00:00:00Z', delete_at: '2031-06-15T00:00:00Z' })
   await page.addInitScript(() => {
     window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window
   })
