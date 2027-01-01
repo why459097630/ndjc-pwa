@@ -55,6 +55,7 @@ function AdminDishRow({
       onOpen={actions.onEditDish}
       metaText={`${dish.clickCount} views`}
       showCategory={false}
+      highlightPick={false}
       depositText={dish.bookingDepositRequired ? (dish.bookingDepositAmountSet ? 'Deposit required' : 'Deposit amount needed') : undefined}
       trailing={
         <NdjcSelectionCheckbox

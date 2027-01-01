@@ -818,6 +818,7 @@ function CatalogProductCard({
   bottomContent,
   metaText,
   showCategory = true,
+  highlightPick = true,
   depositText
 }: {
   dish: ShowcaseCatalogItem
@@ -829,6 +830,7 @@ function CatalogProductCard({
   bottomContent?: React.ReactNode
   metaText?: string | null
   showCategory?: boolean
+  highlightPick?: boolean
   depositText?: string
 }) {
   const title = dish.cardDisplay?.title ?? dish.title ?? dish.name
@@ -926,7 +928,7 @@ function CatalogProductCard({
               recommended={dish.isRecommended}
               hidden={dish.isHidden}
               depositText={depositText}
-              highlightPick
+              highlightPick={highlightPick}
             />
           </span>
 
