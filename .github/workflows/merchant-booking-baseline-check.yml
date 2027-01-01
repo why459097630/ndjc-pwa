@@ -5,9 +5,13 @@ on:
 permissions:
   contents: read
 jobs:
-  baseline:
+  compare:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [4a92ca36c63a8ae5508c5303e87681dc959fb772, 9dd66d302f35681fae4df98454a8f7ebbeed0ff0]
     env:
       NEXT_PUBLIC_APP_CLOUD_SUPABASE_URL: https://ndjc-test.invalid
       NEXT_PUBLIC_APP_CLOUD_SUPABASE_ANON_KEY: ndjc-test-anon
@@ -18,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4a92ca36c63a8ae5508c5303e87681dc959fb772
+          ref: ${{ matrix.revision }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -26,4 +30,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npm run test:e2e -- --workers=2 tests/e2e/admin-booking-workspace.spec.ts tests/e2e/booking-chain-recovery.spec.ts tests/e2e/booking-calendar.spec.ts tests/e2e/admin-action-button.spec.ts
+      - name: Compare calendar drag
+        if: always()
+        run: npm run test:e2e -- --workers=2 tests/e2e/booking-calendar.spec.ts --grep '电脑端周表可用鼠标双向拖动'
+      - name: Compare customer cancellation
+        if: always()
+        run: npm run test:e2e -- --workers=2 tests/e2e/booking-supplement.spec.ts --grep 'G-MYBOOK-02 G-MYBOOK-04'
