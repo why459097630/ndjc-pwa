@@ -16,7 +16,7 @@ test('续费期限切换更新预计到期时间 @CLOUD-01 @CLOUD-02', async ({ 
   await expect(page.getByText(/\/ day/)).toHaveCount(3)
   const checkout = page.getByRole('button', { name: /^Continue with PayPal ·/ })
   await expect(checkout).toBeEnabled()
-  await expect(checkout).toHaveClass(/ndjc-primary-action-button/)
+  await expect(checkout).toHaveClass(/ndjc-control-pill-button.*is-selected/)
   await expect(checkout).toHaveCSS('background-image', /linear-gradient/)
   await checkout.dispatchEvent('pointerdown')
   await expect(checkout).toHaveCSS('filter', 'brightness(0.94)')
