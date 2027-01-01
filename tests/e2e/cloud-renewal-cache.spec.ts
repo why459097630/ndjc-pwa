@@ -112,7 +112,7 @@ test('切换商户后不显示前一商户报价', async ({ context, page }) => 
   await expect(page.getByRole('button', { name: /^Continue with PayPal/ })).toBeEnabled()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await page.getByRole('button', { name: /^Sign out/ }).click()
-  await expect(page.getByRole('button', { name: 'Open store admin' })).toBeVisible()
+  await expect(page.getByPlaceholder('Enter email')).toBeVisible()
   await page.goto('/pwa/' + otherStore)
   await signIn(page, otherEmail)
   const release = f.holdNext('POST', endpoint)
