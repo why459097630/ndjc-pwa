@@ -59,7 +59,7 @@ export function renewalCheckoutMessage(state: string): string | null {
     case 'renewal_failed': return 'Renewal failed. Please contact support via the website chat before paying again.'
     case 'closed_unpaid': return null
     case 'checkout_created': return 'Payment has not been confirmed. Resume checkout or check again.'
-    case 'processing': return 'Payment is processing. Check again shortly.'
+    case 'processing': return 'Payment is processing. Please wait.'
     default: return 'Payment has not been verified. Check again or contact support before paying.'
   }
 }

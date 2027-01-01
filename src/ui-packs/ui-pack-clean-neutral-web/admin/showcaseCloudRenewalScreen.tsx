@@ -86,6 +86,8 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
                   </label>
                 })}
               </div>}
+              {state.hasPending && (state.paymentAction === 'resume' || state.canCancel) &&
+                <EditItemBodySmallText>To change your plan, cancel this order first.</EditItemBodySmallText>}
             </EditItemSectionCard>}
 
             {(state.availability === 'scheduled' || state.availability === 'payment') && state.options.length > 0 && <section style={surfaceStyle} aria-label="After this renewal">
