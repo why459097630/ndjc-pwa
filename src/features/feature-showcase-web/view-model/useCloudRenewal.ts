@@ -52,6 +52,8 @@ export function useCloudRenewal(input: {
   const [serverBlock, setServerBlock] = useState<{ scope: string; orderId: string; checkoutState: string } | null>(null)
   const activeBlock = serverBlock?.scope === scope ? serverBlock : null
   const scopedPending = pendingScope === scope ? pending : null
+  const blockRef = useRef<PendingCheckout | null>(activeBlock)
+  blockRef.current = activeBlock
   const activePending = scopedPending || activeBlock
   const activeState = scopedPending ? pendingState : activeBlock?.checkoutState || "verification_pending"
   const [busy, setBusy] = useState(false)
@@ -95,6 +97,7 @@ export function useCloudRenewal(input: {
     }
   }, [scope, storeId])
 
+  const checkRef = useRef<(item: PendingCheckout | null) => Promise<void>>(async () => {})
   const check = useCallback(async (item: PendingCheckout | null) => {
     if (!item || !scope || operation.current || !enabledRef.current) return
     const op = {}; operation.current = op
@@ -116,9 +119,17 @@ export function useCloudRenewal(input: {
     } catch (e) {
       if (current()) setError(e instanceof Error ? e.message : 'Unable to check payment.')
     } finally {
-      if (current()) { operation.current = null; deferredVisible.current = false; setBusy(false) }
+      if (current()) {
+        operation.current = null; setBusy(false)
+        if (deferredVisible.current) {
+          deferredVisible.current = false
+          const next = readPending(storeId) || blockRef.current
+          if (next) void checkRef.current(next)
+        }
+      }
     }
   }, [scope, storeId, refreshPrices, refreshCloudStatus])
+  checkRef.current = check
 
   useEffect(() => {
     if (enabled) setSelected('180d')
@@ -137,7 +148,7 @@ export function useCloudRenewal(input: {
       if (document.visibilityState === 'visible') {
         if (operation.current) { deferredVisible.current = true; return }
         void refreshCloudStatus()
-        const current = readPending(storeId)
+        const current = readPending(storeId) || blockRef.current
         if (current) void check(current)
         else void refreshPrices()
       }

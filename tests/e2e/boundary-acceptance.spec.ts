@@ -4,6 +4,7 @@ import { installBusinessFixture, signIn } from './business-fixture'
 
 test('原订单关闭后可重新创建订单且期限不变 @CLOUD-03', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
+  Object.assign(f.data.stores[0], { service_end_at: '2031-06-01T00:00:00Z', delete_at: '2031-06-15T00:00:00Z' })
   await page.addInitScript(() => {
     window.open = () => ({ opener: null, location: { href: '' }, close() {} }) as unknown as Window
   })
@@ -12,7 +13,7 @@ test('原订单关闭后可重新创建订单且期限不变 @CLOUD-03', async (
   await signIn(page)
   await page.getByRole('button', { name: 'Cloud status and renewal' }).click()
   const expiry = page.getByText('Current expiry', { exact: true }).first().locator('..')
-  await expect(expiry).toContainText('Jun 1, 2027')
+  await expect(expiry).toContainText('2031')
   const before = await expiry.textContent() ?? ''
   await page.getByRole('button', { name: /^Continue with PayPal/ }).click()
   await expect(page.getByRole('button', { name: 'Resume PayPal' })).toBeEnabled()
