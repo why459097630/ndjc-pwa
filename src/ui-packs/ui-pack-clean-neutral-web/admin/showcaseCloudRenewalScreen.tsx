@@ -103,20 +103,22 @@ export function ShowcaseCloudRenewal({ state, actions }: { state: CloudRenewalUi
               {(state.hasPending || state.availability !== 'unavailable' && (
                 state.availability === 'scheduled' || state.availability === 'payment' || state.availability === 'unknown'
               )) && <>
-                <NdjcPrimaryActionButton gradient
-                  disabled={state.busy || state.availability === 'unavailable' || state.paymentAction === 'processing' || state.paymentAction === 'failed' ||
-                    (state.paymentAction === 'checkout' && !state.canCheckout)}
-                  onClick={state.paymentAction === 'resume' ? actions.onResume :
-                    state.paymentAction === 'retry' || state.availability === 'unknown' ? actions.onRetry : actions.onCheckout}>
-                  {state.paymentAction === 'resume' ? 'Resume PayPal' :
-                    state.paymentAction === 'processing' ? 'Processing payment…' :
-                    state.paymentAction === 'failed' ? 'Renewal failed' :
-                    state.paymentAction === 'retry' || state.availability === 'unknown' ? 'Retry status' :
-                    'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
-                </NdjcPrimaryActionButton>
-                <NdjcSecondaryButton fullWidth shape="submit" disabled={!state.canCancel || state.busy} onClick={actions.onCancel}>
-                  Cancel order
-                </NdjcSecondaryButton>
+                <div style={{ display: 'grid', gap: spacing.lg }}>
+                  <NdjcPrimaryActionButton gradient
+                    disabled={state.busy || state.availability === 'unavailable' || state.paymentAction === 'processing' || state.paymentAction === 'failed' ||
+                      (state.paymentAction === 'checkout' && !state.canCheckout)}
+                    onClick={state.paymentAction === 'resume' ? actions.onResume :
+                      state.paymentAction === 'retry' || state.availability === 'unknown' ? actions.onRetry : actions.onCheckout}>
+                    {state.paymentAction === 'resume' ? 'Resume PayPal' :
+                      state.paymentAction === 'processing' ? 'Processing payment…' :
+                      state.paymentAction === 'failed' ? 'Renewal failed' :
+                      state.paymentAction === 'retry' || state.availability === 'unknown' ? 'Retry status' :
+                      'Continue with PayPal' + (state.selectedPriceLabel ? ' · ' + state.selectedPriceLabel : '')}
+                  </NdjcPrimaryActionButton>
+                  <NdjcSecondaryButton tone="normal" fullWidth shape="submit" disabled={!state.canCancel || state.busy} onClick={actions.onCancel}>
+                    Cancel order
+                  </NdjcSecondaryButton>
+                </div>
                 {state.policyUrls && !state.hasPending && state.paymentAction === 'checkout' &&
                 <p style={{ margin: 0, textAlign: 'center',
                   fontSize: APK_EDIT_ITEM_UI.bodySmallFontSize, lineHeight: APK_EDIT_ITEM_UI.bodySmallLineHeight,

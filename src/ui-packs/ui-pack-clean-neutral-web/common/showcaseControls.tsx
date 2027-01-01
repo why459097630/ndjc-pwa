@@ -1667,7 +1667,8 @@ export function NdjcTertiaryButton({
   )
 }
 
-export function NdjcSecondaryButton(props: {
+export function NdjcSecondaryButton({ tone = 'adminSecondary', ...props }: {
+  tone?: 'normal' | 'adminSecondary'
   shape?: 'adminAction' | 'bulkAction' | 'compact' | 'submit'
   children: React.ReactNode
   className?: string
@@ -1676,7 +1677,7 @@ export function NdjcSecondaryButton(props: {
   isLoading?: boolean
   fullWidth?: boolean
 }) {
-  return <NdjcControlPillButton {...props} tone="adminSecondary" />
+  return <NdjcControlPillButton {...props} tone={tone} />
 }
 
 export function NdjcSelectionCheckbox({

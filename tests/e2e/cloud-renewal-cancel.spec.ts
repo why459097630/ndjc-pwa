@@ -28,6 +28,7 @@ test('创建后冻结套餐，取消后恢复并可选择新套餐', async ({ co
   const secondaryBox = await cancel.boundingBox()
   expect(secondaryBox?.width).toBe(primaryBox?.width)
   expect(secondaryBox?.height).toBe(primaryBox?.height)
+  expect(secondaryBox!.y - (primaryBox!.y + primaryBox!.height)).toBeGreaterThanOrEqual(12)
   await cancel.click()
   await expect(page.getByText('Checkout canceled.')).toBeVisible()
   await expect(cancel).toBeDisabled()
