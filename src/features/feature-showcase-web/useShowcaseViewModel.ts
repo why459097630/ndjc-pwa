@@ -202,6 +202,7 @@ import { useShowcaseBookingDeposit } from './view-model/useShowcaseBookingDeposi
 import { useShowcaseBookingSettingsEditor } from './view-model/useShowcaseBookingSettingsEditor'
 import { useShowcaseDepositConfiguration } from './view-model/useShowcaseDepositConfiguration'
 import { useShowcaseStripeAccountSettings } from './view-model/useShowcaseStripeAccountSettings'
+import { useShowcasePaypalAccountSettings } from './view-model/useShowcasePaypalAccountSettings'
 import { stripeAccountStatusScope } from './storage/showcaseStripeAccountStatusCache'
 import { useShowcaseInitialListLoading } from './view-model/useShowcaseInitialListLoading'
 import { defaultServiceDepositDraft, serviceDepositInput, serviceDepositPreview, type ServiceDepositDraft } from './catalog/showcaseServiceDepositDomain'
@@ -2718,12 +2719,13 @@ export function useShowcaseViewModel(input: UseShowcaseViewModelInput = {}): Sho
   }
 
   const paymentAction = useCallback((action: string, payload?: Record<string, unknown>) => {
-    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status'].includes(action)) {
+    if (!isWriteAllowed && !['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status', 'paypal_account_status'].includes(action)) {
       return Promise.reject(new Error('This store is read-only.'))
     }
     return repository.bookingPaymentAction(storeId, action, payload)
   }, [repository, storeId, isWriteAllowed])
-  const stripeAccounts = useShowcaseStripeAccountSettings(paymentAction,
+  const stripeAccounts = useShowcaseStripeAccountSettings(paymentAction, null)
+  const paypalAccounts = useShowcasePaypalAccountSettings(paymentAction,
     screen === 'AdminPaymentSettings' && isAdminLoggedIn ? stripeAccountStatusScope(storeId, merchantSession?.authUserId || null) : null)
   const depositSettings = useShowcaseDepositConfiguration(paymentAction, screen, storeId,
     isAdminLoggedIn ? merchantSession?.authUserId || null : null)
@@ -5095,7 +5097,7 @@ const editDishState = { ...buildShowcaseEditDishUiState({
     window.history.replaceState(window.history.state, '', url.toString())
     setScreen('AdminPaymentSettings')
   }, [isAdminLoggedIn])
-  const paymentSettingsActions = { accounts: stripeAccounts, readOnly: !isWriteAllowed, onBack: handleShowcaseBack, onBackToHome: closeToHome }
+  const paymentSettingsActions = { paypal: paypalAccounts, accounts: stripeAccounts, readOnly: !isWriteAllowed, onBack: handleShowcaseBack, onBackToHome: closeToHome }
   const employeeManagerActions = {
     management: employeeManagement,
     refreshRevision: employeeRefreshRevision,

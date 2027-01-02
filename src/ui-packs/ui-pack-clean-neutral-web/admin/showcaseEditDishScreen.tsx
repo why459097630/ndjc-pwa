@@ -510,7 +510,7 @@ export function ShowcaseEditDish({
                     onChange={actions.onToggleBookingDeposit} />
                   <EditItemBodySmallText>{state.canEnableBookingDeposit
                     ? 'Use the booking default or set a custom deposit for this service.'
-                    : 'Enable booking and deposits and connect a verified Stripe account first.'}</EditItemBodySmallText>
+                    : 'Enable booking and deposits and connect a verified PayPal account first.'}</EditItemBodySmallText>
                   {state.bookingDepositRequired && <>
                     <NdjcSelectField label="Deposit method" value={state.depositMode} disabled={state.isSaving}
                       onChange={value => actions.onDepositModeChange(value as typeof state.depositMode)}>

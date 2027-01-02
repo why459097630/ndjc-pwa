@@ -60,7 +60,7 @@ export async function db(path: string, body?: unknown, bearer = serviceKey(), he
   })
   if (!res.ok) {
     const error = await res.json().catch(() => null)
-    if (path === 'rpc/ndjc_deposit_reserve' && error?.message === 'Deposit quote has changed')
+    if (['rpc/ndjc_deposit_reserve','rpc/ndjc_paypal_sandbox_reserve'].includes(path) && error?.message === 'Deposit quote has changed')
       throw new Failure(409, 'deposit_quote_changed')
     throw new Failure(res.status === 401 || res.status === 403 ? 403 : 409, 'database_request_failed')
   }

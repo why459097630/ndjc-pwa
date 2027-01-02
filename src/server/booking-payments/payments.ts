@@ -1,3 +1,5 @@
+import { paypalCheckout, paypalOwnedAction } from '../paypal-deposits/checkout'
+import { readyAccount } from '../paypal-deposits/accounts'
 import { accountRow, accountReady, updateAccount } from './accounts'
 import { anonKey, db, env, Failure, mode, pwaOrigin, scopedHeaders, serviceKey, stripe, url, validId, supabaseHeaders, assertStoreMode } from './runtime'
 
@@ -43,7 +45,7 @@ export async function expireUnpaidCheckout(id: string, p: any): Promise<string> 
   if (session.status !== 'expired' || session.payment_status === 'paid') return 'awaiting'
   return await db('rpc/ndjc_deposit_cancel_unpaid', { p_booking_id: id })
 }
-export async function guestAction(req: Request, input: any, store: string) {
+export async function stripeGuestAction(req: Request, input: any, store: string) {
   const client = await requireGuest(req, store)
   if (input.action === 'quote') {
     if (!validId(input.dishId)) throw new Failure(400, 'invalid_dish')
@@ -135,4 +137,22 @@ export async function guestAction(req: Request, input: any, store: string) {
   if (!session.url || !session.id) throw new Failure(502, 'checkout_unavailable')
   await patchPayment(input.requestId, { stripe_session_id: session.id, updated_at: new Date().toISOString() })
   return { state: 'awaiting', bookingId: input.requestId, url: session.url }
+}
+
+export async function guestAction(req: Request, input: any, store: string) {
+  const client = await requireGuest(req, store)
+  if (input.action === 'quote') {
+    if (!validId(input.dishId)) throw new Failure(400, 'invalid_dish')
+    const quote = await db('rpc/ndjc_booking_deposit_quote', { p_store_id: store, p_dish_id: input.dishId },
+      anonKey(), scopedHeaders(store, client))
+    if (!quote.required || !quote.available || quote.amount_minor == null) return quote
+    return { ...quote, available: Boolean(await readyAccount(store)) }
+  }
+  if (input.action === 'checkout') return await paypalCheckout(input, store, client)
+  if (validId(input.bookingId)) {
+    const rows = await db('booking_deposit_payments?booking_id=eq.' + input.bookingId +
+      '&store_id=eq.' + encodeURIComponent(store) + '&select=payment_provider')
+    if (rows[0]?.payment_provider === 'paypal_sandbox') return await paypalOwnedAction(input, store, client)
+  }
+  return await stripeGuestAction(req, input, store)
 }

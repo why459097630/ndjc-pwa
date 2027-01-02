@@ -57,6 +57,6 @@ export function useShowcaseBookingDeposit(repository: ShowcaseCloudRepository, s
 export function redirectToBookingCheckout(value: unknown) {
   if (!value || typeof value !== 'object' || !('url' in value) || typeof value.url !== 'string') throw new Error('Checkout unavailable')
   const url = new URL(value.url)
-  if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('Invalid checkout link')
+  if (url.protocol !== 'https:' || url.username || url.password || !['checkout.stripe.com','www.sandbox.paypal.com'].includes(url.hostname)) throw new Error('Invalid checkout link')
   window.location.assign(url.toString())
 }

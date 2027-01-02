@@ -1,3 +1,5 @@
+import { paypalAccountAction, readyAccount, isTestStore } from '../paypal-deposits/accounts'
+import { configured as paypalConfigured } from '../paypal-deposits/client'
 import { env, mode, pwaOrigin, Failure, db, stripe, requireMerchant, validId, url, serviceKey, supabaseHeaders, assertStoreMode } from './runtime'
 
 export async function accountRow(store: string) {
@@ -157,6 +159,53 @@ async function paymentAccountAction(input: any, store: string, current: any) {
   throw new Failure(400, 'unknown_action')
 }
 export async function merchantAction(req: Request, input: any, store: string) {
+  await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status', 'paypal_account_status'].includes(input.action))
+  if (['paypal_account_status','paypal_account_start','paypal_account_refresh'].includes(input.action))
+    return await paypalAccountAction(store, input)
+  if (['deposit_snapshot','deposit_status'].includes(input.action)) {
+    const configured = paypalConfigured() && await isTestStore(store)
+    const a = configured ? await readyAccount(store, input.action === 'deposit_status') : null
+    const settings = await db('booking_deposit_settings?store_id=eq.' + encodeURIComponent(store) + '&select=*')
+    return { configured, connected: Boolean(a), chargesEnabled: Boolean(a), payoutsEnabled: Boolean(a),
+      detailsSubmitted: Boolean(a), mode: 'test', settings: settings[0] || null,
+      settingsVersion: settings[0]?.updated_at ?? null }
+  }
+  if (['save_deposit_rules','save_deposit_globals'].includes(input.action)) {
+    if (input.enabled && !await readyAccount(store, true)) throw new Failure(409, 'account_not_ready')
+    if (!Object.prototype.hasOwnProperty.call(input, 'expectedVersion')) throw new Failure(400, 'settings_version_required')
+    if (input.action === 'save_deposit_rules') {
+      if (!['fixed','percent'].includes(input.mode) || !Number.isSafeInteger(input.value)) throw new Failure(400, 'invalid_rule')
+      await db('rpc/ndjc_save_deposit_rules', { p_store_id: store, p_enabled: input.enabled, p_currency: input.currency,
+        p_notice: input.cancelNoticeHours, p_mode: input.mode, p_value: input.value, p_expected_version: input.expectedVersion })
+    } else {
+      await db('rpc/ndjc_save_deposit_globals', { p_store_id: store, p_enabled: input.enabled, p_currency: input.currency,
+        p_notice: input.cancelNoticeHours, p_expected_version: input.expectedVersion })
+    }
+    return { ok: true }
+  }
+  if (input.action === 'deposit_items') {
+    const offset = Number(input.offset ?? 0)
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000 || typeof input.search !== 'string' || input.search.length > 100)
+      throw new Failure(400, 'invalid_page')
+    return { items: await db('rpc/ndjc_deposit_items', { p_store_id: store, p_search: input.search, p_offset: offset, p_limit: 51 }) }
+  }
+  if (input.action === 'save_deposit_amount') {
+    if (!validId(input.dishId) || (input.amountMinor !== null && !Number.isSafeInteger(input.amountMinor)) ||
+      !Object.prototype.hasOwnProperty.call(input, 'expectedVersion')) throw new Failure(400, 'invalid_amount')
+    await db('rpc/ndjc_save_deposit_amount', { p_store_id: store, p_dish_id: input.dishId,
+      p_amount: input.amountMinor, p_expected_version: input.expectedVersion })
+    return { ok: true }
+  }
+  if (input.action === 'retry_refund') {
+    if (!validId(input.bookingId)) throw new Failure(400, 'invalid_booking')
+    if (!await db('rpc/ndjc_retry_deposit_refund', { p_store: store, p_id: input.bookingId }))
+      throw new Failure(409, 'refund_not_retryable')
+    return { ok: true }
+  }
+  return await stripeMerchantAction(req, input, store)
+}
+
+export async function stripeMerchantAction(req: Request, input: any, store: string) {
   await requireMerchant(req, store, ['status', 'deposit_status', 'deposit_snapshot', 'deposit_items', 'retry_refund', 'payment_accounts_status'].includes(input.action))
   // Reading saved settings must work before Stripe is configured for this store.
   // Disabling deposits does not use Stripe. Keep authorization and the database

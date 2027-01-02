@@ -21,7 +21,17 @@ export type BookingDepositSummary = {
   refundedMinor: number
   currency: string
 }
+export type PaypalAccountController = {
+  status: { configured: boolean; testStore: boolean; connected: boolean; pending: boolean; mode: 'sandbox' } | null
+  busy: boolean
+  message: string
+  reload: () => void
+  connect: () => void
+  refresh: () => void
+}
+
 export type PaymentSettingsActions = {
+  paypal: PaypalAccountController
   accounts: import('./stripeAccountSettings').StripeAccountSettingsController
   readOnly?: boolean
   onBack: () => void

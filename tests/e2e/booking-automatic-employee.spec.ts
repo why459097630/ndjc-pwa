@@ -65,11 +65,11 @@ test('@APPT-03 订金预约同样自动分配员工且结账不传员工选择',
   addEmployees(f.data)
   f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
   f.data.fixture_deposit_services = [{ dish_id: 'dish-hair', amount_minor: 1500 }]
-  await page.route('https://checkout.stripe.com/**', route =>
-    route.fulfill({ contentType: 'text/html', body: '<p>Stripe checkout</p>' }))
+  await page.route('https://www.sandbox.paypal.com/**', route =>
+    route.fulfill({ contentType: 'text/html', body: '<p>PayPal checkout</p>' }))
   await openBooking(page)
   await submit(page)
-  await expect(page.getByText('Stripe checkout')).toBeVisible()
+  await expect(page.getByText('PayPal checkout')).toBeVisible()
   expect(f.data.appointment_requests[0].employee_id).toBe('b-hair')
   const checkout = f.requests.find(r => r.path === '/functions/v1/booking_payments' &&
     (r.body as { action?: string })?.action === 'checkout')

@@ -215,7 +215,7 @@ export function ShowcaseAdmin({
                   Store settings
                 </NdjcAdminEntryButton>
 
-                <NdjcAdminEntryButton iconName="payments" description="Connect Stripe and manage payouts"
+                <NdjcAdminEntryButton iconName="payments" description="Connect PayPal for booking deposits"
                   onClick={actions.onOpenPaymentSettings}>
                   Payment settings
                 </NdjcAdminEntryButton>

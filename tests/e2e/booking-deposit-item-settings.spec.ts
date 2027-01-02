@@ -21,6 +21,9 @@ test('商家配置商品定金并在顾客预约中展示金额', async ({ brows
   await chooseSelectValue(page.getByLabel('Deposit method'), 'fixed')
   await page.getByLabel('Deposit amount · USD').fill('15.00')
   await expect(page.getByText('Booking deposit · 15.00 USD')).toBeVisible()
+  if (!(await page.getByLabel('Category *').inputValue()).trim()) {
+    await page.getByRole('button', { name: 'Hair', exact: true }).click()
+  }
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(() => f.data.dishes.find(d => d.id === 'dish-hair')?.booking_deposit_required).toBe(true)
   expect(f.data.dishes.find(d => d.id === 'dish-hair')).toMatchObject({
@@ -34,7 +37,7 @@ test('商家配置商品定金并在顾客预约中展示金额', async ({ brows
   await installBusinessFixture(guestContext, { sharedData: f.data })
   const guest = await guestContext.newPage()
   await guest.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z'))
-  await guest.route('https://checkout.stripe.com/**', route => route.fulfill({ contentType: 'text/html', body: '<p>Stripe checkout</p>' }))
+  await guest.route('https://www.sandbox.paypal.com/**', route => route.fulfill({ contentType: 'text/html', body: '<p>PayPal checkout</p>' }))
   try {
     await guest.goto('http://127.0.0.1:3100/pwa/' + fixtureStore)
     await guest.getByText('Test Haircut', { exact: true }).click()
@@ -51,7 +54,7 @@ test('商家配置商品定金并在顾客预约中展示金额', async ({ brows
     await expect(confirm.getByText('15.00 USD', { exact: true })).toBeVisible()
     await expect(confirm.getByText(/Full refund if canceled at least \d+ hours? before the appointment\./)).toBeVisible()
     await guest.getByRole('dialog').getByRole('button', { name: 'Confirm booking request' }).click()
-    await expect(guest.getByText('Stripe checkout')).toBeVisible()
+    await expect(guest.getByText('PayPal checkout')).toBeVisible()
     expect(f.data.fixture_deposits[0]).toMatchObject({ amount_minor: 1500, currency: 'usd', state: 'awaiting' })
     f.data.fixture_deposits[0].state = 'paid'
     await guest.goto('http://127.0.0.1:3100/pwa/' + fixtureStore + '?ndjc_checkout=success&booking_id=' + f.data.fixture_deposits[0].booking_id)
@@ -62,14 +65,14 @@ test('商家配置商品定金并在顾客预约中展示金额', async ({ brows
   } finally { await guestContext.close() }
 })
 
-test('未连接 Stripe 时不能开启商品定金', async ({ context, page }) => {
+test('未连接 PayPal 时不能开启商品定金', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_payment_status = [{ connected: false, chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false }]
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
   await page.getByRole('button', { name: /^Items/ }).click()
   await page.getByRole('button', { name: /Test Haircut/ }).first().click()
-  await expect(page.getByText('Enable booking and deposits and connect a verified Stripe account first.')).toBeVisible()
+  await expect(page.getByText('Enable booking and deposits and connect a verified PayPal account first.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Require booking deposit' })).toBeDisabled()
   expect(f.data.dishes.find(d => d.id === 'dish-hair')?.booking_deposit_required).toBeFalsy()
 })

@@ -907,7 +907,7 @@ async renameCategoryById(input: {
     const body = { ...payload, storeId, action } as ShowcaseRepositoryJson
     let code: number
     let text: string | null
-    if (process.env.NEXT_PUBLIC_BOOKING_PAYMENTS_BACKEND === 'vercel') {
+    if (process.env.NEXT_PUBLIC_BOOKING_PAYMENTS_BACKEND !== 'edge') {
       const send = (authorization: string) => this.request('/api/booking-payments', {
         method: 'POST', body, authorization,
         extraHeaders: clientId ? { 'x-ndjc-client-id': clientId } : {}

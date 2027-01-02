@@ -14,7 +14,7 @@ function createPaymentHarness(fetch, overrides = {}, storeMode = "test") {
     ? Promise.resolve(Response.json(storeMode)) : fetch(url, ...args)
   const cache = new Map()
   function load(name) {
-    const file = path.resolve('src/server/booking-payments', name + '.ts')
+    const file = path.isAbsolute(name) ? name : path.resolve('src/server/booking-payments', name + '.ts')
     if (cache.has(file)) return cache.get(file).exports
     const module = { exports: {} }
     cache.set(file, module)
@@ -22,7 +22,7 @@ function createPaymentHarness(fetch, overrides = {}, storeMode = "test") {
     const js = ts.transpileModule(source, { compilerOptions: {
       module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022
     } }).outputText
-    const resolve = id => id.startsWith('./') ? load(id.slice(2)) : require(id)
+    const resolve = id => id.startsWith('.') ? load(path.resolve(path.dirname(file), id + '.ts')) : require(id)
     new Function('require', 'module', 'exports', 'process', 'fetch', js)(
       resolve, module, module.exports, { env }, guardedFetch
     )

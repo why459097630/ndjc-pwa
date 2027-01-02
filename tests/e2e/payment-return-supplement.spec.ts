@@ -10,8 +10,8 @@ for (const outcome of ['success', 'cancel'] as const) {
     const f = await installBusinessFixture(context)
     f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
     f.data.fixture_deposit_services = [{ dish_id: 'dish-hair', amount_minor: 1500 }]
-    await page.route('https://checkout.stripe.com/**', route =>
-      route.fulfill({ contentType: 'text/html', body: '<p>Stripe checkout</p>' }))
+    await page.route('https://www.sandbox.paypal.com/**', route =>
+      route.fulfill({ contentType: 'text/html', body: '<p>PayPal checkout</p>' }))
     await page.goto('/pwa/' + fixtureStore)
     await page.getByText('Test Haircut', { exact: true }).click()
     await page.getByRole('button', { name: 'Book appointment' }).click()
@@ -21,7 +21,7 @@ for (const outcome of ['success', 'cancel'] as const) {
     await page.getByRole('button', { name: '10:00', exact: true }).click()
     await page.getByRole('button', { name: 'Submit request' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Confirm booking request' }).click()
-    await expect(page.getByText('Stripe checkout')).toBeVisible()
+    await expect(page.getByText('PayPal checkout')).toBeVisible()
     const id = String(f.data.appointment_requests[0].id)
     expect(f.data.fixture_deposits[0]).toMatchObject({ booking_id: id, state: 'awaiting', amount_minor: 1500 })
     if (outcome === 'success') {

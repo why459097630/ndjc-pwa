@@ -8,8 +8,8 @@ test('定金付款前预约不可见，取消和超时后可重新预约，付�
   f.data.fixture_deposit_services = [{ dish_id: 'dish-hair', amount_minor: 1500 }]
   const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')
   await page.clock.setFixedTime(today)
-  await page.route('https://checkout.stripe.com/**', route =>
-    route.fulfill({ contentType: 'text/html', body: '<p>Stripe checkout</p>' }))
+  await page.route('https://www.sandbox.paypal.com/**', route =>
+    route.fulfill({ contentType: 'text/html', body: '<p>PayPal checkout</p>' }))
   const base = '/pwa/' + fixtureStore
   async function book(p: Page) {
     if (new URL(p.url()).pathname === base) {
@@ -25,7 +25,7 @@ test('定金付款前预约不可见，取消和超时后可重新预约，付�
     await p.getByRole('button', { name: '10:00', exact: true }).click()
     await p.getByRole('button', { name: 'Submit request' }).click()
     await p.getByRole('dialog').getByRole('button', { name: 'Confirm booking request' }).click()
-    await expect(p.getByText('Stripe checkout')).toBeVisible()
+    await expect(p.getByText('PayPal checkout')).toBeVisible()
     return String(f.data.fixture_deposits[f.data.fixture_deposits.length - 1].booking_id)
   }
   const merchantContext = await browser.newContext({ serviceWorkers: 'block' })

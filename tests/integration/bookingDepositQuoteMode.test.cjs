@@ -61,12 +61,12 @@ test('Vercel quotes isolate ordinary bookings and verify the store mode before S
     modules[name] = module
     const js = ts.transpileModule(fs.readFileSync('src/server/booking-payments/' + name + '.ts','utf8'),
       { compilerOptions:{ module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022 } }).outputText
-    vm.runInNewContext(js, { module, exports:module.exports, require:path => load(path.slice(2)),
+    vm.runInNewContext(js, { module, exports:module.exports, require:path => path.startsWith('../paypal-deposits/') ? {} : load(path.slice(2)),
       process:{ env }, fetch, Request, Response, URL, URLSearchParams, console })
     return module.exports
   }
   const req = new Request('https://hub.example.com', { headers:{ authorization:'Bearer guest-token', 'x-ndjc-client-id':'guest' } })
-  const guestAction = load('payments').guestAction
+  const guestAction = load('payments').stripeGuestAction
   const getQuote = () => guestAction(req, { action:'quote', dishId:'00000000-0000-4000-8000-000000000020' }, 'a')
   const result = await getQuote()
   assert.equal(result.required, false)

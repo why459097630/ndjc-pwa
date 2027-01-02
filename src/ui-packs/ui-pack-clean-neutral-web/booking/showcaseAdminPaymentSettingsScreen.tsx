@@ -29,7 +29,7 @@ function AccountStatusDetails({ country, tone, children }: {
   </div>
 }
 
-export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSettingsActions }) {
+export function LegacyShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSettingsActions }) {
   const accounts = actions.accounts
   const { status, busy, refreshing, verified, message } = accounts
   const current = status?.current
@@ -164,5 +164,46 @@ export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSett
       confirmText={dialog === 'create' ? 'Create account' : dialog === 'activate' ? (ready ? 'Confirm switch' : 'Confirm account') : 'Cancel request'}
       cancelText="Go back" confirmEnabled={!locked && !(dialog === 'create' && choosingCountry === 'configured' && pending)} onConfirmClick={confirm}
       onDismissRequest={closeDialog} onDismissClick={closeDialog} />}
+  </NdjcUnifiedBackground>
+}
+
+export function ShowcaseAdminPaymentSettings({ actions }: { actions: PaymentSettingsActions }) {
+  const { status, busy, message, connect, refresh, reload } = actions.paypal
+  const [consent, setConsent] = React.useState(false)
+  const locked = busy || Boolean(actions.readOnly)
+  return <NdjcUnifiedBackground topNav={{ onBack: actions.onBack, onHome: actions.onBackToHome }}>
+    <section style={{ height: '100%', minHeight: 0, overflowY: 'auto', boxSizing: 'border-box',
+      padding: `${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingTop}px ${NDJC_GLOBAL_UI_TOKENS.layout.contentPaddingX}px calc(${APK_EDIT_ITEM_UI.screenPadding}px + env(safe-area-inset-bottom))` }}>
+      <section style={{ width: '100%', maxWidth: NDJC_GLOBAL_UI_TOKENS.layout.contentMaxWidth, margin: '0 auto',
+        display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.titleToFirstSection }}>
+        <EditItemHeaderText title="Payment settings" subtitle="Connect PayPal to test booking deposits." />
+        <EditItemSectionCard>
+          <section style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.rhythm.sectionTitleToContent }}>
+            <EditItemSectionTitle title="PayPal sandbox account" />
+            {!status && <EditItemBodySmallText>Loading account settings…</EditItemBodySmallText>}
+            {status && <div role="status"><NdjcStatusBadge tone={status.connected ? 'positive' : 'neutral'}>
+              {status.connected ? 'Connected for sandbox payments' : status.pending ? 'Setup incomplete' : 'Not connected'}
+            </NdjcStatusBadge></div>}
+            {status && !status.configured && <EditItemBodySmallText>
+              {status.testStore ? 'PayPal sandbox partner credentials are not configured.' : 'Sandbox payments are available only for registered test stores.'}
+            </EditItemBodySmallText>}
+            {status?.configured && <a href="https://www.paypal.com/us/legalhub/paypal/seller-protection" target="_blank" rel="noreferrer">PayPal Seller Protection terms</a>}
+            {status?.configured && !status.connected && <>
+              <NdjcControlPillButton tone="adminAction" fullWidth disabled={locked} active={!locked}
+                onClick={() => setConsent(true)}>{status.pending ? 'Continue PayPal setup' : 'Connect PayPal'}</NdjcControlPillButton>
+              {status.pending && <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={locked} onClick={refresh}>Check connection</NdjcControlPillButton>}
+            </>}
+            {status?.configured && status.connected && <EditItemBodySmallText>New test deposits go directly to the connected PayPal account.</EditItemBodySmallText>}
+            <NdjcControlPillButton tone="adminSecondary" fullWidth disabled={busy} onClick={reload}>Reload status</NdjcControlPillButton>
+          </section>
+        </EditItemSectionCard>
+        {message && <div role="status"><EditItemBodySmallText>{message}</EditItemBodySmallText></div>}
+      </section>
+    </section>
+    {consent && <NdjcBaseDialog title="Connect PayPal sandbox?"
+      message="Continue to PayPal to authorize NDJC to process and refund test booking deposits for your account. PayPal will receive the account information needed for setup. Review PayPal's Seller Protection terms before continuing."
+      confirmText="Continue to PayPal" cancelText="Go back" confirmEnabled={!locked}
+      onConfirmClick={() => { setConsent(false); connect() }} onDismissRequest={() => setConsent(false)}
+      onDismissClick={() => setConsent(false)} />}
   </NdjcUnifiedBackground>
 }

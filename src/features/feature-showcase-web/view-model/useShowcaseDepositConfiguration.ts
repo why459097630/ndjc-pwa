@@ -155,7 +155,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
   function validateGlobals(): boolean {
     if (!globalsDirty) return true
     if (!status || busy || !scope) { setMessage('Deposit settings are unavailable. Please retry.'); return false }
-    if (enabled && !canEnable) { setMessage('Verify the Stripe account before enabling deposits.'); return false }
+    if (enabled && !canEnable) { setMessage('Verify the PayPal account before enabling deposits.'); return false }
     if (validationIssue) { setMessage(validationIssue.message); return false }
     return true
   }
@@ -188,7 +188,7 @@ export function useShowcaseDepositConfiguration(action: BookingPaymentAction, sc
       }
       return true
     } catch {
-      if (scopeRef.current === scope) setMessage('Unable to save. Check Stripe readiness, existing amounts and concurrent changes, then reload.')
+      if (scopeRef.current === scope) setMessage('Unable to save. Check PayPal readiness, existing amounts and concurrent changes, then reload.')
       return false
     } finally {
       if (scopeRef.current === scope) setBusy(false)

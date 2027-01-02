@@ -35,11 +35,12 @@ function setup({ key = 'sk_live_example', assigned = 'live', account = null, aut
       target: ts.ScriptTarget.ES2022 } }).outputText
     vm.runInNewContext(js, { module, exports: module.exports, require: path => {
       if (path === './runtime') return load('runtime')
+      if (path.startsWith('../paypal-deposits/')) return {}
       throw Error('Unexpected import: ' + path)
     }, process: { env }, fetch, Request, Response, URL, URLSearchParams, console })
     return module.exports
   }
-  const { merchantAction } = load('accounts')
+  const { stripeMerchantAction: merchantAction } = load('accounts')
   const call = (action, enabled = true) => merchantAction(new Request('https://hub.example.com/api/booking-payments', {
     method: 'POST', headers: { Authorization: 'Bearer merchant-token' }
   }), { action, enabled, currency: 'eur', cancelNoticeHours: 36, mode: 'fixed', value: 2000, expectedVersion: null }, 'store')

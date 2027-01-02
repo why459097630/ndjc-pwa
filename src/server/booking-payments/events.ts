@@ -1,3 +1,4 @@
+import { paypalWorker } from '../paypal-deposits/events'
 import { supportsDirectCharges, updateAccount } from './accounts'
 import { expireUnpaidCheckout } from './payments'
 import { db, env, Failure, mode, reply, scopedHeaders, serviceKey, stripe, supabaseHeaders, url, validId } from './runtime'
@@ -123,7 +124,8 @@ export async function worker(req: Request) {
   if (!token || await db('rpc/ndjc_verify_deposit_worker', { p_token: token }) !== true) {
     throw new Failure(403, 'worker_access_denied')
   }
-  if (!/^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY'))) return reply({ idle: true })
+  await paypalWorker(sendBookingNotification)
+  if (!/^(sk_test_|sk_live_)/.test(env('STRIPE_SECRET_KEY'))) return reply({ processed: true })
   const expired = await db('rpc/ndjc_claim_expired_deposit_holds_v2', { p_mode: mode() })
   for (let i = 0; i < expired.length; i += 5) {
     await Promise.allSettled(expired.slice(i, i + 5).map((p: any) => expireUnpaidCheckout(p.booking_id, p)))

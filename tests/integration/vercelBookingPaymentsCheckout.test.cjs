@@ -33,7 +33,12 @@ function setup(changed = false) {
     if (url.includes('/booking_deposit_payments?')) return json([{ booking_id: id }])
     throw Error('Unexpected request ' + url)
   }
-  return { calls, handler: createPaymentHarness(fetch).load('handler').handlePaymentAction }
+  const { stripeGuestAction } = createPaymentHarness(fetch).load('payments')
+  const handler = async req => {
+    try { return Response.json(await stripeGuestAction(req, await req.json(), 'store_1')) }
+    catch (error) { return Response.json({ error: error.code }, { status: error.status || 500 }) }
+  }
+  return { calls, handler }
 }
 const payload = { requestId: id, dishId: dish, expectedAmountMinor: 1000, expectedCurrency: 'usd',
   expectedNoticeHours: 24, date: '2027-01-01', time: '10:00' }

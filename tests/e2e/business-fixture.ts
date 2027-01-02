@@ -883,7 +883,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
               currency: settings.currency, cancel_notice_hours: settings.cancel_notice_hours,
               expires_at: new Date(Date.now() + 600000).toISOString() })
           }
-          return reply(route, { bookingId: id, state: 'awaiting', url: 'https://checkout.stripe.com/test/' + id })
+          return reply(route, { bookingId: id, state: 'awaiting', url: 'https://www.sandbox.paypal.com/test/' + id })
         }
         const booking = data.appointment_requests.find(r => r.id === body.bookingId && r.client_id === guest)
         const deposit = data.fixture_deposits?.find(r => r.booking_id === body.bookingId)
@@ -891,7 +891,7 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         if (body.action === 'resume_checkout') {
           if (deposit.state !== 'awaiting' || Date.parse(String(deposit.expires_at)) <= Date.now())
             return reply(route, { state: deposit.state === 'awaiting' ? 'expired' : deposit.state })
-          return reply(route, { state: 'awaiting', url: 'https://checkout.stripe.com/test/' + body.bookingId })
+          return reply(route, { state: 'awaiting', url: 'https://www.sandbox.paypal.com/test/' + body.bookingId })
         }
         if (body.action === 'cancel_checkout') {
           if (deposit.state === 'awaiting') {
@@ -904,6 +904,23 @@ export async function installBusinessFixture(context: BrowserContext, options: {
         return reply(route, { bookingStatus: booking.status, payment: deposit })
       }
       if (!actor || actor.store !== body?.storeId) return reply(route, { message: 'Forbidden' }, 403)
+      if (body.action === 'paypal_account_status') {
+        const status = data.fixture_payment_status?.[0]
+        return reply(route, { configured: status?.configured !== false, testStore: true,
+          connected: status?.connected !== false, pending: Boolean(data.fixture_paypal_pending?.length), mode: 'sandbox' })
+      }
+      if (body.action === 'paypal_account_start') {
+        if (body.consent !== true) return reply(route, {}, 400)
+        data.fixture_paypal_pending = [{ pending: true }]
+        return reply(route, { url: 'https://www.sandbox.paypal.com/test/onboarding' })
+      }
+      if (body.action === 'paypal_account_refresh') {
+        if (body.merchantId) {
+          data.fixture_payment_status = [{ connected: true, chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }]
+          data.fixture_paypal_pending = []
+        }
+        return reply(route, { connected: Boolean(body.merchantId) })
+      }
       if (body.action === 'payment_accounts_status') {
         const s = { configured: true, connected: true, chargesEnabled: true, payoutsEnabled: true,
           detailsSubmitted: true, mode: 'test', country: 'US', ...(data.fixture_payment_status?.[0] || {}) } as Record<string, unknown>

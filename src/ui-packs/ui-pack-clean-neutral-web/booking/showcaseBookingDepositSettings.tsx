@@ -25,9 +25,9 @@ export function BookingDepositSettings({ settings, readOnly = false, bookingEnab
           enabled={!busy && !readOnly && (settings.enabled || (settings.canEnable && bookingEnabled))} onChange={settings.setEnabled} />
         <div style={{ display: 'grid', gap: NDJC_GLOBAL_UI_TOKENS.spacing.xxs }}>
           {!ready ? <EditItemBodySmallText>{!status.connected
-            ? 'Connect a verified Stripe account in Payment settings to enable deposits.'
-            : !status.configured ? 'Stripe is currently unavailable. Check Payment settings before enabling deposits.'
-              : 'Complete Stripe account verification in Payment settings to enable deposits.'}</EditItemBodySmallText>
+            ? 'Connect a verified PayPal account in Payment settings to enable deposits.'
+            : !status.configured ? 'PayPal sandbox is currently unavailable. Check Payment settings before enabling deposits.'
+              : 'Complete PayPal account verification in Payment settings to enable deposits.'}</EditItemBodySmallText>
             : <EditItemBodySmallText>{bookingEnabled ? 'Apply deposits to services marked in the item editor.' : 'Enable appointment booking first.'}</EditItemBodySmallText>}
         </div>
         {status.settings?.enabled && !settings.enabled && <EditItemBodySmallText>
