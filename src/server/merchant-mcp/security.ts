@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { anonKey, db, Failure, serviceKey, supabaseHeaders, url } from '../booking-payments/runtime'
+import { anonKey, db, Failure, pwaOrigin, serviceKey, supabaseHeaders, url } from '../booking-payments/runtime'
 
 export const opaque = () => randomBytes(32).toString('base64url')
 export const hash = (value: string) => createHash('sha256').update(value).digest('base64url')
@@ -96,7 +96,7 @@ export async function authorizeStore(token: string, store: string, write: boolea
 }
 export async function userRequest(token: string, path: string, method = 'GET', body?: unknown) {
   const res = await fetch(url() + '/rest/v1/' + path, {
-    method, headers: { ...supabaseHeaders(token), Prefer: 'return=representation', Origin: origin() },
+    method, headers: { ...supabaseHeaders(token), Prefer: 'return=representation', Origin: method === 'GET' ? origin() : pwaOrigin() },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store'
   })
   if (!res.ok) {

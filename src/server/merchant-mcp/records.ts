@@ -11,7 +11,7 @@ const records = {
   categories: ['categories','id,name,name_i18n,sort_order','sort_order.asc,id'],
   announcements: ['announcements','id,cover_url,cover_image_variants,body,status,revision,updated_at','updated_at.desc,id'],
   conversations: ['chat_thread_summaries','conversation_id,client_id,customer_seq,display_name,last_preview,last_message_at,unread_count','last_message_at.desc,conversation_id'],
-  messages: ['chat_messages','id,conversation_id,client_id,sender_role,body,text,time_ms,read_at','time_ms.desc,id'],
+  messages: ['chat_messages','id,conversation_id,client_id,sender_role,role,direction,body,text,time_ms,read_at','time_ms.desc,id'],
   profile: ['store_profiles','store_id,title,subtitle,description,address,hours,map_url,cover_url,logo_url,business_status,extra_contacts_json,services_json,updated_at','store_id'],
   booking_settings: ['appointment_settings','store_id,enabled,booking_window_days,available_start_time,available_end_time,break_start_time,break_end_time,slot_interval_minutes,closed_days,minimum_notice,default_duration_minutes,store_time_zone,employee_booking_enabled,reminder_mode,updated_at','store_id'],
   deposit_settings: ['booking_deposit_settings','store_id,enabled,currency,cancel_notice_hours,default_mode,default_value,updated_at','store_id']
