@@ -9,10 +9,10 @@ test('退出付款后可继续原会话，取消释放占位且商家看不到�
   const base = '/pwa/' + fixtureStore
   const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')
   await page.clock.setFixedTime(today)
-  await page.route('https://checkout.stripe.com/**', route => {
+  await page.route('https://www.sandbox.paypal.com/**', route => {
     const id = new URL(route.request().url()).pathname.split('/').pop()
     return route.fulfill({ contentType: 'text/html', body:
-      '<p>Stripe checkout</p><a href="http://127.0.0.1:3100' + base +
+      '<p>PayPal checkout</p><a href="http://127.0.0.1:3100' + base +
       '?ndjc_checkout=cancel&booking_id=' + id + '">Return to bookings</a>' })
   })
   await page.goto(base)
@@ -24,7 +24,7 @@ test('退出付款后可继续原会话，取消释放占位且商家看不到�
   await page.getByRole('button', { name: '10:00', exact: true }).click()
   await page.getByRole('button', { name: 'Submit request' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm booking request' }).click()
-  await expect(page.getByText('Stripe checkout')).toBeVisible()
+  await expect(page.getByText('PayPal checkout')).toBeVisible()
   const id = String(f.data.fixture_deposits[0].booking_id)
   await page.getByRole('link', { name: 'Return to bookings' }).click()
   await expect(page.getByText('Awaiting payment', { exact: true }).first()).toBeVisible()
@@ -48,7 +48,7 @@ test('退出付款后可继续原会话，取消释放占位且商家看不到�
     await expect(merchant.locator('.ndjc-admin-appointments-list-items').getByText('Test Haircut', { exact: true })).toHaveCount(0)
   } finally { await mc.close() }
   await page.getByRole('button', { name: 'Continue payment' }).click()
-  await expect(page.getByText('Stripe checkout')).toBeVisible()
+  await expect(page.getByText('PayPal checkout')).toBeVisible()
   expect(new URL(page.url()).pathname).toBe('/test/' + id)
   expect(f.data.fixture_deposits).toHaveLength(1)
   expect(f.requests.filter(r => r.path === '/functions/v1/booking_payments' &&

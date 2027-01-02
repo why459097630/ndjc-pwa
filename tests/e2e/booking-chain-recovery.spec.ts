@@ -58,12 +58,15 @@ test('商品变化后预约展示最新商品并提交关联 ID', async ({ conte
 test('订金报价失败可重试且失败时不能提交', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.failAlways('POST', '/functions/v1/booking_payments')
-  await openBooking(page)
-  await expect(page.getByRole('button', { name: 'Retry deposit details' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Submit request' })).toBeDisabled()
+  await page.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z'))
+  await page.goto('/pwa/' + fixtureStore)
+  await page.getByText('Test Haircut', { exact: true }).click()
+  await page.getByRole('button', { name: 'Book appointment' }).click()
+  await expect(page.getByRole('button', { name: 'Retry booking details' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Submit request' })).toHaveCount(0)
   f.clearFailure('POST', '/functions/v1/booking_payments')
-  await page.getByRole('button', { name: /Retry/ }).click()
-  await expect(page.getByRole('button', { name: 'Retry deposit details' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retry booking details' }).click()
+  await expect(page.getByPlaceholder('Enter your name')).toBeVisible()
   expect(f.data.appointment_requests).toHaveLength(0)
 })
 
@@ -100,12 +103,17 @@ test('已付款的重复结算恢复预约列表', async ({ context, page }) => 
   await page.getByPlaceholder('Enter your name').fill('Guest')
   await page.getByPlaceholder('Enter phone, email, or social account').fill('guest@example.test')
   await page.getByRole('button', { name: '10:00', exact: true }).click()
-  f.respondNext('POST', '/functions/v1/booking_payments', 200, { state: 'paid', bookingId: 'existing' })
+  let checkoutCount = 0
+  await page.route('**/api/booking-payments', async route => {
+    if (route.request().postDataJSON()?.action === 'checkout') {
+      checkoutCount++
+      await route.fulfill({ json: { state: 'paid', bookingId: 'existing' } })
+    } else await route.fallback()
+  })
   await page.getByRole('button', { name: 'Submit request' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm booking request' }).click()
   await expect(page.getByText(/Deposit paid. Booking request sent/).first()).toBeVisible()
-  expect(f.requests.filter(r => r.path === '/functions/v1/booking_payments' &&
-    (r.body as { action?: string })?.action === 'checkout')).toHaveLength(1)
+  expect(checkoutCount).toBe(1)
 })
 
 test('到期商户可查看预约与付款设置但不能修改', async ({ context, page }) => {
@@ -117,11 +125,17 @@ test('到期商户可查看预约与付款设置但不能修改', async ({ conte
   await page.getByRole('button', { name: /^Booking settings/ }).click()
   await expect(page.getByRole('button', { name: 'Save settings' })).toBeDisabled()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
+  const adminHome = page.getByRole('button', { name: 'Open store admin' })
+  await expect(adminHome.or(page.getByRole('button', { name: /^Employees|^Payment settings/ })).first()).toBeVisible()
+  if (await adminHome.isVisible()) await adminHome.click()
   await page.getByRole('button', { name: /^Employees/ }).click()
   await expect(page.getByRole('button', { name: 'Add employee' })).toBeDisabled()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(adminHome.or(page.getByRole('button', { name: 'Payment settings' })).first()).toBeVisible()
+  if (await adminHome.isVisible()) await adminHome.click()
   await page.getByRole('button', { name: 'Payment settings' }).click()
-  await expect(page.getByRole('button', { name: 'Manage Stripe account' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Reload status' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Connect PayPal|Continue PayPal setup/ })).toHaveCount(0)
   expect(f.requests.filter(r => r.method !== 'GET' && (
     r.path === '/rest/v1/appointment_settings' || r.path === '/rest/v1/store_employees' ||
     (r.path === '/functions/v1/booking_payments' && (r.body as { action?: string })?.action === 'save_deposit_rules')

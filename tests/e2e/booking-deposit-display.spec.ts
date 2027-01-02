@@ -81,7 +81,7 @@ test('商品详情和预约页复用同一份定金报价', async ({ context, pa
   dish.booking_deposit_required = true
   dish.booking_deposit_mode = 'default'
   await page.goto('/pwa/' + fixtureStore)
-  const detailQuote = page.waitForResponse(r => r.url().includes('/functions/v1/booking_payments') && r.request().postDataJSON()?.action === 'quote')
+  const detailQuote = page.waitForResponse(r => (r.url().includes('/functions/v1/booking_payments') || r.url().includes('/api/booking-payments')) && r.request().postDataJSON()?.action === 'quote')
   await page.getByText('Test Haircut', { exact: true }).click()
   await detailQuote
   await expect(page.getByText('Booking deposit · 10.00 USD')).toBeVisible()
@@ -102,8 +102,8 @@ test('确认期间退款规则变化时重新确认后才跳转付款', async ({
   dish.booking_deposit_required = true
   dish.booking_deposit_mode = 'default'
   await page.clock.setFixedTime(new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z'))
-  await page.route('https://checkout.stripe.com/**', route =>
-    route.fulfill({ contentType: 'text/html', body: '<p>Stripe checkout</p>' }))
+  await page.route('https://www.sandbox.paypal.com/**', route =>
+    route.fulfill({ contentType: 'text/html', body: '<p>PayPal checkout</p>' }))
   await page.goto('/pwa/' + fixtureStore)
   await page.getByText('Test Haircut', { exact: true }).click()
   await page.getByRole('button', { name: 'Book appointment' }).click()
@@ -122,7 +122,7 @@ test('确认期间退款规则变化时重新确认后才跳转付款', async ({
   await page.getByRole('button', { name: 'Submit request' }).click()
   await expect(confirm.getByText(/Full refund if canceled at least 48 hours/)).toBeVisible()
   await confirm.getByRole('button', { name: 'Confirm booking request' }).click()
-  await expect(page.getByText('Stripe checkout')).toBeVisible()
+  await expect(page.getByText('PayPal checkout')).toBeVisible()
   expect(f.data.appointment_requests).toHaveLength(1)
   expect(f.data.fixture_deposits[0]).toMatchObject({ cancel_notice_hours: 48, amount_minor: 1000 })
 })

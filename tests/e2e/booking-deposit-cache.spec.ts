@@ -4,7 +4,7 @@ import { installBusinessFixture, signIn, otherStore, otherEmail } from './busine
 
 const paymentPath = '/functions/v1/booking_payments'
 
-test('商户初始化预加载定金快照，进入设置立即显示缓存且不请求 Stripe', async ({ context, page }) => {
+test('商户初始化预加载定金快照，进入设置立即显示缓存且不请求支付服务', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 36 }]
   await page.goto('/pwa/' + fixtureStore)
@@ -77,7 +77,7 @@ test('重复进入立即显示缓存，慢网刷新不覆盖草稿，保存后�
   await expect(page.getByLabel('Full refund notice (hours)')).toBeHidden()
 })
 
-test('缓存账户已就绪时后台刷新不阻塞开关，进入页面不请求 Stripe', async ({ context, page }) => {
+test('缓存账户已就绪时后台刷新不阻塞开关，进入页面不请求支付服务', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   await page.goto('/pwa/' + fixtureStore)
   await signIn(page)
@@ -109,7 +109,7 @@ test('账户未就绪时禁止开启定金', async ({ context, page }) => {
   await expect(page.getByLabel('Full refund notice (hours)')).toBeDisabled()
 })
 
-test('Stripe 异常时仍可关闭并保存定金，关闭后不能再次开启', async ({ context, page }) => {
+test('支付服务异常时仍可关闭并保存定金，关闭后不能再次开启', async ({ context, page }) => {
   const f = await installBusinessFixture(context)
   f.data.fixture_deposit_settings = [{ enabled: true, currency: 'eur', cancel_notice_hours: 36,
     default_mode: 'fixed', default_value: 1500 }]
@@ -200,7 +200,7 @@ test('统一保存部分失败后保留押金草稿，重试不重复保存预�
   const f = await installBusinessFixture(context)
   f.data.fixture_deposit_settings = [{ enabled: true, currency: 'usd', cancel_notice_hours: 24 }]
   let failDeposit = true
-  await context.route('**/functions/v1/booking_payments', async route => {
+  await context.route('**/*booking*payments*', async route => {
     if (route.request().postDataJSON()?.action === 'save_deposit_rules' && failDeposit) {
       failDeposit = false
       await route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' },
