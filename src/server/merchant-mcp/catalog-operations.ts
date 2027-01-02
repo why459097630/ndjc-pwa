@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { Failure, url } from '../booking-payments/runtime'
 import { newId, one, rpc, scoped, text, uuid, version, type Operation } from './operations'
+import { paymentAction } from './payment-bridge'
 import { userRequest } from './security'
 
 const numericVersion = z.number().int().nonnegative().safe()
@@ -75,8 +76,8 @@ export const catalogOperations: Record<string, Operation> = {
       currency: z.enum(['usd','eur','gbp','jpy','cad','aud']), cancelNoticeHours: z.number().int().min(0).max(168),
       mode: z.enum(['fixed','percent']), value: z.number().int().min(1).max(99999999)
     }).strict().refine(v => v.mode !== 'percent' || v.value <= 100),
-    run: (ctx, store, a) => rpc(ctx, 'ndjc_save_deposit_rules', { p_store_id: store, p_enabled: a.enabled,
-      p_currency: a.currency, p_notice: a.cancelNoticeHours, p_mode: a.mode, p_value: a.value,
-      p_expected_version: a.expectedUpdatedAt })
+    run: (ctx, store, a) => paymentAction(ctx, store, 'save_deposit_rules', {
+      enabled: a.enabled, currency: a.currency, cancelNoticeHours: a.cancelNoticeHours,
+      mode: a.mode, value: a.value, expectedVersion: a.expectedUpdatedAt })
   }
 }

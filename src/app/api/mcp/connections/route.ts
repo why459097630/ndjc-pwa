@@ -12,7 +12,12 @@ export async function GET(req: Request) {
     const user = await owner(req)
     const rows = await table('grants', 'user_id=eq.' + encodeURIComponent(user) +
       '&revoked_at=is.null&select=id,client_id,created_at,refresh_expires_at')
-    return json(rows)
+    const clients = await Promise.all([...new Set(rows.map(row => String(row.client_id)))].map(async id => {
+      const client = await table('clients', 'id=eq.' + encodeURIComponent(id) + '&select=id,name')
+      return [id, client[0]?.name || 'AI client'] as const
+    }))
+    const names = new Map(clients)
+    return json(rows.map(row => ({ ...row, client_name: names.get(String(row.client_id)) || 'AI client' })))
   } catch (e) { return handleFailure(e) }
 }
 export async function POST(req: Request) {

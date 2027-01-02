@@ -1,10 +1,12 @@
 import { z } from 'zod'
 import { Failure } from '../booking-payments/runtime'
 import { authorizeStore, userRequest } from './security'
-import { eq, scoped, type Context } from './operations'
+import { paymentAction } from './payment-bridge'
+import { eq, scoped, uuid, rpc, type Context } from './operations'
 
 const records = {
   bookings: ['appointment_requests','id,customer_name,customer_contact,service_title,preferred_date,preferred_time,status,cancelled_by,employee_id,updated_at','preferred_date.desc,preferred_time.desc,id'],
+  booking_deposits: ['booking_deposit_payments','',''],
   employees: ['store_employees','id,name,active,is_archived,service_ids,weekly_schedule,date_exceptions,updated_at','name.asc,id'],
   items: ['dishes','id,name,description,category_id,price,discount_price,recommended,sold_out,hidden,image_url,image_variants,tags,external_link,booking_duration_minutes,booking_deposit_required,booking_deposit_mode,booking_deposit_value,updated_at','name.asc,id'],
   item_images: ['dish_images','dish_id,image_url,sort_order','sort_order.asc,dish_id'],
@@ -23,6 +25,14 @@ export const recordInput = z.object({ storeId: z.string(), kind: z.enum(recordKi
 }).strict()
 export async function readRecords(ctx: Context, input: z.infer<typeof recordInput>) {
   await authorizeStore(ctx.token, input.storeId, false)
+  if (input.kind === 'booking_deposits') {
+    if (!input.id || !uuid.safeParse(input.id).success) throw new Failure(400, 'booking_required')
+    return rpc(ctx, 'ndjc_booking_deposit_summary_v2', { p_store_id: input.storeId, p_ids: [input.id] })
+  }
+  if (input.kind === 'deposit_settings') {
+    const snapshot = await paymentAction(ctx, input.storeId, 'deposit_snapshot') as { settings?: unknown }
+    return snapshot.settings ? [snapshot.settings] : []
+  }
   const [table, fields, order] = records[input.kind]
   if (input.kind === 'item_images' && !input.id) throw new Failure(400, 'item_required')
   if (input.kind === 'messages' && !input.conversationId) throw new Failure(400, 'conversation_required')

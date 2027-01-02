@@ -14,7 +14,7 @@ export function ConnectionsScreen({ state }: { state: ReturnType<typeof useMerch
       <NdjcControlPillButton tone="adminAction" disabled={state.busy} onClick={() => void state.load()}>Sign in</NdjcControlPillButton>
     </form> : state.rows.length === 0 ? <p>No active connections.</p> : state.rows.map(row =>
       <EditItemSectionCard key={row.id}><div style={{ display: 'grid', gap: 8 }}>
-        <span>Client {row.client_id.slice(0, 12)}</span><span>Connected {new Date(row.created_at).toLocaleDateString()}</span>
+        <strong>{row.client_name}</strong><span>Connected {new Date(row.created_at).toLocaleDateString()}</span>
         {confirm === row.id ? <>
           <NdjcControlPillButton tone="adminAction" disabled={state.busy} onClick={() => { void state.revoke(row.id); setConfirm(null) }}>Confirm revoke</NdjcControlPillButton>
           <NdjcControlPillButton tone="adminSecondary" onClick={() => setConfirm(null)}>Cancel</NdjcControlPillButton>

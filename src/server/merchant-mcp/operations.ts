@@ -48,7 +48,7 @@ export async function prepare(ctx: Context, store: string, name: string, args: u
 }
 export async function execute(ctx: Context, id: string, ops: Record<string, Operation>) {
   if (!uuid.safeParse(id).success) throw new Failure(400, 'invalid_action_id')
-  const rows = await table('actions', 'id=' + id + '&user_id=eq.' + ctx.user + '&grant_id=eq.' + ctx.grant + '&select=*')
+  const rows = await table('actions', 'id=eq.' + id + '&user_id=eq.' + ctx.user + '&grant_id=eq.' + ctx.grant + '&select=*')
   const action = rows[0]
   if (!action || action.state !== 'pending' || Date.parse(action.expires_at) <= Date.now())
     throw new Failure(409, 'action_expired_or_used')

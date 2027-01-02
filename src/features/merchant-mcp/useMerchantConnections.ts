@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { resolveShowcaseSupabaseAnonKey, resolveShowcaseSupabaseUrl } from '@/features/feature-showcase-web/showcaseCloudConfig'
-type Connection = { id: string; client_id: string; created_at: string; refresh_expires_at: string }
+type Connection = { id: string; client_id: string; client_name: string; created_at: string; refresh_expires_at: string }
 export function useMerchantConnections() {
   const [email, setEmail] = useState(''), [password, setPassword] = useState('')
   const [rows, setRows] = useState<Connection[] | null>(null), [error, setError] = useState('')

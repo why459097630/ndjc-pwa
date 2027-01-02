@@ -5,6 +5,7 @@ import { isBookingReminderMode } from '../../features/feature-showcase-web/booki
 import { Failure } from '../booking-payments/runtime'
 import { day, eq, newId, one, patch, rpc, scoped, text, time, uuid, version, type Operation } from './operations'
 import { userRequest } from './security'
+import { paymentAction } from './payment-bridge'
 
 const shift = z.object({ start: time, end: time, breakStart: time.optional(), breakEnd: time.optional() }).strict()
 const week = shift.extend({ weekday: z.number().int().min(0).max(6) })
@@ -23,6 +24,10 @@ const settings = z.object({
   storeTimeZone: text(100), employeeBookingEnabled: z.boolean(), reminderMode: z.string().refine(isBookingReminderMode)
 }).strict()
 export const bookingOperations: Record<string, Operation> = {
+  deposit_refund_retry: {
+    schema: z.object({ bookingId: uuid }).strict(),
+    run: (ctx, store, a) => paymentAction(ctx, store, 'retry_refund', { bookingId: a.bookingId })
+  },
   booking_update: {
     schema: z.object({ id: uuid, expectedUpdatedAt: version, employeeId: uuid.nullable(),
       status: z.enum(['pending','confirmed','cancelled','completed','no_show']),

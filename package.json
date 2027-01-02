@@ -31,7 +31,8 @@
     "acceptance:supplement:check": "node scripts/acceptance-supplement-audit.mjs",
     "test:fixture": "node --test tests/acceptance/business-fixture.test.ts",
     "test:acceptance-node": "node scripts/acceptance-node-run.mjs",
-    "test:merchant-mcp": "node --import tsx --test tests/merchant-mcp/*.test.ts"
+    "test:merchant-mcp": "node --import tsx --test tests/merchant-mcp/*.test.ts",
+    "test:merchant-mcp:e2e": "playwright test -c playwright.mcp.config.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

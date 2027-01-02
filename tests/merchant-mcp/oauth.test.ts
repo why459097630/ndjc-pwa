@@ -27,6 +27,7 @@ test('OAuth migration protects tables and serializes refresh claims', async () =
   try {
     await db.exec('create role anon; create role authenticated; create role service_role;')
     await db.exec(await readFile('supabase/migrations/20270102140715_merchant_mcp_oauth.sql', 'utf8'))
+    await db.exec(await readFile('supabase/migrations/20270102141112_merchant_mcp_actions.sql', 'utf8'))
     await db.exec("insert into ndjc_mcp_clients values ('client','Test',array['https://client.example/cb'],null,now())")
     await db.exec("insert into ndjc_mcp_grants(client_id,user_id,redirect_uri,challenge,refresh_hash,refresh_expires_at,session_cipher,session_expires_at) values ('client',gen_random_uuid(),'https://client.example/cb','c','hash',now()+interval '1 day','cipher',now()+interval '1 hour')")
     const first = await db.query("select id from ndjc_mcp_claim_refresh('hash','client','lease1')")
@@ -34,6 +35,7 @@ test('OAuth migration protects tables and serializes refresh claims', async () =
     assert.equal(first.rows.length, 1); assert.equal(second.rows.length, 0)
     await db.exec('set role authenticated')
     await assert.rejects(db.query('select * from ndjc_mcp_grants'))
+    await assert.rejects(db.query('select * from ndjc_mcp_actions'))
     await assert.rejects(db.query("select * from ndjc_mcp_claim_refresh('hash','client','x')"))
   } finally { await db.close() }
 })

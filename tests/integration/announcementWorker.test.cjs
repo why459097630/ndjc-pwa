@@ -27,9 +27,11 @@ test('公告 worker 的鉴权、重试和过期订阅处理 @EDITNEWS-04', async
       return chain
     }
   }
+  const { pushDeliveryOutcome } = await import('../../supabase/functions/_shared/pushDeliveryPolicy.ts')
   const modules = {
     'npm:@supabase/supabase-js@2': { createClient: () => db },
     '../_shared/announcementPushEndpoint.ts': { isAllowedAnnouncementPushToken },
+    '../_shared/pushDeliveryPolicy.ts': { pushDeliveryOutcome },
     '../_shared/webPush.ts': { sendToPushDevice: async (...args) => {
       sent.push(args)
       if (scenario.throwSend) throw new Error('network')

@@ -126,9 +126,11 @@ test('announcement publish queues isolated recipients and worker completes succe
       }
     }
     let handler
+    const { pushDeliveryOutcome } = await import('../../supabase/functions/_shared/pushDeliveryPolicy.ts')
     const modules = {
       'npm:@supabase/supabase-js@2': { createClient: () => client },
       '../_shared/announcementPushEndpoint.ts': { isAllowedAnnouncementPushToken },
+      '../_shared/pushDeliveryPolicy.ts': { pushDeliveryOutcome },
       '../_shared/webPush.ts': { sendToPushDevice: async (...args) => {
         const pushToken = args[0]
         sends.push(args)
