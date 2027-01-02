@@ -27,13 +27,16 @@ export function seal(value: unknown) {
   const data = Buffer.concat([cipher.update(JSON.stringify(value), 'utf8'), cipher.final()])
   return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64url')
 }
-export function unseal(value: string): { access_token: string; refresh_token: string } {
+export function openSealed(value: string): unknown {
   const bytes = Buffer.from(value, 'base64url')
   const cipher = createDecipheriv('aes-256-gcm', secretKey(), bytes.subarray(0, 12))
   cipher.setAuthTag(bytes.subarray(12, 28))
   return JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString())
 }
-export async function table(name: 'clients' | 'grants', query: string, method = 'GET', body?: unknown) {
+export function unseal(value: string) {
+  return openSealed(value) as { access_token: string; refresh_token: string }
+}
+export async function table(name: 'clients' | 'grants' | 'actions', query: string, method = 'GET', body?: unknown) {
   const res = await fetch(url() + '/rest/v1/ndjc_mcp_' + name + (query ? '?' + query : ''), {
     method, headers: { ...supabaseHeaders(serviceKey()), Prefer: 'return=representation' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }), cache: 'no-store'
