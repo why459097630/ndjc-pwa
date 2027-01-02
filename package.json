@@ -30,9 +30,11 @@
     "acceptance:audit": "node scripts/acceptance-audit.mjs",
     "acceptance:supplement:check": "node scripts/acceptance-supplement-audit.mjs",
     "test:fixture": "node --test tests/acceptance/business-fixture.test.ts",
-    "test:acceptance-node": "node scripts/acceptance-node-run.mjs"
+    "test:acceptance-node": "node scripts/acceptance-node-run.mjs",
+    "test:merchant-mcp": "node --import tsx --test tests/merchant-mcp/*.test.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@supabase/supabase-js": "^2.105.4",
     "@types/node": "latest",
     "@types/react": "latest",
@@ -42,11 +44,13 @@
     "react": "latest",
     "react-dom": "latest",
     "sharp": "0.34.5",
-    "typescript": "latest"
+    "typescript": "latest",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "1.66.1",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "tsx": "^4.23.18"
   }
 }
