@@ -7,6 +7,7 @@ const records = {
   bookings: ['appointment_requests','id,customer_name,customer_contact,service_title,preferred_date,preferred_time,status,cancelled_by,employee_id,updated_at','preferred_date.desc,preferred_time.desc,id'],
   employees: ['store_employees','id,name,active,is_archived,service_ids,weekly_schedule,date_exceptions,updated_at','name.asc,id'],
   items: ['dishes','id,name,description,category_id,price,discount_price,recommended,sold_out,hidden,image_url,image_variants,tags,external_link,booking_duration_minutes,booking_deposit_required,booking_deposit_mode,booking_deposit_value,updated_at','name.asc,id'],
+  item_images: ['dish_images','dish_id,image_url,sort_order','sort_order.asc,dish_id'],
   categories: ['categories','id,name,name_i18n,sort_order','sort_order.asc,id'],
   announcements: ['announcements','id,cover_url,cover_image_variants,body,status,revision,updated_at','updated_at.desc,id'],
   conversations: ['chat_thread_summaries','conversation_id,client_id,customer_seq,display_name,last_preview,last_message_at,unread_count','last_message_at.desc,conversation_id'],
@@ -23,10 +24,11 @@ export const recordInput = z.object({ storeId: z.string(), kind: z.enum(recordKi
 export async function readRecords(ctx: Context, input: z.infer<typeof recordInput>) {
   await authorizeStore(ctx.token, input.storeId, false)
   const [table, fields, order] = records[input.kind]
+  if (input.kind === 'item_images' && !input.id) throw new Failure(400, 'item_required')
   if (input.kind === 'messages' && !input.conversationId) throw new Failure(400, 'conversation_required')
   if (input.id && ['profile','booking_settings','deposit_settings'].includes(input.kind)) throw new Failure(400, 'invalid_filter')
   const query = [scoped(input.storeId), 'select=' + fields, 'order=' + order, 'limit=' + input.limit,
-    'offset=' + input.offset, input.id ? (input.kind === 'conversations' ? 'conversation_id=' : 'id=') + eq(input.id) : '',
+    'offset=' + input.offset, input.id ? (input.kind === 'conversations' ? 'conversation_id=' : input.kind === 'item_images' ? 'dish_id=' : 'id=') + eq(input.id) : '',
     input.kind === 'messages' ? 'conversation_id=' + eq(input.conversationId!) : ''].filter(Boolean).join('&')
   return userRequest(ctx.token, table + '?' + query)
 }

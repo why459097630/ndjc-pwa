@@ -15,11 +15,11 @@ const exception = z.discriminatedUnion('kind', [
 const employee = z.object({ name: text(100), active: z.boolean(), serviceIds: z.array(uuid).nullable(),
   weeklySchedule: z.array(week).max(7), dateExceptions: z.array(exception).max(366) }).strict()
 const settings = z.object({
-  expectedUpdatedAt: version.nullable(), enabled: z.boolean(), bookingWindowDays: z.number().int().min(1).max(365),
+  expectedUpdatedAt: version.nullable(), enabled: z.boolean(), bookingWindowDays: z.number().int().min(1).max(7),
   availableHoursText: text(20), breakStartTime: time.nullable(), breakEndTime: time.nullable(),
   slotIntervalMinutes: z.union([z.literal(30),z.literal(60),z.literal(90),z.literal(120)]),
   closedDays: z.array(z.enum(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])).max(7),
-  minimumNotice: text(40), defaultDurationMinutes: z.number().int().min(1).max(1440),
+  minimumNotice: z.enum(['No notice','1 hour','2 hours','6 hours','12 hours','1 day','2 days','3 days']), defaultDurationMinutes: z.number().int().min(1).max(1440),
   storeTimeZone: text(100), employeeBookingEnabled: z.boolean(), reminderMode: z.string().refine(isBookingReminderMode)
 }).strict()
 export const bookingOperations: Record<string, Operation> = {
